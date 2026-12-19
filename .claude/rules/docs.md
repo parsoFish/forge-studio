@@ -16,7 +16,7 @@ DECISIONS, QUARRY, `dev/`) never goes here.
 | `apps/docs/src/content/docs/guides/how-to/` | generated how-tos (never hand-edited) |
 | `apps/docs/src/content/docs/reference/` | reference pages |
 | `apps/docs/src/content/docs/how-forge-works.md` | the one explanation page |
-| `apps/docs/src/pages/index.astro` | the landing page |
+| `apps/docs/src/content/docs/index.mdx` | the landing page |
 | `apps/docs/public/media/stories/` | story frames used by the how-tos |
 
 Check a change with `npm run build --workspace=docs` (schema, links),

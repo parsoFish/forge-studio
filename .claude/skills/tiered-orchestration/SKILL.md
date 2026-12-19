@@ -29,7 +29,7 @@ Successor test: a fresh T1 with no chat history resumes from these files alone. 
 
 ## Lanes: launch · route · watch · retire
 
-`scripts/lanes.sh` (run with no args for help). One lane = one **named** Claude session `forge-<lane>` in a detached tmux session, cwd the main checkout, its own worktree `~/forge-<lane>`.
+`.claude/skills/tiered-orchestration/scripts/lanes.sh` (run with no args for help). One lane = one **named** Claude session `forge-<lane>` in a detached tmux session, cwd the main checkout, its own worktree `~/forge-<lane>`.
 
 | | T1 does | what happens |
 |---|---|---|
@@ -71,7 +71,7 @@ Pre-authorise the known park points at kickoff (ADR amendments, judgement conten
 - "STALL flag → reclaim the lock" → the 3-signal check first.
 - A coordination rule that lives only in prose → it is decoration; put it in a script, a hook or a file, or delete it.
 
-## T1 tools — `scripts/`, and every path an argument
+## T1 tools — this skill's `scripts/` (`.claude/skills/tiered-orchestration/scripts/`), and every path an argument
 
 Each was rebuilt by hand in a gitignored campaign dir for three campaigns running. They live here now so the next T1 inherits them, and none of them resolves an input from its own location: a tool that does answers a different question in each checkout (§15.148).
 

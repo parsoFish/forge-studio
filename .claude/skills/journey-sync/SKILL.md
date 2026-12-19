@@ -5,10 +5,8 @@ description: Keep the story suite (tests/stories/) in sync with forge-ui changes
 
 # journey-sync — the demo IS the spec
 
-**The name is historical.** This skill served `scripts/journeys/`, which
-7.6.131 retired; operator item 66 ruled "Retarget to stories", so the referent
-is now the story beat. The directory keeps its name because `CLAUDE.md` invokes
-the skill by it; renaming is a follow-up for whoever edits that line.
+The skill's name predates the story suite; `.claude/rules/studio-ui.md` invokes
+it by this name, and the referent is the story beat.
 
 The story suite (`npm run stories`) is one artifact with **three** jobs — one
 more than the journeys had. The operator-facing demo (narrated clips + stills,
