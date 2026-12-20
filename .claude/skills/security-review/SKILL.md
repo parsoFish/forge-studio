@@ -5,19 +5,16 @@ description: Use before committing any change that touches authentication, exter
 
 # Security review — this repo's, on this repo's remote
 
-`forge-8vfn.7.6.69`, T1 ruling 926. The bundled skill of the same name shells
-`git diff origin/HEAD...`; this repo's remote is `parsoFish`, so it aborted for
-every lane, every time. The string is compiled into the Claude Code binary — 18
-occurrences, zero in any editable file — so the fix is not ours to make and the
-review is ours to own instead.
+The bundled review diffs `origin/HEAD...`, and this repo's remote is `parsoFish`,
+not `origin`, so it aborts. The string is compiled into the Claude Code binary,
+so the fix is not ours to make and the review is ours to own instead.
 
 Two things about that failure shape the rules below. It aborted **loudly**,
 which is the only reason it cost time rather than findings. And on both
 occasions the forced hand review ran, it found a real defect: four destructive
-`rmSync` bypasses with a missing length cap (`7.6.55a`), and a `progressKey`
-shape the descendant selector could not use, reported to the operator as *"the
-key never appeared"* (`7.6.77`). **This review earns its place; it is not
-ceremony.**
+`rmSync` bypasses with a missing length cap, and a `progressKey` shape the
+descendant selector could not use, reported to the operator as *"the key never
+appeared"*. **This review earns its place; it is not ceremony.**
 
 ## 1. Get the range — never assume it
 
