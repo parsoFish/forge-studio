@@ -296,8 +296,8 @@ test('AT-hwo-3: [SEC-05] boundary — validateCreationManifest rejects a comment
 //                    final write, which AT-4on-5 pins.
 // A throw in that band leaves an ORPHAN — a half-created <projectsRoot>/<id>
 // and/or a phantom <forgeRoot>/brain/projects/<id> — and a RETRY then trips
-// existsSync(projectDir) → "project already exists". Neither caller (the
-// bridge greenfield route, cli.ts:538 cmdCreate) does any rmSync cleanup.
+// existsSync(projectDir) → "project already exists". The caller (the
+// bridge greenfield route) does no rmSync cleanup.
 //
 // THE RULED FIX these RED tests pin: stage-then-atomic-move — build the whole
 // project into projectsRoot/.staging-<rand>/ (same fs, NOT os.tmpdir → EXDEV) +
@@ -309,11 +309,6 @@ test('AT-hwo-3: [SEC-05] boundary — validateCreationManifest rejects a comment
 // and rethrow → no orphan, retry succeeds. NOT a reordering (three SEC-03
 // reorders already failed — see the SEC-03 round 3/4 tests above).
 //
-// cmdCreate (cli.ts) is NOT driven here — same reason the SEC-03 round-3 block
-// above states: it is a private, process.exit()-calling function keyed off a
-// module-level FORGE_ROOT constant with no override, so it can only be covered
-// at the function level; reading its source confirms it adds no cleanup of its
-// own beyond the bare `try { scaffoldGreenfieldProject } catch { print+exit }`.
 // The bridge greenfield route IS driven end-to-end in
 // apps/forge/tests/regression/bridge-studio-writes.test.ts (AT-4on-4 + AT-4on-6).
 // ===========================================================================

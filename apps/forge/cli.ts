@@ -23,7 +23,6 @@ import { requireFactoryDemo, requireInstalledFactory } from './factory-cli-wirin
 import { loadBrainIndex, regenerateBrainIndex } from '@forge/knowledge';
 import { cmdBrainLint } from './cli-brain-lint.ts';
 import { cmdGate } from './cli-gate.ts';
-import { cmdCreate } from './cli-create.ts';
 import { cmdCost } from './cli-cost.ts';
 import { cmdInstructions, cmdConstraints } from './cli-instructions.ts';
 import { flagValue, flagValueStrict } from './cli-flags.ts';
@@ -103,8 +102,6 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
     case 'constraints':
       return cmdConstraints(args.slice(1), resolvePreflightProjectDir);
 
-    case 'create':
-      return cmdCreate(args.slice(1));
     case 'demo-builder':
       return await cmdDemoBuilder(args.slice(1));
     case 'agent':

@@ -1,15 +1,14 @@
 /**
- * Bead `forge-8vfn.6.11.33` — `CreationManifest.language` is required and both
- * production callers (`bridge-studio-project-onboard.ts`'s create route,
- * `apps/forge/cli.ts`'s `runCreate`) used to hardcode `'typescript'` instead of
+ * Bead `forge-8vfn.6.11.33` — `CreationManifest.language` is required and the
+ * production caller (`bridge-studio-project-onboard.ts`'s create route) used to
+ * hardcode `'typescript'` instead of
  * reading it from the CHOSEN starter's own declaration
  * (`describeProjectStarters`, `packages/kernel/config.ts`, bead 6.11.4).
  *
  * THIS FILE drives the ROUTE (`handleProjectsCreate`), not `scaffoldGreenfieldProject`
  * directly — every existing `project-create.ts` test passes an explicit
  * `language` into the manifest already, so calling the function directly can
- * never exercise the resolution this bead adds. The CLI half is proven
- * separately by `apps/forge/tests/unit/cli-create.test.ts`.
+ * never exercise the resolution this bead adds.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

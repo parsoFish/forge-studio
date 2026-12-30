@@ -1,9 +1,9 @@
 /**
- * `--<name> value` flag lookups shared by the `forge` CLI verbs (cli.ts and
- * cli-create.ts). A plain module of its own so a verb split out of cli.ts can
- * use them without importing cli.ts, whose top level dispatches argv.
+ * `--<name> value` flag lookups shared by the `forge` CLI verbs. A plain
+ * module of its own so a verb split out of cli.ts can use them without
+ * importing cli.ts, whose top level dispatches argv.
  */
-// `--<name> value` lookup shared by the cmd*/runCreate flag parsers (6.11.33 dedupe).
+// `--<name> value` lookup shared by the cmd* flag parsers (6.11.33 dedupe).
 export function flagValue(rest: string[], name: string): string | undefined {
   const i = rest.indexOf(`--${name}`);
   return i >= 0 ? rest[i + 1] : undefined;

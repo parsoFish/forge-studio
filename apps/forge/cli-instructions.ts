@@ -1,7 +1,7 @@
 /**
  * `forge instructions` and `forge constraints` — the project-instruction verbs,
  * split out of cli.ts so each verb sits in a small module (cli-gate.ts,
- * cli-create.ts, cli-cost.ts follow the same shape). The project directory is
+ * cli-cost.ts follow the same shape). The project directory is
  * resolved by the caller's own resolver, so `forge preflight` and these verbs
  * cannot disagree about where a project lives.
  */

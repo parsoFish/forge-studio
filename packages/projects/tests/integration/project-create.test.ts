@@ -268,27 +268,10 @@ test('AT-47: F3 — scaffolding "webapp" reaches preflight HARD-green, with ever
 // `seedProjectBrain` now throws `PathGuardContainmentError` on a genuine
 // containment rejection (SEC-03 Finding A's own fix) — but that throw
 // propagates straight out of this function with NO cleanup: the caller
-// (both `POST /api/studio/projects/create` and `forge create`) sees "not
-// created", while `projects/<id>` sits on disk, complete, and
+// (`POST /api/studio/projects/create`) sees "not created", while `projects/<id>` sits on disk, complete, and
 // `discoverProjects` adopts it on the very next list call. An operator told
 // "not created" who then sees the project in their library is worse than
 // the symlink escape this whole PR was closing.
-//
-// `forge create` (orchestrator/cli.ts's cmdCreate, ~line 518) is NOT
-// separately driven here: it is a private, non-exported function that calls
-// `process.exit()` directly, and `FORGE_ROOT` (cli.ts ~line 41) is a
-// module-level constant computed from `import.meta.dirname` at import time —
-// hardcoded to the REAL forge repo, with no env/flag override. There is
-// therefore no way to drive it in-process against an isolated temp forgeRoot
-// without either modifying production code (out of scope — tests only) or
-// writing real fixtures into the live repo's own `projects/`/`brain/`
-// directories (rejected: every other AT in this campaign is hermetic, and a
-// crash mid-test would leave real artifacts behind). Reading cmdCreate's
-// source confirms it adds NO logic of its own beyond this exact call — a
-// `try { scaffoldGreenfieldProject(...) } catch { print + exit }` with no
-// cleanup on either path — so the defect pinned below IS the defect `forge
-// create` would exhibit; the CLI entry point is covered at the function
-// level only, not via its own dispatch/exit-code layer.
 // ---------------------------------------------------------------------------
 
 test('(RED) [SEC-03 round 3] scaffoldGreenfieldProject leaves NO project directory behind when seedProjectBrain rejects a planted symlink', () => {
