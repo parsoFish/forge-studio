@@ -15,7 +15,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -438,6 +438,53 @@ test('C1b: every shipped starter declares the CI net it already ships, so a crea
       const c1b = report.clauses.find((c) => c.clause === 'C1b');
       assert.equal(c1b?.pass, true, `${appType}: C1b did not pass — ${c1b?.detail}`);
     }
+  } finally {
+    rmSync(forgeRoot, { recursive: true, force: true });
+  }
+});
+
+test('a failed create leaves no .staging-* directory behind, beside the projects or the brains', () => {
+  // The unwind in `scaffoldGreenfieldProject` removes BOTH staging trees. The
+  // injected seeder writes its staged brain and then throws, so both exist at
+  // the moment of failure. It needs no chmod, so it bites as root too.
+  const forgeRoot = isolatedForgeRoot();
+  let stagedAtFailure: string[] = [];
+  const staged = (): string[] =>
+    ['projects', join('brain', 'projects')].flatMap((dir) =>
+      readdirSync(join(forgeRoot, dir)).filter((n) => n.startsWith('.staging-')).map((n) => join(dir, n)));
+  try {
+    assert.throws(
+      () => scaffoldGreenfieldProjectWithSeeder({
+        manifest: manifest(),
+        forgeRoot,
+        brainSeeder: {
+          ...FAKE_BRAIN_SEEDER,
+          seed: (...args) => {
+            FAKE_BRAIN_SEEDER.seed(...args);
+            stagedAtFailure = staged();
+            throw new Error('injected seed failure');
+          },
+        },
+      }),
+      /injected seed failure/,
+    );
+    assert.equal(stagedAtFailure.length, 2, `precondition: both staging trees existed when the create failed, got ${stagedAtFailure.join(', ')}`);
+    assert.deepEqual(staged(), [], 'the unwind must leave no staging directory on disk');
+  } finally {
+    rmSync(forgeRoot, { recursive: true, force: true });
+  }
+});
+
+test('a template with no .forge/project.json scaffolds and reports not-hard-green, it does not throw', () => {
+  const forgeRoot = isolatedForgeRoot();
+  try {
+    const bare = join(projectStartersDir(forgeRoot), 'bare-minimum');
+    mkdirSync(bare, { recursive: true });
+    writeFileSync(join(bare, 'README.md'), '# {{TITLE}}\n\n{{NORTH_STAR}}\n', 'utf8');
+    const out = scaffoldGreenfieldProject({ manifest: manifest({ appType: 'bare-minimum' }), forgeRoot });
+    assert.equal(out.hardGreen, false);
+    assert.ok(out.failingClauses.length > 0);
+    assert.equal(existsSync(join(out.projectDir, '.forge', 'project.json')), false);
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
   }
