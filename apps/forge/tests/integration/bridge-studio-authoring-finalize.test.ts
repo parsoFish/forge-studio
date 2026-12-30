@@ -821,8 +821,8 @@ test('WI2-6-containment: a "project" whose dir is a symlink escaping the project
 // — the revert must never fire on the success path.
 //
 // The session verdict door refuses both P5-1 and P5-2 before any phase write,
-// so they pin the outcome; the revert itself is pinned by P6 and P8, whose
-// failures happen after `committing`.
+// so they pin the outcome only. The revert itself is pinned by PIN G (the
+// committing turn THROWS) and by P6 and P8 (the install step refuses).
 // ===========================================================================
 
 test('P5-1 (recoverability, invalid id): finalize with an operator-typo id that fails SLUG_RE (leading capital, not a crafted attack string) -> 400; the session stays at "awaiting-review" (never bricked at "committing" forever); nothing installed; a RETRY with a valid id then SUCCEEDS', async () => {
@@ -1287,6 +1287,16 @@ test('PIN G — a staged entry that is not a regular file (a symlink) is refused
       false,
       'PIN G: a refused finalize must not leave any part of the hook package on disk',
     );
+    assert.equal(
+      readStatusPhase(sessionDir),
+      'awaiting-review',
+      'PIN G: the copy threw after the phase advanced to "committing"; the session must come back to "awaiting-review", never stay stuck',
+    );
+
+    rmSync(evilLinkPath);
+    const retry = await finalize({ project: PROJECT, sessionId, id });
+    assert.equal(retry.status, 200, `PIN G: the retry without the symlink must succeed, got ${retry.status}: ${await retry.text()}`);
+    assert.ok(existsSync(join(forgeRoot, 'studio', 'hooks', id, 'hook.yaml')), 'PIN G: the retry must actually install the package');
   } finally {
     rmSync(outsideTarget, { force: true });
   }

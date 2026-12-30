@@ -87,13 +87,13 @@
  *   7. `{ ok: true, kind, id }`.
  *
  *  REFUSE, NEVER DROP (2026-08-28 hostile-review fix, counter-repro C / S2):
- *  a staged file this route cannot handle — one that fails the landed-package
+ *  a staged file this sequence cannot handle — one that fails the landed-package
  *  enumeration's containment/shape checks, or blows the shared
  *  `MAX_PACKAGE_FILES`/`MAX_PACKAGE_BYTES` caps — is a refusal (400, naming
  *  the offending entry), never a silently-dropped subset of the package. The
  *  old two-hardcoded-path `kind:'hook'` shape answered `200 {ok:true}` while
  *  quietly discarding every staged file it didn't happen to read by name;
- *  that shape is gone from every kind this route installs.
+ *  that shape is gone from every kind this sequence installs.
  *
  *  CONTAINMENT REFUSALS ARE 4xx, NOT 500 (S3): a NAMED containment refusal
  *  from the copy layer — `InteractiveFinalizerError`, e.g.
@@ -122,7 +122,7 @@
  *  step 5 onward (the turn throwing, the turn not reaching `committed`, the
  *  landed package missing, or the install step at step 6 refusing —
  *  including an `installSkillPackage` `alreadyInstalled` collision, which
- *  this route now surfaces as a 409 instead of discarding the operator's
+ *  this sequence surfaces as a 409 instead of discarding the operator's
  *  draft and reporting success) reverts `status.json` back to
  *  `phase:'awaiting-review'` through the SAME guarded choke point
  *  (`guardedWriteSessionStatus`) BEFORE the error response is sent — never a
@@ -176,16 +176,18 @@ const REQUIRED_PHASE = 'awaiting-review';
 // ---------------------------------------------------------------------------
 // S3 fix — which InteractiveFinalizerError shapes are an honest, NAMED
 // refusal (map to 400 in runFinalize's catch) vs a structural precondition
-// failure (stays 500 — see the call site's own comment for why P5-2 pins
-// this). `copyStagingToLibrary` (`packages/sessions/interactive-finalizers.ts`)
+// failure (stays 500). `copyStagingToLibrary` (`packages/sessions/interactive-finalizers.ts`)
 // throws this SAME class for BOTH: every entry-scoped message it emits
 // begins with either `staged entry "<path>"` (source-side: containment,
 // vanished mid-walk, wrong type, TOCTOU-swap-at-read) or `destination for
 // "<path>"` (dest-side: containment, TOCTOU-swap-at-write) — always naming
-// the offending package-relative path. The two structural messages
-// (`session staging directory is missing or unreadable`, `packageId failed
-// containment`) name no single staged entry — there is nothing for the
-// operator to fix by editing one file, unlike a symlink/hardlink refusal.
+// the offending package-relative path. The structural messages (`session
+// staging directory is missing or unreadable`, `failed to list staging
+// directory`, `packageId failed containment`) name no staged entry — there is
+// nothing for the operator to fix by editing one file, unlike a
+// symlink/hardlink refusal. The session verdict door refuses a missing
+// staging/ (409) and a bad id (400) before this sequence starts; an
+// unreadable directory inside staging/ still reaches the 500.
 // ---------------------------------------------------------------------------
 
 const ENTRY_SCOPED_FINALIZER_REFUSAL_RE = /^copyStagingToLibrary: (staged entry|destination for) "/;
@@ -397,17 +399,10 @@ export async function runFinalize(
       // running it anyway is exactly what turned "scripts/evil.sh" into the
       // unreadable "scripts[path]".
       //
-      // NARROWED to entry-scoped refusals on purpose (`isEntryScopedFinalizerRefusal`
-      // below) — `InteractiveFinalizerError` ALSO carries genuinely structural
-      // preconditions (a session whose `staging/` dir does not exist at all
-      // because the drafting turn crashed before writing anything; an invalid
-      // `packageId`, unreachable here in practice because `runFinalizeStep`'s
-      // own `SLUG_RE` check throws first) that P5-2 (this same suite) pins as
-      // 500 — those are environment/precondition failures the operator
-      // recovers from by re-running the drafting turn, not a "here is the one
-      // bad file" refusal. Widening the 400 mapping to catch those too would
-      // regress that pinned contract for no operator benefit: there is no
-      // single offending entry to name.
+      // NARROWED to entry-scoped refusals on purpose: the structural messages
+      // of the same class (see `isEntryScopedFinalizerRefusal` above) name no
+      // staged entry to fix and can quote a raw fs error with its host
+      // absolute path, so they take the sanitized 500 below.
       if (sessions.isFinalizerError(err) && isEntryScopedFinalizerRefusal(err as Error)) {
         sendJson(res, 400, { error: `staged package could not be copied: ${(err as Error).message}` }, origin);
         return;
