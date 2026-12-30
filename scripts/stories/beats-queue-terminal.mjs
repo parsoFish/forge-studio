@@ -263,8 +263,8 @@ function fixRoundPark(rows) {
  *
  * THE STATES ARE READ FROM DISK, NOT FROM A LIST, for `queue-claim.mjs`'s
  * reason in its own words: a constant cannot see a seventh state someone adds
- * later, and the failure mode of missing one is silence. `journey-residue.mjs`
- * exports a six-name `QUEUE_STATES`; this deliberately does not import it.
+ * later, and the failure mode of missing one is silence. This deliberately
+ * keeps no list of state names.
  *
  * AND AN UNREADABLE CHECK IS NOT AN OPEN CHANNEL. If neither the queue nor the
  * event log can be read, this returns `unknown` rather than null — the caller

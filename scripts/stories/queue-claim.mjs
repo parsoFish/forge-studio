@@ -37,8 +37,8 @@
  * defect. Left where it is, the next run's `queueStateVerdict` refuses at $0,
  * which is the correct end state for "I could not tell whose this is".
  *
- * THE STATES ARE READ FROM DISK, NOT FROM A LIST. `scripts/lib/journey-residue.mjs`
- * exports a six-name `QUEUE_STATES` and this deliberately does not import it:
+ * THE STATES ARE READ FROM DISK, NOT FROM A LIST. This deliberately keeps no
+ * list of state names:
  * a constant cannot see a seventh state someone adds later, and the failure
  * mode of missing one is silence. `queueStateVerdict` enumerates the same way,
  * for the same reason.

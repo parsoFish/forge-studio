@@ -29,7 +29,6 @@
     "forge:brain:index": "node --experimental-strip-types packages/knowledge/brain-index.ts",
     "stories": "node scripts/stories/run.mjs",
     "verify:cycle": "node scripts/verify-cycle.mjs",
-    "perf:snapshot": "node scripts/perf-snapshot.mjs",
     "test:ui": "npm run test --workspace=forge-ui",
     "test:ui:typecheck": "tsc -p apps/studio/tsconfig.tests.json"
   },

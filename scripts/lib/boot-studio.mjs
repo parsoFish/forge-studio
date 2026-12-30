@@ -7,8 +7,6 @@
 // that blocks every subsequent run — 2026-07-11 R3).
 //
 //   - `spawnStudioReady` is that shared core. Policy stays with each caller:
-//       scripts/ui-walkthrough  → `bootStudio` below (REFUSES a healthy
-//                                 bridge + forces both harness seams on)
 //       scripts/e2e-deadpaths   → no-spawn seam, 120s budget
 //       scripts/verify-cycle    → reuse-existing probe first, real spawn env
 //                                 (it drives REAL cycles), 150s budget, its
@@ -97,33 +95,5 @@ export function spawnStudioReady({ env = {}, fullEnv, timeoutMs = 300_000, log =
       killGroup('SIGKILL');
       rej(new Error(`forge studio not ready in ${timeoutMs / 1000}s; spawned studio killed. Last output:\n${buf.slice(-2000)}`));
     }, timeoutMs).unref();
-  });
-}
-
-/**
- * The walkthrough/CI flavour (W7-A0): boot for an idle-host crawl with both
- * harness seams ON — `FORGE_ARCHITECT_NO_SPAWN=1` and `FORGE_DRY_BRIDGE=1`,
- * so nothing the crawl touches can spawn an agent, hit a git remote, or
- * start the daemon.
- *
- * REFUSES to boot when a healthy forge bridge already answers on the bridge
- * port: `forge studio` would attach read-only to it and never emit the ready
- * signal, and the operator's live session (with any in-flight cycle) must
- * never be taken over by a harness. Crawl the running Studio without
- * `--boot` instead.
- *
- * @param {{ bridgeUrl: string, timeoutMs?: number, log?: (s: string) => void }} opts
- * @returns {Promise<{ uiUrl: string, bridgeUrl: string, stop: () => Promise<void> }>}
- */
-export async function bootStudio({ bridgeUrl, timeoutMs = 300_000, log = () => {} }) {
-  const already = await probeHealthyBridge(bridgeUrl);
-  if (already) {
-    throw new Error(`a healthy forge bridge (pid ${already.pid}) already answers at ${bridgeUrl} — refusing to --boot over it; run without --boot to crawl the running Studio`);
-  }
-  log(`[walkthrough --boot] spawning forge studio (cold run pays a one-time production build)…`);
-  return spawnStudioReady({
-    env: { FORGE_ARCHITECT_NO_SPAWN: '1', FORGE_DRY_BRIDGE: '1' },
-    timeoutMs,
-    log,
   });
 }

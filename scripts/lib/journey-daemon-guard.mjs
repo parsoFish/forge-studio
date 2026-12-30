@@ -21,8 +21,8 @@ import { join } from 'node:path';
  * The DAEMON-LIVENESS half of the guard, split out (W8-C2b) so it can run
  * BEFORE anything mutates `_queue/`.
  *
- * Why the split matters: the crash-safe leading sweep
- * (`scripts/lib/journey-residue.mjs`) deletes residual queue manifests at the
+ * Why the split matters: a crash-safe leading sweep
+ * (`scripts/stories/sweep.mjs`) deletes residual queue manifests at the
  * start of a run. Running that sweep before knowing whether a real `forge
  * serve` daemon is alive would mean a mis-identified manifest could be deleted
  * out from under a cycle the daemon was actively processing — the precise
