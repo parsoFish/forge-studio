@@ -17,14 +17,9 @@
  * AMENDMENT (T2 Correction 2, 2026-08-05): `sessionArtifactView` takes an
  * OPTIONAL second parameter, `stage?: string` — the currently-selected stage
  * (session-shell-view.ts's `state.selectedStage`), threaded to the dispatch
- * boundary so a future stage-aware renderer (R4-17's reserved
- * `contract-buildout` row) can be a drop-in without the wire, the client, or
- * this dispatcher's signature changing again. Every LIVE kind today is
- * stage-UNAWARE by nature (a roadmap draft or an AGENTS.md draft has no
- * notion of "which stage") — `stage` reaching them is a no-op, proven by
- * AT-91. The seam itself is proven via the RESERVED/unknown-kind error
- * paths naming the requested stage when one is passed (AT-92/93) — no stub
- * renderer is invented for `contract-buildout` to prove this.
+ * boundary: `contract-buildout` renders by it, every other kind ignores it
+ * (AT-91). The unrecognised-kind error names the requested stage when one is
+ * passed (AT-92/93).
  */
 
 import { filePackageTabs, selectFile, type FilePackageState } from './file-package';
@@ -348,7 +343,7 @@ export function cleanupPlanView(artifact: CleanupPlanArtifact): CleanupPlanView 
 }
 
 // ---------------------------------------------------------------------------
-// sessionArtifactView — dispatcher + reserved/unknown kind guards
+// sessionArtifactView — dispatcher + unknown kind guard
 // ---------------------------------------------------------------------------
 
 export type SessionArtifactView =
@@ -360,19 +355,6 @@ export type SessionArtifactView =
   | FilePackageArtifactView
   | CleanupPlanView;
 
-/** Vocabulary-reserved artifact kinds (mirrors orchestrator/studio/session-
- *  kinds.ts's SESSION_ARTIFACT_KINDS `reserved` rows) — a session carrying
- *  one of these reaches this dispatcher only if a future descriptor is
- *  wired before its renderer ships. Zero stub renderers exist for this one;
- *  the error names the reserved kind explicitly. R4-16: shrank from 3 to 2
- *  ("generation-gallery" flipped live). R4-17: shrank again, to 1 —
- *  "contract-buildout" flipped live. R4-21: EMPTY — "file-package" (the last
- *  reserved row) now has a real renderer (filePackageArtifactView above) and
- *  is dispatched, not reserved. Kept as a (currently empty) named constant
- *  rather than deleted, so a future extension that re-opens the reserved
- *  pattern has an obvious place to add a row. */
-const RESERVED_ARTIFACT_KINDS: readonly string[] = [];
-
 /** A trailing " (requested stage: "X")" clause when `stage` was passed —
  *  proof the argument genuinely reached the dispatch boundary (AT-92/93),
  *  never a fake/unused parameter. Omitted entirely when `stage` is
@@ -383,13 +365,8 @@ function stageSuffix(stage: string | undefined): string {
 
 /** Dispatches each live artifact kind to its matching renderer — `stage`,
  *  when passed, is a no-op for every kind except contract-buildout (they are
- *  stage-UNAWARE by nature; AT-91/109/AT-124's cleanup-plan pin). A RESERVED
- *  kind throws an explicit error naming it and saying "reserved"
- *  (distinguishable from a totally unknown kind's message, which names the
- *  kind but never claims "reserved") — never a silent stub. cleanup-plan is
- *  LIVE FROM BIRTH (declared `status: 'live'` in orchestrator/studio/
- *  session-kinds.ts) — it must never throw "reserved" OR fall through to the
- *  unrecognised-kind throw. */
+ *  stage-UNAWARE by nature; AT-91/109/AT-124's cleanup-plan pin). Any other
+ *  kind throws an explicit error naming it — never a silent stub. */
 export function sessionArtifactView(artifact: SessionArtifactPayload | { kind: string }, stage?: string): SessionArtifactView {
   switch (artifact.kind) {
     case 'roadmap-draft':
@@ -406,12 +383,7 @@ export function sessionArtifactView(artifact: SessionArtifactPayload | { kind: s
       return filePackageArtifactView(artifact as FilePackageArtifact);
     case 'cleanup-plan':
       return cleanupPlanView(artifact as CleanupPlanArtifact);
-    default: {
-      const kind = artifact.kind;
-      if ((RESERVED_ARTIFACT_KINDS as readonly string[]).includes(kind)) {
-        throw new Error(`sessionArtifactView: artifact kind "${kind}" is reserved — no renderer exists for it yet${stageSuffix(stage)}`);
-      }
-      throw new Error(`sessionArtifactView: unrecognised artifact kind "${kind}"${stageSuffix(stage)}`);
-    }
+    default:
+      throw new Error(`sessionArtifactView: unrecognised artifact kind "${artifact.kind}"${stageSuffix(stage)}`);
   }
 }

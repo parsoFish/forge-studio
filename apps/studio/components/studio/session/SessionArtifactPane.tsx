@@ -532,7 +532,7 @@ function CleanupActionList({ actions }: { actions: CleanupPlanAction[] }): JSX.E
 }
 
 /** D10's explicit failure state: an artifact kind `sessionArtifactView` could
- *  not resolve to a renderer (reserved or genuinely unrecognised) reaches
+ *  not resolve to a renderer (unrecognised) reaches
  *  here instead of silently rendering as any specific kind's view — the
  *  dispatcher's thrown message (naming the offending kind) is shown
  *  verbatim, never swallowed. */
