@@ -6,18 +6,8 @@
  * cycle.
  */
 
-import type { DemoStep, ReleaseConfig, BuildProcess } from '@forge/contracts';
+import type { DemoStep, ReleaseConfig } from '@forge/contracts';
 import type { DemoMeans } from './demo-means.ts';
-
-/**
- * S7 / C13 — optional logging block. Currently surfaces
- * `heartbeat_seconds` so a project can tune the agent_heartbeat cadence
- * (default 15s) without touching forge code. Future logging knobs slot
- * in here.
- */
-export type LoggingConfig = {
-  heartbeat_seconds?: number;
-};
 
 /**
  * Live-acceptance enforcement (contract C7, 2026-06-06). For an
@@ -138,7 +128,6 @@ export type ProjectConfig = {
   standing_work_item_acs?: string[];
   /** @deprecated derived from `testProcess.acceptance` at load — never written to JSON. */
   acceptance_gate?: AcceptanceGateConfig;
-  logging?: LoggingConfig;
   /**
    * M2 Studio fields — all optional so existing project.json files without
    * these fields remain valid. These flow into PM (instructions) and the
@@ -177,13 +166,6 @@ export type ProjectConfig = {
    * release steps.
    */
   releaseProcess?: ReleaseConfig;
-  /**
-   * R1-04-F3 — optional build process, declared separately from `testProcess`:
-   * `local` (compile/package command) + `remote` (CI-workflow path). A project
-   * can gate on tests while its build breaks; this makes the build a first-class,
-   * checkable obligation. Fail-closed when malformed. Absent ⇒ no build clause.
-   */
-  buildProcess?: BuildProcess;
   /**
    * R2-08-F3 — the project's `owner/name` GitHub full name, the repo→project
    * mapping declaration `resolveProjectIdForRepo` reads for the `pr-merged` /

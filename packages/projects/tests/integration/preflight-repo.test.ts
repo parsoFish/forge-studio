@@ -10,8 +10,8 @@
  * past the 800-line baseline cap — see scripts/baselines/file-size.json /
  * scripts/check-file-size.mjs. Siblings: preflight-gate.test.ts (C1/C1b/C7),
  * preflight-instructions.test.ts (C5/C8), preflight-demo.test.ts (DEMO
- * family), preflight-release.test.ts (C10), preflight-build.test.ts
- * (BUILD/ARTIFACTS), preflight.test.ts (the barrel — C4/BRAIN, the composer,
+ * family), preflight-release.test.ts (C10), preflight-artifacts.test.ts
+ * (ARTIFACTS), preflight.test.ts (the barrel — C4/BRAIN, the composer,
  * buildVerdictEvent, formatPreflightReport). C4/BRAIN stay in the barrel
  * (not here) for the same cross-package reason preflight-repo.ts itself
  * gives — see that file's header.

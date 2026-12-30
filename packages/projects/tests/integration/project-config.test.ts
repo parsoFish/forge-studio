@@ -24,7 +24,7 @@
  * barrel-only constant), never `validateProjectConfig` directly. Siblings:
  * `project-config-validate.test.ts` (every direct `validateProjectConfig(...)`
  * case — testProcess.ci/acceptance shape, M2 fields, artifactRoot,
- * releaseProcess, buildProcess field validation, timeoutMs, flat-key
+ * releaseProcess field validation, timeoutMs, flat-key
  * migration rejection, derivation equality), `project-config-sidecar.test.ts`
  * (the `.forge/quality_gate_cmd` single-sourcing interplay),
  * `project-config-repo.test.ts` (pre-existing — `repo:`/`REPO_RE` field
@@ -233,59 +233,24 @@ test('loadProjectConfig: project.json instructions is the legacy fallback when n
   }
 });
 
-test('loadProjectConfig: buildProcess round-trips (R1-04-F3)', () => {
+test('loadProjectConfig: a config that still carries metrics, sweep, logging or buildProcess loads, whatever the value', () => {
   const root = newTempDir();
   try {
+    const kept = { testProcess: { local: { cmd: ['npm', 'test'] } }, northStar: 'ship it' };
+    writeConfig(root, JSON.stringify(kept));
+    const without = loadProjectConfig(root);
     writeConfig(
       root,
       JSON.stringify({
-        testProcess: { local: { cmd: ['npm', 'test'] } },
-        buildProcess: { local: ['npm', 'run', 'build'], remote: '.github/workflows/ci.yml' },
+        ...kept,
+        metrics: { command: ['make', 'metrics'] },
+        sweep: { start_command: ['make', 'up'] },
+        logging: { heartbeat_seconds: -1 },
+        buildProcess: { local: 'not-an-array', remote: '../../etc/passwd' },
       }),
     );
-    const cfg = loadProjectConfig(root);
-    assert.ok(cfg);
-    assert.deepEqual(cfg.buildProcess, { local: ['npm', 'run', 'build'], remote: '.github/workflows/ci.yml' });
+    assert.deepEqual(loadProjectConfig(root), without, 'nothing reads the four keys, so they change nothing');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
-
-test('loadProjectConfig: buildProcess absent → undefined (byte-compatible)', () => {
-  const root = newTempDir();
-  try {
-    writeConfig(root, JSON.stringify({ testProcess: { local: { cmd: ['npm', 'test'] } } }));
-    const cfg = loadProjectConfig(root);
-    assert.ok(cfg);
-    assert.equal(cfg.buildProcess, undefined);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('loadProjectConfig: malformed buildProcess throws (fail-closed)', () => {
-  const root = newTempDir();
-  try {
-    writeConfig(
-      root,
-      JSON.stringify({ testProcess: { local: { cmd: ['npm', 'test'] } }, buildProcess: { local: 'not-an-array' } }),
-    );
-    assert.throws(() => loadProjectConfig(root), /buildProcess\.local/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('loadProjectConfig: buildProcess.remote path traversal is rejected', () => {
-  const root = newTempDir();
-  try {
-    writeConfig(
-      root,
-      JSON.stringify({ testProcess: { local: { cmd: ['npm', 'test'] } }, buildProcess: { remote: '../../etc/passwd' } }),
-    );
-    assert.throws(() => loadProjectConfig(root), /buildProcess\.remote/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-

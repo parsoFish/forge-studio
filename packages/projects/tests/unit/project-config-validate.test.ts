@@ -3,8 +3,7 @@
  * — the field-level validation concern behind the production
  * `project-config-validate.ts` parsers (`parseTestProcess`, `parseNorthStar`,
  * `parseInstructions`, `parseDemoProcess`, `parseSkills`, `parseKb`,
- * `parseArtifactRoot`, `parseReleaseProcess`, `parseBuildProcess`,
- * `parseLogging`, `optionalArgv`) plus the
+ * `parseArtifactRoot`, `parseReleaseProcess`, `optionalArgv`) plus the
  * derived flat-accessor equality and the flat-gate-key migration rejection
  * that `validateProjectConfig` itself owns (see project-config.ts's header —
  * that function stays in the BARREL to avoid a circular import, but every

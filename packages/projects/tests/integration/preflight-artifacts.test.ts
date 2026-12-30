@@ -1,9 +1,7 @@
 /**
- * Tests for the forge↔project contract preflight (US-4.1 / SPEC §6) — BUILD +
- * ARTIFACTS. ARTIFACTS: build outputs must be gitignored (ADVISORY, betterado
- * #4a). BUILD: the project's build process is declared, distinct from the
- * test gate (ADVISORY, R1-04-F3). Mirrors the production split's
- * preflight-build.ts.
+ * Tests for the forge↔project contract preflight (US-4.1 / SPEC §6) —
+ * ARTIFACTS: build outputs must be gitignored (ADVISORY, betterado #4a).
+ * Mirrors the production split's preflight-artifacts.ts.
  *
  * Split out of preflight.test.ts (1,044 lines, 57 cases) when that file grew
  * past the 800-line baseline cap — see scripts/baselines/file-size.json /
@@ -117,73 +115,3 @@ test('ARTIFACTS (ADVISORY): a Go project that ignores its binary outputs passes'
     p.cleanup();
   }
 });
-
-// --- R1-04-F3: BUILD ---
-
-test('BUILD (R1-04-F3): buildProcess.local declared → pass', () => {
-  const p = happyProject();
-  try {
-    writeFileSync(
-      join(p.dir, '.forge', 'project.json'),
-      JSON.stringify({
-        testProcess: { local: { cmd: ['vitest', 'run'] } },
-        demoProcess: [{ kind: 'capture', text: 'x' }, { kind: 'verify', text: 'y' }],
-        buildProcess: { local: ['npm', 'run', 'build'] },
-      }),
-    );
-    const r = runPreflight(p.dir, { forgeRoot: p.forgeRoot });
-    const b = clause(r, 'BUILD');
-    assert.equal(b.pass, true);
-    assert.match(b.detail, /npm run build/);
-  } finally {
-    p.cleanup();
-  }
-});
-
-test('BUILD (R1-04-F3): buildProcess.remote pointing at a missing workflow → advisory fail', () => {
-  const p = happyProject();
-  try {
-    writeFileSync(
-      join(p.dir, '.forge', 'project.json'),
-      JSON.stringify({
-        testProcess: { local: { cmd: ['vitest', 'run'] } },
-        demoProcess: [{ kind: 'capture', text: 'x' }, { kind: 'verify', text: 'y' }],
-        buildProcess: { local: ['npm', 'run', 'build'], remote: '.github/workflows/ci.yml' },
-      }),
-    );
-    const r = runPreflight(p.dir, { forgeRoot: p.forgeRoot });
-    const b = clause(r, 'BUILD');
-    assert.equal(b.pass, false);
-    assert.match(b.detail, /does not exist/);
-  } finally {
-    p.cleanup();
-  }
-});
-
-test('BUILD (R1-04-F3): an inferable but undeclared build → PASS with an opt-in note (not a fail)', () => {
-  const p = happyProject();
-  try {
-    writeFileSync(
-      join(p.dir, 'package.json'),
-      JSON.stringify({ name: 'x', scripts: { test: 'vitest run', build: 'tsc' } }),
-    );
-    const r = runPreflight(p.dir, { forgeRoot: p.forgeRoot });
-    const b = clause(r, 'BUILD');
-    assert.equal(b.pass, true, 'inferable-but-undeclared is an opt-in note, not a failure');
-    assert.match(b.detail, /a build is inferable/);
-  } finally {
-    p.cleanup();
-  }
-});
-
-test('BUILD (R1-04-F3): no build inferable and none declared → inert pass', () => {
-  const p = happyProject();
-  try {
-    // happyProject's package.json has only a `test` script → no build inferable.
-    const r = runPreflight(p.dir, { forgeRoot: p.forgeRoot });
-    assert.equal(clause(r, 'BUILD').pass, true);
-  } finally {
-    p.cleanup();
-  }
-});
-

@@ -29,10 +29,6 @@
     "Registry docs current: a schema change is NOT done until the published Terraform docs describe it. Run `make docs` (tfplugindocs) so `docs/resources/<resource>.md` + `docs/data-sources/*` document EVERY new/changed attribute, then `git checkout -- docs/guides/` (tfplugindocs deletes the hand-written guides — restore them). Add/refresh the `examples/resources/<resource>/resource.tf` example that the docs embed. Do this BEFORE the PR is opened."
   ],
 
-  "logging": {
-    "heartbeat_seconds": 30
-  },
-
   "name": "terraform-provider-betterado",
 
   "demoProcess": [

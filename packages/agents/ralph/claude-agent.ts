@@ -149,9 +149,7 @@ export type ClaudeAgentOptions = {
     cacheCreationTokens: number;
   }) => void;
   /**
-   * S7 / C13 — heartbeat cadence in ms. Default 15_000 (15s). Read from
-   * the project config's `logging.heartbeat_seconds` by callers; here we
-   * accept the resolved value so this module stays config-agnostic.
+   * S7 / C13 — heartbeat cadence in ms. Default 15_000 (15s).
    */
   heartbeatIntervalMs?: number;
   /**

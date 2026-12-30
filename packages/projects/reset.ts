@@ -2,8 +2,7 @@
  * `forge project reset <id>` + Studio's "Rebuild contract" (S3, 1.0.md §3) —
  * the ONE new capability M4 adds to the projects package. Regenerates the
  * mechanisms forge itself owns in a drifted project's `.forge/project.json`
- * (`testProcess`, `demoProcess`, `releaseProcess`, `buildProcess`,
- * `standing_work_item_acs`) and relocates any bound project skill whose
+ * (`testProcess`, `demoProcess`, `releaseProcess`, `standing_work_item_acs`) and relocates any bound project skill whose
  * `SKILL.md` sits outside the resolver's hardcoded scan path, while leaving
  * every judgment-carrying field (`northStar`, `instructions`, `kb`,
  * `artifactRoot`, `repo`, `name`, secret VALUES) untouched. See
@@ -78,10 +77,9 @@ import { resolveAppTypeForReset, attachReportMetadata } from './reset-report.ts'
 
 /**
  * The regenerated-set fields — deliberately excludes `northStar`,
- * `instructions`, `kb`, `artifactRoot`, `repo`, `name`, `metrics`, `sweep`,
- * `logging` (Q5): those never appear as a row, so a caller can never mistake
- * "not mentioned" for "unchanged" on a field this report has no authority
- * over.
+ * `instructions`, `kb`, `artifactRoot`, `repo`, `name` (Q5): those never
+ * appear as a row, so a caller can never mistake "not mentioned" for
+ * "unchanged" on a field this report has no authority over.
  */
 export type ContractSection =
   | 'testProcess.local'
@@ -90,8 +88,7 @@ export type ContractSection =
   | 'standing_work_item_acs'
   | 'demoProcess'
   | 'skills'
-  | 'releaseProcess'
-  | 'buildProcess';
+  | 'releaseProcess';
 
 /**
  * Q5 proposes all four. 'preserve' was unreachable at first ship (every row's
@@ -232,10 +229,10 @@ function jsonEqual(a: unknown, b: unknown): boolean {
  * per-field prose, because a flat reading is unsafe: Q2 (literally) makes
  * every conditional field's regenerated value TRACK the starter exactly,
  * "else absent" — which means a project's own `testProcess.ci`/
- * `standing_work_item_acs`/`buildProcess`/`releaseProcess`/`demoProcess`/
+ * `standing_work_item_acs`/`releaseProcess`/`demoProcess`/
  * `testProcess.local` would be silently WIPED by any reset whose matched
  * starter doesn't happen to declare that section (true of ALL THREE shipped
- * starters for `standing_work_item_acs`/`testProcess.ci`/`buildProcess`
+ * starters for `standing_work_item_acs`/`testProcess.ci`
  * always, and of `cli`/`api`/`webapp` for
  * `releaseProcess` specifically — the shipped PR #289 defect this file's own
  * tests now pin, `reset-preservation.test.ts`). RULING 38 fix (b),
@@ -500,7 +497,6 @@ export function computeContractDrift(
     driftRow('standing_work_item_acs', config?.standing_work_item_acs, starter?.standing_work_item_acs, mode('fillOnly'), across((s) => s.standing_work_item_acs)),
     driftRow('demoProcess', config?.demoProcess, starter?.demoProcess, mode('unconditional'), across((s) => s.demoProcess)),
     driftRow('releaseProcess', config?.releaseProcess, starter?.releaseProcess, mode('unconditional'), across((s) => s.releaseProcess)),
-    driftRow('buildProcess', config?.buildProcess, starter?.buildProcess, mode('fillOnly'), across((s) => s.buildProcess)),
   ];
 
   // An 'add' row never writes a command this project cannot run.
@@ -571,9 +567,6 @@ function applyRowsToRaw(raw: Record<string, unknown>, rows: DriftRow[]): Record<
         break;
       case 'releaseProcess':
         setOrDelete('releaseProcess', row.after);
-        break;
-      case 'buildProcess':
-        setOrDelete('buildProcess', row.after);
         break;
       case 'skills':
         break; // filesystem-only — see computeSkillsDrift / the move loop below

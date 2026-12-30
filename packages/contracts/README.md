@@ -39,11 +39,11 @@ be reachable from here or it cannot reach the browser at all.
 | upload-materials vocabulary | `MATERIAL_KINDS` |
 | failure-signature prefixes failure-classifier.ts scans for | `COST_CEILING_MESSAGE_PREFIX` · `OPERATOR_STOP_MESSAGE_PREFIX` · `PM_SET_VALIDATION_UNREPAIRED_PREFIX` · `PM_REPAIR_NEEDS_REPLAN_PREFIX` · `ARCHITECT_DRAFT_MANIFEST_UNRESOLVED_PREFIX` |
 
-### Types (85)
+### Types (84)
 
 `AgentBudgets` · `AgentComposition` · `AgentDefinition` · `AgentFanout` ·
 `AgentRuntime` · `ArtifactKind` · `ArtifactTemplate` · `ArtifactTemplateSchema` ·
-`BandGuardId` · `BrainAccess` · `BuildProcess` · `Catalog` · `CatalogCapability` ·
+`BandGuardId` · `BrainAccess` · `Catalog` · `CatalogCapability` ·
 `CatalogConfigVar` · `CatalogConnectionEntry` · `CatalogEntry` ·
 `CatalogGuardEntry` · `CatalogGuardKind` · `CatalogInstallMethod` ·
 `CatalogModel` · `CatalogProbeSpec` · `CatalogSdk` · `CommunityRegistry` ·

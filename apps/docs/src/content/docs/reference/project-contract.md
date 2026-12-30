@@ -48,7 +48,6 @@ The fields of `.forge/project.json` are in that file's schema; the project build
 | `testProcess.local.timeoutMs` | number | 30 min | Gate timeout. `FORGE_GATE_TIMEOUT_MS` wins. |
 | `testProcess.ci` | map | none | The full CI mirror: `cmd`, `fixCmd`, `unsetEnv`, `timeoutMs`. |
 | `testProcess.acceptance` | map | none | The live tier: `match`, `requiresEnv`. |
-| `buildProcess` | map | none | `local` build command and `remote` CI workflow path. |
 | `releaseProcess` | map | none | Opt-in release steps, `changelogPath`, `versionFile`, `docsDir`. |
 | `artifactRoot` | relative path | `.` | Where the in-repo demo is written. |
 | `repo` | `owner/name` | none | Maps GitHub events to this project. |
@@ -77,7 +76,7 @@ The fields of `.forge/project.json` are in that file's schema; the project build
 | `C8` | advisory | `AGENTS.md` or `CLAUDE.md` exists and mentions the gate command. |
 | `C10` | advisory | A declared `releaseProcess` has its changelog, version and docs paths. |
 | `DEMO`, `DEMO-SKILL`, `DEMO-ALIGN` | advisory | The demo process has capture and verify steps, drives a runnable command, and references the test process. |
-| `BUILD`, `ARTIFACTS` | advisory | A declared build workflow exists; build output is ignored by git. |
+| `ARTIFACTS` | advisory | Build output is ignored by git. |
 | `BRAIN` | advisory | The Knowledge profile is filled in, not the all-TODO stub forge seeds, and Knowledge themes cite source paths that still exist. |
 
 `forge preflight`, Studio's Contract Readiness verdict and the claim check all include `DEPS`.

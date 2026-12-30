@@ -1,16 +1,13 @@
 /**
- * forge↔project contract preflight — BUILD + ARTIFACTS (US-4.1 / SPEC §6).
- * ARTIFACTS: build outputs must be gitignored (advisory, betterado #4a).
- * BUILD: the project's build process is declared, distinct from the test
- * gate (advisory, R1-04-F3). A clause-family leaf of `preflight.ts`, whose
- * header carries the split's reasoning and the sibling map.
+ * forge↔project contract preflight — ARTIFACTS (US-4.1 / SPEC §6): build
+ * outputs must be gitignored (advisory, betterado #4a). A clause-family leaf of
+ * `preflight.ts`, whose header carries the split's reasoning and the sibling map.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { detectProjectLanguage, type ProjectLanguage } from './gate-recipes.ts';
-import type { ProjectConfig } from './project-config.ts';
 import type { ClauseResult } from '@forge/kernel';
 
 // ARTIFACTS (advisory): build outputs & generated files must be gitignored,
@@ -81,58 +78,4 @@ function checkBuildArtifacts(dir: string): ClauseResult {
   };
 }
 
-// --- BUILD: the project's build process is declared (ADVISORY, R1-04-F3) ---
-
-/**
- * R1-04-F3 — the build process, distinct from the test gate (C1/testProcess).
- * A project can gate on tests while its *build* breaks, so the compile/package
- * step is a first-class obligation. Opt-in like C10: inert unless a
- * `buildProcess` is declared. A DECLARED `remote` CI-workflow path that doesn't
- * exist is the one real fail (a broken pointer). An inferable-but-undeclared
- * build (a package.json `build` script) is surfaced as a passing INFO note, not
- * a failure — forge already knows the command, `buildProcess.local` has no
- * runtime consumer yet (R1-05-F2), and a fail would nag every Node project while
- * staying silent on the Go project that motivates the clause.
- *
- * Build-OUTPUT hygiene (compiled artifacts gitignored) is the companion
- * ARTIFACTS clause (kept separate so its `.gitignore`-append auto-fix survives);
- * the contract doc groups BUILD + ARTIFACTS under "build process".
- */
-function checkBuild(dir: string, cfg: ProjectConfig | null): ClauseResult {
-  const base = { clause: 'BUILD' as const, title: 'Build process declared (local + remote/CI, distinct from test)', hard: false };
-  const bp = cfg?.buildProcess;
-  if (bp && (bp.local || bp.remote)) {
-    if (bp.remote && !existsSync(join(dir, bp.remote))) {
-      return { ...base, pass: false, detail: `buildProcess declared but buildProcess.remote "${bp.remote}" (the CI workflow) does not exist. Advisory — add the workflow or correct the path.` };
-    }
-    const parts = [
-      bp.local ? `local \`${bp.local.join(' ')}\`` : null,
-      bp.remote ? `remote ${bp.remote}` : null,
-    ].filter(Boolean);
-    return { ...base, pass: true, detail: `buildProcess declared (${parts.join(', ')})` };
-  }
-  // Not declared — pass, but note the opportunity when a build is inferable.
-  const inferred = inferredBuildCommand(dir);
-  return {
-    ...base,
-    pass: true,
-    detail: inferred
-      ? `no buildProcess declared (a build is inferable — ${inferred}). Optional: declare buildProcess.local (+ remote CI workflow) so a broken build is a first-class obligation, not conflated with the test gate.`
-      : 'no buildProcess declared and none inferable (pure-script project) — build clause inert',
-  };
-}
-
-/** The inferable build command for the advisory nudge — today just a package.json `build` script. `null` if none. */
-function inferredBuildCommand(dir: string): string | null {
-  const pkgPath = join(dir, 'package.json');
-  if (!existsSync(pkgPath)) return null;
-  try {
-    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as { scripts?: Record<string, string> };
-    const b = pkg.scripts?.build;
-    return b && b.trim() ? 'package.json "build" script' : null;
-  } catch {
-    return null;
-  }
-}
-
-export { checkBuildArtifacts, checkBuild };
+export { checkBuildArtifacts };

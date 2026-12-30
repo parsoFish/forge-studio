@@ -8,7 +8,7 @@
  * which re-exports them so its eight importers are unchanged.
  */
 
-export type ClauseId = 'C1' | 'C1b' | 'C2' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C10' | 'BUILD' | 'BRAIN' | 'DEMO' | 'DEMO-SKILL' | 'DEMO-ALIGN' | 'ARTIFACTS' | 'SKILLS' | 'DEPS';
+export type ClauseId = 'C1' | 'C1b' | 'C2' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C10' | 'BRAIN' | 'DEMO' | 'DEMO-SKILL' | 'DEMO-ALIGN' | 'ARTIFACTS' | 'SKILLS' | 'DEPS';
 
 export type ClauseResult = {
   clause: ClauseId;

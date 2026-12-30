@@ -44,10 +44,9 @@ import { defaultConfigPath, discoverProjects, loadConfig, resolveProjectsDir } f
 
 export type { DemoStep, DemoStepKind } from '@forge/contracts';
 export { DEMO_STEP_KINDS } from '@forge/contracts';
-export type { ReleaseStep, ReleaseConfig, BuildProcess } from '@forge/contracts';
+export type { ReleaseStep, ReleaseConfig } from '@forge/contracts';
 
 export type {
-  LoggingConfig,
   AcceptanceGateConfig,
   TestProcessLocal,
   TestProcessCi,
@@ -64,11 +63,9 @@ import { parseDemoMeans } from './demo-means.ts';
 import {
   parseAppType,
   parseArtifactRoot,
-  parseBuildProcess,
   parseDemoProcess,
   parseInstructions,
   parseKb,
-  parseLogging,
   parseNorthStar,
   parseReleaseProcess,
   parseSkills,
@@ -218,8 +215,6 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
     'standing_work_item_acs',
   );
 
-  const logging = parseLogging(obj.logging);
-
   // M2 optional fields
   const northStar = parseNorthStar(obj.northStar);
   const instructions = parseInstructions(obj.instructions);
@@ -229,7 +224,6 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
   const kb = parseKb(obj.kb);
   const artifactRoot = parseArtifactRoot(obj.artifactRoot);
   const releaseProcess = parseReleaseProcess(obj.releaseProcess);
-  const buildProcess = parseBuildProcess(obj.buildProcess);
   const repo = parseRepo(obj.repo);
   const appType = parseAppType(obj.appType);
 
@@ -241,7 +235,6 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
     ...(ci_gate_unset_env ? { ci_gate_unset_env } : {}),
     ...(standing_work_item_acs ? { standing_work_item_acs } : {}),
     ...(acceptance_gate ? { acceptance_gate } : {}),
-    ...(logging ? { logging } : {}),
     ...(northStar !== undefined ? { northStar } : {}),
     ...(instructions !== undefined ? { instructions } : {}),
     ...(demoProcess !== undefined ? { demoProcess } : {}),
@@ -251,7 +244,6 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
     ...(artifactRoot !== undefined ? { artifactRoot } : {}),
     ...(appType !== undefined ? { appType } : {}),
     ...(releaseProcess !== undefined ? { releaseProcess } : {}),
-    ...(buildProcess !== undefined ? { buildProcess } : {}),
     ...(repo !== undefined ? { repo } : {}),
   };
 }

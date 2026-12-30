@@ -22,7 +22,7 @@
  * scripts/check-file-size.mjs. Siblings: preflight-gate.test.ts (C1/C1b/C7),
  * preflight-repo.test.ts (C2/C6), preflight-instructions.test.ts (C5/C8),
  * preflight-demo.test.ts (DEMO family), preflight-release.test.ts (C10),
- * preflight-build.test.ts (BUILD/ARTIFACTS).
+ * preflight-artifacts.test.ts (ARTIFACTS).
  *
  * happyProject()/tmp()/clause() are duplicated into every sibling (house
  * style — see project-create-atomicity.test.ts's own header) rather than
@@ -104,7 +104,7 @@ test('preflight: a fully-conformant project passes every clause and ok=true', ()
   try {
     const r = runPreflight(p.dir, { forgeRoot: p.forgeRoot });
     assert.equal(r.ok, true);
-    for (const id of ['C1', 'C1b', 'C2', 'C4', 'C5', 'C6', 'C7', 'C8', 'C10', 'BUILD', 'BRAIN', 'DEMO', 'DEMO-SKILL', 'ARTIFACTS'] as ClauseId[]) {
+    for (const id of ['C1', 'C1b', 'C2', 'C4', 'C5', 'C6', 'C7', 'C8', 'C10', 'BRAIN', 'DEMO', 'DEMO-SKILL', 'ARTIFACTS'] as ClauseId[]) {
       assert.equal(clause(r, id).pass, true, `${id} should pass: ${clause(r, id).detail}`);
     }
     assert.match(formatPreflightReport(r), /CONTRACT MET/);
