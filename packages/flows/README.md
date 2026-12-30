@@ -28,7 +28,7 @@ rule is the target, not a description of today.
 | git and pr mechanics | `add` · `assertLocalRemoteSynced` · `checkLocalRemoteSynced` · `finalizeMergedReadyForReview` · `mergePullRequest` · `rebasePreservedBranchOntoMain` |
 | artifacts, demo paths and budgets | `CostCeilingError` · `DEMO_JSON_BASENAME` · `DEMO_MD_BASENAME` · `OPERATOR_STOP_REASON` · `OperatorStopError` · `WedgeDetector` · `WedgeKillError` · `appendOperatorStopEvents` · `describeNodeAbort` · `operatorStopFilename` · `operatorStopPath` · `readOperatorStopRequest` · `reviewFindingsJsonPath` · `reviewOutcomeJsonPath` · `validateReviewFindings` · `wedgeKillRunnerError` · `worktreeDemoDir` · `worktreeDemoJsonPath` · `worktreeDemoRelDir` · `writeReleaseJson` · `writeReviewFindingsJson` · `writeReviewOutcomeJson` |
 | route factories the assembly plugs in | `applyPlanVerdict` · `applyReviewVerdict` · `handleHookRoutes` · `handleRecoveryRoutes` · `handleStudioPostRoutes` |
-| the review-comments sidecar | `REVIEW_COMMENTS_MAX` · `reviewCommentsPath` · `readReviewComments` · `writeReviewComments` · `appendReviewComment` · `resolveComment` · `editComment` · `deleteComment` · `deriveVerdictFromComments` |
+| the review-comments sidecar | `REVIEW_COMMENTS_MAX` · `reviewCommentsPath` · `readReviewComments` · `writeReviewComments` · `appendReviewComment` · `resolveComment` · `deleteComment` · `deriveVerdictFromComments` |
 | studio flow surface | `deriveFlowKickoff` · `validateFlow` · `validateArtifactRef` · `listFlowIds` · `serializeFlowDefinition` |
 
 ### Types

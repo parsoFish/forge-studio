@@ -38,7 +38,6 @@ vi.mock('@/lib/review-comments-client', () => ({
   fetchReviewComments: vi.fn(async () => comments.load.current),
   addReviewComment: vi.fn(),
   resolveReviewComment: vi.fn(),
-  editReviewComment: vi.fn(),
   deleteReviewComment: vi.fn(),
   isResponse: (r: { comments?: unknown }) => r.comments !== undefined,
 }));

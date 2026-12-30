@@ -17,7 +17,6 @@
  */
 import { describe, test, expect } from 'vitest';
 import {
-  stationIdForRef,
   edgeIdFor,
   nextStationPosition,
   canConnect,
@@ -34,23 +33,6 @@ const edges = [
   { id: 'plan__dev', source: 'plan', target: 'dev' },
   { id: 'dev__review', source: 'dev', target: 'review' },
 ];
-
-describe('naming a station by the agent it runs', () => {
-  test('a declared handle names an agent ref; the rule resolves it to the node id', () => {
-    expect(stationIdForRef(nodes, 'dev')).toBe('dev');
-  });
-
-  test('an agent that is not on the canvas resolves to null, not to a wrong node', () => {
-    // §15.92: the failure branch is a distinct outcome. A best-effort fallback
-    // here would wire an edge to whichever station happened to be first.
-    expect(stationIdForRef(nodes, 'architect')).toBeNull();
-  });
-
-  test('the node id is found by agent ref even when it is not the node id', () => {
-    const placed = [{ id: 'fn-abc123', position: { x: 0, y: 0 }, data: { agentRef: 'architect' } }];
-    expect(stationIdForRef(placed, 'architect')).toBe('fn-abc123');
-  });
-});
 
 describe('the edge id scheme is the one the loader and the artifact picker share', () => {
   test('an edge id is `${source}__${target}`', () => {

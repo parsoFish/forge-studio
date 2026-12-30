@@ -637,7 +637,7 @@ export const HOME_LEDGER_LIMIT = 30;
  * Home's own "everything ledger": interleaves the flow-run rows Home already
  * derives (`deriveFlowLedgerRows(runs)`, unchanged) with the recent
  * standalone/flow-node agent rows `lib/agents-index.ts`'s
- * `fetchRecentAgentRuns` resolves, into ONE newest-first, deduped, bounded
+ * `fetchRecentAgentRunsWithMeta` resolves, into ONE newest-first, deduped, bounded
  * list — reusing `mergeRecentAgentRuns` UNCHANGED (D2, the reuse seam that
  * module's own header documents: a generic "flatten + sort + dedupe-by-id +
  * bound" merge, not agent-specific despite its name).

@@ -1,9 +1,9 @@
 /**
- * W7-B7 route pins (artifact-plan-15) — the review-comment sidecar's edit +
- * delete endpoints. The UI's only prior mutations were append + resolve, so a
+ * W7-B7 route pins (artifact-plan-15) — the review-comment sidecar's delete
+ * endpoint. The UI's only prior mutations were append + resolve, so a
  * non-blocking comment (no resolve affordance) was PERMANENT and a typo'd
- * concern could never be corrected. Both routes reuse the same proper-lockfile
- * guard and return the full sidecar + re-derived verdict, like append/resolve.
+ * concern could never be corrected. Delete reuses the same proper-lockfile
+ * guard and returns the full sidecar + re-derived verdict, like append/resolve.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ async function post(url: string, path: string, body: Record<string, unknown>): P
   return { status: res.status, json: await res.json() };
 }
 
-test('review-comments edit + delete round-trip: append → edit body/blocking → delete; verdict re-derived at each step', async () => {
+test('review-comments round-trip: append → delete → append corrected; verdict re-derived at each step', async () => {
   const forgeRoot = mkdtempSync(join(tmpdir(), 'b7-rc-routes-'));
   try {
     mkdirSync(join(forgeRoot, '_logs'), { recursive: true });
@@ -39,25 +39,19 @@ test('review-comments edit + delete round-trip: append → edit body/blocking �
       const id = added.json.comment.id as string;
       assert.equal(added.json.derivedVerdict.kind, 'approve');
 
-      // Edit: escalate to blocking with a corrected body.
-      const edited = await post(url, `/api/review-comments/${CYCLE}/edit`, { commentId: id, body: 'label casing breaks the AC', blocking: true });
-      assert.equal(edited.status, 200);
-      assert.equal(edited.json.comments[0].body, 'label casing breaks the AC');
-      assert.equal(edited.json.comments[0].blocking, true);
-      assert.equal(edited.json.derivedVerdict.kind, 'send-back', 'edit re-derives the verdict');
-
-      // Empty patch refused.
-      const nothing = await post(url, `/api/review-comments/${CYCLE}/edit`, { commentId: id });
-      assert.equal(nothing.status, 400);
-
       // Delete clears it — the sidecar is empty and the verdict re-derives approve.
       const deleted = await post(url, `/api/review-comments/${CYCLE}/delete`, { commentId: id });
       assert.equal(deleted.status, 200);
       assert.equal(deleted.json.comments.length, 0);
       assert.equal(deleted.json.derivedVerdict.kind, 'approve');
 
-      // Missing commentId → 400 (both routes).
-      assert.equal((await post(url, `/api/review-comments/${CYCLE}/edit`, { body: 'x' })).status, 400);
+      // Correcting a comment is delete plus add: the new body and blocking flag stand alone.
+      const corrected = await post(url, `/api/review-comments/${CYCLE}`, { region: 'ac-1', body: 'label casing breaks the AC', blocking: true });
+      assert.equal(corrected.status, 200);
+      assert.deepEqual(corrected.json.comments.map((c: { body: string; blocking: boolean }) => [c.body, c.blocking]), [['label casing breaks the AC', true]]);
+      assert.equal(corrected.json.derivedVerdict.kind, 'send-back', 'the corrected comment re-derives the verdict');
+
+      // Missing commentId → 400.
       assert.equal((await post(url, `/api/review-comments/${CYCLE}/delete`, {})).status, 400);
 
       // Traversal cycleId → 400, never a write.

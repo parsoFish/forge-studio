@@ -51,10 +51,12 @@ test('a blocking comment\'s inline runner command becomes the derived WHEN + qua
       assert.deepEqual(got.derivedVerdict.qualityGateCmd, ['python3', '-m', 'pytest', 'tests/']);
       assert.equal(events(forgeRoot).filter((e) => e.message === 'review.comment-gate-extracted').length, 1);
 
-      // Edit to a pipeline: refused by name, fallback kept.
-      const edited = await post(url, `/api/review-comments/${CYCLE}/edit`, { commentId: 'C-1', body: 'run `pytest tests/ | tee out.txt`' });
-      assert.equal(edited.status, 200);
-      assert.equal(edited.json.derivedVerdict.qualityGateCmd, undefined);
+      // Replaced by a pipeline (delete, then add): refused by name, fallback kept.
+      assert.equal((await post(url, `/api/review-comments/${CYCLE}/delete`, { commentId: 'C-1' })).status, 200);
+      const replaced = await post(url, `/api/review-comments/${CYCLE}`, { region: 'ac-2', body: 'run `pytest tests/ | tee out.txt`', blocking: true });
+      assert.equal(replaced.status, 200);
+      assert.equal(replaced.json.derivedVerdict.kind, 'send-back');
+      assert.equal(replaced.json.derivedVerdict.qualityGateCmd, undefined);
       const err = events(forgeRoot).filter((e) => e.message === 'review.comment-gate-extracted' && e.event_type === 'error');
       assert.equal(err.length, 1);
       assert.equal(err[0]!.metadata.cmd, 'pytest tests/ | tee out.txt');

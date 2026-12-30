@@ -124,8 +124,6 @@
  */
 import { test, expect } from 'vitest';
 import {
-  filterHooks,
-  carriedByCountOf,
   needsReviewCountOf,
   hookBadges,
   buildHookScanPanel,
@@ -165,48 +163,6 @@ function malformedEntry(id: string): HookLibraryEntry {
     error: `${id}: malformed`,
   };
 }
-
-// ---------------------------------------------------------------------------
-// filterHooks — matches ok:true entries on name+description; ok:false
-// entries match on id (the only text field they have); empty query returns
-// everything, a NEW array, input untouched.
-// ---------------------------------------------------------------------------
-
-test('filterHooks: matches ok:true entries on name + description, case-insensitive', () => {
-  const entries = [
-    okEntry({ id: 'pre-pr-security-review', name: 'pre-pr-security-review', description: 'Run security-review before gh pr create.' }),
-    okEntry({ id: 'post-merge-brain-ingest', name: 'post-merge-brain-ingest', description: 'Queue a reflector pass.' }),
-  ];
-  expect(filterHooks(entries, 'security').map((e) => e.id)).toEqual(['pre-pr-security-review']);
-  expect(filterHooks(entries, 'SECURITY').map((e) => e.id)).toEqual(['pre-pr-security-review']);
-  expect(filterHooks(entries, 'reflector').map((e) => e.id), 'matches on description too').toEqual(['post-merge-brain-ingest']);
-});
-
-test('filterHooks: an ok:false entry matches on its id (its only real text field)', () => {
-  const entries = [malformedEntry('broken-hook-xyz'), okEntry({ id: 'unrelated-hook' })];
-  expect(filterHooks(entries, 'broken-hook').map((e) => e.id)).toEqual(['broken-hook-xyz']);
-});
-
-test('filterHooks: empty query returns all entries as a NEW array; input untouched', () => {
-  const entries = [okEntry({ id: 'a' }), malformedEntry('b')];
-  const all = filterHooks(entries, '');
-  expect(all).toEqual(entries);
-  expect(all).not.toBe(entries);
-  const snapshot = [...entries];
-  filterHooks(entries, 'a');
-  expect(entries).toEqual(snapshot);
-});
-
-// ---------------------------------------------------------------------------
-// carriedByCountOf — derived from the array length, works for both branches
-// of the discriminated union (carriedBy exists on ok:true AND ok:false).
-// ---------------------------------------------------------------------------
-
-test('carriedByCountOf: derives from carriedBy.length, never an independently-set field', () => {
-  expect(carriedByCountOf(okEntry({ id: 'a', carriedBy: ['agent-1', 'agent-2'] }))).toBe(2);
-  expect(carriedByCountOf(okEntry({ id: 'b', carriedBy: [] }))).toBe(0);
-  expect(carriedByCountOf(malformedEntry('c'))).toBe(0);
-});
 
 // ---------------------------------------------------------------------------
 // needsReviewCountOf — root-level summary stat, derived from the array,

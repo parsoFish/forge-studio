@@ -12,7 +12,6 @@ import { TemplateEditor } from '@/components/studio/TemplateEditor';
 import { ProvenanceBadge } from '@/components/ProvenanceBadge';
 import {
   fetchTemplate,
-  createTemplate,
   updateTemplate,
   deleteTemplate,
   type TemplateDetail,
@@ -59,14 +58,13 @@ export default function TemplateDetailPage() {
   // the old static banner with no way to retry short of a manual reload
   // (crosscut-22).
   const [loadError, setLoadError] = useState<{ error: string; status?: number } | null>(null);
-  // W7-B4 (library-17): edit / duplicate / delete state. Only the two
+  // W7-B4 (library-17): edit / delete state. Only the two
   // single-file categories are writable; scaffolds render the reason.
   const [editing, setEditing] = useState(false);
   const [editContent, setEditContent] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [duplicating, setDuplicating] = useState(false);
 
   const load = useCallback(async (templateId: string) => {
     setState('loading');
@@ -99,7 +97,7 @@ export default function TemplateDetailPage() {
   }, [reload]);
 
   // Refill ONLY while failed — never re-load over the operator's in-flight
-  // edit/duplicate/delete state (mirrors every other detail page's rule).
+  // edit/delete state (mirrors every other detail page's rule).
   useBridgeRecoveryWhenFailed(loadError !== null, reload);
 
   // ---- W7-B4 (library-17): authoring actions -----------------------------
@@ -137,22 +135,6 @@ export default function TemplateDetailPage() {
       return;
     }
     router.push('/templates');
-  }
-
-  async function handleDuplicate() {
-    if (!detail || detail.category === 'project-scaffold') return;
-    const suggested = `${id}-copy`;
-    const newId = window.prompt('Id for the duplicate (lowercase-kebab):', suggested);
-    if (!newId) return;
-    setDuplicating(true);
-    setActionError(null);
-    const r = await createTemplate({ category: detail.category, id: newId.trim(), duplicateOf: id });
-    setDuplicating(false);
-    if (!r.ok) {
-      setActionError(r.error ?? 'duplicate failed');
-      return;
-    }
-    router.push(`/templates/${encodeURIComponent(newId.trim())}`);
   }
 
   const categoryAttr = state === 'ready' ? detail!.category : undefined;
@@ -207,8 +189,8 @@ export default function TemplateDetailPage() {
 
         {state === 'ready' && detail && (
           <>
-            {/* W7-B4 (library-17): templates gain create/edit/duplicate/
-                delete. Scaffolds are whole directory trees — read-only,
+            {/* W7-B4 (library-17): templates gain create/edit/delete.
+                Scaffolds are whole directory trees — read-only,
                 WITH the reason shown, never a silently-absent affordance. */}
             <div style={{ marginTop: 16 }}>
               {writable ? (
@@ -225,17 +207,6 @@ export default function TemplateDetailPage() {
                       : null
                   }
                   error={actionError}
-                  extra={
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      data-action="duplicate-template"
-                      onClick={() => void handleDuplicate()}
-                      disabled={duplicating}
-                    >
-                      {duplicating ? 'Duplicating…' : 'Duplicate'}
-                    </button>
-                  }
                 />
               ) : (
                 <p data-component="template-readonly" style={{ fontSize: 12.5, color: 'var(--faint)', fontStyle: 'italic', margin: 0 }}>

@@ -807,21 +807,6 @@ export async function fetchRuns(flowId?: string): Promise<Run[]> {
   return (body.runs ?? []).map(parseRun);
 }
 
-/** Stage C — a decomposed, not-yet-running initiative the develop flow can launch. */
-export type PlannedInitiative = {
-  initiativeId: string;
-  project: string | null;
-  title: string;
-  ready: boolean;
-  blockedBy: string[];
-};
-
-/** Fetch the develop-able (planned) initiatives for the initiative-select kickoff. */
-export async function fetchPlannedInitiatives(): Promise<PlannedInitiative[]> {
-  const body = await studioRead<{ planned?: PlannedInitiative[] }>('/api/runs/planned');
-  return body.planned ?? [];
-}
-
 /**
  * W7-FIX-A3 (round-2 finding 2) — a run lookup with the bridge's PER-RUN
  * existence fact attached. `run: null` says the queue knows no such run;
@@ -1874,20 +1859,6 @@ export async function fetchContractStages(id: string): Promise<ContractStageRow[
  *  pending a merge to main. */
 export async function fetchRepoStatus(projectId: string): Promise<RepoStatus> {
   return readRepoStatus(await studioRead<Record<string, unknown>>(`/api/studio/projects/${encodeURIComponent(projectId)}/repo-status`));
-}
-
-/** Merge the accumulated forge-studio changes into the project's default branch + push. */
-export async function saveProjectRepo(
-  projectId: string,
-): Promise<{ ok: boolean; merged: boolean; pushed: boolean; detail: string; error?: string }> {
-  const r = await studioPost(`/api/studio/projects/${encodeURIComponent(projectId)}/save-repo`, {});
-  return {
-    ok: r.ok,
-    error: r.error,
-    merged: r.data?.merged === true,
-    pushed: r.data?.pushed === true,
-    detail: typeof r.data?.detail === 'string' ? r.data.detail : '',
-  };
 }
 
 // --- Stage D — preflight resolution -----------------------------------------

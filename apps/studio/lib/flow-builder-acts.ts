@@ -33,20 +33,6 @@ export type ConnectVerdict = { ok: true } | { ok: false; reason: string };
 const STATION_GAP_X = 140;
 
 /**
- * The node id running `agentRef`, or `null`.
- *
- * `null` rather than a best-effort fallback: a declared handle names an agent,
- * and resolving a missing one to "whichever station is first" would wire an
- * edge to the wrong station and report success (§15.92).
- */
-export function stationIdForRef(
-  nodes: readonly StationNodeLike[],
-  agentRef: string,
-): string | null {
-  return nodes.find((n) => n.data.agentRef === agentRef)?.id ?? null;
-}
-
-/**
  * The edge id scheme, pinned. `flowEdgesToRF` mints this id when a flow loads
  * and `handleArtifactPick` looks an edge up by it; ReactFlow's auto-generated
  * id does not match, so an artifact label would land on no edge.
@@ -58,8 +44,8 @@ export function edgeIdFor(source: string, target: string): string {
 /**
  * Where a station placed WITHOUT a cursor goes. A drop carries the pointer
  * position; a press does not, so the position has to be a rule — clear of
- * every existing station, on the same row as the leftmost one, so a following
- * auto-layout has something sane to work from.
+ * every existing station, on the row of the topmost one. The next load lays the
+ * flow out by its edges.
  */
 export function nextStationPosition(nodes: readonly StationNodeLike[]): { x: number; y: number } {
   if (nodes.length === 0) return { x: 0, y: 0 };
@@ -137,8 +123,8 @@ export function pickerAnchorFor(
  * does not (jsdom without the shim, older runtimes).
  *
  * A pure string rule, so it lives here with the other rules rather than beside
- * the one call site that needs it. Station ids are `stationIdForRef`'s output —
- * an agent ref, or an `fn-<hex>` for a placed station — so the fallback's
+ * the one call site that needs it. Station ids are an agent ref, or
+ * an `fn-<hex>` for a placed station — so the fallback's
  * character class covers every id the builder can mint; anything outside it is
  * escaped rather than passed through into a selector.
  */

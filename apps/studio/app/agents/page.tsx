@@ -16,7 +16,7 @@
  * Thin client shell (mirrors `app/agents/[id]/run/[runId]/page.tsx`'s own
  * precedent): fetches the agent roster (`fetchStudioAgents`, the SAME
  * fetch `/library` already makes) and the merged "recent agent runs"
- * ledger (`lib/agents-index.ts`'s `fetchRecentAgentRuns`) as two
+ * ledger (`lib/agents-index.ts`'s `fetchRecentAgentRunsWithMeta`) as two
  * INDEPENDENT effects, then renders the pure `AgentsIndexView`
  * (`components/studio/AgentsIndexView.tsx`) with whatever has resolved so
  * far. `StudioNav` lives HERE, not inside the pure view, so the view stays

@@ -5,7 +5,7 @@
  * `app/agents/page.tsx` is a thin client shell that fetches the agent
  * roster (`fetchStudioAgents` — the SAME fetch `/library` already makes)
  * and this section's "recent agent runs" ledger (`lib/agents-index.ts`'s
- * `fetchRecentAgentRuns`) and renders `<AgentsIndexView .../>` with the
+ * `fetchRecentAgentRunsWithMeta`) and renders `<AgentsIndexView .../>` with the
  * resolved data. `StudioNav` is mounted by the page shell and handed in as
  * the `nav` prop, rendered first inside the `main[data-page]`, so this
  * component stays renderable via `renderToStaticMarkup` without the router

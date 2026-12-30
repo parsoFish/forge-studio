@@ -5,11 +5,9 @@
  *
  * The defect: the index had no filter, no sort and no search — a static mirror
  * of the bridge's id-order with no operator lever at all. That is the same
- * defect `home-sessions-07` closed for `/sessions` in W7-B1, and this module
- * deliberately mirrors `./sessions-index-filter.ts` so the two indexes behave
- * the same way rather than each inventing their own filtering idiom.
+ * defect `home-sessions-07` named for `/sessions` in W7-B1.
  *
- * PURE on purpose (same contract as that precedent and as `./home-view.ts`):
+ * PURE on purpose (same contract as `./home-view.ts`):
  * no fetch, no DOM, no React. `ProjectsIndexBody` holds the filter STATE and
  * calls in here, so the behaviour is unit-testable without a mount.
  *
@@ -151,7 +149,7 @@ export function applyProjectFilters(
 
 /** Distinct values in FIRST-SEEN order — the option list offers only levels
  *  that actually exist in the current roster, never a hardcoded list that
- *  could drift from reality (`./sessions-index-filter.ts`'s own rule). */
+ *  could drift from reality. */
 export function distinctProjectHealthLevels(projects: readonly Project[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -165,8 +163,7 @@ export function distinctProjectHealthLevels(projects: readonly Project[]): strin
   return out;
 }
 
-/** See rule 2 in this file's header. Identical contract to
- *  `./sessions-index-filter.ts`'s `filterOptions`. */
+/** See rule 2 in this file's header. */
 export function filterOptions(present: readonly string[], active: string): string[] {
   return active !== '' && !present.includes(active) ? [...present, active] : [...present];
 }

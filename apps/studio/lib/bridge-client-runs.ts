@@ -372,14 +372,6 @@ export async function fetchDemoModel(cycleId: string): Promise<DemoModel | null>
 
 // ---- Run + gate write endpoints (M3-4) ----------------------------------
 
-/** Start a planned run for the given initiativeId. */
-export async function startRun(
-  initiativeId: string,
-): Promise<{ ok: boolean; error?: string; runId?: string }> {
-  const r = await bridgePost('/api/runs', { initiativeId, origin: 'human-directed' });
-  return { ok: r.ok, error: r.error, runId: r.data?.runId as string | undefined };
-}
-
 /** Resume a failed run (wraps forge requeue --resume-from=integrate). */
 export async function resumeRun(runId: string): Promise<{ ok: boolean; error?: string }> {
   return bridgePost(`/api/runs/${encodeURIComponent(runId)}/resume`);

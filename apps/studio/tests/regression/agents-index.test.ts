@@ -28,7 +28,6 @@ vi.mock('../../lib/studio-client', () => ({
 }));
 
 import {
-  fetchRecentAgentRuns,
   fetchRecentAgentRunsWithMeta,
   recentRunRowToLedgerRow,
   RECENT_AGENT_RUNS_LIMIT,
@@ -133,13 +132,6 @@ test('fetchRecentAgentRunsWithMeta threads a `kind` through to the aggregate —
   vi.mocked(fetchRecentAgentRunsAggregate).mockResolvedValue([]);
   await fetchRecentAgentRunsWithMeta([agent('a')], 7, 'standalone');
   expect(fetchRecentAgentRunsAggregate).toHaveBeenCalledWith(7, 'standalone');
-});
-
-test('fetchRecentAgentRuns (rows-only wrapper) resolves the mapped rows', async () => {
-  vi.mocked(fetchRecentAgentRunsAggregate).mockResolvedValue([wireRow()]);
-  const rows = await fetchRecentAgentRuns([agent('a')]);
-  expect(rows).toHaveLength(1);
-  expect(rows[0].agent).toBe('architect, project-manager');
 });
 
 

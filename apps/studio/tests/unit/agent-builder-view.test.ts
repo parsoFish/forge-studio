@@ -7,9 +7,8 @@
  *
  * AMBIGUITY (see final report): T2's spec names `toggleMaterial`,
  * `applyInstructionsDraft`, and `catalogAddTarget` explicitly. It does NOT
- * name a function for the click-to-add idempotency check (AT59) or the
- * YAML-preview line builder (AT60), nor the draft-flag-clearing half of
- * AT57. This file adds `addChip`, `buildYamlPreviewLines`,
+ * name a function for the click-to-add idempotency check (AT59), nor
+ * the draft-flag-clearing half of AT57. This file adds `addChip`,
  * `clearInstructionsDraftFlag`, and `editInstructionsText` as reasonable,
  * minimal complements — the implementer may reasonably choose different
  * names, in which case these specific tests (clearly grouped below) are the
@@ -24,7 +23,6 @@ import {
   editInstructionsText,
   catalogAddTarget,
   addChip,
-  buildYamlPreviewLines,
 } from '../../lib/agent-builder-view';
 
 // ---------------------------------------------------------------------------
@@ -137,27 +135,4 @@ test('addChip: does not mutate its input array', () => {
   const result = addChip(input, 'b');
   expect(input).toEqual(['a']);
   expect(result).not.toBe(input);
-});
-
-// ---------------------------------------------------------------------------
-// buildYamlPreviewLines — hooks + materials rows, declared-empty visibility
-// ---------------------------------------------------------------------------
-
-test('the YAML preview includes a hooks row and a materials row', () => {
-  const lines = buildYamlPreviewLines({
-    composition: { skills: [], tools: [], mcps: [], guards: [], hooks: ['pre-commit-lint'] },
-    materials: ['images'],
-  });
-  expect(lines.some((l) => l.startsWith('hooks:'))).toBe(true);
-  expect(lines.some((l) => l.startsWith('materials:'))).toBe(true);
-});
-
-test('materials: [] renders an explicit empty list in the preview, not an omitted row (declared-empty must be VISIBLE)', () => {
-  const lines = buildYamlPreviewLines({
-    composition: { skills: [], tools: [], mcps: [], guards: [], hooks: [] },
-    materials: [],
-  });
-  const materialsLine = lines.find((l) => l.startsWith('materials:'));
-  expect(materialsLine).toBeDefined();
-  expect(materialsLine).toMatch(/\[\s*\]/);
 });

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { StudioPage } from '@/components/StudioPage';
 import { fetchConnections, type ConnectionWire, type ConnectionKind } from '@/lib/connection-client';
-import { filterConnections, readinessCounts, connectionBadges, type ConnectionBadge } from '@/lib/connection-library-view';
+import { readinessCounts, connectionBadges, type ConnectionBadge } from '@/lib/connection-library-view';
 
 // ---------------------------------------------------------------------------
 // Connections library — /connections (R3-04-F2). A single flat,
@@ -39,7 +39,6 @@ export default function ConnectionLibraryPage() {
   const [entries, setEntries] = useState<ConnectionWire[]>([]);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +60,6 @@ export default function ConnectionLibraryPage() {
     };
   }, []);
 
-  const filtered = filterConnections(entries, query);
   const counts = readinessCounts(entries);
 
   return (
@@ -69,7 +67,7 @@ export default function ConnectionLibraryPage() {
       dataPage="connection-library"
       ready={status !== 'loading'}
       data={{
-        'data-connection-count': filtered.length,
+        'data-connection-count': entries.length,
         'data-available-count': counts.available,
         'data-not-installed-count': counts.notInstalled,
         'data-misconfigured-count': counts.misconfigured,
@@ -101,27 +99,6 @@ export default function ConnectionLibraryPage() {
           </div>
         )}
 
-        <input
-          type="text"
-          data-field="connection-search"
-          aria-label="Search connections"
-          placeholder="Search connections by name or description…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          style={{
- width: '100%',
-            maxWidth: 420,
-            marginBottom: 24,
-            background: 'var(--bg-2)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-sm, 6px)',
-            color: 'var(--text)',
-            fontSize: 13,
-            padding: '8px 11px',
-            boxSizing: 'border-box',
-          }}
-        />
-
         {status === 'loading' && (
           <div style={{ color: 'var(--dim)', fontSize: 13.5, padding: '24px 0' }}>Loading connections…</div>
         )}
@@ -143,15 +120,15 @@ export default function ConnectionLibraryPage() {
           </div>
         )}
 
-        {status === 'ready' && filtered.length === 0 && (
+        {status === 'ready' && entries.length === 0 && (
           <div style={{ color: 'var(--faint)', fontSize: 13, fontStyle: 'italic', padding: '24px 0' }}>
-            {query ? 'No connections match your search.' : 'No connections in the catalog.'}
+            No connections in the catalog.
           </div>
         )}
 
-        {status === 'ready' && filtered.length > 0 && (
+        {status === 'ready' && entries.length > 0 && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
-            {filtered.map((entry) => (
+            {entries.map((entry) => (
               <ConnectionCard key={entry.id} entry={entry} />
             ))}
           </div>

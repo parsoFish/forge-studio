@@ -27,7 +27,7 @@
  * renderer is invented for `contract-buildout` to prove this.
  */
 
-import { filePackageTabs, selectFile, type FilePackageState } from './file-package';
+import { filePackageTabs, type FilePackageState } from './file-package';
 import { dependencyDagView, type DependencyDagView } from './dependency-dag';
 import type {
   BrainStructureArtifact,
@@ -105,7 +105,7 @@ export function markdownDraftView(artifact: MarkdownDraftArtifact): MarkdownDraf
 }
 
 // ---------------------------------------------------------------------------
-// brainStructureView / selectBrainStructureFile — REUSE pin
+// brainStructureView — REUSE pin
 // ---------------------------------------------------------------------------
 
 export type BrainStructureView = {
@@ -123,13 +123,6 @@ export function brainStructureView(artifact: BrainStructureArtifact): BrainStruc
     themeCount: artifact.themeCount,
     filePackage: filePackageTabs(artifact.files),
   };
-}
-
-/** Delegates to the REAL, shared `selectFile` — never a bespoke
- *  reimplementation of its clamping behaviour. Returns a NEW view object
- *  (immutability); `themeCount` is unchanged. */
-export function selectBrainStructureFile(view: BrainStructureView, index: number): BrainStructureView {
-  return { ...view, filePackage: selectFile(view.filePackage, index) };
 }
 
 // ---------------------------------------------------------------------------
@@ -219,9 +212,8 @@ export function preferredGenerationFor(
 }
 
 // ---------------------------------------------------------------------------
-// filePackageArtifactView / selectFilePackageFile — R4-21, REUSE pin (mirrors
-// brainStructureView/selectBrainStructureFile's own reuse of the SHARED
-// FilePackage machinery exactly — no bespoke tab-strip state machine here
+// filePackageArtifactView — R4-21, REUSE pin (mirrors brainStructureView's
+// own reuse of the SHARED FilePackage machinery exactly — no bespoke tab-strip state machine here
 // either).
 // ---------------------------------------------------------------------------
 
@@ -232,13 +224,6 @@ export type FilePackageArtifactView = {
 
 export function filePackageArtifactView(artifact: FilePackageArtifact): FilePackageArtifactView {
   return { kind: 'file-package', filePackage: filePackageTabs(artifact.files) };
-}
-
-/** Delegates to the REAL, shared `selectFile` — never a bespoke
- *  reimplementation of its clamping behaviour. Returns a NEW view object
- *  (immutability), mirroring `selectBrainStructureFile` exactly. */
-export function selectFilePackageFile(view: FilePackageArtifactView, index: number): FilePackageArtifactView {
-  return { ...view, filePackage: selectFile(view.filePackage, index) };
 }
 
 // ---------------------------------------------------------------------------
