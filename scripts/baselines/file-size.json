@@ -3,7 +3,7 @@
   "apps/forge/tests/contract/bridge-studio-sibling-containment.test.ts": 944,
   "apps/forge/tests/integration/architect-runner-integration.test.ts": 1410,
   "apps/forge/tests/integration/bridge-studio-affordances.test.ts": 1042,
-  "apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts": 1293,
+  "apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts": 1291,
   "apps/forge/tests/integration/bridge-studio-authoring.test.ts": 936,
   "apps/forge/tests/integration/bridge-studio-community.test.ts": 908,
   "apps/forge/tests/integration/bridge-studio-flows.test.ts": 1062,
