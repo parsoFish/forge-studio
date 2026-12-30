@@ -101,7 +101,6 @@ export const EXPLICIT_MODULES = [
   'packages/projects/preflight-deps.ts',
   'packages/projects/preflight-instructions.ts',
   'packages/sessions/studio/session-artifact-derivers.ts',
-  'packages/stations/cycle-recap.ts',
   'packages/flows/requeue-resume.ts',
   'packages/knowledge/brain-paths.ts',
   'packages/knowledge/kb-job-state.ts',

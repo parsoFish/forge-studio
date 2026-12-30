@@ -671,12 +671,6 @@ packages/sessions/studio/session-kinds.ts readFileSync 1
 packages/sessions/turn-budget.ts readdirSync 1
 packages/sessions/turn-budget.ts statSync 1
 packages/sessions/turn-cost-rows.ts appendFileSync 1
-packages/stations/cycle-recap.ts existsSync 9
-packages/stations/cycle-recap.ts mkdirSync 1
-packages/stations/cycle-recap.ts readdirSync 1
-packages/stations/cycle-recap.ts readFileSync 4
-packages/stations/cycle-recap.ts statSync 1
-packages/stations/cycle-recap.ts writeFileSync 1
 packages/stations/demo-delta.ts readFileSync 2
 packages/stations/demo-model.ts existsSync 1
 packages/stations/demo-model.ts readdirSync 1
@@ -762,9 +756,9 @@ packages/stations/phases/reflector-questions.ts existsSync 1
 packages/stations/phases/reflector-questions.ts readFileSync 1
 packages/stations/phases/reflector-questions.ts writeFileSync 1
 packages/stations/phases/reflector.ts existsSync 7
-packages/stations/phases/reflector.ts mkdirSync 7
+packages/stations/phases/reflector.ts mkdirSync 6
 packages/stations/phases/reflector.ts readFileSync 2
-packages/stations/phases/reflector.ts writeFileSync 5
+packages/stations/phases/reflector.ts writeFileSync 3
 packages/stations/phases/release-finalize.ts execFileSync 1
 packages/stations/phases/release-finalize.ts existsSync 1
 packages/stations/phases/release-finalize.ts readFileSync 1
