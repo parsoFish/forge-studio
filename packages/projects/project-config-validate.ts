@@ -138,7 +138,7 @@ export function parseTestProcess(value: unknown): TestProcess {
       // a key the loader accepted and nothing read would look honoured.
       if (a.required !== undefined) {
         throw new Error(
-          "project-config: `testProcess.acceptance.required` is retired: whether an initiative must carry a live-acceptance work item is its change class's `acceptance` column (D-35) — run `forge project migrate <project-id>` to delete it",
+          "project-config: `testProcess.acceptance.required` is retired: whether an initiative must carry a live-acceptance work item is its change class's `acceptance` column (D-35) — delete the key",
         );
       }
       let requiresEnv: string[] | undefined;

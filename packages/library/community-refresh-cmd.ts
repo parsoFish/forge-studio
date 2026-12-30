@@ -5,9 +5,7 @@
  * (packages/library/community-refresh-run.ts), prints, and RETURNS a number that
  * orchestrator/cli.ts hands to `process.exit`. It makes no decision of its
  * own about what a refresh means — that lives in the runner, so the bridge
- * route reaches the identical behaviour. Shape copied from
- * `cmdProjectMigrate` (packages/projects/project-migrate.ts), which is this repo's
- * exemplar for a two-level `forge <noun> <verb>` handler.
+ * route reaches the identical behaviour.
  *
  * EXIT CODES, and why each one:
  *   0  the pass completed and every source that could be verified was

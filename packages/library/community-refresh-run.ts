@@ -15,7 +15,7 @@
  *   community-refresh-cmd.ts                       argv + console + exit code.
  *   bridge-studio-community.ts                     HTTP status + JSON body.
  *
- * That is `migrateProjectConfig`'s own shape (packages/projects/project-migrate.ts): a pure
+ * The shape is a pure
  * decision function returning a typed `{ok:true,…} | {ok:false, reason, …}`
  * union that never throws for an EXPECTED failure, plus thin surfaces that
  * render it. A caller can therefore render a distinct remedy per `reason`

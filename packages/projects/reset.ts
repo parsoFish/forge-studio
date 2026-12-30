@@ -2,8 +2,8 @@
  * `forge project reset <id>` + Studio's "Rebuild contract" (S3, 1.0.md §3) —
  * the ONE new capability M4 adds to the projects package. Regenerates the
  * mechanisms forge itself owns in a drifted project's `.forge/project.json`
- * (`testProcess`, `demoProcess`, `releaseProcess`, `standing_work_item_acs`) and relocates any bound project skill whose
- * `SKILL.md` sits outside the resolver's hardcoded scan path, while leaving
+ * (`testProcess`, `demoProcess`, `releaseProcess`, `standing_work_item_acs`)
+ * and relocates any bound project skill whose `SKILL.md` sits outside the resolver's hardcoded scan path, while leaving
  * every judgment-carrying field (`northStar`, `instructions`, `kb`,
  * `artifactRoot`, `repo`, `name`, secret VALUES) untouched. See
  * `_1.0/plans/M4-projects-reset-spec.md` for the file:line research this
@@ -447,9 +447,8 @@ function computeGitignoreDrift(projectDir: string): GitignoreDrift {
 
 /**
  * PURE — reads `.forge/project.json` (via `loadProjectConfig`, so a
- * malformed / un-migrated config throws exactly as it does everywhere else
- * in this package; `forge project migrate` is the remedy for the latter —
- * Q6, this module never re-implements that mapping), the matched starter's
+ * malformed config, or one with the retired flat gate keys, throws exactly as
+ * it does everywhere else in this package), the matched starter's
  * own `.forge/project.json`, and `.forge/skills/**`. Writes nothing, spawns
  * nothing. Throws on an unresolvable `projectDir`, an `AppTypeUnresolvedError`
  * when the app type cannot be pinned to a real starter (fix a — see that

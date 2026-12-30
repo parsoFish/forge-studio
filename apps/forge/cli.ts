@@ -37,7 +37,6 @@ import { worktreeDemoDir } from '@forge/flows';
 import { cmdAgent, cmdAgentRun } from './agent-run.ts';
 import { AGENT_DISPATCH_DEPS } from './session-kind-deps.ts';
 
-import { cmdProjectMigrate } from '@forge/projects';
 import { cmdProjectReset } from '@forge/projects';
 import { cmdCommunity } from '@forge/library';
 
@@ -134,11 +133,9 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
       process.exit(await cmdCommunity(args.slice(1), FORGE_ROOT));
       break;
     case 'project':
-      // Both hidden from help — one-shot repairs Studio's error text points the operator
-      // at: `migrate` is W7-B6's flat-keys→testProcess fix, `reset` is S3's contract rebuild.
-      if (args[1] === 'migrate') process.exit(cmdProjectMigrate(args.slice(2)));
+      // Hidden from help: S3's contract rebuild, the CLI half of Studio's "Rebuild contract".
       if (args[1] === 'reset') process.exit(cmdProjectReset(args.slice(2)));
-      console.error('forge project: subcommands: migrate <project-id>, reset <project-id> [--dry-run|--apply]');
+      console.error('forge project: subcommands: reset <project-id> [--dry-run|--apply]');
       process.exit(2);
       break;
     case '--help':
