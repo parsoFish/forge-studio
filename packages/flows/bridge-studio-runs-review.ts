@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { parseManifest, persistManifestSendBack, persistManifestSpecs } from './manifest.ts';
 import type { AcceptanceCriterion } from './work-item.ts';
 import { compileFixWorkItems, writeReviewCapExhaustedMarker, hasReviewCapExhaustedMarker, FixLoopCapError, FixConcernInvalidError } from './fix-work-items.ts';
-import { loadConfig, resolveReviewLoopCaps, sendJson, allowedOrigin, stringList, type StudioContext } from '@forge/kernel';
+import { defaultConfigPath, loadConfig, resolveReviewLoopCaps, sendJson, allowedOrigin, stringList, type StudioContext } from '@forge/kernel';
 import { notify } from './notify.ts';
 import { writeVerdictJson } from './flow-artifacts.ts';
 import { createLogger, type EventLogger } from '@forge/kernel';
@@ -404,7 +404,7 @@ export async function applyReviewVerdict(
     // D-20: the round this send-back opens + the config-owned caps. The
     // compiler enforces both caps BEFORE writing (reject-then-park — accepting
     // would enqueue work that never runs).
-    const caps = resolveReviewLoopCaps();
+    const caps = resolveReviewLoopCaps(loadConfig(defaultConfigPath(ctx.forgeRoot)));
     const currentRound = (manifest.review_rounds ?? 0) + 1;
     const { appended, workItem, supersedes } = compileFixWorkItems({
       worktreePath,

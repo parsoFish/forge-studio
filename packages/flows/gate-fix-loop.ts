@@ -34,6 +34,7 @@ import {
   FixLoopCapError,
   FixConcernInvalidError,
   type FixConcernSource,
+  type FixLoopCaps,
 } from './fix-work-items.ts';
 
 export type GateFixEnqueueResult =
@@ -48,6 +49,8 @@ export type EnqueueGateFixInput = {
   failedGate: 'local' | 'ci' | 'docs';
   /** The cycle's effective project full-suite command (CycleInput.qualityGateCmd). */
   projectGateCmd: string[];
+  /** Round / total fix-WI caps. Defaults to `forge.config.json`'s `review` block. */
+  caps?: FixLoopCaps;
 };
 
 /** Mirror of the `.forge/last-gate-failure.md` path the gate writes (cycle-helpers.ts). */
@@ -114,7 +117,7 @@ export function enqueueGateFixWorkItems(input: EnqueueGateFixInput): GateFixEnqu
     }
   }
 
-  const caps = resolveReviewLoopCaps();
+  const caps = input.caps ?? resolveReviewLoopCaps();
   let currentRound = 1;
   try {
     currentRound = (parseManifest(readFileSync(manifestPath, 'utf8')).review_rounds ?? 0) + 1;

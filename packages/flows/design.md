@@ -23,9 +23,9 @@ reach into factory, and they are disclosed rather than described away:
 |---|---|---|
 | `cycle.ts` | `orchestrator/phases/executor-{table,deps}.ts` | `package-to-legacy` ×2 |
 | `finalize-merged.ts` | `@forge/stations/phases/reflector.ts` | `package-layer-order` |
-| `cycle-pm-hallucination.test.ts`, `wi-dispatch-scheduler.test.ts` | factory phases | `package-layer-order` ×2 |
+| `cycle-pm-hallucination.test.ts` | factory phases | `package-layer-order` |
 
-All five are baselined, owned by **M5-A**, and listed in this lane's handoffs.
+All four are baselined, owned by **M5-A**, and listed in this lane's handoffs.
 `cycle.ts` is the shape to fix first: it constructs the executor itself instead
 of receiving one, which is the port being half-applied — exactly the thing
 `runFlow` avoids one level up.

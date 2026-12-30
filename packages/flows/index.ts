@@ -50,15 +50,14 @@ export { DERIVED_CEILING_MARGIN_SHARE, initiativeTitle, mintAndPersistManifestCy
 export { recordedPmValidationErrors } from './requeue-resume.ts';
 export { isContainedProjectRepoPath, isSafeProjectName, isSafeCycleId } from './manifest-path-guard.ts';
 export { promoteManifests } from './promote-manifests.ts';
-export { listPlannedInitiatives, manifestBlockedClauses } from './planned-initiatives.ts';
+export { manifestBlockedClauses } from './planned-initiatives.ts';
 export { mintTriggeredInitiative } from './mint-triggered-initiative.ts';
 
 // ---- Work items and their worktrees ----------------------------------------
 export { type AcceptanceCheck, acLabel } from './acceptance-check.ts';
 export { type CouplingPair, DEV_WORK_ITEM_ID_PATTERN, REJECTED_SET_MARKER, WORK_ITEM_FILE_PATTERN, type WorkItem, type RequiredPathsSource, gateRequiredPaths, parseWorkItem, readWorkItemsFromDir, serializeWorkItem, topologicalOrder, validateWorkItem, validateWorkItemSet, writeWorkItem, writeWorkItemStatus } from './work-item.ts';
 export { createWiWorktree, removeWiWorktree, unmergedCommitCount, wiWorktreePath } from './wi-worktree.ts';
-export { type MergeConflictDetail, type MergeQueue, createMergeQueue, mergeAndPublish, mergeWiIntoCycle } from './wi-merge-back.ts';
-export { type DispatchOutcome, runConcurrentDispatch } from './wi-dispatch-scheduler.ts';
+export { type MergeConflictDetail, mergeAndPublish, mergeWiIntoCycle } from './wi-merge-back.ts';
 export { devWorkItemsDir, remintSendBackItems, reviewCapExhaustedPath, supersededFixWorkItemsIn, writeMergeGateConfigErrorMarker, writeReviewCapExhaustedMarker } from './fix-work-items.ts';
 export { enqueueGateFixWorkItems } from './gate-fix-loop.ts';
 export {

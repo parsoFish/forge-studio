@@ -7,16 +7,9 @@
  * module owns the ONE point where that isolated work re-joins the cycle
  * branch: a `git merge --no-ff` of the WI branch into the cycle worktree.
  *
- * Serialized through `createMergeQueue()` — load-bearing since Phase 4 step 6
- * (concurrent WI dispatch): only one merge may touch the cycle worktree's
- * working tree at a time. `mergeAndPublish` (below) folds the status write +
- * origin push into the SAME queued critical section as the merge itself
- * (Phase 4 step 6 review fix): every operation that touches the shared cycle
- * worktree's working tree/branch for a landed WI — merge, status file,
- * push — happens inside ONE `mergeQueue.enqueue()` turn, so "only one op
- * touches the cycle worktree at a time" is structural (the queue itself
- * enforces it) rather than an emergent property of the caller never
- * `await`-ing between the merge resolving and the push completing.
+ * `mergeAndPublish` (below) folds the status write + origin push into the
+ * SAME synchronous call as the merge, and the dev loop dispatches one WI at a
+ * time, so nothing else touches the cycle worktree while a WI lands.
  *
  * A merge conflict is reported here, not retried — `git merge --abort`
  * restores the cycle worktree to a clean state before returning, so the
@@ -249,8 +242,7 @@ function isForgeScratchPath(path: string): boolean {
  * merge failure as terminal for the WI (conflict-specific recovery is a
  * later step).
  *
- * Pure git plumbing — NOT single-flight itself. Callers serialize concurrent
- * invocations against the SAME cycle worktree through `createMergeQueue()`.
+ * Pure git plumbing.
  */
 export function mergeWiIntoCycle(opts: {
   cycleWorktreePath: string;
@@ -376,17 +368,8 @@ export type MergeAndPublishResult =
  * `failed`, e.g. distinguishing a merge conflict from a plain ralph
  * failure).
  *
- * Phase 4 step 6 review fix: previously the status write + push ran in the
- * caller AFTER `mergeQueue.enqueue(() => mergeWiIntoCycle(...))` had already
- * resolved — safe only because every statement in between happened to be a
- * synchronous, non-`await`-ing call, an invariant nothing enforced or
- * tested. Folding all three operations into the SAME queued callback makes
- * "only one op touches the cycle worktree's working tree/branch at a time"
- * structural: the merge queue's serialization guarantee now covers the
- * entire landed-WI sequence, not just the merge.
- *
- * Callers still own serialization: like `mergeWiIntoCycle`, this is pure
- * plumbing — pass it to `createMergeQueue().enqueue()`.
+ * All three operations run in one synchronous call: nothing else touches the
+ * cycle worktree's working tree or branch while a WI lands.
  */
 export function mergeAndPublish(opts: {
   cycleWorktreePath: string;
@@ -439,28 +422,4 @@ function extractStderr(err: unknown): string {
   const stdout = typeof e?.stdout === 'string' ? e.stdout : e?.stdout?.toString();
   if (stdout && stdout.length > 0) return stdout;
   return err instanceof Error ? err.message : String(err);
-}
-
-export type MergeQueue = { enqueue: <T>(fn: () => T | Promise<T>) => Promise<T> };
-
-/**
- * A minimal async mutex: `enqueue` chains callers so only one runs its
- * function at a time, in call order, regardless of how quickly they were
- * scheduled. One queue instance must be shared by every WI dispatch that
- * merges into the SAME cycle worktree — create it once per dev-loop run.
- */
-export function createMergeQueue(): MergeQueue {
-  let tail: Promise<void> = Promise.resolve();
-  return {
-    enqueue<T>(fn: () => T | Promise<T>): Promise<T> {
-      const started = tail.then(fn);
-      // The queue's own chain must never stall on a caller's rejection —
-      // only the `started` promise returned to that caller carries it.
-      tail = started.then(
-        () => undefined,
-        () => undefined,
-      );
-      return started;
-    },
-  };
 }

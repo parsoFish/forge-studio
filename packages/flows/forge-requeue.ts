@@ -50,7 +50,6 @@ import { FixRoundRefusedError, fixRoundHeadRefusal, haltedFixIds, inferRequeueRe
 import { keepStrandedWorkItems } from './wi-worktree.ts';
 import { emitOrchestratorEvent } from './orchestrator-event.ts';
 import { assertManifestPathFields } from './manifest-path-guard.ts';
-import { normaliseLegacyFixGatesAtReentry } from './legacy-fix-gate.ts';
 import { rearmResumableFixWorkItems } from './fix-work-items.ts';
 
 export type RequeueOptions = {
@@ -124,7 +123,7 @@ export function runRequeue(
   const forgeRoot = opts.forgeRoot ?? FORGE_ROOT;
   const queuePaths = getPaths(join(forgeRoot, '_queue'));
 
-  const resolved = resolveInitiativeId(initInput, { queueRoot: queuePaths.root });
+  const resolved = resolveInitiativeId(initInput);
   if (resolved.kind !== 'ok') {
     throw new Error(`requeue: no initiative resolves "${initInput}" (${resolved.kind}). Check the queue on Studio's Recovery screen.`);
   }
@@ -250,8 +249,6 @@ export function runRequeue(
     for (const k of keepStrandedWorkItems({ worktreePath, projectRepoPath, initiativeId })) emitOrchestratorEvent(join(forgeRoot, '_logs'), manifest.cycle_id ?? initiativeId, 'log', 'wi.kept-at-classification', { initiative_id: initiativeId, ...k });
   }
   if (fixRound) {
-    // forge-nk1y.22: a pre-#1172 gate-fix WI carries the no-op gate ['true'] — give it the failing gate's own command.
-    normaliseLegacyFixGatesAtReentry({ worktreePath, initiativeId, cycleId: manifest.cycle_id ?? initiativeId, logsRoot: join(forgeRoot, '_logs') });
     // forge-mfv5.1.56: a round halted on budget-failed fix WIs resumes them from their kept branches.
     rearmResumableFixWorkItems(worktreePath, haltedFixIds(forgeRoot, manifest.cycle_id));
   }

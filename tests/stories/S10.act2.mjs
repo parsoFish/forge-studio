@@ -390,14 +390,14 @@ export const ACT_2 = [
     },
     {
       // ROW 149 ROUND 2 — WAITS FOR `active`, NEVER `complete`, AND WHY.
-      // `resolveDevWiConcurrency` (`packages/kernel/config.ts:325-333`)
-      // resolves to `DEFAULT_DEV_WI_CONCURRENCY = 1` (`:299`) for this ground
-      // (no `FORGE_DEV_WI_CONCURRENCY` env, no `dev.maxConcurrentWorkItems` in
-      // gitpulse's `forge.config.json`, and `developer-ralph`'s own SKILL.md
+      // The dev loop has no concurrency setting: `dispatchInOrder` awaits each
+      // work item before it starts the next, whatever an agent declares. It
+      // used to have a cap, 1 for this ground
+      // (`developer-ralph`'s own SKILL.md
       // frontmatter declares `fanout: concurrencyCap: 1`,
       // `skills/developer-ralph/SKILL.md:26-29`) — WIs dispatch SEQUENTIALLY,
       // one Ralph loop at a time (`developer-loop.ts:1196-1210`'s
-      // `runConcurrentDispatch`). But the operator stop is honoured ONLY at
+      // `dispatchInOrder`). But the operator stop is honoured ONLY at
       // TWO checkpoints — `CycleInput.shouldStopBeforeWorkItem`, consulted
       // BEFORE a WI's worktree is created (`developer-loop.ts:1152`,
       // wired to the flag file at `flow-runner.ts:461-464`), and the next

@@ -55,17 +55,6 @@ export type ForgeConfig = {
     desktop?: boolean;
     webhook_url?: string | null;
   };
-  /** Unifier tuning (G4 as amended 2026-07-11). */
-  /** Dev-loop tuning (Phase 4 step 6 — concurrent WI dispatch). */
-  dev?: {
-    /**
-     * Max concurrently in-flight per-WI Ralph loops (each in its own
-     * worktree — see `wi-worktree.ts` / `wi-dispatch-scheduler.ts`). Default
-     * `DEFAULT_DEV_WI_CONCURRENCY` (1 — the pre-step-6 serial behavior).
-     * Never unbounded — clamped to `DEV_WI_CONCURRENCY_CEILING`.
-     */
-    maxConcurrentWorkItems?: number;
-  };
   /**
    * N6 (plan 2.8): post-merge CI watch tuning. After a confirmed merge the
    * closure phase polls the merged commit's GitHub Actions runs, bounded by
@@ -291,74 +280,23 @@ export function resolveProjectsDir(forgeRoot: string, cfg?: ForgeConfig): string
   return resolve(root, chosen);
 }
 
-
-/**
- * Phase 4 step 6 — the pre-step-6 behavior (one WI's Ralph loop at a time)
- * is the default; concurrency is opt-in.
- */
-export const DEFAULT_DEV_WI_CONCURRENCY = 1;
-/**
- * Hard ceiling regardless of env/config input — "never unbounded" (each
- * concurrent slot is its own worktree + Ralph agent invocation; an
- * unbounded cap would let a large initiative fan out to N simultaneous
- * agent processes with no resource guard).
- */
-export const DEV_WI_CONCURRENCY_CEILING = 8;
-
-/**
- * Resolve the dev-loop's per-WI concurrency cap. Precedence (preserves
- * the operator levers: an explicit env/config value still wins):
- *   1. `FORGE_DEV_WI_CONCURRENCY` env var (operator/CI override)
- *   2. `dev.maxConcurrentWorkItems` from `forge.config.json` (operator lever)
- *   3. `definitionCap` — the fanout AGENT's declared `fanout.concurrencyCap`
- *      (R2-03-F4: the declared cap is the agent's DEFAULT — it replaces the
- *      hardcoded `DEFAULT_DEV_WI_CONCURRENCY` as the source of the default, but
- *      does NOT shadow an operator's explicit config/env override)
- *   4. `DEFAULT_DEV_WI_CONCURRENCY` (1 — serial, byte-identical to pre-step-6;
- *      the fallback when no agent declares a cap)
- *
- * Non-finite / zero / negative values are ignored (fall through — a cap
- * below 1 would dispatch nothing). The resolved value is always clamped to
- * `DEV_WI_CONCURRENCY_CEILING` ("never unbounded"), even a definition-declared
- * cap — the resource guard is deliberate, not an artifact of the old design.
- */
-export function resolveDevWiConcurrency(cfg: ForgeConfig = loadConfig(), definitionCap?: number): number {
-  const clamp = (n: number): number => Math.min(Math.floor(n), DEV_WI_CONCURRENCY_CEILING);
-  const fromEnv = Number(process.env.FORGE_DEV_WI_CONCURRENCY);
-  if (Number.isFinite(fromEnv) && fromEnv >= 1) return clamp(fromEnv);
-  const fromCfg = cfg.dev?.maxConcurrentWorkItems;
-  if (typeof fromCfg === 'number' && Number.isFinite(fromCfg) && fromCfg >= 1) return clamp(fromCfg);
-  if (typeof definitionCap === 'number' && Number.isFinite(definitionCap) && definitionCap >= 1) return clamp(definitionCap);
-  return DEFAULT_DEV_WI_CONCURRENCY;
-}
-
 /** N6: default post-merge CI watch window (bounded — forge never waits forever). */
 export const DEFAULT_POST_MERGE_CI_TIMEOUT_MS = 10 * 60_000;
 /** N6: default post-merge CI poll interval. */
 export const DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS = 30_000;
 
 /**
- * Resolve the post-merge CI watch tuning. Precedence (mirrors
- * `resolveUnifierGateFailureCap`):
- *   1. `FORGE_POST_MERGE_CI_TIMEOUT_MS` / `FORGE_POST_MERGE_CI_POLL_MS` env vars
- *   2. `postMergeCi.{timeoutMs,pollIntervalMs}` from `forge.config.json`
- *   3. the defaults above
- * Non-finite / non-positive values are ignored (fall through).
+ * Resolve the post-merge CI watch tuning: `postMergeCi.{timeoutMs,pollIntervalMs}` from
+ * `forge.config.json`, else the defaults above. Non-finite / non-positive values are ignored.
  */
 export function resolvePostMergeCiConfig(
   cfg: ForgeConfig = loadConfig(),
 ): { timeoutMs: number; pollIntervalMs: number } {
-  const pick = (envName: string, cfgValue: number | undefined, fallback: number): number => {
-    const fromEnv = Number(process.env[envName]);
-    if (Number.isFinite(fromEnv) && fromEnv > 0) return Math.floor(fromEnv);
-    if (typeof cfgValue === 'number' && Number.isFinite(cfgValue) && cfgValue > 0) {
-      return Math.floor(cfgValue);
-    }
-    return fallback;
-  };
+  const pick = (cfgValue: number | undefined, fallback: number): number =>
+    typeof cfgValue === 'number' && Number.isFinite(cfgValue) && cfgValue > 0 ? Math.floor(cfgValue) : fallback;
   return {
-    timeoutMs: pick('FORGE_POST_MERGE_CI_TIMEOUT_MS', cfg.postMergeCi?.timeoutMs, DEFAULT_POST_MERGE_CI_TIMEOUT_MS),
-    pollIntervalMs: pick('FORGE_POST_MERGE_CI_POLL_MS', cfg.postMergeCi?.pollIntervalMs, DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS),
+    timeoutMs: pick(cfg.postMergeCi?.timeoutMs, DEFAULT_POST_MERGE_CI_TIMEOUT_MS),
+    pollIntervalMs: pick(cfg.postMergeCi?.pollIntervalMs, DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS),
   };
 }
 
