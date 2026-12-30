@@ -1,21 +1,13 @@
-// boot-studio — the ONE `forge studio` boot for the harnesses (W7-C3,
-// A0-deferred dedupe). Three scripts each hand-rolled the same core: spawn
-// the canonical launcher (`forge studio --no-open`, production build + `next
+// boot-studio — the shared `forge studio` boot for the harnesses: spawn the
+// canonical launcher (`forge studio --no-open`, production build + `next
 // start`), wait for its deterministic `forge-studio-ready {json}` stdout
 // line, and kill the whole detached process GROUP on timeout (a half-booted
 // studio holds ports 4123/4124; rejecting without killing strands a zombie
 // that blocks every subsequent run — 2026-07-11 R3).
 //
-//   - `spawnStudioReady` is that shared core. Policy stays with each caller:
-//       scripts/e2e-deadpaths   → no-spawn seam, 120s budget
-//       scripts/verify-cycle    → reuse-existing probe first, real spawn env
-//                                 (it drives REAL cycles), 150s budget, its
-//                                 own post-ready output tee
-//   - Timeout budgets are the callers' own measured numbers (W6-P3 review
-//     finding #4: readiness includes a one-time cold `next build`, measured
-//     18.06s + 50% margin ≈ 30s on top of each harness's pre-existing
-//     bridge/bind budget). This module imposes no default policy beyond a
-//     generous ceiling.
+// Policy stays with each caller: the env, any reuse-existing probe, and the
+// timeout budget (its own measured number; readiness includes a one-time cold
+// `next build`). This module imposes only a generous default ceiling.
 import { spawn } from 'node:child_process';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
