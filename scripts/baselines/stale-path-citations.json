@@ -426,12 +426,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/regression/bridge-studio-demo-builder-containment.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/regression/bridge-studio-project-create-containment.test.ts",
     "kind": "path",
     "cited": "brain/profile.md",

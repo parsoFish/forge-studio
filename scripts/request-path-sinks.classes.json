@@ -813,13 +813,7 @@
   "class": "unguarded",
   "guard": null,
   "verified": "exec",
-  "note": "`project` / `sessionId` / `element` / generation number and filename"
- },
- "packages/sessions/bridge-studio-instructions.ts": {
-  "class": "guarded",
-  "guard": "resolveGuardedPath",
-  "verified": "exec",
-  "note": "`project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot`"
+  "note": "`project` / `sessionId` / generation number and filename"
  },
  "packages/sessions/bridge-studio-kickoff.ts": {
   "class": "guarded",
