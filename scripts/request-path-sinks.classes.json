@@ -350,8 +350,8 @@
  "packages/flows/queue.ts": {
   "class": "not-request-derived",
   "guard": null,
-  "verified": "exec",
-  "note": "`GET /api/runs/planned` (the forge-develop kickoff surface) via `listPlannedInitiatives`"
+  "verified": "read",
+  "note": "`GET /api/cycles` via `listInFlight` (`apps/forge/bridge-cycle-scan.ts`); the architect step's `takenInitiativeIds` via `listAllInitiativeIds`; both enumerate server-owned queue dirs"
  },
  "packages/flows/requeue-resume.ts": {
   "class": "other",

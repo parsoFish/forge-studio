@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-258 files, 1474 sink calls; 190 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 82, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+256 files, 1469 sink calls; 190 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 82, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -65,7 +65,6 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/flows/forge-requeue.ts` | 17 | other |  | exec | `POST /api/initiatives` body manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.60: existsSync(projectRepoPath / worktreePath) gating the stranded-WI keep, both validated by assertManifestPathFields above it |
 | `packages/flows/gate-fix-loop.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/flows/gh-pinned.ts` | 2 | accidentally-safe |  |  | the PR lifecycle |
-| `packages/flows/initiative-id.ts` | 2 | unclassified |  |  |  |
 | `packages/flows/manifest.ts` | 24 | not-request-derived |  |  | `manifestPath` |
 | `packages/flows/mint-triggered-initiative.ts` | 3 | other |  | exec | `PUT /api/studio/flows/:id` body `project` → background flow-trigger sweep → minted manifest's `project` / `project_repo_path` |
 | `packages/flows/notify.ts` | 3 | unclassified |  |  |  |
@@ -76,12 +75,11 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/flows/phases/orchestrated-capture.ts` | 8 | guarded | `resolveGuardedPath` | read | a filename under `.capture/<side>/` (command-checkpoint-influenced) |
 | `packages/flows/phases/ralph-spec-lint.ts` | 4 | unclassified |  |  |  |
 | `packages/flows/phases/wi-spec-compile.ts` | 2 | unclassified |  |  |  |
-| `packages/flows/planned-initiatives.ts` | 1 | unclassified |  |  |  |
 | `packages/flows/pr-branch-sync.ts` | 23 | accidentally-safe |  |  | the dev-loop close, reached from the cycle |
 | `packages/flows/pr-media.ts` | 1 | not-request-derived |  | exec | `ref` (this same file's own `git rev-parse` result, see row above), `relDir` (`worktreeDemoRelDir`) |
 | `packages/flows/pr.ts` | 13 | not-request-derived |  | exec | no request field |
 | `packages/flows/promote-manifests.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/flows/queue.ts` | 23 | not-request-derived |  | exec | `GET /api/runs/planned` (the forge-develop kickoff surface) via `listPlannedInitiatives` |
+| `packages/flows/queue.ts` | 21 | not-request-derived |  | read | `GET /api/cycles` via `listInFlight` (`apps/forge/bridge-cycle-scan.ts`); the architect step's `takenInitiativeIds` via `listAllInitiativeIds`; both enumerate server-owned queue dirs |
 | `packages/flows/requeue-resume.ts` | 10 | other |  | exec | `POST /api/initiatives` body manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.27 `fixRoundHeadRefusal` reads `_logs/<cycle_id>/events.jsonl` and runs `git -C project_repo_path` only after `runRequeue`'s `assertManifestPathFields` passed; forge-mfv5.1.56 `recordedRoundHalt` reads the drain's own `_logs/<cycle_id>/events.jsonl` (cycle_id `isSafeCycleId`-checked first) and `resumableFixCount` probes the guarded worktree's work-items |
 | `packages/flows/resume-branch.ts` | 1 | other |  |  | forge-mfv5.1.47: one execFileSync('git', ['-C', projectRepoPath, ...]) arg-array helper; projectRepoPath and the forge/<initiativeId> branch come from a claimed manifest that runOne's validateClaimable has already contained, never request bytes. |
 | `packages/flows/review-comments.ts` | 4 | guarded |  | read | `/api/review-comments/:cycleId` |
