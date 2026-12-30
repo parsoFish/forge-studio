@@ -936,12 +936,6 @@
     "count": 4
   },
   {
-    "file": "apps/studio/next.config.mjs",
-    "kind": "stem",
-    "cited": "flows-run",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/contract/bridge-transport-guard.test.ts",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
