@@ -136,12 +136,6 @@ export const HAND_ROUTE_CLASSIFICATION: readonly RouteClassification[] = [
     reason: 'saveProjectRepo merges + pushes the project default branch' },
   { method: 'PUT', route: '/api/studio/projects/:id', classification: 'refuse', action: 'git-remote', guard: 'route',
     reason: 'the durable save merges + pushes via saveProjectRepo after the local .forge/project.json write' },
-  // The SAME handler has always answered POST on this URL — its legacy entry
-  // gate was `method !== 'DELETE'`, not `method === 'PUT'` — but only the PUT
-  // row was ever classified here, so the POST path reached the same
-  // push-to-remote code with no dry-bridge row governing it.
-  { method: 'POST', route: '/api/studio/projects/:id', classification: 'refuse', action: 'git-remote', guard: 'route',
-    reason: 'identical code path to the PUT row above — same handler, same saveProjectRepo merge + push' },
   { method: 'POST', route: '/api/studio/hooks/:id/test-fire', classification: 'refuse', action: 'spawn-hook', guard: 'route',
     reason: 'forge-6gv.8.1: runs the hook\'s own script for real via runHookScriptAsync (bridge-studio-hooks-test-fire.ts)' },
 

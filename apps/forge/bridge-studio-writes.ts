@@ -15,7 +15,7 @@
  *
  * M4-PROJECTS CARVE (§4 step 2, worker B): every PROJECTS route this file
  * used to answer — `POST /api/studio/projects/create`, `POST
- * /api/studio/projects` (onboard), `PUT`+`POST /api/studio/projects/:id`,
+ * /api/studio/projects` (onboard), `PUT /api/studio/projects/:id`,
  * `POST /api/studio/projects/:id/save-repo`, `POST /api/studio/projects/:id/
  * preflight/fix-auto`, and the projects half of `POST /api/studio/projects/
  * :id/preflight/fix-agent` — has MOVED to `packages/projects/routes.ts`
