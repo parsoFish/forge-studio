@@ -70,7 +70,7 @@ export const EXPLICIT_MODULES = [
   // unresolved param, invisible unless the helper's own body is scanned.
   'packages/projects/project-config.ts',
   // SEC-05 q80 (FORWARD DEFENSE): the skill-package install + vendored-read
-  // helpers the /api/studio/skills/install and community-install/index routes
+  // helpers the authoring finalize and community-install/index routes
   // DELEGATE their per-entry filesystem walk to. The request-derived `id` and
   // package entry paths flow into these bodies by parameter.
   'packages/library/studio/skill-install.ts', 'packages/library/studio/skill-package.ts', 'packages/library/studio/skill-trust.ts', 'packages/library/bridge-studio-authoring-hook.ts', 'packages/library/bridge-studio-authoring-template.ts',
