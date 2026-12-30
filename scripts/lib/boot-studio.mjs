@@ -31,14 +31,12 @@ export async function probeHealthyBridge(bridgeUrl) {
 /**
  * Spawn `forge studio --no-open` and resolve when it prints its ready line.
  *
- * @param {{ env?: Record<string,string>, fullEnv?: Record<string,string|undefined>,
+ * @param {{ fullEnv?: Record<string,string|undefined>,
  *           timeoutMs?: number, log?: (s: string) => void,
  *           onSpawn?: (proc: import('node:child_process').ChildProcess) => void }} opts
- *   `env` is merged over process.env (harness seams like
- *   FORGE_ARCHITECT_NO_SPAWN / FORGE_DRY_BRIDGE go here). `fullEnv` is used
- *   VERBATIM instead — for callers whose env prep DELETES keys (verify-cycle's
- *   forgeSpawnEnv strips the headroom proxy vars; a merge over process.env
- *   would silently reinstate them). `log` receives every output chunk,
+ *   `fullEnv` is the child's whole environment, used VERBATIM and never merged
+ *   over process.env: verify-cycle's forgeSpawnEnv DELETES the headroom proxy
+ *   vars, and a merge would silently reinstate them. `log` receives every output chunk,
  *   before AND after ready. `onSpawn` fires SYNCHRONOUSLY with the child, so
  *   a caller's own fatal/SIGINT handler can reap a studio that is still
  *   booting — awaiting this promise would only hand it over at ready, and a
@@ -46,11 +44,11 @@ export async function probeHealthyBridge(bridgeUrl) {
  * @returns {Promise<{ proc: import('node:child_process').ChildProcess,
  *           uiUrl: string, bridgeUrl: string, stop: () => Promise<void> }>}
  */
-export function spawnStudioReady({ env = {}, fullEnv, timeoutMs = 300_000, log = () => {}, onSpawn } = {}) {
+export function spawnStudioReady({ fullEnv, timeoutMs = 300_000, log = () => {}, onSpawn } = {}) {
   return new Promise((res, rej) => {
     const proc = spawn(process.execPath,
       ['--experimental-strip-types', 'apps/forge/cli.ts', 'studio', '--no-open'],
-      { cwd: FORGE_ROOT, env: fullEnv ?? { ...process.env, ...env },
+      { cwd: FORGE_ROOT, env: fullEnv,
         stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     onSpawn?.(proc);
     let buf = '';
