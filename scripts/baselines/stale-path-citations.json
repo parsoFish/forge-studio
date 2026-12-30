@@ -3126,12 +3126,6 @@
     "count": 1
   },
   {
-    "file": "packages/projects/tests/integration/project-create.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/cli.ts",
-    "count": 1
-  },
-  {
     "file": "packages/projects/tests/integration/scaffold-write-provenance.test.ts",
     "kind": "path",
     "cited": "brain/profile.md",

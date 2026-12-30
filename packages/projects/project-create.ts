@@ -236,7 +236,7 @@ function stampAppType(projectDir: string, appType: string): void {
   // failed create. There is nothing to stamp in that case, and throwing here
   // would turn a clause the preflight is supposed to REPORT into a create
   // that dies. Pinned by "a template with no .forge/project.json"
-  // in `tests/integration/project-create.test.ts`.
+  // in `packages/projects/tests/integration/project-create.test.ts`.
   if (!existsSync(configPath)) return;
   const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
   raw.appType = appType;

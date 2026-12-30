@@ -755,6 +755,12 @@
   "verified": "read",
   "note": "`GET /api/studio/sessions/onboarding/:sessionId?project=`, `GET /api/studio/projects/:id/contract-stages`, and"
  },
+ "packages/projects/preflight-artifacts.ts": {
+  "class": "guarded",
+  "guard": null,
+  "verified": "read",
+  "note": "bridge preflight routes (via the validated project dir)"
+ },
  "packages/projects/preflight-repo.ts": {
   "class": "other",
   "guard": null,
@@ -778,12 +784,6 @@
   "guard": null,
   "verified": "read",
   "note": "`POST` body `name`, `appType`"
- },
- "packages/projects/project-migrate.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
  "packages/projects/project-repo-tx.ts": {
   "class": "other",
