@@ -1,5 +1,5 @@
 /**
- * authoring-session.ts — the session facts the authoring finalize route needs,
+ * authoring-session.ts — the session facts the authoring finalize sequence needs,
  * as library's OWN port (handoffs L1–L4).
  *
  * Library is rank 2 and `@forge/sessions` is rank 4, so this route may not

@@ -1,98 +1,70 @@
 /**
- * W7-B4 review finding 2 — RESTORED SUITE. This file is the R4-21 finalize
- * acceptance suite, recovered verbatim from `d85f462c^`. W7-B4's own
- * library-authoring tests were written OVER apps/forge/tests/integration/bridge-studio-authoring.test.ts
- * rather than beside it, deleting every pin below: for one wave,
- * `git grep 'authoring/finalize' -- '*.test.ts'` matched NOTHING while the
- * live POST /api/studio/authoring/finalize route still shipped. The route was
- * never changed — all 22 tests pass unmodified against the current code, which
- * is exactly why the loss was invisible. The W7-B4 tests keep the original
- * filename; this suite gets its own, so neither can silently replace the other.
- *
- * Acceptance tests for packages/library/bridge-studio-authoring.ts (R4-21 phase 2, WI-2,
- * AMENDMENT ROUND 2 — `_wave5/unit-specs/R4-21-phase2.md`, D5: finalize route
- * = the operator commit act). This is a T3 amendment-round-2 REWRITE, not an
- * incremental patch: round 1's own body (commit `4a8b6257`) pinned a request
- * body that still carried hook METADATA fields (`name, description, on,
- * matcher?, permissions?`) and a client-supplied `upstream` — round 1's file
- * header called that its own explicit "design call #2", stated openly rather
- * than silently guessed. Amendment-round-2 SUPERSEDES that call: the correct
- * wire contract is narrower.
+ * Acceptance tests for the authoring finalize sequence (`runFinalize`,
+ * packages/library/bridge-studio-authoring.ts), driven through the session
+ * verdict door — the one HTTP path that reaches it (R4-21 phase 2, WI-2, D5:
+ * finalize = the operator commit act).
  *
  * ---------------------------------------------------------------------------
- * THE CORRECTED CONTRACT (round 2) THIS FILE PINS
+ * THE CONTRACT THIS FILE PINS
  * ---------------------------------------------------------------------------
  *
- *  POST /api/studio/authoring/finalize { project, sessionId, kind, id } —
- *  NOTHING ELSE. Any other body field is DEAD DATA: the server never reads
- *  it, and the installed artifact is provably unaffected by it (RED-4-wire
- *  below).
+ *  POST /api/studio/sessions/authoring/:sessionId/awaiting-review-verdict
+ *  { project, verdict: 'approve', id } — NOTHING ELSE. Any other body field is
+ *  DEAD DATA: the server never reads it, and the installed artifact is provably
+ *  unaffected by it (WI2-4-wire below). The package KIND is not a field either:
+ *  the door derives it from the staged marker file (SKILL.md / hook.yaml /
+ *  template.md) — TBL-authoring-3 to -9 in
+ *  apps/forge/tests/integration/bridge-studio-affordances.test.ts pin that derivation and the missing-`id` refusals.
  *
- *   (1) guarded-read the session status;
- *   (2) require phase === 'awaiting-review' -> 409 otherwise;
- *   (3) guarded-write package_id (= the request's `id`) + phase:'committing';
- *   (4) await runInteractiveTurn(descriptor, ctx) — runs copyStagingToLibrary,
- *       landing the session's staging/ tree VERBATIM at
+ *   (1) the door resolves the session under the guard, requires the
+ *       `awaiting-review` affordance -> 409 otherwise, derives the kind -> 409
+ *       when no marker file is staged, and checks the id's shape -> 400;
+ *   (2) guarded-write package_id (= the request's `id`) + phase:'committing';
+ *   (3) await the authoring turn — runs copyStagingToLibrary, landing the
+ *       session's staging/ tree VERBATIM at
  *       <forgeRoot>/_interactive-library/<id>/ and advancing status to
  *       'committed'. This step is GENERIC — it does not understand skill vs.
- *       hook shape at all (interactive-finalizers.ts's own "scope discipline"
- *       header: "does not validate frontmatter, enforce skill/hook-specific
- *       semantics"). A hook-specific defect (forbidden binding key, bad `on`,
- *       malformed hook.yaml) is therefore NOT caught here — the landed copy
- *       always succeeds if the staged tree itself is containment-clean; the
- *       defect surfaces one step later, at (5).
- *   (5) read the landed _interactive-library/<id>/ through the guard and
+ *       hook shape at all. A hook-specific defect (forbidden binding key, bad
+ *       `on`, malformed hook.yaml) is therefore NOT caught here; it surfaces
+ *       one step later, at (4).
+ *   (4) read the landed _interactive-library/<id>/ through the guard and
  *       install:
- *         - skill -> stageSkillPackage + installSkillPackage (DRAFT, never
- *           approved — D2 of the batch-D plan). `upstream` is SERVER-MINTED —
- *           never read from the request body — because the provenance of an
- *           authored package IS the session that authored it: `{ source:
- *           'forge-authoring', ref: sessionId }`. A client-supplied
+ *         - skill -> installSkillPackage (DRAFT, never approved). `upstream` is
+ *           SERVER-MINTED — never read from the request body — because the
+ *           provenance of an authored package IS the session that authored it:
+ *           `{ source: 'forge-authoring', ref: sessionId }`. A client-supplied
  *           `upstream` would be unverifiable (it asserts its own origin).
  *         - hook -> hook METADATA (`name, description, on, matcher?,
  *           permissions?`) is read from the DRAFTED hook.yaml at
  *           `_interactive-library/<id>/hook.yaml` — parsed server-side —
- *           NEVER from parallel request-body fields. Rationale: the operator
- *           reviews the drafted hook.yaml in the session's file-package
- *           artifact pane (the ACTUAL thing that will ship); if the installed
- *           hook's `on`/`matcher`/`permissions` came from separate form
- *           fields instead, the reviewed artifact would not be what ships —
- *           a live divergence between declared data and installed data, the
- *           exact declared-data-fails-open shape this codebase's own
- *           standing rule guards against. The existing 2-file write contract
- *           (`hooks/<id>/hook.yaml` + `hooks/<id>/scripts/run.sh`, script
- *           always at the fixed relative path `scripts/run.sh`) and D-6's
- *           FORBIDDEN_HOOK_BINDING_KEYS / HOOK_LIFECYCLE_EVENTS checks now
- *           run against the LANDED hook.yaml's own fields, not the body's.
- *   (6) { ok:true, kind, id }.
+ *           NEVER from parallel request-body fields. The operator reviews the
+ *           drafted hook.yaml in the session's file-package artifact pane (the
+ *           ACTUAL thing that will ship); separate form fields would let the
+ *           reviewed artifact and the installed one diverge — the
+ *           declared-data-fails-open shape this codebase's own standing rule
+ *           guards against. FORBIDDEN_HOOK_BINDING_KEYS /
+ *           HOOK_LIFECYCLE_EVENTS run against the LANDED hook.yaml's fields.
+ *   (5) { ok:true, kind, id }.
  *
  * ---------------------------------------------------------------------------
- * T3 DESIGN CALLS THIS AMENDMENT MAKES (stated explicitly, matching this
- * repo's own "MY CALL" precedent):
+ * DESIGN CALLS
  * ---------------------------------------------------------------------------
  *
- *   1. `ctx.forgeRoot` resolution — UNCHANGED from round 1's call #1: the
- *      REAL, checked-in `studio/session-kinds.yaml` is copied byte-for-byte
- *      into the fixture forgeRoot at `before()` time.
- *   2. A hook-specific validation failure at step (5) does NOT roll back
- *      step (4)'s already-successful generic copy — nothing in D5 describes
- *      a rollback, and interactive-finalizers.ts's own header disclaims any
- *      hook-shape awareness at that layer. The negative hook tests below
- *      therefore assert the ARTIFACT that step (5) alone owns
- *      (`hooks/<id>/` absent) rather than guessing whether status.json's
- *      phase gets reverted — an unspecified, implementation-owned detail.
+ *   1. `ctx.forgeRoot` resolution: the REAL, checked-in
+ *      `studio/session-kinds.yaml` is copied byte-for-byte into the fixture
+ *      forgeRoot at `before()` time.
+ *   2. The negative hook tests assert the ARTIFACT that step (4) alone owns
+ *      (`hooks/<id>/` absent); the session's recovery to `awaiting-review` is
+ *      pinned separately (P5-P8).
  *   3. The session dir for these tests is seeded DIRECTLY (status.json +
- *      staging/ written by the test) — UNCHANGED from round 1's call #3.
- *   4. Server-minted upstream shape — pinned EXACTLY as the T3 brief states:
- *      `{ source: 'forge-authoring', ref: <sessionId> }`. Read back through
- *      `orchestrator/studio/skill-library.ts`'s own `extractProvenance`
- *      shape (`provenance.source` / `provenance.upstreamRef`) — the actual
- *      thing `installSkillPackage` persists (verified by reading that
- *      module's source, not guessed).
+ *      staging/ written by the test).
+ *   4. Server-minted upstream shape: `{ source: 'forge-authoring', ref:
+ *      <sessionId> }`, read back as `provenance.source` /
+ *      `provenance.upstreamRef` — the shape `installSkillPackage` persists.
  *
- * Style: real bridge (startBridge) + fetch, mirroring
+ * Style: real bridge (startBridge) + HTTP, mirroring
  * apps/forge/tests/integration/bridge-studio-skills.test.ts / apps/forge/tests/integration/bridge-studio-hooks.test.ts's
- * tmp-forge-root harness exactly (unchanged from round 1).
+ * tmp-forge-root harness.
  */
 
 import { test, before, after } from 'node:test';
@@ -107,6 +79,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { request } from 'node:http';
 import { join } from 'node:path';
 import { sessionDirSegments } from '@forge/kernel';
 import { tmpdir } from 'node:os';
@@ -115,12 +88,7 @@ import matter from 'gray-matter';
 import yaml from 'js-yaml';
 
 import { startBridge } from '../../ui-bridge.ts';
-// Does not exist in the NEW shape yet — the current packages/library/bridge-studio-authoring.ts
-// still implements the phase-1 {kind,id,entries,upstream} contract (round 1
-// already proved this RED; this amendment additionally proves the NARROWER
-// {project,sessionId,kind,id}-only contract RED for a DIFFERENT reason on the
-// happy paths — see the T3 report for the exact captured failure per test).
-import { dispatchRoute } from '@forge/kernel'; import { libraryRoutes } from '../../../../packages/library/routes.ts'; import { fixtureAgentFacts } from '../../../../packages/library/tests/test-fixtures/agent-fixture.ts'; import { fixtureFlowSource } from '../../../../packages/library/tests/test-fixtures/flow-fixture.ts'; import { inertAuthoringSession } from '../../../../packages/library/tests/test-fixtures/authoring-session-fixture.ts';
+import { fixtureFlowSource } from '../../../../packages/library/tests/test-fixtures/flow-fixture.ts';
 import { FORBIDDEN_HOOK_BINDING_KEYS, HOOK_LIFECYCLE_EVENTS } from '../../../../packages/library/studio/hook-library.ts';
 import { listTemplateLibrary } from '../../../../packages/library/studio/template-library.ts';
 import { SCAFFOLD_READONLY } from '../../../../packages/library/bridge-studio-templates.ts';
@@ -171,31 +139,37 @@ after(async () => {
   if (forgeRoot) rmSync(forgeRoot, { recursive: true, force: true });
 });
 
-async function postJson(url: string, body: unknown): Promise<Response> {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
-    body: JSON.stringify(body),
-  });
-}
-
-/** RAW-request variant (rule 38: a normal client normalizes ".." away before
- *  it ever leaves the process) — sends the body as a literal, already-built
- *  JSON string so a percent-encoded sequence in a string VALUE travels over
- *  the wire completely unmolested by any client-side normalization, exactly
- *  as a hand-crafted attacker request would send it. */
-async function postRaw(url: string, rawBody: string): Promise<Response> {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
-    body: rawBody,
+/** Approves an authoring session through the session verdict door — the one
+ *  HTTP path to `runFinalize`. `rest` is anything else a caller puts in the
+ *  body. The path is sent as written (`node:http`, not `fetch`, which
+ *  normalizes ".." away before it leaves the process), so `sessionId` reaches
+ *  the server exactly as percent-encoded here. */
+async function finalize(
+  { sessionId, encodedSessionId = encodeURIComponent(sessionId), ...body }: { project: string; sessionId: string; encodedSessionId?: string; id: string; [rest: string]: unknown },
+): Promise<Response> {
+  const { hostname, port } = new URL(bridgeUrl);
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        hostname, port, method: 'POST',
+        path: `/api/studio/sessions/authoring/${encodedSessionId}/awaiting-review-verdict`,
+        headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => resolve(new Response(Buffer.concat(chunks), { status: res.statusCode ?? 0 })));
+      },
+    );
+    req.on('error', reject);
+    req.end(JSON.stringify({ verdict: 'approve', ...body }));
   });
 }
 
 let sessionCounter = 0;
 /** Seeds `<forgeRoot>/_logs/_sessions/<project>/_authoring/<sessionId>/status.json`
  *  (+ optional staging/ files) DIRECTLY at an arbitrary location — the
- *  finalize route's own job starts at whatever phase is seeded; see file
+ *  finalize sequence's own job starts at whatever phase is seeded; see file
  *  header design call #3. Returns a fresh, never-reused sessionId so tests
  *  never collide. */
 function seedAuthoringSession(opts: {
@@ -251,8 +225,6 @@ function entriesExcludingLogs(root: string): string[] {
     .sort();
 }
 
-const FINALIZE_URL = () => `${bridgeUrl}/api/studio/authoring/finalize`;
-
 function hookYamlDraft(fields: Record<string, unknown>): string {
   return yaml.dump(fields);
 }
@@ -266,7 +238,7 @@ test('WI2-1: finalize at phase:"analyzing" -> 409, body naming the required phas
   const { sessionId, sessionDir } = seedAuthoringSession({ phase: 'analyzing' });
   assert.equal(readStatusPhase(sessionDir), 'analyzing', 'arrange: seeded status must start in analyzing');
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'should-not-install' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'should-not-install' });
   assert.equal(res.status, 409, `expected 409, got ${res.status}`);
   const body = (await res.json()) as { error?: string };
   assert.ok(body.error && /awaiting-review/.test(body.error), `409 body must name the required phase ("awaiting-review"), got: ${JSON.stringify(body)}`);
@@ -276,45 +248,12 @@ test('WI2-1: finalize at phase:"analyzing" -> 409, body naming the required phas
 });
 
 // ===========================================================================
-// WI3-0 (W8-B4/WI-3) — kind ENUMERATION pin. handleStudioAuthoringRoutes's
-// own gate (`kind !== 'skill' && kind !== 'hook' && kind !== 'template'`)
-// must refuse anything outside that closed set — pinned here so a future
-// replacement of the gate with something permissive (e.g. accepting any
-// non-empty string) is caught by THIS suite. 'connection' names the ONE
-// object kind forge deliberately keeps NON-authorable
-// (packages/library/tests/contract/connections-no-authoring.test.ts) — this is the enforcement for the
-// authoring finalize route specifically; 'flow' is a second, unrelated
-// non-package object kind, proving the gate is a closed enum, not a
-// one-off "not connection" special case.
-// ===========================================================================
-
-for (const badKind of ['connection', 'flow']) {
-  test(`WI3-0: finalize with kind:'${badKind}' (outside the closed skill|hook|template set) -> 400 at the route boundary; the session never even reaches the committing turn`, async () => {
-    const { sessionId, sessionDir } = seedAuthoringSession({
-      phase: 'awaiting-review',
-      staging: { 'SKILL.md': matter.stringify('\n# x\n', { name: 'x', description: 'd' }) },
-    });
-
-    const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: badKind, id: `should-not-install-${badKind}` });
-    const text = await res.text();
-    assert.equal(res.status, 400, `expected 400 for kind:'${badKind}', got ${res.status}: ${text}`);
-    const body = JSON.parse(text) as { error?: string };
-    assert.ok(body.error && /skill/.test(body.error) && /hook/.test(body.error) && /template/.test(body.error), `400 body must name the allowed set (skill/hook/template), got: ${JSON.stringify(body)}`);
-
-    assert.equal(readStatusPhase(sessionDir), 'awaiting-review', `kind:'${badKind}' must be refused before the committing turn ever runs — status.json must be untouched`);
-    assert.equal(existsSync(join(forgeRoot, 'skills', `should-not-install-${badKind}`)), false, `kind:'${badKind}' must install nothing under skills/`);
-    assert.equal(existsSync(join(forgeRoot, 'studio', 'hooks', `should-not-install-${badKind}`)), false, `kind:'${badKind}' must install nothing under studio/hooks/`);
-    assert.equal(existsSync(join(forgeRoot, 'studio', 'artifact-templates', `should-not-install-${badKind}.md`)), false, `kind:'${badKind}' must install nothing under studio/artifact-templates/`);
-  });
-}
-
-// ===========================================================================
 // D5 happy path (skill) — installs the LANDED package (from staging/ via
 // copyStagingToLibrary), as a DRAFT, palette-invisible; upstream is
 // SERVER-MINTED, never read from the (now-nonexistent) body field.
 // ===========================================================================
 
-test('WI2-2: finalize (skill) body is EXACTLY {project,sessionId,kind,id} -> 200; skills/<id>/SKILL.md exists with the STAGED bytes; provenance is SERVER-MINTED {source:"forge-authoring",ref:sessionId}; draft+paletteVisible:false; the SEPARATE approve route flips paletteVisible true', async () => {
+test('WI2-2: finalize (skill) body is EXACTLY {project,verdict,id} -> 200; skills/<id>/SKILL.md exists with the STAGED bytes; provenance is SERVER-MINTED {source:"forge-authoring",ref:sessionId}; draft+paletteVisible:false; the SEPARATE approve route flips paletteVisible true', async () => {
   const STAGED_CONTENT = matter.stringify('\n# Authored Skill\n\nBody.\n', { name: 'Authored Skill', description: 'authored via the creation-agent authoring session' });
   const { sessionId, sessionDir } = seedAuthoringSession({
     phase: 'awaiting-review',
@@ -322,9 +261,8 @@ test('WI2-2: finalize (skill) body is EXACTLY {project,sessionId,kind,id} -> 200
   });
   assert.equal(readStatusPhase(sessionDir), 'awaiting-review', 'arrange: seeded status must start in awaiting-review');
 
-  // The body is EXACTLY the 4 fields the corrected contract admits — no
-  // upstream, no entries.
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'authored-skill' });
+  // The body is EXACTLY what the door admits — no upstream, no entries, no kind.
+  const res = await finalize({ project: PROJECT, sessionId, id: 'authored-skill' });
   const text = await res.text();
   assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { ok: boolean; kind: string; id: string };
@@ -381,7 +319,7 @@ test('WI2-2: finalize (skill) body is EXACTLY {project,sessionId,kind,id} -> 200
 // the (now-nonexistent) body fields.
 // ===========================================================================
 
-test('WI2-3: finalize (hook) body is EXACTLY {project,sessionId,kind,id} -> 200; hooks/<id>/hook.yaml carries the DRAFTED name/description/on/matcher/permissions + script:"scripts/run.sh"; hooks/<id>/scripts/run.sh carries the drafted script bytes; unbound', async () => {
+test('WI2-3: finalize (hook) body is EXACTLY {project,verdict,id} -> 200; hooks/<id>/hook.yaml carries the DRAFTED name/description/on/matcher/permissions + script:"scripts/run.sh"; hooks/<id>/scripts/run.sh carries the drafted script bytes; unbound', async () => {
   const STAGED_SCRIPT = '#!/usr/bin/env bash\necho "authored hook ran"\n';
   const draftedYaml = hookYamlDraft({
     name: 'Authored Hook',
@@ -399,7 +337,7 @@ test('WI2-3: finalize (hook) body is EXACTLY {project,sessionId,kind,id} -> 200;
 
   // The body carries NO hook metadata at all — everything must come from the
   // drafted hook.yaml the operator actually reviewed.
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: 'authored-hook' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'authored-hook' });
   const text = await res.text();
   assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { ok: boolean; kind: string; id: string };
@@ -449,7 +387,7 @@ test('WI2-3b: a drafted hook.yaml declaring a FORBIDDEN_HOOK_BINDING_KEYS key ->
     staging: { 'hook.yaml': draftedYaml, 'scripts/run.sh': '#!/usr/bin/env bash\necho x\n' },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: 'binding-hook' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'binding-hook' });
   const text = await res.text();
   assert.equal(res.status, 400, `expected 400, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { error?: string };
@@ -470,7 +408,7 @@ test('WI2-3c: a drafted hook.yaml whose "on" is outside HOOK_LIFECYCLE_EVENTS ->
     staging: { 'hook.yaml': draftedYaml, 'scripts/run.sh': '#!/usr/bin/env bash\necho x\n' },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: 'bad-event-hook' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'bad-event-hook' });
   const text = await res.text();
   assert.equal(res.status, 400, `expected 400, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { error?: string };
@@ -509,7 +447,7 @@ test('W8-B6: a drafted hook.yaml with a matcher on a tool-less event -> 400 nami
     staging: { 'hook.yaml': draftedYaml, 'scripts/run.sh': '#!/usr/bin/env bash\necho x\n' },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: 'incoherent-trigger-hook' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'incoherent-trigger-hook' });
   const text = await res.text();
   assert.equal(res.status, 400, `expected 400, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { error?: string };
@@ -538,7 +476,7 @@ test('W8-B6: the SAME matcher on a tool-scoped event finalizes normally — the 
     staging: { 'hook.yaml': draftedYaml, 'scripts/run.sh': '#!/usr/bin/env bash\necho x\n' },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: 'coherent-trigger-hook' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'coherent-trigger-hook' });
   const text = await res.text();
   assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
   assert.equal(
@@ -548,9 +486,11 @@ test('W8-B6: the SAME matcher on a tool-scoped event finalizes normally — the 
   );
 });
 
-const MALFORMED_HOOK_DRAFTS: { label: string; staging: Record<string, string> }[] = [
+const MALFORMED_HOOK_DRAFTS: { label: string; staging: Record<string, string>; status?: number }[] = [
   {
+    // No marker file, so the door cannot derive a kind and refuses first.
     label: 'missing hook.yaml entirely',
+    status: 409,
     staging: { 'scripts/run.sh': '#!/usr/bin/env bash\necho x\n' },
   },
   {
@@ -563,14 +503,14 @@ const MALFORMED_HOOK_DRAFTS: { label: string; staging: Record<string, string> }[
   },
 ];
 
-for (const { label, staging } of MALFORMED_HOOK_DRAFTS) {
-  test(`WI2-3d: a drafted hook.yaml that is ${label} -> 400, nothing written under hooks/<id> (fail loud, never a fabricated default)`, async () => {
+for (const { label, staging, status = 400 } of MALFORMED_HOOK_DRAFTS) {
+  test(`WI2-3d: a drafted hook.yaml that is ${label} -> ${status}, nothing written under hooks/<id> (fail loud, never a fabricated default)`, async () => {
     const { sessionId } = seedAuthoringSession({ phase: 'awaiting-review', staging });
     const id = `malformed-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
 
-    const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id });
+    const res = await finalize({ project: PROJECT, sessionId, id });
     const text = await res.text();
-    assert.equal(res.status, 400, `expected 400 for "${label}", got ${res.status}: ${text}`);
+    assert.equal(res.status, status, `expected ${status} for "${label}", got ${res.status}: ${text}`);
 
     assert.equal(existsSync(join(forgeRoot, 'studio', 'hooks', id)), false, `"${label}" must result in NOTHING written under hooks/<id>`);
   });
@@ -589,12 +529,12 @@ function templateDraft(fields: Record<string, unknown>, body = '\nDescribe the a
   return matter.stringify(body, fields);
 }
 
-test("WI3-1: finalize (template, category:'planning') body is EXACTLY {project,sessionId,kind,id} -> 200; studio/artifact-templates/<id>.md exists with the DRAFTED body and NO stray 'category' field; listTemplateLibrary lists it", async () => {
+test("WI3-1: finalize (template, category:'planning') body is EXACTLY {project,verdict,id} -> 200; studio/artifact-templates/<id>.md exists with the DRAFTED body and NO stray 'category' field; listTemplateLibrary lists it", async () => {
   const draft = templateDraft({ category: 'planning', id: 'authored-template', name: 'Authored Template', kind: 'file' });
   const { sessionId, sessionDir } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'template.md': draft } });
   assert.equal(readStatusPhase(sessionDir), 'awaiting-review', 'arrange: seeded status must start in awaiting-review');
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'template', id: 'authored-template' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'authored-template' });
   const text = await res.text();
   assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { ok: boolean; kind: string; id: string };
@@ -623,7 +563,7 @@ test("WI3-2: finalize (template, category:'demo-output') installs into studio/de
   const draft = templateDraft({ category: 'demo-output', id: 'authored-demo-el', name: 'Authored Demo Element', phase: 'present', description: 'captures the thing' });
   const { sessionId } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'template.md': draft } });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'template', id: 'authored-demo-el' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'authored-demo-el' });
   const text = await res.text();
   assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
 
@@ -645,7 +585,7 @@ test("WI3-3: a drafted template.md declaring category:'project-scaffold' -> 400 
   const draft = templateDraft({ category: 'project-scaffold', id: 'authored-scaffold', name: 'Authored Scaffold' });
   const { sessionId, sessionDir } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'template.md': draft } });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'template', id: 'authored-scaffold' });
+  const res = await finalize({ project: PROJECT, sessionId, id: 'authored-scaffold' });
   const text = await res.text();
   assert.equal(res.status, 400, `expected 400, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { error?: string };
@@ -657,14 +597,11 @@ test("WI3-3: a drafted template.md declaring category:'project-scaffold' -> 400 
   assert.equal(readStatusPhase(sessionDir), 'awaiting-review', 'a refused project-scaffold finalize must leave the session recoverable');
 });
 
-const MALFORMED_TEMPLATE_DRAFTS: { label: string; staging: Record<string, string> }[] = [
+const MALFORMED_TEMPLATE_DRAFTS: { label: string; staging: Record<string, string>; status?: number }[] = [
   {
-    // A non-empty staging/ (mirrors MALFORMED_HOOK_DRAFTS's own "missing
-    // hook.yaml entirely" case) so copyStagingToLibrary's generic step 5
-    // still lands something and reaches step 6 — an EMPTY staging/ would
-    // instead fail earlier, at the SAME generic "staging dir missing"
-    // refusal P5-2 already pins, never reaching this arm's own check at all.
+    // No marker file, so the door cannot derive a kind and refuses first.
     label: 'missing template.md entirely',
+    status: 409,
     staging: { 'README.md': 'not a template — the draft never wrote template.md\n' },
   },
   {
@@ -681,14 +618,14 @@ const MALFORMED_TEMPLATE_DRAFTS: { label: string; staging: Record<string, string
   },
 ];
 
-for (const { label, staging } of MALFORMED_TEMPLATE_DRAFTS) {
-  test(`WI3-4: a drafted template.md that is ${label} -> 400, nothing written under studio/artifact-templates or studio/demo-elements (fail loud, never a fabricated default)`, async () => {
+for (const { label, staging, status = 400 } of MALFORMED_TEMPLATE_DRAFTS) {
+  test(`WI3-4: a drafted template.md that is ${label} -> ${status}, nothing written under studio/artifact-templates or studio/demo-elements (fail loud, never a fabricated default)`, async () => {
     const { sessionId } = seedAuthoringSession({ phase: 'awaiting-review', staging });
     const id = `malformed-tpl-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`.slice(0, 60).replace(/-+$/, '');
 
-    const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'template', id });
+    const res = await finalize({ project: PROJECT, sessionId, id });
     const text = await res.text();
-    assert.equal(res.status, 400, `expected 400 for "${label}", got ${res.status}: ${text}`);
+    assert.equal(res.status, status, `expected ${status} for "${label}", got ${res.status}: ${text}`);
 
     assert.equal(existsSync(join(forgeRoot, 'studio', 'artifact-templates', `${id}.md`)), false, `"${label}" must result in NOTHING written under studio/artifact-templates/`);
     assert.equal(existsSync(join(forgeRoot, 'studio', 'demo-elements', `${id}.md`)), false, `"${label}" must result in NOTHING written under studio/demo-elements/`);
@@ -708,10 +645,9 @@ test('WI2-4-wire (skill): a body carrying poisoned entries/upstream (removed fie
   const { sessionId } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'SKILL.md': STAGED_CONTENT } });
 
   const poisonedBase64 = Buffer.from(matter.stringify('\nATTACKER-SUPPLIED-BODY-CONTENT\n', { name: 'Attacker', description: 'd' }), 'utf8').toString('base64');
-  const res = await postJson(FINALIZE_URL(), {
+  const res = await finalize({
     project: PROJECT,
     sessionId,
-    kind: 'skill',
     id: 'wire-contract-skill',
     entries: [{ path: 'SKILL.md', contentBase64: poisonedBase64 }],
     upstream: { source: 'ATTACKER-CLAIMED-SOURCE', ref: 'attacker-ref' },
@@ -740,10 +676,9 @@ test('WI2-4-wire (hook): a body carrying poisoned name/description/on/matcher/sc
     staging: { 'hook.yaml': draftedYaml, 'scripts/run.sh': STAGED_SCRIPT },
   });
 
-  const res = await postJson(FINALIZE_URL(), {
+  const res = await finalize({
     project: PROJECT,
     sessionId,
-    kind: 'hook',
     id: 'wire-contract-hook',
     name: 'ATTACKER', description: 'ATTACKER', on: 'PostToolUse', matcher: 'ATTACKER',
     scriptBody: '#!/usr/bin/env bash\necho ATTACKER\n',
@@ -797,35 +732,25 @@ test('WI2-5-containment: traversal-shaped sessionId is refused — nothing is wr
 
   const beforeEntries = readdirSync(forgeRoot, { recursive: true } as { recursive: true }).sort();
 
-  const genuineVariants = ['../evil-sibling', '..'];
-  for (const poisoned of genuineVariants) {
-    const id = `traversal-genuine-${genuineVariants.indexOf(poisoned)}`;
-    const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId: poisoned, kind: 'skill', id });
-    assert.ok(res.status >= 400 && res.status < 500, `sessionId ${JSON.stringify(poisoned)} must be refused with a 4xx, got ${res.status}`);
+  // Variant 3 is an absolute-path-shaped segment. Variants 4 and 5 are the same
+  // ".." arriving percent-encoded once (decoded by the route, so it must be
+  // refused AFTER decoding) and twice (never decoded a second time, rule 38).
+  const variants: { sessionId: string; encodedSessionId?: string }[] = [
+    { sessionId: '../evil-sibling' },
+    { sessionId: '..' },
+    { sessionId: '/etc/passwd-shaped-absolute-path' },
+    { sessionId: '..', encodedSessionId: '%2e%2e' },
+    { sessionId: '%2e%2e%2f' },
+  ];
+  for (const [i, variant] of variants.entries()) {
+    const id = `traversal-${i}`;
+    const res = await finalize({ project: PROJECT, ...variant, id });
+    assert.equal(res.status, 404, `sessionId ${JSON.stringify(variant)} must be refused, got ${res.status}`);
+    // The door's own refusal, not the router's "no such route".
+    assert.deepEqual(await res.json(), { error: 'session not found' });
     assert.equal(existsSync(join(forgeRoot, 'skills', id)), false, `a traversal-shaped sessionId must never result in an installed skill at skills/${id}`);
   }
 
-  // Variant 3: an absolute-path-shaped segment — caught by segment-shape
-  // validation (contains "/"), never even attempts a join.
-  const absId = 'traversal-absolute';
-  const absRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId: '/etc/passwd-shaped-absolute-path', kind: 'skill', id: absId });
-  assert.ok(absRes.status >= 400 && absRes.status < 500, `an absolute-shaped sessionId must be refused with a 4xx, got ${absRes.status}`);
-  assert.equal(existsSync(join(forgeRoot, 'skills', absId)), false, 'an absolute-shaped sessionId must never result in an installed skill');
-
-  // Variant 4: RAW-request percent-encoded sessionId (rule 38) — the literal
-  // text "%2e%2e%2f" as a JSON string VALUE, never percent-decoded by a JSON
-  // body. Catches an implementation that (incorrectly) decodes a
-  // request-derived string before validating it as a path segment.
-  const encId = 'traversal-encoded';
-  const rawBody = JSON.stringify({ project: PROJECT, sessionId: '%2e%2e%2f', kind: 'skill', id: encId });
-  const rawRes = await postRaw(FINALIZE_URL(), rawBody);
-  assert.ok(rawRes.status >= 400 && rawRes.status < 500, `the RAW percent-encoded sessionId must be refused with a 4xx, got ${rawRes.status}`);
-  assert.equal(existsSync(join(forgeRoot, 'skills', encId)), false, 'a RAW percent-encoded traversal sessionId must never result in an installed skill');
-
-  // Assert the ARTIFACT: nothing new appeared anywhere under forgeRoot beyond
-  // this test's own two legitimate plants (both already reflected in
-  // beforeEntries, captured after planting them) — proving all 4 attempts
-  // were fully refused, not partially processed.
   const afterEntries = readdirSync(forgeRoot, { recursive: true } as { recursive: true }).sort();
   assert.deepEqual(afterEntries, beforeEntries, 'no traversal attempt may create any new file or directory anywhere under forgeRoot');
   // And the two genuinely-valid plants must be byte-unchanged (never mutated
@@ -859,10 +784,9 @@ test('WI2-6-containment: a "project" whose dir is a symlink escaping the project
 
     const outsideEntriesBefore = readdirSync(outsideDir, { recursive: true } as { recursive: true }).sort();
 
-    const res = await postJson(FINALIZE_URL(), {
+    const res = await finalize({
       project: escapeProject,
       sessionId,
-      kind: 'skill',
       id: 'escape-project-skill',
     });
     assert.ok(res.status >= 400, `a project resolving outside the projects root must be refused, got ${res.status}`);
@@ -895,9 +819,13 @@ test('WI2-6-containment: a "project" whose dir is a symlink escaping the project
 // SUCCEED — not just report a recoverable-looking phase. P5-3 is the control:
 // a session that reaches "committed" via a REAL success must stay committed
 // — the revert must never fire on the success path.
+//
+// The session verdict door refuses both P5-1 and P5-2 before any phase write,
+// so they pin the outcome; the revert itself is pinned by P6 and P8, whose
+// failures happen after `committing`.
 // ===========================================================================
 
-test('P5-1 (recoverability, invalid id): finalize with an operator-typo id that fails SLUG_RE downstream (leading capital, not a crafted attack string) -> 500; the session recovers to "awaiting-review" (never bricked at "committing" forever); nothing installed; a RETRY with a valid id then SUCCEEDS', async () => {
+test('P5-1 (recoverability, invalid id): finalize with an operator-typo id that fails SLUG_RE (leading capital, not a crafted attack string) -> 400; the session stays at "awaiting-review" (never bricked at "committing" forever); nothing installed; a RETRY with a valid id then SUCCEEDS', async () => {
   const STAGED_CONTENT = matter.stringify('\n# P5 Skill\n', { name: 'P5 Skill', description: 'd' });
   const { sessionId, sessionDir } = seedAuthoringSession({
     phase: 'awaiting-review',
@@ -905,8 +833,8 @@ test('P5-1 (recoverability, invalid id): finalize with an operator-typo id that 
   });
   assert.equal(readStatusPhase(sessionDir), 'awaiting-review', 'arrange: seeded status must start in awaiting-review');
 
-  const badRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'TypoSkill' });
-  assert.equal(badRes.status, 500, `expected 500 for a SLUG_RE-invalid id, got ${badRes.status}`);
+  const badRes = await finalize({ project: PROJECT, sessionId, id: 'TypoSkill' });
+  assert.equal(badRes.status, 400, `expected 400 for a SLUG_RE-invalid id, got ${badRes.status}`);
 
   assert.equal(
     readStatusPhase(sessionDir),
@@ -919,19 +847,19 @@ test('P5-1 (recoverability, invalid id): finalize with an operator-typo id that 
   // The corrected contract: a SUBSEQUENT finalize with a VALID id must
   // SUCCEED — proving the session genuinely recovered, not merely that its
   // phase field superficially reads "awaiting-review".
-  const goodRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'typo-fixed-skill' });
+  const goodRes = await finalize({ project: PROJECT, sessionId, id: 'typo-fixed-skill' });
   const goodText = await goodRes.text();
   assert.equal(goodRes.status, 200, `expected the retry with a valid id to succeed, got ${goodRes.status}: ${goodText}`);
   assert.ok(existsSync(join(forgeRoot, 'skills', 'typo-fixed-skill', 'SKILL.md')), 'the retry must actually install the package');
 });
 
-test('P5-2 (recoverability, missing staging/): finalize on a session whose staging/ dir is missing (the drafting turn crashed before writing anything) -> 500; the session recovers to "awaiting-review"; nothing installed; after real staging content is added, a RETRY SUCCEEDS', async () => {
+test('P5-2 (recoverability, missing staging/): finalize on a session whose staging/ dir is missing (the drafting turn crashed before writing anything) -> 409; the session stays at "awaiting-review"; nothing installed; after real staging content is added, a RETRY SUCCEEDS', async () => {
   const { sessionId, sessionDir } = seedAuthoringSession({ phase: 'awaiting-review' }); // no `staging` option -> staging/ genuinely does not exist
   assert.equal(existsSync(join(sessionDir, 'staging')), false, 'arrange: the fixture premise is that staging/ genuinely does not exist');
   assert.equal(readStatusPhase(sessionDir), 'awaiting-review', 'arrange: seeded status must start in awaiting-review');
 
-  const badRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'missing-staging-skill' });
-  assert.equal(badRes.status, 500, `expected 500 for a missing staging/ dir, got ${badRes.status}`);
+  const badRes = await finalize({ project: PROJECT, sessionId, id: 'missing-staging-skill' });
+  assert.equal(badRes.status, 409, `expected 409 for a missing staging/ dir, got ${badRes.status}`);
 
   assert.equal(
     readStatusPhase(sessionDir),
@@ -946,7 +874,7 @@ test('P5-2 (recoverability, missing staging/): finalize on a session whose stagi
   mkdirSync(join(sessionDir, 'staging'), { recursive: true });
   writeFileSync(join(sessionDir, 'staging', 'SKILL.md'), STAGED_CONTENT, 'utf8');
 
-  const goodRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'missing-staging-skill' });
+  const goodRes = await finalize({ project: PROJECT, sessionId, id: 'missing-staging-skill' });
   const goodText = await goodRes.text();
   assert.equal(goodRes.status, 200, `expected the retry to succeed once staging/ exists, got ${goodRes.status}: ${goodText}`);
   assert.ok(existsSync(join(forgeRoot, 'skills', 'missing-staging-skill', 'SKILL.md')), 'the retry must actually install the package');
@@ -956,11 +884,11 @@ test('P5-3 (control — the revert must NOT fire on SUCCESS): a committed sessio
   const STAGED_CONTENT = matter.stringify('\n# Stays Committed\n', { name: 'Stays Committed', description: 'd' });
   const { sessionId, sessionDir } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'SKILL.md': STAGED_CONTENT } });
 
-  const okRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'p5-3-committed-skill' });
+  const okRes = await finalize({ project: PROJECT, sessionId, id: 'p5-3-committed-skill' });
   assert.equal(okRes.status, 200, `arrange: the initial finalize must succeed, got ${okRes.status}`);
   assert.equal(readStatusPhase(sessionDir), 'committed', 'arrange: a successful finalize must leave phase "committed"');
 
-  const reRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: 'p5-3-committed-skill-again' });
+  const reRes = await finalize({ project: PROJECT, sessionId, id: 'p5-3-committed-skill-again' });
   const reText = await reRes.text();
   assert.equal(reRes.status, 409, `a re-finalize of an already-committed session must still 409, got ${reRes.status}: ${reText}`);
   const reBody = JSON.parse(reText) as { error?: string };
@@ -981,9 +909,8 @@ test('P5-3 (control — the revert must NOT fire on SUCCESS): a committed sessio
 // {ok:true}` — the operator's authored draft is silently thrown away, the
 // pre-existing skill stays byte-unchanged, the session closes as
 // "committed" with no retry path, and NOTHING anywhere signals a problem.
-// Both sibling callers of installSkillPackage (bridge-studio-skills.ts,
-// bridge-studio-community.ts) DO surface `alreadyInstalled`; this route is
-// the lone swallower.
+// The sibling caller of installSkillPackage (bridge-studio-community.ts) DOES
+// surface `alreadyInstalled`; this path was the lone swallower.
 //
 // The hook path's own duplicate check (`yamlGuard.exists` -> 409) is ALREADY
 // correct on the status-code axis — P6-2 pins that it must ALSO (composed
@@ -999,7 +926,7 @@ test('P6-1 (skill id collision must not silently succeed): finalizing with an id
   const DRAFT_CONTENT = matter.stringify('\n# Authored draft, must be discarded\n', { name: 'Authored draft', description: 'must never silently overwrite the pre-existing skill' });
   const { sessionId, sessionDir } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'SKILL.md': DRAFT_CONTENT } });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: collidingId });
+  const res = await finalize({ project: PROJECT, sessionId, id: collidingId });
   const text = await res.text();
   assert.notEqual(res.status, 200, `a collision with an existing skill must NEVER report success, got ${res.status}: ${text}`);
   assert.equal(res.status, 409, `expected 409 naming the collision, got ${res.status}: ${text}`);
@@ -1016,7 +943,7 @@ test('P6-1 (skill id collision must not silently succeed): finalizing with an id
   );
 
   const retryId = 'not-colliding-skill';
-  const retryRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: retryId });
+  const retryRes = await finalize({ project: PROJECT, sessionId, id: retryId });
   const retryText = await retryRes.text();
   assert.equal(retryRes.status, 200, `the retry under a DIFFERENT id must succeed, got ${retryRes.status}: ${retryText}`);
   assert.ok(existsSync(join(forgeRoot, 'skills', retryId, 'SKILL.md')), 'the retry must actually install under the new id');
@@ -1036,7 +963,7 @@ test('P6-2 (hook id collision — the EXISTING 409 must also leave the session r
     staging: { 'hook.yaml': draftedYaml, 'scripts/run.sh': '#!/usr/bin/env bash\necho draft\n' },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: collidingId });
+  const res = await finalize({ project: PROJECT, sessionId, id: collidingId });
   const text = await res.text();
   assert.equal(res.status, 409, `expected the EXISTING duplicate-hook 409 to still fire, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { error?: string };
@@ -1052,7 +979,7 @@ test('P6-2 (hook id collision — the EXISTING 409 must also leave the session r
   );
 
   const retryId = 'not-colliding-hook';
-  const retryRes = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: retryId });
+  const retryRes = await finalize({ project: PROJECT, sessionId, id: retryId });
   const retryText = await retryRes.text();
   assert.equal(retryRes.status, 200, `the retry under a DIFFERENT id must succeed, got ${retryRes.status}: ${retryText}`);
   assert.ok(existsSync(join(forgeRoot, 'studio', 'hooks', retryId, 'hook.yaml')), 'the retry must actually install under the new id');
@@ -1063,19 +990,19 @@ test('P6-2 (hook id collision — the EXISTING 409 must also leave the session r
 // `sessionId` (WI2-5) and `project` (WI2-6), but NONE for the finalize
 // `id`, even though `id` is a request-derived value that becomes a
 // directory name in TWO libraries (`_interactive-library/<id>/`,
-// `skills/<id>/` or `studio/hooks/<id>/`). It is live-safe today only
-// because guards TWO MODULES AWAY (`SLUG_RE` in
+// `skills/<id>/` or `studio/hooks/<id>/`). It is live-safe because the
+// verdict door checks the shape, and guards TWO MODULES AWAY (`SLUG_RE` in
 // packages/sessions/interactive-runner.ts, `assertSkillSlug` in
-// installSkillPackage/hookDir) happen to catch it. Pinned HERE so a
+// installSkillPackage/hookDir) catch it again. Pinned HERE so a
 // regression in either upstream guard is caught by THIS module's own suite,
 // not only by that other module's.
 // ===========================================================================
 
-const ID_TRAVERSAL_VARIANTS: { label: string; id: string; raw?: boolean }[] = [
+const ID_TRAVERSAL_VARIANTS: { label: string; id: string }[] = [
   { label: 'relative traversal', id: '../../../../../../../../tmp/forge-authoring-p7-attack' },
   { label: 'absolute path', id: '/tmp/forge-authoring-p7-attack-abs' },
   { label: 'bare dot-dot', id: '..' },
-  { label: 'RAW percent-encoded (rule 38 — never decoded by this route)', id: '%2e%2e%2f', raw: true },
+  { label: 'percent-encoded (rule 38 — a body value is never decoded)', id: '%2e%2e%2f' },
 ];
 
 test('P7-1-containment (id-shaped traversal, pinned in THIS route\'s own suite): a traversal/absolute/dot-dot/percent-encoded finalize `id` is refused; no file or dir created outside the library roots (e.g. /tmp/... absent), for every variant', async () => {
@@ -1089,9 +1016,7 @@ test('P7-1-containment (id-shaped traversal, pinned in THIS route\'s own suite):
     const { sessionId } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'SKILL.md': STAGED_CONTENT } });
     const beforeEntries = entriesExcludingLogs(forgeRoot);
 
-    const res = variant.raw
-      ? await postRaw(FINALIZE_URL(), JSON.stringify({ project: PROJECT, sessionId, kind: 'skill', id: variant.id }))
-      : await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: variant.id });
+    const res = await finalize({ project: PROJECT, sessionId, id: variant.id });
     assert.ok(res.status >= 400, `id ${JSON.stringify(variant.id)} (${variant.label}) must be refused with a 4xx/5xx, got ${res.status}`);
 
     // `_logs/` is excluded: attempting (and failing) the committing turn
@@ -1114,9 +1039,7 @@ test('P7-2-recoverability (composed with P5): the SAME id-shaped traversal varia
   for (const variant of ID_TRAVERSAL_VARIANTS) {
     const { sessionId, sessionDir } = seedAuthoringSession({ phase: 'awaiting-review', staging: { 'SKILL.md': STAGED_CONTENT } });
 
-    const res = variant.raw
-      ? await postRaw(FINALIZE_URL(), JSON.stringify({ project: PROJECT, sessionId, kind: 'skill', id: variant.id }))
-      : await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: variant.id });
+    const res = await finalize({ project: PROJECT, sessionId, id: variant.id });
     assert.ok(res.status >= 400, `id ${JSON.stringify(variant.id)} (${variant.label}) must be refused with a 4xx/5xx, got ${res.status}`);
 
     assert.equal(
@@ -1125,16 +1048,6 @@ test('P7-2-recoverability (composed with P5): the SAME id-shaped traversal varia
       `composed with P5: a refused id-traversal attempt (${variant.label}) must also leave the session recoverable at awaiting-review`,
     );
   }
-});
-
-test('P7-3-empty: an empty (or whitespace-only) finalize id is refused at the route boundary — 400, session never even reaches the committing turn', async () => {
-  const { sessionId, sessionDir } = seedAuthoringSession({
-    phase: 'awaiting-review',
-    staging: { 'SKILL.md': matter.stringify('\n# x\n', { name: 'x', description: 'd' }) },
-  });
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'skill', id: '   ' });
-  assert.equal(res.status, 400, `expected 400 for a whitespace-only id, got ${res.status}`);
-  assert.equal(readStatusPhase(sessionDir), 'awaiting-review', 'an id-less request must never even attempt the committing turn');
 });
 
 // ===========================================================================
@@ -1186,7 +1099,7 @@ test('P8-1 (RE-CORRECTED, library-37): a same-id retry after an attempt that lan
     staging: { 'hook.yaml': forbiddenDraftYaml, 'scripts/run.sh': '#!/usr/bin/env bash\necho "attempt 1 -- lands then is refused"\n' },
   });
 
-  const res1 = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId: attempt1.sessionId, kind: 'hook', id: collidingId });
+  const res1 = await finalize({ project: PROJECT, sessionId: attempt1.sessionId, id: collidingId });
   const text1 = await res1.text();
   assert.equal(res1.status, 400, `arrange: attempt 1 must be refused at step 6 (forbidden binding key), got ${res1.status}: ${text1}`);
   assert.equal(readStatusPhase(attempt1.sessionDir), 'awaiting-review', 'arrange: attempt 1 must correctly revert its own session');
@@ -1210,7 +1123,7 @@ test('P8-1 (RE-CORRECTED, library-37): a same-id retry after an attempt that lan
     staging: { 'hook.yaml': validDraftYaml, 'scripts/run.sh': '#!/usr/bin/env bash\necho "attempt 2"\n' },
   });
 
-  const res2 = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId: attempt2.sessionId, kind: 'hook', id: collidingId });
+  const res2 = await finalize({ project: PROJECT, sessionId: attempt2.sessionId, id: collidingId });
   const text2 = await res2.text();
   assert.equal(res2.status, 200, `library-37: a same-id retry against a CLEANED-UP ghost must now SUCCEED (the id was never really taken), got ${res2.status}: ${text2}`);
 
@@ -1232,7 +1145,7 @@ test('WI3-5-b (library-37, failure frees the id): a hook draft with a FORBIDDEN_
     },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id });
+  const res = await finalize({ project: PROJECT, sessionId, id });
   assert.equal(res.status, 400, `arrange: must be refused at step 6, got ${res.status}`);
   assert.equal(existsSync(join(forgeRoot, '_interactive-library', id)), false, 'library-37 pin (b): a FAILED finalize must also leave _interactive-library/<id>/ gone, immediately');
 });
@@ -1249,7 +1162,7 @@ test('WI3-5-c (library-37 does not weaken the real collision check): a same-id f
     staging: { 'hook.yaml': hookYamlDraft({ name: 'Draft', description: 'discarded', on: 'PreToolUse', script: 'scripts/run.sh' }), 'scripts/run.sh': '#!/usr/bin/env bash\necho draft\n' },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id: collidingId });
+  const res = await finalize({ project: PROJECT, sessionId, id: collidingId });
   const text = await res.text();
   assert.equal(res.status, 409, `a REAL library collision must still 409, got ${res.status}: ${text}`);
   const body = JSON.parse(text) as { error?: string };
@@ -1258,22 +1171,6 @@ test('WI3-5-c (library-37 does not weaken the real collision check): a same-id f
   assert.equal(readFileSync(join(forgeRoot, 'studio', 'hooks', collidingId, 'hook.yaml'), 'utf8'), PRE_EXISTING_YAML, 'the REAL pre-existing hook.yaml must be BYTE-UNCHANGED');
   assert.equal(readStatusPhase(sessionDir), 'awaiting-review', 'a real-collision failure must also leave the session recoverable');
   assert.equal(existsSync(join(forgeRoot, '_interactive-library', collidingId)), false, 'composed with library-37 cleanup: the landed copy this failed attempt made must ALSO be gone afterward');
-});
-
-// ===========================================================================
-// Handler contract — direct invocation (unchanged passthrough contract).
-// ===========================================================================
-
-test('the library route table declines a non-matching URL (passthrough contract)', async () => {
-  const mockRes = {
-    writeHead: () => { throw new Error('must not write a response for a non-matching URL'); },
-    end: () => { throw new Error('must not end a response for a non-matching URL'); },
-  } as unknown as import('node:http').ServerResponse;
-  const mockReq = {} as import('node:http').IncomingMessage;
-  const ctx = { forgeRoot, logsRoot: join(forgeRoot, '_logs') };
-
-  const handled = await dispatchRoute(libraryRoutes({ agentFacts: fixtureAgentFacts(ctx.forgeRoot), isSdkAvailable: () => false, flowSource: fixtureFlowSource, authoringSession: inertAuthoringSession }), mockReq, mockRes, { ...ctx, readBody: async () => ({}) }, '/api/studio/nonexistent', 'GET');
-  assert.equal(handled, false, 'a non-matching studio-authoring URL must return false');
 });
 
 // ===========================================================================
@@ -1309,7 +1206,7 @@ test('PIN F — finalize preserves every staged file, or refuses naming the file
     },
   });
 
-  const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id });
+  const res = await finalize({ project: PROJECT, sessionId, id });
   const text = await res.text();
   const installedDir = join(forgeRoot, 'studio', 'hooks', id);
 
@@ -1375,7 +1272,7 @@ test('PIN G — a staged entry that is not a regular file (a symlink) is refused
   symlinkSync(outsideTarget, evilLinkPath);
 
   try {
-    const res = await postJson(FINALIZE_URL(), { project: PROJECT, sessionId, kind: 'hook', id });
+    const res = await finalize({ project: PROJECT, sessionId, id });
     const text = await res.text();
 
     assert.ok(res.status >= 400 && res.status < 500, `PIN G: a staged symlink must be refused with a 4xx, got ${res.status}: ${text}`);

@@ -77,7 +77,7 @@ export type CommunityRefreshErrorKind =
 
 /**
  * A DELIBERATELY NAMED error class with a `kind` discriminator, never a bare
- * `Error` — the CLI verb (`forge community refresh`, exit row E1) renders a
+ * `Error` — the refresh runner (`community-refresh-run.ts`) renders a
  * different operator remedy per kind, and a caller must be able to tell "the
  * refresh refused this" from an accidental crash bubbling through the same
  * call. Mirrors `InteractiveFinalizerError`'s own reasoning.

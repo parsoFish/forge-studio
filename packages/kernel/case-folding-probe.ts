@@ -2,13 +2,11 @@
  * `detectVolumeCaseFolding` — direct filesystem evidence (never a
  * `process.platform` guess — a case-sensitive volume can be mounted on
  * macOS, and a case-folding one on Linux) of whether a directory's volume
- * folds case for directory-entry lookups. The shared MECHANISM behind every
- * staging module's duplicate-target check (bead forge-qn8's fix in
- * `@forge/agents`'s `materials-staging.ts`, mirrored by bead forge-gp4's fix
- * in `@forge/library`'s `skill-staging.ts` — this module used to be two
- * verbatim copies, one per package; see either module's own docstring for
- * its domain-specific duplicate-target rationale, this module owns only the
- * mechanism both delegate to through their own thin wrapper).
+ * folds case for directory-entry lookups. The MECHANISM behind the staging
+ * module's duplicate-target check (bead forge-qn8's fix in `@forge/agents`'s
+ * `materials-staging.ts`; see that module's own docstring for its
+ * domain-specific duplicate-target rationale, this module owns only the
+ * mechanism it delegates to through its own thin wrapper).
  *
  * METHOD: create a throwaway marker entry under `dir`, `statSync` it to
  * capture its `{dev, ino}`, then `statSync` the SAME name with every letter

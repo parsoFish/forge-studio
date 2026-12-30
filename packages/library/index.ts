@@ -99,10 +99,9 @@ export {
 } from './studio-lint-library-passes.ts';
 export { validateLibraryFlag } from './studio/library-validate.ts';
 
-// --- community: the registry, its index lint, and the CLI verb ---------------
+// --- community: the registry and its index lint ------------------------------
 export { communitySkillsFromRegistry } from './studio/community-registry.ts';
 export { lintCommunityIndex } from './studio/community-index.ts';
-export { cmdCommunity } from './community-refresh-cmd.ts';
 
 // --- the HTTP surface: this package's routes, assembled by apps/forge --------
 export { libraryRoutes, type LibraryRouteDeps } from './routes.ts';

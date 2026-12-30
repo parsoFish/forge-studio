@@ -1,5 +1,5 @@
 /**
- * `kind:'hook'` install strategy for the studio-authoring finalize route.
+ * `kind:'hook'` install strategy for the studio-authoring finalize sequence.
  * Split out of `bridge-studio-authoring.ts` (M4-library PR 4b) — see that
  * file's header for the full route contract this strategy is one arm of.
  *

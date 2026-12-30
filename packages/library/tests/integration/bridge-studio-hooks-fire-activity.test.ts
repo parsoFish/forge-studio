@@ -42,7 +42,6 @@ import { libraryRoutes, type LibraryRouteContext } from '../../routes.ts';
 import { HOOK_FIRE_SCAN_MAX_CYCLES } from '../../studio/hook-fire-summary.ts';
 import { fixtureAgentFacts } from '../test-fixtures/agent-fixture.ts';
 import { fixtureFlowSource } from '../test-fixtures/flow-fixture.ts';
-import { inertAuthoringSession } from '../test-fixtures/authoring-session-fixture.ts';
 
 let forgeRoot: string;
 let routes: ReturnType<typeof libraryRoutes>;
@@ -57,7 +56,6 @@ before(() => {
     agentFacts: fixtureAgentFacts(forgeRoot),
     isSdkAvailable: () => false,
     flowSource: fixtureFlowSource,
-    authoringSession: inertAuthoringSession,
   });
 });
 

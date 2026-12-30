@@ -10,10 +10,9 @@
  * The shared contract decisions (D-1..D-7), the id-resolution/containment
  * discipline, and the transport shape live in `bridge-studio-hooks.ts`'s own
  * header — that file stays this category's spec. `decodeIdSegment` and
- * `locateHook` are IMPORTED from there (exported for exactly this reuse,
- * the same precedent `bridge-studio-hooks-decline.ts` already set) rather
- * than duplicated, so id resolution/containment stays the ONE place it has
- * always been.
+ * `locateHook` are IMPORTED from there (exported for exactly this reuse)
+ * rather than duplicated, so id resolution/containment stays the ONE place it
+ * has always been.
  *
  * Approve and override now go through `locateHook(forgeRoot, id)` (default
  * `requireScript: true`) instead of the hand-rolled two-guard sequence

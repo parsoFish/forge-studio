@@ -13,7 +13,6 @@
  *   forge architect run <sid>               advance one architect turn (spawned by the bridge per operator action)
  *   forge brain index|lint                  brain-integrity gate (mirrors studio lint)
  *   forge gate docs <path...>               the docs class's merge-boundary gate (D-15: a verb, not a script)
- *   forge community refresh [--dry-run]     deterministic community-registry refresh (needs GH_TOKEN)
  */
 
 import { existsSync, readdirSync, statSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
@@ -39,7 +38,6 @@ import { AGENT_DISPATCH_DEPS } from './session-kind-deps.ts';
 
 import { cmdProjectMigrate } from '@forge/projects';
 import { cmdProjectReset } from '@forge/projects';
-import { cmdCommunity } from '@forge/library';
 
 const args = process.argv.slice(2);
 const cmd = args[0];
@@ -124,15 +122,6 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
       if (args[1] === 'fix') return await cmdPreflightFix(args.slice(2));
       if (args[1] === 'converge') return cmdPreflightConverge(args.slice(2));
       return cmdPreflight(args.slice(1));
-    case 'community':
-      // W8-B5 (exit row E1): `forge community refresh` — the deterministic
-      // community-registry refresh. Two-level noun/verb like `project` below;
-      // the sub-verb parse, the usage text and the exit code all live in
-      // cmdCommunity, which shares its whole implementation with the bridge
-      // route POST /api/studio/community/refresh. Hidden from help (the
-      // Studio surface is the operator's entry point — DEC-6).
-      process.exit(await cmdCommunity(args.slice(1), FORGE_ROOT));
-      break;
     case 'project':
       // Both hidden from help — one-shot repairs Studio's error text points the operator
       // at: `migrate` is W7-B6's flat-keys→testProcess fix, `reset` is S3's contract rebuild.

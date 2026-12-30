@@ -1,11 +1,11 @@
 /**
  * routes.ts — `@forge/library`'s HTTP routes, as a table.
  *
- * M4 §4 step 2. Thirty-one of these 34 routes used to reach their handlers
+ * M4 §4 step 2. Twenty-nine of these 34 routes used to reach their handlers
  * through SEVEN monolithic prefix dispatchers that `apps/forge/ui-bridge.ts` called
  * in sequence (`:2365` skills, `:2366` hooks, `:2367` authoring, `:2368`
  * templates, `:2418` instructions, `:2422` connections, `:2423` community).
- * Every one of those dispatchers is now DELETED; nothing dispatches those 31
+ * Every one of those dispatchers is now DELETED; nothing dispatches those 29
  * routes but this table.
  *
  * THE OTHER THREE — the community-registry item's POST/PUT/DELETE arms
@@ -21,8 +21,7 @@
  * NO COLLISION: no two of these 34 share a method and both claim any one URL.
  * `dispatchRoute` filters on method BEFORE calling `matches`
  * (`packages/kernel/route-entry.ts:108`), and every same-method near-pair is
- * separated by segment count — `POST /skills/install` is two segments where
- * no `POST /skills/:id` exists; `/community/registry/items/:id` is three
+ * separated by segment count — `/community/registry/items/:id` is three
  * segments past `community` where `:kind/:id` is two; the `{approve,override,
  * revoke-approval,probe,install}` forms are three where `/:id` is one. So an
  * order assertion would pin NOTHING here — it would pass under a swap. The
@@ -43,23 +42,20 @@
  * NOT the same kind of claim:
  *   · A row carried VERBATIM from `cli/dry-bridge.ts`'s
  *     `BRIDGE_ROUTE_CLASSIFICATION`, with that table's line cited in the
- *     entry's comment. Twenty-one of the twenty-three non-GET routes are
+ *     entry's comment. Nineteen of the twenty-two non-GET routes are
  *     these (the three residue routes included, at `:304` `:305` `:306`).
  *   · A route with no row there is `exempt-local` BY CONSTRUCTION, with the
  *     reason stated: it reads on-disk state and nothing else — no spawn, no
- *     remote call, no write. All eleven GETs are these; that table is
+ *     remote call, no write. All twelve GETs are these; that table is
  *     mutating-route-focused (68 POST rows against 2 GET) and
  *     `dry-bridge-coverage.test.ts` skips GET candidates by design.
  *
- * TWO ROUTES THIS CARVE UN-BLINDED. `POST /api/studio/authoring/finalize` and
- * `POST /api/studio/agents/:slug/instructions-draft` are mutating routes that
- * `cli/dry-bridge.ts` had NEVER classified — not because they were exempt but
- * because `dry-bridge-coverage.test.ts` derives its candidates by reading
- * `url === '<literal>'` / `url.match(/…/)` arms, and both of these arms
- * compared against a module CONST instead (`FINALIZE_URL`,
- * `INSTRUCTIONS_DRAFT_ROUTE_RE`). Stating method and path as DATA here is what
- * made them visible. Both were then read and classified honestly in the same
- * commit (`cli/dry-bridge.ts`); the guard's row count went 84 → 86.
+ * ONE ROUTE THIS CARVE UN-BLINDED. `POST /api/studio/agents/:slug/instructions-draft`
+ * is a mutating route `cli/dry-bridge.ts` had NEVER classified — not because it
+ * was exempt but because `dry-bridge-coverage.test.ts` derives its candidates by
+ * reading `url === '<literal>'` / `url.match(/…/)` arms, and this arm compared
+ * against a module CONST instead (`INSTRUCTIONS_DRAFT_ROUTE_RE`). Stating
+ * method and path as DATA here is what made it visible.
  *
  * `dryClassification` is non-optional in `RouteEntry` because a carved route
  * that lost its classification would be a route that acts for real under
@@ -68,13 +64,11 @@
 import type { AgentFacts } from './studio/agent-facts.ts';
 import { createCatalogHandler, CATALOG_URL, type SdkAvailabilityFn } from './bridge-studio-catalog.ts';
 import type { FlowSource } from './studio/template-library.ts';
-import type { AuthoringSessionPort } from './studio/authoring-session.ts';
 import { pathOnly, type RouteContext, type RouteTable } from '@forge/kernel';
 
 import {
   handleSkillsList,
   handleSkillCreate,
-  handleSkillInstall,
   handleSkillApprove,
   handleSkillUpdate,
   handleSkillDelete,
@@ -97,9 +91,7 @@ import {
   HOOK_REVOKE_RE,
 } from './bridge-studio-hooks-approval.ts';
 import { handleHookUpdate, handleHookDetail } from './bridge-studio-hooks-detail.ts';
-import { handleHookDecline, HOOK_DECLINE_RE } from './bridge-studio-hooks-decline.ts';
 import { handleHookTestFire, HOOK_TEST_FIRE_RE } from './bridge-studio-hooks-test-fire.ts';
-import { handleAuthoringFinalize, FINALIZE_URL } from './bridge-studio-authoring.ts';
 import {
   handleTemplateCreate,
   handleTemplatePut,
@@ -168,12 +160,10 @@ export type LibraryRouteDeps = {
   readonly isSdkAvailable: SdkAvailabilityFn;
   /** The Flow kind's loaders — `@forge/flows` is rank 5 (ruling 113). */
   readonly flowSource: FlowSource;
-  /** The authoring turn and its status IO — `@forge/sessions` is rank 4 (L1–L4). */
-  readonly authoringSession: AuthoringSessionPort;
 };
 
 export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteContext> {
-  const { agentFacts, flowSource, authoringSession } = deps;
+  const { agentFacts, flowSource } = deps;
   const handleCatalog = createCatalogHandler(deps);
   return [
   // ---- bridge-studio-catalog.ts (1 route, the last to leave the bridge)
@@ -186,7 +176,7 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     dryClassification: 'exempt-local',
     handler: handleCatalog,
   },
-  // ---- bridge-studio-skills.ts (7 routes, was :105 :122 :186 :273 :360 :420 :473)
+  // ---- bridge-studio-skills.ts (6 routes, was :105 :122 :273 :360 :420 :473)
   {
     method: 'GET',
     path: '/api/studio/skills',
@@ -201,13 +191,6 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     matches: (url) => pathOf(url) === '/api/studio/skills',
     dryClassification: 'exempt-local', // cli/dry-bridge.ts:260, verbatim
     handler: handleSkillCreate,
-  },
-  {
-    method: 'POST',
-    path: '/api/studio/skills/install',
-    matches: (url) => pathOf(url) === '/api/studio/skills/install',
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:261, verbatim
-    handler: handleSkillInstall,
   },
   {
     method: 'POST',
@@ -242,7 +225,6 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
   // ---- bridge-studio-hooks.ts (list/create/delete, 3 routes)
   // + bridge-studio-hooks-approval.ts (approve/override/revoke-approval, 3 routes — carved forge-8vfn.5.39)
   // + bridge-studio-hooks-detail.ts (detail/update, 2 routes — carved forge-8vfn.5.39)
-  // + bridge-studio-hooks-decline.ts (1 route — forge-8vfn.5.2)
   {
     method: 'GET',
     path: '/api/studio/hooks',
@@ -280,13 +262,6 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     handler: handleHookRevokeApproval,
   },
   {
-    method: 'POST',
-    path: '/api/studio/hooks/:id/decline',
-    matches: (url) => HOOK_DECLINE_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:288, verbatim
-    handler: handleHookDecline,
-  },
-  {
     // forge-6gv.8.1: spawns a real subprocess — see apps/forge/dry-bridge.ts's
     // HAND_ROUTE_CLASSIFICATION row (action: 'spawn-hook').
     method: 'POST',
@@ -316,25 +291,6 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     // exempt-local BY CONSTRUCTION: reads one on-disk hook package.
     dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleHookDetail(req, res, ctx, url, method, agentFacts),
-  },
-
-  // ---- bridge-studio-authoring.ts (1 route, was :471-474)
-  {
-    method: 'POST',
-    // A LITERAL, not `FINALIZE_URL` — `RouteEntry.path`'s own contract says this
-    // string is the entry's identity, and `dry-bridge-coverage.test.ts` reads it
-    // as text: a const here is exactly the blindness (see this file's header)
-    // that hid this route from the classifier in the first place. The matcher
-    // still uses the const, so the two cannot drift.
-    path: '/api/studio/authoring/finalize',
-    matches: (url) => pathOf(url) === FINALIZE_URL,
-    // cli/dry-bridge.ts, added by THIS carve — the arm compared against
-    // FINALIZE_URL, a const the coverage scanner cannot read, so this mutating
-    // route had never been classified. The `committing` turn performs no SDK
-    // spawn at all — it runs copyStagingToLibrary; the install writes local
-    // bytes through the guarded-path helpers. No spawn, no remote, no daemon.
-    dryClassification: 'exempt-local',
-    handler: (req, res, ctx, url, method) => handleAuthoringFinalize(req, res, ctx, url, method, authoringSession),
   },
 
   // ---- bridge-studio-templates.ts (5 routes, was :175 :300 :301 :306 :317)

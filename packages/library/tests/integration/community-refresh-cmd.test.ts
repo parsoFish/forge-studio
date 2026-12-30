@@ -1,44 +1,28 @@
 /**
- * W8-B5 WI-3 — acceptance tests for `forge community refresh` (exit row E1)
- * and for the ONE shared load → refresh → write runner both surfaces call
- * (`packages/library/community-refresh-run.ts`).
- *
- * RED AT BRANCH BASE: neither `./community-refresh-run.ts` nor
- * `./community-refresh-cmd.ts` exists — every test in this file fails on the
- * import with `Cannot find module`. That red is the deliverable of round 1.
+ * W8-B5 WI-3 — acceptance tests for the ONE load → refresh → write runner
+ * (`packages/library/community-refresh-run.ts`) behind
+ * `POST /api/studio/community/refresh`.
  *
  * WHAT THIS FILE IS DEFENDING, stated so a future reader knows which failure
  * each test buys:
  *
  *   1. NO TEST MAKES A REAL NETWORK CALL. Every scenario injects a stub
- *      `fetchImpl` (the runner's seam) or replaces `globalThis.fetch` (the CLI
- *      wrapper, which deliberately has no test-only parameter). The one test
- *      that spawns the real CLI binary proves its own hermeticity: it deletes
- *      GH_TOKEN from the child env AND asserts the shipped registry still
- *      carries a github.com source, which is what makes the credential check
- *      fire BEFORE any request is attempted.
+ *      `fetchImpl` (the runner's seam).
  *
- *   2. THE FILE IS THE ASSERTION, NOT THE EXIT CODE. Every failure path
+ *   2. THE FILE IS THE ASSERTION, NOT THE RESULT. Every failure path
  *      asserts the registry's BYTES are unchanged. An implementation that
- *      exits 1 after having rewritten `meta.lastRefresh` would pass an
- *      exit-code-only test and would be exactly the "stale served as fresh"
+ *      reports a refusal after having rewritten `meta.lastRefresh` would pass
+ *      a result-only test and would be exactly the "stale served as fresh"
  *      defect this lane exists to close.
- *
- *   3. THE CREDENTIAL IS NEVER RENDERED. Two tests drive a distinctive token
- *      value through the success path and the 401 path and assert it appears
- *      in NO output stream and in NO written byte — not truncated, not
- *      fingerprinted, not "present (ghp_…)".
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { communityRefreshRemedy, runCommunityRefresh, type CommunityRefreshRunReason } from '../../community-refresh-run.ts';
-import { cmdCommunity } from '../../community-refresh-cmd.ts';
 import { loadCommunityRegistry } from '../../studio/community-registry.ts';
 import type { FetchLike } from '../../studio/community-refresh-api.ts';
 
@@ -163,36 +147,6 @@ function throwsWith(name: string, message: string): () => Promise<Response> {
     err.name = name;
     throw err;
   };
-}
-
-// ---------------------------------------------------------------------------
-// Console capture (node:test's own reporter writes to process.stdout, not
-// console.log, so replacing these cannot corrupt the TAP stream).
-// ---------------------------------------------------------------------------
-
-function captureConsole(): { out: string[]; err: string[]; all: () => string; restore: () => void } {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origLog = console.log;
-  const origErr = console.error;
-  console.log = (...a: unknown[]) => { out.push(a.map((x) => String(x)).join(' ')); };
-  console.error = (...a: unknown[]) => { err.push(a.map((x) => String(x)).join(' ')); };
-  return {
-    out,
-    err,
-    all: () => [...out, ...err].join('\n'),
-    restore: () => { console.log = origLog; console.error = origErr; },
-  };
-}
-
-async function withStubbedGlobalFetch<T>(impl: FetchLike, fn: () => Promise<T>): Promise<T> {
-  const real = globalThis.fetch;
-  globalThis.fetch = impl as unknown as typeof fetch;
-  try {
-    return await fn();
-  } finally {
-    globalThis.fetch = real;
-  }
 }
 
 async function withToken<T>(value: string | undefined, fn: () => Promise<T>): Promise<T> {
@@ -434,189 +388,3 @@ function withEnvSync<T>(token: string, fn: () => T): T {
     else delete process.env.GH_TOKEN;
   }
 }
-
-// ===========================================================================
-// C — the CLI verb
-// ===========================================================================
-
-test('C1: usage — no sub-verb, an unknown sub-verb and an unknown flag all exit 2', async () => {
-  const { forgeRoot, cleanup } = seedRoot();
-  const cap = captureConsole();
-  try {
-    assert.equal(await cmdCommunity([], forgeRoot), 2);
-    assert.equal(await cmdCommunity(['sync'], forgeRoot), 2);
-    assert.equal(await cmdCommunity(['refresh', '--turbo'], forgeRoot), 2);
-    assert.match(cap.err.join('\n'), /usage: forge community refresh/);
-  } finally {
-    cap.restore();
-    cleanup();
-  }
-});
-
-test('C2: no GH_TOKEN — exit 1, names the variable, the 60-vs-5000 reason and .env.example', async () => {
-  const { forgeRoot, registryPath, cleanup } = seedRoot();
-  const before = readFileSync(registryPath, 'utf8');
-  const cap = captureConsole();
-  try {
-    const code = await withToken(undefined, () =>
-      withStubbedGlobalFetch(failIfCalled, () => cmdCommunity(['refresh'], forgeRoot)),
-    );
-    assert.equal(code, 1);
-    const err = cap.err.join('\n');
-    assert.match(err, /GH_TOKEN/);
-    assert.match(err, /60/);
-    assert.match(err, /5000/);
-    assert.match(err, /\.env\.example/);
-    assert.equal(readFileSync(registryPath, 'utf8'), before);
-  } finally {
-    cap.restore();
-    cleanup();
-  }
-});
-
-test('C3: a successful refresh exits 0 and prints a per-row summary plus a tally', async () => {
-  const { forgeRoot, cleanup } = seedRoot();
-  const cap = captureConsole();
-  try {
-    const code = await withToken(FAKE_TOKEN, () =>
-      withStubbedGlobalFetch(fetchFor({ 'api.github.com': async () => jsonRes(200, GH_BODY) }), () =>
-        cmdCommunity(['refresh'], forgeRoot),
-      ),
-    );
-    assert.equal(code, 0);
-    const out = cap.out.join('\n');
-    for (const id of ['handoff', 'brainstorming', 'anthropic-skills', 'pre-impl-interview']) {
-      assert.match(out, new RegExp(id), `every row must appear in the summary — missing "${id}"`);
-    }
-    assert.match(out, /no-upstream/, 'the honestly-unrefreshable row must say so');
-    assert.match(out, /refreshed \d+/, 'a final tally is required');
-  } finally {
-    cap.restore();
-    cleanup();
-  }
-});
-
-test('C4: a partial failure still exits 1 — a failed source must never read as a clean run', async () => {
-  const { forgeRoot, cleanup } = seedRoot();
-  const cap = captureConsole();
-  try {
-    const code = await withToken(FAKE_TOKEN, () =>
-      withStubbedGlobalFetch(
-        fetchFor({
-          'obra/superpowers': async () => jsonRes(200, GH_BODY),
-          'anthropics/skills': async () => jsonRes(500, { message: 'boom' }),
-        }),
-        () => cmdCommunity(['refresh'], forgeRoot),
-      ),
-    );
-    assert.equal(code, 1, 'a run with an unreported-as-failed source is exactly the defect this closes');
-    assert.match(cap.all(), /failed/);
-  } finally {
-    cap.restore();
-    cleanup();
-  }
-});
-
-test('C5: --dry-run exits 0, says so, and leaves the file byte-identical', async () => {
-  const { forgeRoot, registryPath, cleanup } = seedRoot();
-  const before = readFileSync(registryPath, 'utf8');
-  const cap = captureConsole();
-  try {
-    const code = await withToken(FAKE_TOKEN, () =>
-      withStubbedGlobalFetch(fetchFor({ 'api.github.com': async () => jsonRes(200, GH_BODY) }), () =>
-        cmdCommunity(['refresh', '--dry-run'], forgeRoot),
-      ),
-    );
-    assert.equal(code, 0);
-    assert.match(cap.out.join('\n'), /dry run/i);
-    assert.equal(readFileSync(registryPath, 'utf8'), before);
-  } finally {
-    cap.restore();
-    cleanup();
-  }
-});
-
-test('C6: the token appears in NO output stream and in NO written byte — success path', async () => {
-  const { forgeRoot, registryPath, cleanup } = seedRoot();
-  const cap = captureConsole();
-  try {
-    await withToken(FAKE_TOKEN, () =>
-      withStubbedGlobalFetch(fetchFor({ 'api.github.com': async () => jsonRes(200, GH_BODY) }), () =>
-        cmdCommunity(['refresh'], forgeRoot),
-      ),
-    );
-    assert.ok(!cap.all().includes(FAKE_TOKEN), 'the credential leaked into CLI output');
-    // Not even a prefix: a truncated credential is still a credential.
-    assert.ok(!cap.all().includes(FAKE_TOKEN.slice(0, 12)), 'a truncated credential is still a credential');
-    assert.ok(!readFileSync(registryPath, 'utf8').includes(FAKE_TOKEN), 'the credential leaked into the registry');
-  } finally {
-    cap.restore();
-    cleanup();
-  }
-});
-
-test('C7: the token appears in NO output stream on the 401 path either', async () => {
-  const { forgeRoot, cleanup } = seedRoot();
-  const cap = captureConsole();
-  try {
-    const code = await withToken(FAKE_TOKEN, () =>
-      withStubbedGlobalFetch(fetchFor({ 'api.github.com': async () => jsonRes(401, { message: 'Bad credentials' }) }), () =>
-        cmdCommunity(['refresh'], forgeRoot),
-      ),
-    );
-    assert.equal(code, 1);
-    assert.ok(!cap.all().includes(FAKE_TOKEN));
-    assert.ok(!cap.all().includes(FAKE_TOKEN.slice(0, 12)));
-    assert.match(cap.err.join('\n'), /rejected/i, 'the operator must be told the credential was REJECTED, not that it is missing');
-  } finally {
-    cap.restore();
-    cleanup();
-  }
-});
-
-// ===========================================================================
-// D — the real dispatch, spawned. Hermetic BY CONSTRUCTION, and it proves it.
-// ===========================================================================
-
-const CLI_ENTRY = resolve(import.meta.dirname, '..', '..', '..', '..', 'apps', 'forge', 'cli.ts');
-const REAL_REGISTRY = resolve(import.meta.dirname, '..', '..', '..', '..', 'studio', 'community', 'registry.yaml');
-
-function runForge(args: string[]): { status: number | null; stdout: string; stderr: string } {
-  const env: NodeJS.ProcessEnv = { ...process.env, FORGE_ARCHITECT_NO_SPAWN: '1' };
-  // Deleted, not blanked: the child must take the genuinely-absent path, and
-  // this is what makes the spawn hermetic (no request is attempted at all).
-  delete env.GH_TOKEN;
-  const r = spawnSync(process.execPath, ['--experimental-strip-types', CLI_ENTRY, ...args], {
-    encoding: 'utf8',
-    timeout: 60_000,
-    env,
-  });
-  return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
-}
-
-test('D1: the shipped registry still has a github.com source — the precondition that makes D2 hermetic', () => {
-  const raw = readFileSync(REAL_REGISTRY, 'utf8');
-  assert.match(
-    raw,
-    /sourceUrl: "https:\/\/github\.com\//,
-    'D2 spawns the REAL CLI against the REAL registry and relies on the missing-credential check firing before any request. ' +
-      'That holds only while at least one row resolves to a github source. If this assertion ever fails, D2 is no longer hermetic — fix D2, do not delete this.',
-  );
-});
-
-test('D2: `forge community refresh` with no GH_TOKEN exits non-zero and leaves the real registry byte-identical', () => {
-  const before = readFileSync(REAL_REGISTRY, 'utf8');
-  const r = runForge(['community', 'refresh']);
-  assert.notEqual(r.status, 0, 'a missing credential must never exit 0');
-  assert.doesNotMatch(r.stderr, /unknown command/, 'the verb must actually dispatch');
-  assert.match(r.stderr, /GH_TOKEN/);
-  assert.match(r.stderr, /\.env\.example/);
-  assert.equal(readFileSync(REAL_REGISTRY, 'utf8'), before, 'the repo-tracked registry must not be touched by a refused run');
-});
-
-test('D3: `forge community` with no sub-verb exits 2 with usage, not "unknown command"', () => {
-  const r = runForge(['community']);
-  assert.equal(r.status, 2);
-  assert.doesNotMatch(r.stderr, /unknown command/);
-  assert.match(r.stderr, /usage: forge community refresh/);
-});

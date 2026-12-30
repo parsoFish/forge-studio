@@ -3,13 +3,11 @@
  *
  * Owns the LIST / CREATE / DELETE routes plus every shared containment,
  * wire-projection and body-validation helper the whole category uses.
- * `POST .../:id/decline` lives in `bridge-studio-hooks-decline.ts`,
- * approve/override/revoke-approval in `bridge-studio-hooks-approval.ts`, and
- * PUT/detail in `bridge-studio-hooks-detail.ts` — this file sat AT the
+ * Approve/override/revoke-approval live in `bridge-studio-hooks-approval.ts`
+ * and PUT/detail in `bridge-studio-hooks-detail.ts` — this file sat AT the
  * 800-line cap with zero headroom (forge-8vfn.5.39), so the category is now
  * carved by responsibility (mirroring `bridge-studio-community-crud.ts`'s
- * precedent, and `bridge-studio-hooks-decline.ts`'s own split before it),
- * exactly how `bridge-studio-skills.ts` owns every `/api/studio/skills*`
+ * precedent), exactly how `bridge-studio-skills.ts` owns every `/api/studio/skills*`
  * route:
  *
  *   GET  /api/studio/hooks               → { hooks: HookLibraryEntry[] }         (handleHooksList, HERE)
@@ -24,8 +22,7 @@
  * `decodeIdSegment`/`locateHook`/`parseCreatePermissions`/`hookWireFields`
  * stay HERE and are exported for the sibling files to import — id
  * resolution/containment and the wire-projection stay the ONE place each has
- * always been, never duplicated per file (the same reuse decline.ts already
- * documents for the first two). `handleHookDelete` (the one route in this
+ * always been, never duplicated per file. `handleHookDelete` (the one route in this
  * category that combines a destroy call with the `hooksDir` containment
  * idiom) stays HERE alongside `locateHook`, which is what it resolves
  * through — `packages/agents/tests/contract/destroy-prunes-ledger.test.ts`'s
@@ -129,7 +126,7 @@ import {
   type HookPermissionManifest,
   hookTriggerError,
 } from './studio/hook-library.ts';
-import { hookRunState, readHookApprovalLedger, readHookDeclinedLedger, revokeHookApprovalIfPresent, type HookApprovalLedgerEntry, type HookDeclinedLedgerEntry, type HookRunState } from './studio/hook-approval-ledger.ts';
+import { hookRunState, readHookApprovalLedger, revokeHookApprovalIfPresent, type HookApprovalLedgerEntry, type HookRunState } from './studio/hook-approval-ledger.ts';
 
 // ---------------------------------------------------------------------------
 // trust derivation (D-3) — the bridge's own composition, not a core export:
@@ -137,11 +134,10 @@ import { hookRunState, readHookApprovalLedger, readHookDeclinedLedger, revokeHoo
 // in hook-scan.ts; only the label mapping lives here.
 // ---------------------------------------------------------------------------
 
-export type HookTrust = 'needs-review' | 'approved' | 'overridden' | 'declined';
+export type HookTrust = 'needs-review' | 'approved' | 'overridden';
 
-// `declined` (forge-8vfn.5.2) is reachable ONLY inside `needsReview` — a display label, it never widens what runState already grants.
-function computeTrust(runState: HookRunState, ledgerEntry: HookApprovalLedgerEntry | undefined, declinedEntry?: HookDeclinedLedgerEntry): HookTrust {
-  if (runState.needsReview) return declinedEntry ? 'declined' : 'needs-review';
+function computeTrust(runState: HookRunState, ledgerEntry: HookApprovalLedgerEntry | undefined): HookTrust {
+  if (runState.needsReview) return 'needs-review';
   return ledgerEntry?.overridden === true ? 'overridden' : 'approved';
 }
 
@@ -167,11 +163,10 @@ function toClientListEntry(forgeRoot: string, entry: ReturnType<typeof listHookL
   // made the whole map throw and the operator's ENTIRE hook library vanished
   // behind a 500. An element-level fault must never become a collection-level
   // claim; degrade this one entry exactly as listHookLibrary already does.
-  let runState, ledgerEntry, declinedEntry;
+  let runState, ledgerEntry;
   try {
     runState = hookRunState(forgeRoot, entry.id);
     ledgerEntry = readHookApprovalLedger(forgeRoot).get(entry.id);
-    declinedEntry = readHookDeclinedLedger(forgeRoot).get(entry.id);
   } catch (err) {
     return {
       ok: false,
@@ -181,7 +176,7 @@ function toClientListEntry(forgeRoot: string, entry: ReturnType<typeof listHookL
       error: sanitizeError(err),
     };
   }
-  return { ok: true, ...hookWireFields(entry, runState, ledgerEntry, declinedEntry) };
+  return { ok: true, ...hookWireFields(entry, runState, ledgerEntry) };
 }
 
 /** The hook's wire projection, in ONE place — written out twice before, twelve
@@ -192,7 +187,6 @@ export function hookWireFields(
   entry: ReturnType<typeof listHookLibrary>[number],
   runState: ReturnType<typeof hookRunState>,
   ledgerEntry: Parameters<typeof computeTrust>[1],
-  declinedEntry: Parameters<typeof computeTrust>[2],
 ): Record<string, unknown> {
   return {
     id: entry.id,
@@ -208,7 +202,7 @@ export function hookWireFields(
     carriedBy: entry.carriedBy,
     carriedByDerivation: entry.carriedByDerivation,
     scanVerdict: runState.verdict,
-    trust: computeTrust(runState, ledgerEntry, declinedEntry),
+    trust: computeTrust(runState, ledgerEntry),
     runnable: runState.runnable,
   };
 }
@@ -236,8 +230,8 @@ function hookScriptIsContained(forgeRoot: string, id: string): boolean {
 }
 
 /** Decode a URL path segment; throws (never silently passes through a raw,
- *  still-encoded id) on malformed percent-encoding. Exported: bridge-studio-
- *  hooks-decline.ts reuses this rather than duplicating it. */
+ *  still-encoded id) on malformed percent-encoding. Exported:
+ *  `bridge-studio-hooks-approval.ts` reuses this rather than duplicating it. */
 export function decodeIdSegment(raw: string): string {
   return decodeUrlPart(raw);
 }

@@ -43,7 +43,6 @@ import { dispatchRoute } from '@forge/kernel';
 import { libraryRoutes, type LibraryRouteContext } from '../../routes.ts';
 import { fixtureAgentFacts } from '../test-fixtures/agent-fixture.ts';
 import { fixtureFlowSource } from '../test-fixtures/flow-fixture.ts';
-import { inertAuthoringSession } from '../test-fixtures/authoring-session-fixture.ts';
 
 let forgeRoot: string;
 
@@ -76,7 +75,7 @@ function mockResponse(): { res: ServerResponse; result: () => { status: number; 
 }
 
 async function callRoute(method: string, url: string, body?: unknown): Promise<{ status: number; body: unknown }> {
-  const deps = { agentFacts: fixtureAgentFacts(forgeRoot), isSdkAvailable: () => false, flowSource: fixtureFlowSource, authoringSession: inertAuthoringSession };
+  const deps = { agentFacts: fixtureAgentFacts(forgeRoot), isSdkAvailable: () => false, flowSource: fixtureFlowSource };
   const ctx: LibraryRouteContext = { forgeRoot, logsRoot: join(forgeRoot, '_logs'), readBody: async () => body ?? {} };
   const { res, result } = mockResponse();
   const mockReq = {} as IncomingMessage;

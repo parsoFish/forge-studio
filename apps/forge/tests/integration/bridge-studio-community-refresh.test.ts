@@ -13,12 +13,6 @@
  * own requests to the bridge on 127.0.0.1) to the real implementation. A stub
  * that answered everything would break the test harness itself; one that
  * answered nothing would let a real request out.
- *
- * THE SHARED-IMPLEMENTATION PIN (the real content of E1/E7) is P1 at the
- * bottom: the same fixture + the same stubbed upstream, once through the route
- * and once through the CLI verb, must produce byte-identical registry files
- * modulo the two timestamps. If either surface grows its own load → refresh →
- * write, that test goes red.
  */
 
 import { test, before, after } from 'node:test';
@@ -28,7 +22,6 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { startBridge } from '../../ui-bridge.ts';
-import { cmdCommunity } from '../../../../packages/library/community-refresh-cmd.ts';
 
 const FAKE_TOKEN = 'ghp_ROUTETESTTOKENneverRendered0000000000';
 
@@ -245,6 +238,7 @@ test('B5: a successful refresh — 200 carrying per-row statuses, counts, lastRe
   assert.match(written, /stars: 276412/);
   assert.match(written, /fetchedBy: api:github/);
   assert.ok(!written.includes(FAKE_TOKEN));
+  assert.ok(!r.text.includes(FAKE_TOKEN), 'the credential leaked into the response');
 });
 
 test('B6: dry-bridge refuses the route outright — the first outbound-network route forge has ever had', async () => {
@@ -258,55 +252,6 @@ test('B6: dry-bridge refuses the route outright — the first outbound-network r
   assert.equal(r.body.error, 'dry-bridge');
   assert.equal(r.body.action, 'network');
   assert.equal(readFileSync(registryPath, 'utf8'), before);
-});
-
-// ---------------------------------------------------------------------------
-// P1 — the shared-implementation pin
-// ---------------------------------------------------------------------------
-
-/** Replaces every ISO-8601 timestamp so two runs a few milliseconds apart
- *  compare byte-for-byte on everything EXCEPT when they ran. */
-function normalizeTimestamps(yaml: string): string {
-  return yaml.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, '<STAMP>');
-}
-
-test('P1: the route and the CLI produce the same registry for the same input (ONE implementation)', async () => {
-  seed();
-  const routeResult = await withEnv({ GH_TOKEN: FAKE_TOKEN }, () =>
-    withUpstream(async () => jsonRes(200, GH_BODY), postRefresh),
-  );
-  assert.equal(routeResult.status, 200, routeResult.text);
-  const viaRoute = readFileSync(registryPath, 'utf8');
-
-  const cliRoot = mkdtempSync(join(tmpdir(), 'community-refresh-parity-'));
-  try {
-    mkdirSync(join(cliRoot, 'studio', 'community'), { recursive: true });
-    const cliRegistry = join(cliRoot, 'studio', 'community', 'registry.yaml');
-    writeFileSync(cliRegistry, registryYaml(), 'utf8');
-
-    const origLog = console.log;
-    const origErr = console.error;
-    console.log = () => {};
-    console.error = () => {};
-    let code: number;
-    try {
-      code = await withEnv({ GH_TOKEN: FAKE_TOKEN }, () =>
-        withUpstream(async () => jsonRes(200, GH_BODY), () => cmdCommunity(['refresh'], cliRoot)),
-      );
-    } finally {
-      console.log = origLog;
-      console.error = origErr;
-    }
-    assert.equal(code, 0);
-
-    assert.equal(
-      normalizeTimestamps(readFileSync(cliRegistry, 'utf8')),
-      normalizeTimestamps(viaRoute),
-      'the route and the CLI diverged — they are no longer sharing one load → refresh → write implementation',
-    );
-  } finally {
-    rmSync(cliRoot, { recursive: true, force: true });
-  }
 });
 
 // ---------------------------------------------------------------------------

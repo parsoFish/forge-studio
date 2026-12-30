@@ -1,24 +1,18 @@
 /**
- * W8-B5 WI-3 — the ONE load → refresh → write runner. Exit rows E1 and E7 are
- * really one row: `forge community refresh` (packages/library/community-refresh-cmd.ts) and
- * `POST /api/studio/community/refresh` (packages/library/bridge-studio-community.ts) must
- * be the SAME code path, not two hand-rolled copies that drift. Both call
- * `runCommunityRefresh`; neither knows how the registry is loaded, serialized,
- * or written, and `apps/forge/tests/integration/bridge-studio-community-refresh.test.ts`'s P1 pins the
- * two surfaces byte-for-byte against each other so a future divergence is red
- * rather than silent.
+ * W8-B5 WI-3 — the ONE load → refresh → write runner. Its one surface is
+ * `POST /api/studio/community/refresh` (packages/library/bridge-studio-community.ts),
+ * which knows nothing about how the registry is loaded, serialized or written.
  *
  * THE SPLIT OF RESPONSIBILITIES, deliberately:
  *
  *   packages/library/studio/community-refresh-api.ts   fetch + parse. NO filesystem.
  *   THIS FILE                                      load + decide + write. NO printing, NO HTTP.
- *   community-refresh-cmd.ts                       argv + console + exit code.
  *   bridge-studio-community.ts                     HTTP status + JSON body.
  *
  * That is `migrateProjectConfig`'s own shape (packages/projects/project-migrate.ts): a pure
  * decision function returning a typed `{ok:true,…} | {ok:false, reason, …}`
- * union that never throws for an EXPECTED failure, plus thin surfaces that
- * render it. A caller can therefore render a distinct remedy per `reason`
+ * union that never throws for an EXPECTED failure, plus a thin surface that
+ * renders it. A caller can therefore render a distinct remedy per `reason`
  * without parsing prose out of an error message.
  *
  * THE TWO RULES THAT ARE THE WHOLE POINT:
@@ -101,8 +95,7 @@ import { communitySourceKey, parseCommunityUpstream } from './studio/community-s
 import type { CommunityRegistry, CommunityRegistryItem, CommunityRegistrySource } from '@forge/contracts';
 import { CommunityRegistryLockError, lockCommunityRegistry } from './community-registry-lock.ts';
 
-/** Per-status tallies, computed once here so the CLI's printed tally and the
- *  route's JSON body cannot disagree about what happened. */
+/** Per-status tallies, computed once here, beside the outcomes they count. */
 export type CommunityRefreshCounts = {
   total: number;
   refreshed: number;
@@ -131,7 +124,7 @@ export type CommunityRefreshRunReason =
 export type CommunityRefreshRunResult =
   | {
       ok: true;
-      /** Absolute path of the registry — printed by the CLI, echoed by the route. */
+      /** Absolute path of the registry. */
       path: string;
       /** False for a dry run, and false for a pass in which nothing verified. */
       wrote: boolean;
@@ -143,7 +136,7 @@ export type CommunityRefreshRunResult =
       /** MAY be non-empty on an `ok:true` result: a pass where some sources
        *  verified and others failed writes the verified rows (the failed ones
        *  are carried forward byte-for-byte) and reports the failures. Callers
-       *  must treat a non-empty `errors` as a failed run — the CLI exits 1. */
+       *  must treat a non-empty `errors` as a failed run. */
       errors: readonly CommunityRefreshFailure[];
       /** Ruling 478 + operator item 87 (566 superseded): rows the DECLARED
        *  hubs publish that this registry lacks. A `'skill'` row was also
@@ -170,9 +163,7 @@ export type CommunityRefreshRunResult =
     };
 
 /**
- * The operator-facing remedy for a refusal — ONE source of this wording so the
- * CLI's stderr and the route's JSON body cannot drift into telling an operator
- * two different things about the same credential.
+ * The operator-facing remedy for a refusal, carried in the route's JSON body.
  *
  * The 60-vs-5000 figures are measured, not folklore: an unauthenticated
  * `GET https://api.github.com/repos/...` answers `x-ratelimit-limit: 60`, an
@@ -364,12 +355,9 @@ function discoveredItemToRegistryItem(d: WritableDiscoveredItem): CommunityRegis
  * The ONE construction of an outbound `RequestCtx` for the community surface —
  * credential, timeout and fetch impl in a single place.
  *
- * M6-D / ruling 477: install-by-URL became a THIRD outbound caller (after the
- * CLI verb and the refresh route), and the property this file's own comment
- * claims — "BOTH surfaces read `process.env[GH_TOKEN_ENV]` through this ONE
- * line and cannot diverge on which variable, or which emptiness, counts as
- * absent" — only survives a third caller if the line is shared rather than
- * copied. An empty string stays absent-by-the-fetch-core's rule; the value is
+ * M6-D / ruling 477: install-by-URL is a second outbound caller beside the
+ * refresh route. Both read `process.env[GH_TOKEN_ENV]` through this ONE line and
+ * cannot diverge on which variable, or which emptiness, counts as absent. An empty string stays absent-by-the-fetch-core's rule; the value is
  * never logged or echoed.
  */
 export function communityRequestCtx(opts: { token?: string | undefined; fetchImpl?: FetchLike; timeoutMs?: number } = {}): RequestCtx {
@@ -468,7 +456,7 @@ export async function runCommunityRefresh(opts: RunCommunityRefreshOptions): Pro
   if (!initial.ok) return { ok: false, reason: initial.reason, path, message: initial.message };
   const registry = initial.registry;
 
-  // The ONE place either surface reads the credential out of the environment.
+  // The refresh's ONE read of the credential out of the environment.
   // An empty string is treated as absent by the fetch core, so a blanked
   // export cannot masquerade as a credential.
   const token = opts.token !== undefined ? opts.token : process.env[GH_TOKEN_ENV];

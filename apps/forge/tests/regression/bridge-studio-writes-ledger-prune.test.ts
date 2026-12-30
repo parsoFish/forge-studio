@@ -33,6 +33,7 @@ import matter from 'gray-matter';
 import yaml from 'js-yaml';
 
 import { startBridge } from '../../ui-bridge.ts';
+import { installSkillPackage } from '@forge/library/testing';
 
 let forgeRoot: string;
 let bridgeUrl: string;
@@ -75,12 +76,16 @@ async function del(url: string): Promise<Response> {
   return fetch(url, { method: 'DELETE', headers: { 'x-forge-csrf': '1' } });
 }
 
-function b64(s: string): string {
-  return Buffer.from(s, 'utf8').toString('base64');
-}
-
-function makeEntries(frontmatter: Record<string, unknown>): Array<{ path: string; contentBase64: string }> {
-  return [{ path: 'SKILL.md', contentBase64: b64(matter.stringify('\n# Installed\n\nBody.\n', frontmatter)) }];
+/** Installs a one-file skill package through the real installer, so the skill
+ *  carries a real provenance block and a real install-ledger row. */
+function installSkill(id: string, frontmatter: Record<string, unknown>): void {
+  const packageDir = mkdtempSync(join(tmpdir(), 'skill-package-'));
+  try {
+    writeFileSync(join(packageDir, 'SKILL.md'), matter.stringify('\n# Installed\n\nBody.\n', frontmatter), 'utf8');
+    installSkillPackage({ forgeRoot, id, packageDir, upstream: { source: `https://example.com/${id}` } });
+  } finally {
+    rmSync(packageDir, { recursive: true, force: true });
+  }
 }
 
 function installLedgerDoc(): { installed?: Array<{ id: string; contentHash?: string }> } {
@@ -121,12 +126,7 @@ test('pin 2 (library-35 x4): agent-DELETE of a hand-converted installed skill pr
   const id = 'w8b4-fix2-live-repro';
 
   // 1. Install a REAL skill through the pipeline — a real ledger row.
-  const install = await postJson(`${bridgeUrl}/api/studio/skills/install`, {
-    id,
-    entries: makeEntries({ name: 'Live Repro Fixture', description: 'installed via the bridge route' }),
-    upstream: { source: 'https://example.com/w8b4-fix2-live-repro' },
-  });
-  assert.equal(install.status, 200, `fixture setup: install must succeed — ${await install.text()}`);
+  installSkill(id, { name: 'Live Repro Fixture', description: 'installed via the bridge route' });
   assert.ok(
     (installLedgerDoc().installed ?? []).some((e) => e.id === id),
     'fixture sanity: the install must write a ledger row',
@@ -180,12 +180,7 @@ test('pin 3 (control): agent-DELETE of a package that never had a ledger row sti
   // proves removeInstallLedgerEntry's "nothing to prune" path doesn't
   // corrupt the ledger file for anyone else.
   const anchorId = 'w8b4-fix2-unrelated-anchor';
-  const anchorInstall = await postJson(`${bridgeUrl}/api/studio/skills/install`, {
-    id: anchorId,
-    entries: makeEntries({ name: 'Unrelated Anchor', description: 'must survive the sibling delete below' }),
-    upstream: { source: 'https://example.com/w8b4-fix2-anchor' },
-  });
-  assert.equal(anchorInstall.status, 200);
+  installSkill(anchorId, { name: 'Unrelated Anchor', description: 'must survive the sibling delete below' });
   const anchorRow = (installLedgerDoc().installed ?? []).find((e) => e.id === anchorId);
   assert.ok(anchorRow, 'fixture sanity: the anchor install must write a ledger row');
 

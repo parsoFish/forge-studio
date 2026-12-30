@@ -38,7 +38,7 @@ import {
   hookTriggerError,
 } from './studio/hook-library.ts';
 import { scanHookPackage } from './studio/hook-scan.ts';
-import { hookRunState, readHookApprovalLedger, readHookDeclinedLedger } from './studio/hook-approval-ledger.ts';
+import { hookRunState, readHookApprovalLedger } from './studio/hook-approval-ledger.ts';
 // PIN E (2026-08-28 hostile review): the whole-package read/hash primitives
 // the detail route's `files`/`packageHash` are built from — the SAME
 // primitives the approval ledger's `packageHash` pin is computed from (see
@@ -221,7 +221,6 @@ export async function handleHookDetail(req: IncomingMessage, res: ServerResponse
       const scan = scanHookPackage(ctx.forgeRoot, id);
       const runState = hookRunState(ctx.forgeRoot, id);
       const ledgerEntry = readHookApprovalLedger(ctx.forgeRoot).get(id);
-      const declinedEntry = readHookDeclinedLedger(ctx.forgeRoot).get(id);
       // forge-8vfn.5.16 (M7-C U2) — last-fire facts, BOUNDED via
       // @forge/kernel's guarded-scan.ts (bounded scan so a
       // huge fire log cannot stall the route). recentFireCount, not
@@ -238,7 +237,7 @@ export async function handleHookDetail(req: IncomingMessage, res: ServerResponse
 
       sendJson(res, 200, {
         ok: true,
-        ...hookWireFields(entry, runState, ledgerEntry, declinedEntry),
+        ...hookWireFields(entry, runState, ledgerEntry),
         // Always present (0 = scanned, found none, like carriedByCount);
         // lastFireAt/lastFireOutcome stay ABSENT for no fire in the window.
         recentFireCount: fireSummary?.fireCount ?? 0,
@@ -257,8 +256,6 @@ export async function handleHookDetail(req: IncomingMessage, res: ServerResponse
               },
             }
           : {}),
-        // Same "present iff a live entry exists, never fabricated" discipline as `approval` above.
-        ...(declinedEntry ? { declined: { declinedAt: declinedEntry.declinedAt, ...(declinedEntry.reason ? { reason: declinedEntry.reason } : {}) } } : {}),
         files,
         packageHash,
         scan,

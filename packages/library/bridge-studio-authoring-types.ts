@@ -1,5 +1,5 @@
 /**
- * Shared contract types/constants for the studio-authoring finalize route.
+ * Shared contract types/constants for the studio-authoring finalize sequence.
  * Split out of `bridge-studio-authoring.ts` (M4-library PR 4b). No imports —
  * this is the DAG's base node: the skill/hook/template install-strategy
  * files and the retained route file all import from here, never the

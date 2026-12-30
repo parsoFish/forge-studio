@@ -8,7 +8,6 @@
  *   POST /api/studio/skills            → author a plain composable skill        (handleSkillCreate)
  *                                         (MOVED VERBATIM from bridge-studio-writes.ts;
  *                                         behaviour unchanged, same test coverage)
- *   POST /api/studio/skills/install    → install an already-materialised package (D2) (handleSkillInstall)
  *   POST /api/studio/skills/:id/approve → approve a draft (D4: never restores runtime), OR (handleSkillApprove)
  *                                         re-pin a needs-review skill (W8-B4, library-36) —
  *                                         see the dispatch comment at the route itself
@@ -43,7 +42,7 @@
 import type { AgentFacts } from './studio/agent-facts.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname } from 'node:path';
 import matter from 'gray-matter';
 
 import {
@@ -58,28 +57,11 @@ import {
 import { resolveGuardedPath } from '@forge/kernel';
 import { skillRoots, resolveIdAcrossRoots } from '@forge/kernel';
 import { skillPath, skillsDir, guardedSkillMdPath } from './skill-path.ts';
-import { stageSkillPackage } from './skill-staging.ts';
 import { SLUG_RE, isReservedId } from '@forge/kernel';
 import { listSkillLibrary, skillTrustDetail, type SkillLibraryEntry } from './studio/skill-trust.ts';
 import { readSkillPackage, scanSkillPackage } from './studio/skill-package.ts';
-import { installSkillPackage, approveSkillDraft, repinSkillPackage } from './studio/skill-install.ts';
+import { approveSkillDraft, repinSkillPackage } from './studio/skill-install.ts';
 import { removeInstallLedgerEntry } from './studio/skill-install-ledger.ts';
-
-// SEC-05 q80 (d1): total decoded-bytes cap on an inline-upload install. Kept
-// at or below the host's own body-size cap (~1 MiB, apps/forge/ui-bridge.ts) so a
-// staged package can never exceed what the body reader already admits; a
-// request over this cap is refused before any staging write.
-const MAX_STAGED_PACKAGE_BYTES = 1 * 1024 * 1024; // 1 MiB
-
-/** Server-minted, unpredictable staging id — mirrors `newRunStamp` in
- *  apps/forge/ui-bridge.ts (ISO-8601 stamp to ms precision + 4 base36 chars, so two
- *  installs in the same millisecond never collide onto one staging dir). NEVER
- *  derived from client input: the guarded stage's containment proof rests on
- *  this being fully server-controlled. */
-function newSourceId(): string {
-  const ts = new Date().toISOString().replace(/[:.]/g, '-').replace('Z', '');
-  return `${ts}-${Math.random().toString(36).slice(2, 6)}`;
-}
 
 /** SEAM F1: a WRITE (create/approve/update/delete) to a skill whose slug
  *  already resolves under a PACKAGE root is refused, naming the package —
@@ -205,116 +187,6 @@ export async function handleSkillCreate(req: IncomingMessage, res: ServerRespons
       sendJson(res, 200, { ok: true, id: slug }, origin);
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
-
-  return false;
-}
-
-/**
- * POST /api/studio/skills/install.
- *
- * SEC-05 q80 (d1): inline-upload contract. The route NO LONGER accepts a
- * client-supplied `packageDir` — a caller-controlled absolute host path
- * handed straight into installSkillPackage's filesystem walk was the P1 this
- * fix closes. Instead it consumes inline-uploaded bytes:
- *   { id, entries: [{ path, contentBase64 }], upstream: { source, ref? } }
- * Every field is validated at this boundary; a SERVER-derived sourceId (never
- * from the client) names a private staging dir under
- * <forgeRoot>/_skill-staging; stageSkillPackage (packages/library/skill-staging.ts) writes
- * each entry through the shared realpath containment guard, and the returned
- * server-trusted staged realpath is what installSkillPackage copies from. The
- * staging dir is rm'd in a `finally` on BOTH success and failure. Every
- * stage/install throw is, by contract, a caller-input problem — reported 400,
- * never 500, never a bare stack trace.
- */
-export async function handleSkillInstall(req: IncomingMessage, res: ServerResponse, ctx: RouteContext, rawUrl: string, method: string): Promise<boolean> {
-  const url = pathOnly(rawUrl);
-  const origin = allowedOrigin(req);
-
-  if (method === 'POST' && url === '/api/studio/skills/install') {
-    const sourceId = newSourceId();
-    const stagingRoot = resolve(ctx.forgeRoot, '_skill-staging');
-    try {
-      let body: unknown;
-      try { body = await ctx.readBody(); } catch { sendJson(res, 400, { error: 'invalid JSON body' }, origin); return true; }
-      const b = (body ?? {}) as Record<string, unknown>;
-      if (typeof b !== 'object' || b === null || Array.isArray(b)) {
-        sendJson(res, 400, { error: 'body must be a JSON object' }, origin); return true;
-      }
-
-      const id = typeof b['id'] === 'string' ? b['id'].trim() : '';
-      if (!id) { sendJson(res, 400, { error: 'id is required' }, origin); return true; }
-
-      // entries — a non-empty array of { path, contentBase64 }. Each path is an
-      // untrusted, possibly-nested package-relative path: it must be a non-empty
-      // string, must NOT be absolute, and must contain no ".." segment. This is
-      // the fail-fast boundary layer in front of the guarded stage, not a
-      // substitute for it — stageSkillPackage re-checks containment on the
-      // resolved realpath of every entry.
-      const rawEntries = b['entries'];
-      if (!Array.isArray(rawEntries) || rawEntries.length === 0) {
-        sendJson(res, 400, { error: 'entries is required (a non-empty array of { path, contentBase64 })' }, origin); return true;
-      }
-      const entries: Array<{ path: string; contentBase64: string }> = [];
-      let totalDecodedBytes = 0;
-      for (const raw of rawEntries) {
-        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-          sendJson(res, 400, { error: 'each entry must be an object { path, contentBase64 }' }, origin); return true;
-        }
-        const e = raw as Record<string, unknown>;
-        const entryPath = typeof e['path'] === 'string' ? e['path'] : '';
-        if (!entryPath) { sendJson(res, 400, { error: 'each entry.path must be a non-empty string' }, origin); return true; }
-        if (entryPath.startsWith('/')) { sendJson(res, 400, { error: `entry.path "${entryPath}" must not be absolute` }, origin); return true; }
-        if (entryPath.split('/').includes('..')) { sendJson(res, 400, { error: `entry.path "${entryPath}" must not contain a ".." segment` }, origin); return true; }
-        if (typeof e['contentBase64'] !== 'string') { sendJson(res, 400, { error: `entry "${entryPath}" contentBase64 must be a string` }, origin); return true; }
-        const contentBase64 = e['contentBase64'];
-        totalDecodedBytes += Buffer.from(contentBase64, 'base64').length;
-        if (totalDecodedBytes > MAX_STAGED_PACKAGE_BYTES) {
-          sendJson(res, 413, { error: `staged package exceeds the ${MAX_STAGED_PACKAGE_BYTES}-byte cap` }, origin); return true;
-        }
-        entries.push({ path: entryPath, contentBase64 });
-      }
-
-      const rawUpstream = b['upstream'];
-      if (rawUpstream === null || typeof rawUpstream !== 'object' || Array.isArray(rawUpstream)) {
-        sendJson(res, 400, { error: 'upstream is required (upstream.source)' }, origin); return true;
-      }
-      const upstreamObj = rawUpstream as Record<string, unknown>;
-      const source = typeof upstreamObj['source'] === 'string' ? upstreamObj['source'].trim() : '';
-      if (!source) { sendJson(res, 400, { error: 'upstream.source is required' }, origin); return true; }
-      const ref = typeof upstreamObj['ref'] === 'string' && upstreamObj['ref'].trim() ? upstreamObj['ref'].trim() : undefined;
-
-      try {
-        // stagingRoot must exist before the guard resolves against it
-        // (resolveGuardedPath realpath's its root and refuses a missing one).
-        // Mirrors the stageMaterials caller in apps/forge/ui-bridge.ts, which mkdir's
-        // the run dir before staging.
-        mkdirSync(stagingRoot, { recursive: true });
-        const stagedDir = stageSkillPackage(stagingRoot, sourceId, entries);
-        const result = installSkillPackage({
-          forgeRoot: ctx.forgeRoot,
-          id,
-          packageDir: stagedDir,
-          upstream: ref ? { source, ref } : { source },
-        });
-        sendJson(res, 200, { ok: true, id, ...result }, origin);
-      } catch (err) {
-        // Every stageSkillPackage / installSkillPackage throw (traversal entry,
-        // duplicate target, bad slug, cap exceeded, binary file, no SKILL.md at
-        // the package root, ...) is a caller-input problem by contract — 400,
-        // never a 500 here.
-        sendJson(res, 400, { error: sanitizeError(err) }, origin);
-      }
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    } finally {
-      // Clean the private staging dir on BOTH success and throw. `sourceId` is
-      // server-minted, so this join targets exactly this request's dir; the
-      // force flag makes it a no-op when staging never wrote (e.g. a
-      // body-validation 400 that returned before the mkdir above).
-      rmSync(join(stagingRoot, sourceId), { recursive: true, force: true });
     }
     return true;
   }

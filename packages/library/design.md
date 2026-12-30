@@ -46,10 +46,6 @@ Pinned by three TOCTOU cases in `hook-runtime-toctou.test.ts` (entry script; unc
 
 On top of that, `forge-6gv.8.2` added a review step: an unconfirmed request returns a **preview** (package, version, registry, the exact argv, whether lifecycle scripts run) and performs zero network and executor calls; `{ confirm: true }` is the only path that installs. The preview is derived from the same function that builds the real argv, so it cannot describe a command other than the one that would run — and it is rendered in Studio, because a confirm the operator cannot read is not a confirm.
 
-### `declined` is a review outcome, not a permission
-
-The hook approval ledger carries `approved`, a `revoked` history, and `declined`. `declined` grants nothing: `hookRunState` never reads it, so a declined hook is `runnable: false` exactly like a never-reviewed one. It exists so the review queue can close honestly — a hook an operator looked at and rejected had no state but "needs-review forever". Approve and decline clear each other through the writers; a hand-edited ledger carrying both resolves to `approved` silently, which is the safe direction but is not a contradiction the surface reports.
-
 ### Agent facts arrive by injection
 
 Three modules here — `packages/library/studio/skill-trust.ts`, `packages/library/studio/hook-library.ts`, `packages/library/studio/connection-library.ts` — each kept a private copy of the same resilient agent-roster walk, reaching `isStudioAgent` and `loadAgentDefinition` through `orchestrator/studio/registry.ts`. Library is rank 2 and agents is rank 3, so that read is what ruling 13 forbids. All three copies are gone. `packages/library/studio/agent-facts.ts` declares what library needs in library's own vocabulary and `apps/forge/library-agent-facts.ts` binds it, beside the Agent-kind loaders.
@@ -128,7 +124,7 @@ one bad sibling never hides the rest.
 
 ### The authoring turn arrives by injection
 
-`bridge-studio-authoring.ts`'s finalize route drives a real session: it reads and writes `status.json` through the guarded pair, loads the `authoring` session kind, runs one interactive turn on it, and tells an honest named refusal from the staging copy layer apart from a structural failure. All four reads were `@forge/sessions` imports — rank 4 from a rank-2 package, handoffs L1–L4. `packages/library/studio/authoring-session.ts` declares them as this package's own `AuthoringSessionPort`; `apps/forge/library-authoring-session.ts` binds it, and it reaches `packages/sessions/kinds/authoring.ts` — which calls `runFinalize` directly — through the deps that package already threads.
+`bridge-studio-authoring.ts`'s `runFinalize` drives a real session: it reads and writes `status.json` through the guarded pair, loads the `authoring` session kind, runs one interactive turn on it, and tells an honest named refusal from the staging copy layer apart from a structural failure. All four reads were `@forge/sessions` imports — rank 4 from a rank-2 package, handoffs L1–L4. `packages/library/studio/authoring-session.ts` declares them as this package's own `AuthoringSessionPort`; `apps/forge/library-authoring-session.ts` binds it, and it reaches `packages/sessions/kinds/authoring.ts` — which calls `runFinalize` directly — through the deps that package already threads.
 
 Two collapses keep the port to four members and sessions' vocabulary out of library:
 
