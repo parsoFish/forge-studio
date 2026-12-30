@@ -36,8 +36,7 @@ const routes = knowledgeRoutes({
     throw new Error('unexpected brain-fix dispatch in this test');
   },
   // M7-C U8 (bead forge-u8y2): REQUIRED, same shape as `runFixTurn` above.
-  // This file's kb-cleanup fixture is about DELETE orphaned-session
-  // detection, a different route — never runs/drain.
+  // This file never drives the runs/drain routes.
   sessionIsReadable: () => {
     throw new Error('unexpected session-readability probe call in this test');
   },
@@ -106,7 +105,6 @@ const postJson = (root: string, path: string, body: Record<string, unknown> = {}
 
 const getJson = (root: string, path: string) => drive(root, path, 'GET');
 
-const del = (root: string, path: string) => drive(root, path, 'DELETE');
 
 // ---------------------------------------------------------------------------
 // knowledge-V01 — create collision must check BOTH containment roots
@@ -142,23 +140,14 @@ test('mutating KB routes 409 with the active-job reason while a drain is live (k
     const job = deriveKbActiveJob(iso.root, 'busy-kb');
     assert.deepEqual(job, { kind: 'drain', runId });
 
-    const consolidate = await postJson(iso.root, '/api/studio/kbs/busy-kb/maintenance', { op: 'consolidate' });
-    assert.equal(consolidate.status, 409, JSON.stringify(consolidate.json));
-    assert.equal(consolidate.json['error'], activeJobReason({ kind: 'drain', runId }));
-
     const index = await postJson(iso.root, '/api/studio/kbs/busy-kb/maintenance', { op: 'index' });
     assert.equal(index.status, 409, JSON.stringify(index.json));
+    assert.equal(index.json['error'], activeJobReason({ kind: 'drain', runId }));
 
     // `POST /api/studio/kbs/:id/cleanup/start` is deliberately absent from this
-    // list. It is the 18th KB route and the ONE that is still implemented
-    // inline in `apps/forge/ui-bridge.ts` (it mints an interactive session, so ruling
-    // 17 forbids carving it into a rank-2 package) — handoff K10 to
-    // M4-sessions. A handler-level test cannot reach it, so its 409 assertion
-    // MOVED to `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts`, which boots a real bridge
-    // and already owns that route's test surface. It was not dropped.
-
-    const remove = await del(iso.root, '/api/studio/kbs/busy-kb');
-    assert.equal(remove.status, 409, JSON.stringify(remove.json));
+    // list: it mints an interactive session, so it lives in `@forge/sessions`
+    // and its 409 is asserted in
+    // `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts`.
 
     const active = await getJson(iso.root, '/api/studio/kbs/busy-kb/active-job');
     assert.equal(active.status, 200);
@@ -209,37 +198,6 @@ test('POST maintenance op=index — drains THIS kb\'s index-tier findings and re
     const kbHalf = res.json['kb'] as { applied: number };
     assert.ok(kbHalf && kbHalf.applied >= 1, `expected ≥1 per-KB index fix applied — got ${JSON.stringify(res.json)}`);
     assert.match(readFileSync(join(dir, 'patterns.md'), 'utf8'), /unlisted/, 'the theme must be linked into ITS OWN index');
-  } finally {
-    rmSync(iso.root, { recursive: true, force: true });
-  }
-});
-
-// ---------------------------------------------------------------------------
-// knowledge-24 — delete tidies the KB's anchored sessions
-// ---------------------------------------------------------------------------
-
-test('DELETE /api/studio/kbs/:id — removes the dot-anchor session dir and reports project-anchored orphans (knowledge-24)', async () => {
-  const iso = makeIsolatedBridge();
-  try {
-    seedKb(iso.root, 'doomed-kb');
-    // Dot-anchor sessions (non-project KB).
-    // Session dirs live under the logs root; the dot-dir under projects/ is only an empty cwd anchor.
-    mkdirSync(join(iso.root, 'projects', '.kb-doomed-kb'), { recursive: true });
-    const anchorSession = join(iso.root, '_logs', '_sessions', '.kb-doomed-kb', '_kb-cleanup', '2026-08-20T09-00-00-aaaa');
-    mkdirSync(anchorSession, { recursive: true });
-    writeFileSync(join(anchorSession, 'status.json'), JSON.stringify({ phase: 'drafting', kb_id: 'doomed-kb' }));
-    // A project-anchored cleanup session carrying this kb_id (reported, not swept).
-    const projSession = join(iso.root, '_logs', '_sessions', 'other-project', '_kb-cleanup', '2026-08-20T09-01-00-bbbb');
-    mkdirSync(projSession, { recursive: true });
-    writeFileSync(join(projSession, 'status.json'), JSON.stringify({ phase: 'applied', kb_id: 'doomed-kb' }));
-
-    const res = await del(iso.root, '/api/studio/kbs/doomed-kb');
-    assert.equal(res.status, 200, JSON.stringify(res.json));
-    assert.equal(res.json['removedSessionAnchor'], true);
-    assert.deepEqual(res.json['orphanedSessions'], ['other-project/_kb-cleanup/2026-08-20T09-01-00-bbbb']);
-    assert.ok(!existsSync(join(iso.root, 'projects', '.kb-doomed-kb')), 'the dot-anchor cwd dir must be removed');
-    assert.ok(!existsSync(join(iso.root, '_logs', '_sessions', '.kb-doomed-kb')), 'the dot-anchor session dir must be removed');
-    assert.ok(existsSync(projSession), 'a real project\'s session dir is never swept');
   } finally {
     rmSync(iso.root, { recursive: true, force: true });
   }

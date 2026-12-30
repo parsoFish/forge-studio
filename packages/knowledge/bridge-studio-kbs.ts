@@ -7,10 +7,10 @@
  * `packages/knowledge/routes.ts`'s table and split the module five ways under
  * the 800-line cap:
  *
- *   · `bridge-studio-kb-consolidate.ts`        the consolidate pipeline
+ *   · `packages/knowledge/bridge-studio-kb-consolidate.ts`        the consolidate pipeline
  *   · `bridge-studio-kb-routes-read.ts`        the 4 read routes
- *   · `bridge-studio-kb-routes-lifecycle.ts`   create · delete · guidance
- *   · `bridge-studio-kb-routes-maintenance.ts` the 4 maintenance routes
+ *   · `bridge-studio-kb-routes-lifecycle.ts`   create · guidance
+ *   · `bridge-studio-kb-routes-maintenance.ts` the 2 maintenance routes
  *   · this file                                everything they share
  *
  * WHAT STAYED, AND WHY HERE. Four symbols are imported from OUTSIDE the
@@ -24,12 +24,12 @@
  * route files back — a cycle bought for nothing.
  *
  * The dependency edges all point INTO this module and into
- * `bridge-studio-kb-consolidate.ts`; neither imports a route file.
+ * `packages/knowledge/bridge-studio-kb-consolidate.ts`; neither imports a route file.
  *
  * `handleStudioKbRoutes` is GONE, not deprecated. Its last caller
  * (`apps/forge/ui-bridge.ts`) now reaches these routes through the table, which
  * `dispatchRoute` runs before the host's own arms. `tests/contract/routes-table.test.ts`
- * pins all 17 carved routes so that "carved" and "lost" can never be confused.
+ * pins every carved route so that "carved" and "lost" can never be confused.
  */
 
 import { requireSessionStatusIo } from './kb-drain-model.ts';
@@ -55,7 +55,7 @@ import {
 } from './kb-lint-summary.ts';
 import { sanitizeError } from '@forge/kernel';
 
-import { enqueueConsolidate, recordConsolidateDispatch, runBrainConsolidateNow } from './bridge-studio-kb-consolidate.ts';
+import { enqueueConsolidate, runBrainConsolidateNow } from './bridge-studio-kb-consolidate.ts';
 
 // ---------------------------------------------------------------------------
 // KBs with layer counts
@@ -347,26 +347,20 @@ export async function approveKbCleanup(
   // — the equality check above makes the two identical by construction from
   // here on, which is why a caller cannot observe a swap to `expectedKbId`.
   const runId = `${kbId}-consolidate-${Date.now().toString(36)}`;
-  // Stake out this run's log dir SYNCHRONOUSLY, exactly as the sibling
-  // maintenance op=consolidate route does (W7-B2 code-review round).
+  // Stake out this run's log dir SYNCHRONOUSLY (W7-B2 code-review round).
   // `runBrainConsolidateNow` only creates `_logs/_brainfix-<runId>/` at its
   // OWN terminal write, so without this the run was invisible to
   // `deriveKbActiveJob` for its whole duration — minutes of real agent turns
   // during which the knowledge-05 mutual gate reported NO active job for this
-  // KB and index / delete / drain were all still dispatchable against the
-  // files this run was editing. SEC-04: routed through the shared guard, same
-  // as that route — `runId` embeds the KB_ID_RE-validated `kbId`, but the
+  // KB and index / drain were all still dispatchable against the
+  // files this run was editing. SEC-04: routed through the shared guard —
+  // `runId` embeds the KB_ID_RE-validated `kbId`, but the
   // whole compound directory name is still built from request-derived text.
   const consolidateLogGuard = resolveGuardedPath(forgeRoot, ['_logs', `_brainfix-${runId}`]);
   if (consolidateLogGuard.ok) mkdirSync(consolidateLogGuard.realPath, { recursive: true });
-  // forge-6esp: record this process's own dispatch, exactly as the sibling
-  // maintenance op=consolidate route does — see `lastConsolidateDispatchFor`'s
-  // header (bridge-studio-kb-consolidate.ts) for why `.../consolidate/active`
-  // must prefer this pointer over sorting `_brainfix-*` directory names.
-  recordConsolidateDispatch(kbId, runId);
-  // `enqueueConsolidate` — the SAME per-kbId serialization queue the sibling
-  // maintenance op=consolidate route uses (see its own doc comment: "Always
-  // invoked via enqueueConsolidate, never directly"). Awaited so this
+  // `enqueueConsolidate` — the SAME per-kbId serialization queue the drain
+  // uses (see its own doc comment: "Always invoked via enqueueConsolidate,
+  // never directly"). Awaited so this
   // function can still write `phase: 'applied'` and return only once the
   // QUEUED run has actually finished, not merely been enqueued. This
   // serialization is a SEPARATE, complementary property to the atomic claim

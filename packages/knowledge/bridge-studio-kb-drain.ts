@@ -210,7 +210,7 @@ async function noSpawnKbDrainFixTurn(input: KbDrainFixTurnInput): Promise<KbDrai
 // M4 ruling 86 (amended): THIS PACKAGE DECLARES THE PORT. It used to name
 // `@forge/sessions`'s `RunBrainFixInput`/`RunBrainFixResult`, which is an
 // upward import — knowledge is rank 2, sessions rank 4 — and carried four
-// baseline rows (this file, `bridge-studio-kb-consolidate.ts`, and two of our
+// baseline rows (this file, `packages/knowledge/bridge-studio-kb-consolidate.ts`, and two of our
 // own tests). The first instinct was to lift the shapes into
 // `@forge/contracts`, ruling 81's precedent; measured, that was the wrong
 // move, because `KbEditGateResult` is OUR type and names `KbEditChange` and

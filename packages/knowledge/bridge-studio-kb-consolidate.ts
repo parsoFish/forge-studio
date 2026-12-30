@@ -1,7 +1,7 @@
 /**
- * Brain-consolidate pipeline — the serialized runner behind
- * `POST /api/studio/kbs/:id/maintenance` with `op=consolidate`, and the
- * deterministic subset of it that `op=index` reuses.
+ * Brain-consolidate pipeline — the serialized runner a kb-cleanup approval
+ * dispatches (`approveKbCleanup`), and the deterministic subset of it that
+ * the maintenance route's `op=index` reuses. It has no route of its own.
  *
  * Split out of `bridge-studio-kbs.ts` in M4 PR 4b, which took that file from
  * 2,068 lines to five under the 800-line cap. The unit that moved is the whole
@@ -264,7 +264,7 @@ function deferToNextTick(): Promise<void> {
  * Exported (cli-side, uncapped — D-31) for the R4-19-F2 DEFECT-A fix:
  * the kb-cleanup `apply` route (apps/forge/ui-bridge.ts) must route its own
  * `runBrainConsolidateNow` dispatch through this SAME per-kbId queue the
- * `maintenance` op=consolidate route already uses — see `runBrainConsolidateNow`'s
+ * drain uses — see `runBrainConsolidateNow`'s
  * own doc comment above ("Always invoked via enqueueConsolidate, never
  * directly"). Returns the queued run's own `Promise<void>` (always
  * RESOLVES, never rejects — `run()`'s own errors are caught internally, per
@@ -281,26 +281,6 @@ export function enqueueConsolidate(kbId: string, run: () => Promise<void>): Prom
   const queued = next.catch(() => { /* queue continuation only; each run's own errors are already handled inside it */ });
   consolidateQueues.set(kbId, queued);
   return queued;
-}
-
-/**
- * W6-B14 fix (forge-6esp): the runId this PROCESS last minted for a
- * consolidate dispatch against `kbId`, recorded synchronously at mint time
- * (before `enqueueConsolidate` defers). `.../consolidate/active` prefers this
- * over sorting `_brainfix-<kbId>-consolidate-*` names by their embedded
- * `Date.now().toString(36)`, which assumes a monotonic clock — false on this
- * host (steps backward ~2.9s/30s, `_1.0/reports/m7-c-clockprobe-1.log`), so a
- * fresh mint can sort below a stale one. `undefined` = never dispatched here
- * (fresh process / untouched kb); caller falls back to the directory scan.
- */
-const lastConsolidateRunId = new Map<string, string>();
-
-export function recordConsolidateDispatch(kbId: string, runId: string): void {
-  lastConsolidateRunId.set(kbId, runId);
-}
-
-export function lastConsolidateDispatchFor(kbId: string): string | undefined {
-  return lastConsolidateRunId.get(kbId);
 }
 
 /**

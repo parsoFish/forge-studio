@@ -1,6 +1,6 @@
 /**
  * knowledge-page-node-resolve-wiring.test.ts (W7-B2, knowledge-30's second
- * half) — the ?node=/?theme= → owning-KB resolution must be its OWN effect,
+ * half) — the ?node= → owning-KB resolution must be its OWN effect,
  * keyed on the URL params alone.
  *
  * W7-A4 fixed knowledge-30's visible half (an unowned node renders NotFound,
@@ -49,7 +49,6 @@ test('resolveKbNode lives in its OWN effect, keyed on the URL params alone — t
   expect(deps).not.toContain('kbListReady');
   // it still re-keys on the params themselves (a NEW deep link resolves anew)
   expect(deps).toContain('nodeParam');
-  expect(deps).toContain('themeParam');
   expect(deps).toContain('idParam');
 });
 
@@ -91,9 +90,4 @@ test('the selection sync uses router.replace, never push — exploring a graph m
 test('the sync short-circuits when ?node= already names this node — no redundant history writes', () => {
   const fn = source.slice(source.indexOf('const syncSelectionToUrl = useCallback('));
   expect(fn.slice(0, fn.indexOf('const handleSelectNode'))).toMatch(/params\.get\('node'\) === nodeId\) return;/);
-});
-
-test('the sync clears ?theme=, so its alias can never disagree with the ?node= just written', () => {
-  const fn = source.slice(source.indexOf('const syncSelectionToUrl = useCallback('));
-  expect(fn.slice(0, fn.indexOf('const handleSelectNode'))).toContain("params.delete('theme')");
 });

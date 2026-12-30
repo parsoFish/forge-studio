@@ -28,21 +28,18 @@ Press **Create knowledge base →**. Studio opens the new knowledge base and sho
 
 ## Check that agents read it
 
-In a flow run, open a station. Its drawer shows how many knowledge reads that station made. For what reflection wrote back, open the **Ingest Activity** tab: it lists each reflection pass and the fresh themes it added. It stays empty until a cycle has completed a reflection against that knowledge base.
+In a flow run, open a station. Its drawer shows how many knowledge reads that station made. Reflection writes new themes back after a run; they appear on the **Explore** tab.
 
 ## Keep it healthy
 
-To see lint results, open the **Health** tab. It also holds the maintenance actions:
+To see lint results, open the **Health** tab. It holds two actions:
 
 - **Drain to green** loops lint, auto-fixes, and one agent turn per finding until lint is clean or the run stops with a reason. Structural fixes land directly. Prose edits wait for you.
-- **Consolidate** makes one pass over the current agent-level findings.
-- **Cleanup plan** has an agent draft a plan as a session you approve before anything is applied.
+- **Refresh this KB's index** repairs the knowledge base's index links. No agent runs.
 
-To review prose edits from a drain, press **Review the diff →** in the bar that appears. Nothing is applied until you approve.
+To review a prose edit from a drain, press **Review the diff →** in the bar that appears. Approving writes exactly the drafted edit; nothing else is applied.
 
-To steer the themes yourself, write a note in the guidance panel and press **Pin guidance**.
-
-Only one job runs at a time. While one is active, the other actions are disabled and the panel shows the reason.
+Only one job runs at a time. While one is active, the other action is disabled and the panel shows the reason.
 
 ## Related
 

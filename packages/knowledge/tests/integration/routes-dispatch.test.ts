@@ -30,7 +30,7 @@
 import { refusingSessionStatusIo } from '../test-fixtures/session-status-io.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -220,16 +220,20 @@ test('dry-bridge positive control: under FORGE_DRY_BRIDGE=1 the maintenance rout
     'a 409 from somewhere else is not the refusal — the body must carry the typed dry-bridge shape');
 });
 
-test('dry-bridge positive control: under FORGE_DRY_BRIDGE=1 the SAME route lets op=lint proceed — which is why the row is stub-actions and not refuse', async () => {
+test('dry-bridge positive control: under FORGE_DRY_BRIDGE=1 the SAME route lets op=index proceed — which is why the row is stub-actions and not refuse', async () => {
   const { res, captured } = mockRes();
+  // op=index resolves its KB before it repairs anything, so the root needs one.
+  const c = ctx({ op: 'index' });
+  mkdirSync(join(c.forgeRoot, 'brain', 'cycles', 'themes'), { recursive: true });
+  writeFileSync(join(c.forgeRoot, 'brain', 'cycles', 'kb.yaml'), 'id: cycles\nname: Cycles\nbinding: { kind: unique }\ndesc: dry-bridge control fixture.\n');
   const answered = await underDryBridge(() => dispatchRoute(
-    routes, mockReq(), res, ctx({ op: 'lint' }), '/api/studio/kbs/cycles/maintenance', 'POST',
+    routes, mockReq(), res, c, '/api/studio/kbs/cycles/maintenance', 'POST',
   ));
   assert.equal(answered, true, 'no entry claimed POST /api/studio/kbs/cycles/maintenance');
   assert.notEqual(captured.status, 409,
-    'op=lint must NOT be refused under a dry bridge — it reads and lints local files and spawns ' +
-    'nothing. If this now 409s, the guard was hoisted above the op switch and three harmless ops ' +
-    'lost an exemption harness runs depend on; the row would have to become `refuse`, and ruling 29 ' +
+    'op=index must NOT be refused under a dry bridge — it repairs local index files and spawns ' +
+    'nothing. If this now 409s, the guard was hoisted above the op switch and the local op lost an ' +
+    'exemption harness runs depend on; the row would have to become `refuse`, and ruling 29 ' +
     'chose `stub-actions` precisely to avoid that cost.');
-  assert.equal(captured.status, 200, `op=lint should answer 200; got ${captured.status} body=${captured.body}`);
+  assert.equal(captured.status, 200, `op=index should answer 200; got ${captured.status} body=${captured.body}`);
 });

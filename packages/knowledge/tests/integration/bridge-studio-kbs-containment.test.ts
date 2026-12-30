@@ -405,7 +405,7 @@ test('".."-normalization: raw and percent-encoded ".." ids are rejected (400) on
     assert.equal(guidance.status, 400, `POST /kbs/${id}/guidance: expected 400, got ${guidance.status}`);
 
 
-    const maintenance = await post(`/api/studio/kbs/${id}/maintenance`, { op: 'lint' });
+    const maintenance = await post(`/api/studio/kbs/${id}/maintenance`, { op: 'index' });
     assert.equal(maintenance.status, 400, `POST /kbs/${id}/maintenance: expected 400, got ${maintenance.status}`);
   }
 

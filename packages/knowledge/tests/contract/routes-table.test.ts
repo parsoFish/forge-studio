@@ -1,9 +1,8 @@
 /**
  * routes-table.test.ts — the contract for `packages/knowledge/routes.ts`.
  *
- * M4 §4 step 2 turns two monolithic prefix-dispatch handlers
- * (`handleStudioKbRoutes`, `bridge-studio-kbs.ts:1141`, 11 routes;
- * `handleStudioKbDrainRoutes`, `bridge-studio-kb-drain.ts:1473`, 6 routes)
+ * M4 §4 step 2 turned two monolithic prefix-dispatch handlers
+ * (`handleStudioKbRoutes` and `handleStudioKbDrainRoutes`)
  * into ONE declarative table that `apps/forge/routes.ts` assembles and the
  * host dispatches before its own switch.
  *
@@ -14,7 +13,7 @@
  *  1. A ROUTE IS DROPPED. The if-chain's arms are only visible by reading
  *     6,600 lines of host plus 3,700 lines of handler; a table makes it
  *     trivial to lose one, and a lost route 404s where it used to work with
- *     nothing red. `everyRouteIsTabled` pins the exact 17.
+ *     nothing red. `everyRouteIsTabled` pins the exact set.
  *  2. ORDER IS LOST. The chain is ORDER-SENSITIVE and says so at
  *     `bridge-studio-kbs.ts:1177` ("Must be matched BEFORE
  *     /api/studio/kbs/:id (resolve-node would be captured as a kb id)").
@@ -66,23 +65,16 @@ const routes = knowledgeRoutes({
   isTurnAlive: () => false,
 });
 
-/** The 17 routes the two handlers dispatch at the pin (161c5abb), in the
- *  order their if-chains match them. Derived by reading every `url.match(…)`
- *  / `url === …` arm in both files, not from prose:
- *    bridge-studio-kbs.ts     :1156 :1178 :1214 :1266 :1337 :1553 :1625
- *                              :1753 :1783 :1809 :1842
- *    bridge-studio-kb-drain.ts:1490 :1544 :1565 :1582 :1607 :1676          */
+/** The routes the two if-chains dispatched at the pin (161c5abb) that are
+ *  still served, in the order the chains matched them. */
 const PINNED: ReadonlyArray<readonly [string, string]> = [
   ['GET', '/api/studio/kbs'],
   ['GET', '/api/studio/kbs/resolve-node/:nodeId'],
   ['GET', '/api/studio/kbs/:id/nodes/:nodeId'],
   ['GET', '/api/studio/kbs/:id'],
   ['POST', '/api/studio/kbs'],
-  ['DELETE', '/api/studio/kbs/:id'],
   ['POST', '/api/studio/kbs/:id/guidance'],
   ['GET', '/api/studio/kbs/:id/fix-agent/:runId'],
-  ['GET', '/api/studio/kbs/:id/consolidate/active'],
-  ['GET', '/api/studio/kbs/:id/ingest-activity'],
   ['POST', '/api/studio/kbs/:id/maintenance'],
   ['POST', '/api/studio/kbs/:id/drain/cancel'],
   ['GET', '/api/studio/kbs/:id/active-job'],
@@ -93,20 +85,9 @@ const PINNED: ReadonlyArray<readonly [string, string]> = [
 ];
 
 /**
- * CARVED — now all seventeen. The seam landed in two PRs, deliberately: the
- * mechanism plus `bridge-studio-kb-drain.ts`'s 6 routes first (they carry the
- * sharpest ordering collision, `drain/cancel` vs `drain/:runId`, so they
- * proved the table end-to-end), then `bridge-studio-kbs.ts`'s 11 in the PR
- * that split that 2,068-line file five ways under the 800-line cap —
- * extracting 11 arms from a file that is simultaneously being broken up is
- * one rewrite, not two.
- *
- * This list GREW to equal PINNED, which is the point: the table must equal
- * CARVED exactly, and CARVED must be a subset of the 17 the if-chains
- * dispatched at the pin. A route that leaves the if-chain without arriving in
- * the table fails both. Now that the two sets are equal, a future route that
- * is added to one and not the other still fails — the assertions are not
- * weakened by having converged.
+ * CARVED — every route the table serves. The table must equal CARVED exactly,
+ * and CARVED must be a subset of what the if-chains dispatched at the pin: a
+ * route added to one and not the other fails.
  */
 const CARVED: ReadonlySet<string> = new Set([
   'GET /api/studio/kbs',
@@ -114,11 +95,8 @@ const CARVED: ReadonlySet<string> = new Set([
   'GET /api/studio/kbs/:id/nodes/:nodeId',
   'GET /api/studio/kbs/:id',
   'POST /api/studio/kbs',
-  'DELETE /api/studio/kbs/:id',
   'POST /api/studio/kbs/:id/guidance',
   'GET /api/studio/kbs/:id/fix-agent/:runId',
-  'GET /api/studio/kbs/:id/consolidate/active',
-  'GET /api/studio/kbs/:id/ingest-activity',
   'POST /api/studio/kbs/:id/maintenance',
   'POST /api/studio/kbs/:id/drain/cancel',
   'GET /api/studio/kbs/:id/active-job',
@@ -160,7 +138,7 @@ test('routes-table: every entry carries a dryClassification — a carved route t
 /**
  * The ONE classification in this table that is a judgement rather than a copy.
  *
- * `POST …/maintenance` carries five ops behind one URL, discriminated by a
+ * `POST …/maintenance` carries two ops behind one URL, discriminated by a
  * BODY field. T1 ruling 29 scoped the two-row split to MATCHER-VISIBLE
  * discriminators (path · method · query) and left this route ONE row, valued
  * `stub-actions` — the manifest's own word (`cli/dry-bridge.ts:44`) for a
@@ -173,10 +151,10 @@ test('routes-table: every entry carries a dryClassification — a carved route t
  * POSITIVE CONTROL lives in `packages/knowledge/tests/integration/routes-dispatch.test.ts`
  * ('dry-bridge positive control'), which drives the real handler under
  * `FORGE_DRY_BRIDGE=1` and proves BOTH directions: `op=fix-agent` refused 409,
- * `op=lint` not refused. This assertion pins the string; that one pins the
+ * `op=index` not refused. This assertion pins the string; that one pins the
  * behaviour the string describes. Neither is sufficient alone.
  */
-test('routes-table: the maintenance route is ONE row valued stub-actions — five ops behind one URL, discriminated by a body field a url matcher cannot read (ruling 29)', () => {
+test('routes-table: the maintenance route is ONE row valued stub-actions — two ops behind one URL, discriminated by a body field a url matcher cannot read (ruling 29)', () => {
   const rows = routes.filter((r) => r.path === '/api/studio/kbs/:id/maintenance');
   assert.equal(rows.length, 1,
     `the maintenance route must be ONE table entry, not one per op: \`RouteEntry.matches\` is ` +
@@ -184,9 +162,8 @@ test('routes-table: the maintenance route is ONE row valued stub-actions — fiv
     `Got ${rows.length} rows: ${rows.map((r) => key(r.method, r.path)).join(', ')}`);
   assert.equal(rows[0].dryClassification, 'stub-actions',
     `the maintenance row must be classified stub-actions, not refuse: under FORGE_DRY_BRIDGE=1 the ` +
-    `handler refuses only \`op=fix-agent\` (the one op that spawns) and lets lint | fix-auto | index ` +
-    `proceed, with consolidate's agent turn suppressed through the same seam. \`refuse\` would cost ` +
-    `harness runs three ops they have today; \`exempt-local\` would mis-describe the spawn case.`);
+    `handler refuses only \`op=fix-agent\` (the one op that spawns) and lets \`op=index\` proceed. ` +
+    `\`refuse\` would cost harness runs the index op; \`exempt-local\` would mis-describe the spawn case.`);
 });
 
 test('routes-table: cli/dry-bridge.ts KEEPS its two op-scoped maintenance rows — it classifies, it does not dispatch, so the finer grain is not the table\'s to flatten', () => {
@@ -232,11 +209,8 @@ const COLLISIONS: ReadonlyArray<readonly [string, string, string]> = [
   // a table reordered to put `:id/nodes/:nodeId` first would turn this 400
   // into a 200 from a different handler with nothing red.
   ['/api/studio/kbs/resolve-node/nodes/some-node', 'GET', '/api/studio/kbs/resolve-node/:nodeId'],
-  // `consolidate/active` must not be read as a node/run tail.
-  ['/api/studio/kbs/cycles/consolidate/active', 'GET', '/api/studio/kbs/:id/consolidate/active'],
-  // the bare `:id` arms must still claim a plain id.
+  // the bare `:id` arm must still claim a plain id.
   ['/api/studio/kbs/cycles', 'GET', '/api/studio/kbs/:id'],
-  ['/api/studio/kbs/cycles', 'DELETE', '/api/studio/kbs/:id'],
   // `drain` bare vs `drain/:runId`.
   ['/api/studio/kbs/cycles/drain', 'GET', '/api/studio/kbs/:id/drain'],
   ['/api/studio/kbs/mtc/drain/mtc-drain-abc', 'GET', '/api/studio/kbs/:id/drain/:runId'],

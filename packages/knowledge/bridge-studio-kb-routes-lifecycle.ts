@@ -1,37 +1,27 @@
 /**
- * The KB LIFECYCLE routes — create, delete, and the guidance note — plus the
- * three helpers that exist only for them: the guidance size cap, the guarded
- * resolution of a path nested under a kb dir, and the project-brain session id.
- *
- * Split out of `bridge-studio-kbs.ts` in M4 PR 4b. These three arms are the
- * package's only writes to a KB's own directory, which is why the path guard
- * travels with them rather than staying in the base module.
+ * The KB LIFECYCLE routes — create and the guidance note — plus the helpers
+ * that exist only for them: the guidance size cap and the guarded resolution
+ * of a path nested under a kb dir. Split out of `bridge-studio-kbs.ts` in
+ * M4 PR 4b.
  */
 import type { SessionStatusIoPort } from './kb-drain-model.ts';
 import { type IncomingMessage, type ServerResponse } from 'node:http';
-import { existsSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   resolveGuardedPath,
-  guardedReadDir,
-  guardedReadFile,
-  sessionDirSegments,
-  sessionKindSegments,
-  SESSIONS_DIRNAME,
   defaultConfigPath,
   loadConfig,
   resolveProjectsDir,
   type PathGuardResult,
-  discoverProjects,
   decodeUrlPart,
+  discoverProjects,
 } from '@forge/kernel';
 import { loadKbDescriptor, serializeKbDescriptor } from './studio/kb-descriptor.ts';
 import { tryGetKbBackend } from './kb-backend.ts';
 import { KB_BINDING_KINDS, type KbBinding } from '@forge/contracts';
-import { deriveKbActiveJob, activeJobReason } from './kb-job-state.ts';
 import { KB_ID_RE, isReservedId, sendJson, allowedOrigin, sanitizeError, pathOnly, type RouteContext } from '@forge/kernel';
 import { KB_SEEDING_ANCHOR_PREFIX, loadKbDescriptors, mintProjectBrainSeedingSession, requireValidKbId } from './bridge-studio-kbs.ts';
-import { KB_CLEANUP_KIND_DIR } from './kb-drain-store.ts';
 
 // ---------------------------------------------------------------------------
 // Guidance size cap
@@ -317,106 +307,6 @@ export function createKbCreateHandler(deps: KbCreateDeps) {
 
   return false;
   };
-}
-
-/**
- * DELETE /api/studio/kbs/:id — remove a knowledge base (R1-5).
- *
- * Declared as an honest DELETE (T1 ruling 28): the method is what the host
- * dispatches on, so the table row states the method the handler actually
- * guards rather than the POST-shaped approximation a mutating-route table
- * would otherwise imply.
- *
- * Returns false for a non-matching URL (passthrough), never throws.
- */
-export async function handleKbDelete(
-  req: IncomingMessage,
-  res: ServerResponse,
-  ctx: RouteContext,
-  rawUrl: string,
-  method: string,
-): Promise<boolean> {
-  // Normalisation rationale: `bridge-studio-kb-routes-lifecycle.ts`'s first copy.
-  const url = pathOnly(rawUrl);
-  const origin = allowedOrigin(req);
-
-  // ---- DELETE /api/studio/kbs/:id (R1-5) — remove a knowledge base --------
-  const kbDeleteMatch = url.match(/^\/api\/studio\/kbs\/([^/]+)$/);
-  if (kbDeleteMatch && method === 'DELETE') {
-    const id = decodeUrlPart(kbDeleteMatch[1]);
-    try {
-      if (!KB_ID_RE.test(id)) {
-        sendJson(res, 400, { error: 'invalid kb id' }, origin);
-        return true;
-      }
-      // Guard the forge-owned core brains (the three-brain model) from deletion.
-      if (id === 'cycles' || id === 'forge-dev') {
-        sendJson(res, 403, { error: `the forge-owned brain "${id}" cannot be deleted` }, origin);
-        return true;
-      }
-      // M7-C KN1 (bead forge-8vfn.5.25.3): resolved via the KbBackend seam —
-      // `rootDir()` is its one deliberate raw-path exception, needed here for
-      // the `rmSync` target below.
-      const dir = tryGetKbBackend(ctx.forgeRoot, id)?.rootDir() ?? null;
-      if (!dir || !existsSync(dir)) {
-        sendJson(res, 404, { error: `unknown kb: ${id}` }, origin);
-        return true;
-      }
-      // W7-B2 (knowledge-05): never delete a KB out from under a live job.
-      const deleteActiveJob = deriveKbActiveJob(ctx.forgeRoot, id);
-      if (deleteActiveJob) {
-        sendJson(res, 409, { error: activeJobReason(deleteActiveJob), runId: deleteActiveJob.runId }, origin);
-        return true;
-      }
-      // Containment is enforced at the choke point: the seam's resolver now
-      // runs the per-segment realpath identity walk, so `dir` is either a
-      // verified real directory under `brain/` (or `brain/projects/`) or
-      // null. The lexical `resolve(dir).startsWith(brainBase + sep)` check
-      // that stood here was vacuous — it compared a path the same function
-      // had just built against that path's own prefix — and is removed rather
-      // than kept as false assurance.
-      rmSync(dir, { recursive: true, force: true });
-      // W7-B2 (knowledge-24): tidy the sessions anchored to this KB instead
-      // of orphaning them in the sessions index. A NON-project KB's sessions
-      // all live under its own dot-anchor pseudo-project
-      // (`projects/.kb-<id>/`) — server-derived, safe to remove wholesale. A
-      // project-bound KB shares its REAL project's dir, so its kb-cleanup
-      // sessions are only REPORTED (their kb_id names a dead KB now), never
-      // swept along with the project's own state.
-      const projectsRootForDelete = resolveProjectsDir(ctx.forgeRoot, loadConfig(defaultConfigPath(ctx.forgeRoot)));
-      // Seeding anchor: the empty cwd dot-dir under projects/ + its logs-root sessions.
-      let removedSessionAnchor = false;
-      for (const [root, segs] of [
-        [projectsRootForDelete, [`${KB_SEEDING_ANCHOR_PREFIX}${id}`]],
-        [ctx.logsRoot, [SESSIONS_DIRNAME, `${KB_SEEDING_ANCHOR_PREFIX}${id}`]],
-      ] as const) {
-        const anchorGuard = resolveGuardedPath(root, segs);
-        if (anchorGuard.ok && anchorGuard.exists) {
-          rmSync(anchorGuard.realPath, { recursive: true, force: true });
-          removedSessionAnchor = true;
-        }
-      }
-      const orphanedSessions: string[] = [];
-      for (const projName of guardedReadDir(ctx.logsRoot, [SESSIONS_DIRNAME]) ?? []) {
-        if (projName.startsWith('.')) continue; // dot-anchors handled above
-        for (const sid of guardedReadDir(ctx.logsRoot, sessionKindSegments(projName, KB_CLEANUP_KIND_DIR)) ?? []) {
-          const raw = guardedReadFile(ctx.logsRoot, [...sessionDirSegments(projName, KB_CLEANUP_KIND_DIR, sid), 'status.json']);
-          try {
-            const st = JSON.parse(raw ?? '') as { kb_id?: unknown };
-            if (st.kb_id === id) orphanedSessions.push(`${projName}/${KB_CLEANUP_KIND_DIR}/${sid}`);
-          } catch {
-            // unreadable/malformed session - not attributable to this KB
-          }
-        }
-      }
-      sendJson(res, 200, { ok: true, id, removedSessionAnchor, orphanedSessions }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
-
-  return false;
 }
 
 /**
