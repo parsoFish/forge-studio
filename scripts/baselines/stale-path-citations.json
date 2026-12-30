@@ -3924,18 +3924,6 @@
     "count": 1
   },
   {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "path",
-    "cited": "docs/known-gaps.md",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 2
-  },
-  {
     "file": "scripts/lib/post-run-boundary.mjs",
     "kind": "stem",
     "cited": "e2e-journey",
