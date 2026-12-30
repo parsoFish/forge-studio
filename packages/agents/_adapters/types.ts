@@ -23,15 +23,11 @@ import type { QueryFn, ClaudeAgentOptions } from '../ralph/claude-agent.ts';
  * ClaudeAgentOptions superset — a real second adapter implements the subset it
  * supports and documents any unsupported fields.
  *
- * R2-03-F4 caveat — `externalSignal` (the fanout node's wedge-kill, chained so
- * an in-flight per-item subprocess is actually cancelled) is honored ONLY by
- * the reference `claude` adapter today. Other adapters (`gemini`, `aider`,
- * `example`) accept the field but do not yet wire it into their SDK's
- * cancellation, so a wedge-kill on a node running under one of those adapters
- * still leaves the in-flight iteration to finish on its own. The conformance
- * suite does not assert cancellation because those adapters are unprovisioned.
- * Tracked in known-gaps §4.12; the SPEC §2 "no zombie work" guarantee is
- * therefore scoped to the claude adapter until a second adapter honors it.
+ * R2-03-F4 — `externalSignal` (the fanout node's wedge-kill, chained so an
+ * in-flight per-item subprocess is actually cancelled) is honoured by the
+ * `claude` adapter. The conformance suite does not assert cancellation, so a
+ * new adapter must wire it itself or document that a wedge-kill leaves its
+ * in-flight iteration running (the SPEC §2 "no zombie work" guarantee).
  */
 export type AdapterAgentOptions = ClaudeAgentOptions;
 
@@ -42,7 +38,7 @@ export type AdapterAgentOptions = ClaudeAgentOptions;
  * (packages/agents/_adapters/conformance.ts, M6-2) is the admission gate.
  *
  * Fields:
- *   id          — sdk id registered in the catalog ('claude', 'example', …).
+ *   id          — sdk id registered in the catalog (today: 'claude').
  *   available   — whether the underlying SDK/dep is present and usable.
  *   createAgent — returns the Ralph-runner callable (AgentInvocation).
  *   query       — the raw SDK-call boundary used by direct-stream phases

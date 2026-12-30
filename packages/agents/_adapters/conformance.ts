@@ -2,15 +2,15 @@
  * Adapter conformance suite (M6-2, SPEC §1).
  *
  * `runAdapterConformance(adapter, opts?)` — defines what EVERY RuntimeAdapter
- * must satisfy. This is the admission gate: a real second SDK adapter (Codex,
- * Gemini, local) must pass this suite BEFORE being registered.
+ * must satisfy. This is the admission gate: a real second SDK adapter
+ * must pass this suite BEFORE being registered.
  *
  * Usage in a test file:
  *
  *   import { describe } from 'node:test';
- *   import { runAdapterConformance } from '../conformance.ts';
- *   import { exampleAdapter } from '../example/index.ts';
- *   import { claudeAdapter } from '../claude/index.ts';
+ *   import { runAdapterConformance } from '../../_adapters/conformance.ts';
+ *   import { exampleAdapter } from '../test-fixtures/example-adapter.ts';
+ *   import { claudeAdapter } from '../../_adapters/claude/index.ts';
  *
  *   describe('example adapter conformance', () => {
  *     runAdapterConformance(exampleAdapter);
