@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-258 files, 1474 sink calls; 190 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 82, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+257 files, 1470 sink calls; 189 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 81, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -155,18 +155,17 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/library/bridge-studio-connections.ts` | 1 | unclassified |  |  |  |
 | `packages/library/bridge-studio-hooks-detail.ts` | 2 | guarded | `resolveGuardedPath` | read | URL `:id`, body `scriptBody` |
 | `packages/library/bridge-studio-hooks.ts` | 4 | unguarded |  | exec | `POST /api/studio/hooks`, `/:id/approve`, `/:id/override`, `GET /:id` |
-| `packages/library/bridge-studio-skills.ts` | 9 | unguarded |  | exec | `GET /api/studio/skills/:id`, `POST /:id/approve` |
+| `packages/library/bridge-studio-skills.ts` | 7 | unguarded |  | exec | `GET /api/studio/skills/:id`, `POST /:id/approve` |
 | `packages/library/bridge-studio-templates.ts` | 6 | guarded |  | read | body/URL `id` as the staging LEAF (`${id}.md`) |
 | `packages/library/community-refresh-run.ts` | 5 | accidentally-safe |  |  | no request field |
 | `packages/library/instruction-seed-match.ts` | 4 | unclassified |  |  |  |
 | `packages/library/skill-path.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/library/skill-staging.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/library/studio-lint-library-passes.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/library/studio-lint-tool-fence.ts` | 1 | not-request-derived |  | read | no request field |
 | `packages/library/studio/artifact-registry.ts` | 6 | unclassified |  |  |  |
 | `packages/library/studio/community-fetch-package.ts` | 7 | guarded |  | read | `POST /api/studio/community/skill/:id/install`, for a row whose package is not yet on disk |
 | `packages/library/studio/community-index.ts` | 13 | unguarded |  | read | `GET /api/studio/community/:kind/:id` |
-| `packages/library/studio/community-install.ts` | 8 | unguarded |  | read | `POST /api/studio/skills/install` body `packageDir`; community install |
+| `packages/library/studio/community-install.ts` | 8 | unguarded |  | read | `POST /api/studio/community/:kind/:id/install` |
 | `packages/library/studio/community-registry.ts` | 1 | unclassified |  |  |  |
 | `packages/library/studio/connection-probe.ts` | 7 | unclassified |  |  |  |
 | `packages/library/studio/hook-approval-ledger.ts` | 4 | unclassified |  |  |  |

@@ -439,7 +439,7 @@ export async function startAuthoring(input: {
 }
 
 // W8-B4 FIX-1 — `finalizeAuthoring()` (a typed wrapper over the DEDICATED
-// `POST /api/studio/authoring/finalize` route, packages/library/bridge-studio-authoring.ts)
+// authoring-finalize route, itself deleted since)
 // was removed here: `git grep -n finalizeAuthoring forge-ui/ cli/ orchestrator/
 // scripts/` found ZERO callers anywhere in the codebase — the real Approve
 // path has gone through the GENERIC verdict route (`postSessionAffordance`
@@ -449,10 +449,8 @@ export async function startAuthoring(input: {
 // 'hook'` only — would have silently dropped a `kind:'template'` response,
 // W8-B4/WI-3) BECAUSE it had no caller exercising it; keeping a zero-caller
 // wrapper around is exactly how that kind of drift recurs invisibly. The
-// dedicated server route + its own acceptance suite
-// (apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts) are UNCHANGED and remain a
-// legitimate, independently-tested API surface — only this orphaned client
-// wrapper is gone, per the task brief's "do not leave a third half-wired
+// acceptance suite (apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts)
+// drives the generic verdict route, per the task brief's "do not leave a third half-wired
 // path": a function with no caller is not a caller that should exist.
 
 // W8-B5b WI-3 — `startCommunityRefresh()` (a typed wrapper over the RETIRED
@@ -460,8 +458,8 @@ export async function startAuthoring(input: {
 // community-refresh LLM agent session kind) was removed here: that whole
 // session kind is gone (`studio/session-kinds.yaml` entry,
 // `skills/community-refresh/SKILL.md`, the `/sessions/community-refresh/new`
-// kickoff branch) in favour of the deterministic, LLM-free `forge community
-// refresh` / `POST /api/studio/community/refresh` (NO hyphen) shipped by
+// kickoff branch) in favour of the deterministic, LLM-free
+// `POST /api/studio/community/refresh` (NO hyphen) shipped by
 // W8-B5 — see the `finalizeAuthoring()` removal note just above this one for
 // the standing rationale: a function with no caller is not a caller that
 // should exist, and this one's sole caller (`app/sessions/[kind]/new/page.tsx`'s

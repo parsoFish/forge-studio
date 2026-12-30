@@ -1,26 +1,23 @@
 /**
- * Forge Studio authoring-session finalize route (R4-21 phase 2, WI-2 — the
+ * Forge Studio authoring-session finalize sequence (R4-21 phase 2, WI-2 — the
  * OOTB authoring agent / skill-hook-template package producer, save path;
  * `kind:'template'` added W8-B4/WI-3).
  *
- * Owns the ONE `/api/studio/authoring*` route:
- *
- *   POST /api/studio/authoring/finalize   → the operator's COMMIT act: drive
- *                                            the creation-agent session's
- *                                            `committing` turn and install
- *                                            the LANDED package into the real
- *                                            skill, hook, or template library
+ * Owns `runFinalize`, the operator's COMMIT act: drive the creation-agent
+ * session's `committing` turn and install the LANDED package into the real
+ * skill, hook, or template library. It owns no route — the session verdict
+ * door (`packages/sessions/kinds/authoring.ts`'s `handleAuthoringVerdict`)
+ * validates its own body, derives `kind` from the staged files, and calls it.
  *
  * ---------------------------------------------------------------------------
  * CONTRACT (D5, `_wave5/unit-specs/R4-21-phase2.md`; mirrored from
  * `apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts`'s own header — that file is
  * this module's spec):
  *
- *  Wire contract: `POST /api/studio/authoring/finalize { project, sessionId,
- *  kind: 'skill'|'hook'|'template', id }` — NOTHING ELSE is read from the
- *  body. The installed artifact's bytes come from the server-landed package,
- *  never the request body (closes the client-supplied-content sink the
- *  phase-1 shape had).
+ *  Input: `{ project, sessionId, kind: 'skill'|'hook'|'template', id }`. The
+ *  installed artifact's bytes come from the server-landed package, never the
+ *  request body (closes the client-supplied-content sink the phase-1 shape
+ *  had).
  *
  *  Sequence:
  *   1. Resolve the projects root the SAME way every other bridge route does
@@ -90,13 +87,13 @@
  *   7. `{ ok: true, kind, id }`.
  *
  *  REFUSE, NEVER DROP (2026-08-28 hostile-review fix, counter-repro C / S2):
- *  a staged file this route cannot handle — one that fails the landed-package
+ *  a staged file this sequence cannot handle — one that fails the landed-package
  *  enumeration's containment/shape checks, or blows the shared
  *  `MAX_PACKAGE_FILES`/`MAX_PACKAGE_BYTES` caps — is a refusal (400, naming
  *  the offending entry), never a silently-dropped subset of the package. The
  *  old two-hardcoded-path `kind:'hook'` shape answered `200 {ok:true}` while
  *  quietly discarding every staged file it didn't happen to read by name;
- *  that shape is gone from every kind this route installs.
+ *  that shape is gone from every kind this sequence installs.
  *
  *  CONTAINMENT REFUSALS ARE 4xx, NOT 500 (S3): a NAMED containment refusal
  *  from the copy layer — `InteractiveFinalizerError`, e.g.
@@ -125,7 +122,7 @@
  *  step 5 onward (the turn throwing, the turn not reaching `committed`, the
  *  landed package missing, or the install step at step 6 refusing —
  *  including an `installSkillPackage` `alreadyInstalled` collision, which
- *  this route now surfaces as a 409 instead of discarding the operator's
+ *  this sequence surfaces as a 409 instead of discarding the operator's
  *  draft and reporting success) reverts `status.json` back to
  *  `phase:'awaiting-review'` through the SAME guarded choke point
  *  (`guardedWriteSessionStatus`) BEFORE the error response is sent — never a
@@ -150,27 +147,12 @@
  *  GHOST-dir 409 (a collision against nothing but a leftover copy from a
  *  prior, unrelated attempt under the same id) is gone.
  * ---------------------------------------------------------------------------
- *
- *  M4 §4 step 2 — carved into `handleAuthoringFinalize`, the one exported
- *  route handler the table `packages/library/routes.ts` assembles. The
- *  sequence above (`runFinalize`) has not moved; what moved is the DISPATCH,
- *  out of this module's own single-arm if-chain and into that table. This
- *  route reads a body, so its ctx is `RouteContext` (`StudioContext` plus
- *  the host-supplied `readBody`) — the legacy body-parsing import is gone.
- * ---------------------------------------------------------------------------
  */
 
 import type { AuthoringSessionPort, AuthoringStatus, AuthoringTurnResult } from './studio/authoring-session.ts';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ServerResponse } from 'node:http';
 import { rmSync } from 'node:fs';
-import {
-  sendJson,
-  allowedOrigin,
-  sanitizeError,
-  pathOnly,
-  type StudioContext,
-  type RouteContext,
-} from '@forge/kernel';
+import { sendJson, sanitizeError, type StudioContext } from '@forge/kernel';
 import { resolveGuardedPath, sessionDirSegments, resolveProjectsDir, loadConfig, defaultConfigPath } from '@forge/kernel';
 
 /** The authoring session kind's on-disk kind dir under `<logsRoot>/_sessions/<project>/`. */
@@ -189,23 +171,23 @@ import { finalizeHookFromLanded } from './bridge-studio-authoring-hook.ts';
 import { finalizeTemplateFromLanded } from './bridge-studio-authoring-template.ts';
 import { INTERACTIVE_LIBRARY_DIRNAME, type InstallOutcome } from './bridge-studio-authoring-types.ts';
 
-export const FINALIZE_URL = '/api/studio/authoring/finalize';
-
 const REQUIRED_PHASE = 'awaiting-review';
 
 // ---------------------------------------------------------------------------
 // S3 fix — which InteractiveFinalizerError shapes are an honest, NAMED
 // refusal (map to 400 in runFinalize's catch) vs a structural precondition
-// failure (stays 500 — see the call site's own comment for why P5-2 pins
-// this). `copyStagingToLibrary` (`packages/sessions/interactive-finalizers.ts`)
+// failure (stays 500). `copyStagingToLibrary` (`packages/sessions/interactive-finalizers.ts`)
 // throws this SAME class for BOTH: every entry-scoped message it emits
 // begins with either `staged entry "<path>"` (source-side: containment,
 // vanished mid-walk, wrong type, TOCTOU-swap-at-read) or `destination for
 // "<path>"` (dest-side: containment, TOCTOU-swap-at-write) — always naming
-// the offending package-relative path. The two structural messages
-// (`session staging directory is missing or unreadable`, `packageId failed
-// containment`) name no single staged entry — there is nothing for the
-// operator to fix by editing one file, unlike a symlink/hardlink refusal.
+// the offending package-relative path. The structural messages (`session
+// staging directory is missing or unreadable`, `failed to list staging
+// directory`, `packageId failed containment`) name no staged entry — there is
+// nothing for the operator to fix by editing one file, unlike a
+// symlink/hardlink refusal. The session verdict door refuses a missing
+// staging/ (409) and a bad id (400) before this sequence starts; an
+// unreadable directory inside staging/ still reaches the 500.
 // ---------------------------------------------------------------------------
 
 const ENTRY_SCOPED_FINALIZER_REFUSAL_RE = /^copyStagingToLibrary: (staged entry|destination for) "/;
@@ -251,14 +233,10 @@ function revertToAwaitingReview(
 // D5 — the finalize sequence.
 // ---------------------------------------------------------------------------
 
-/** Exported (W6-B4) so cli/bridge-studio-affordances.ts's generic
- *  session-affordance write endpoint can delegate authoring's `verdict:
- *  'approve'` affordance WHOLESALE to this exact sequence — the
- *  copyStagingToLibrary + skill/hook-install flow is too security-sensitive
- *  to duplicate; the generic route validates its own body shape ({verdict,
- *  kind, id}) and hands off, letting this function send its own response
- *  (success and every failure path) exactly as it already does for
- *  POST /api/studio/authoring/finalize. */
+/** The session verdict door delegates authoring's `verdict: 'approve'`
+ *  WHOLESALE to this sequence — the copyStagingToLibrary + install flow is too
+ *  security-sensitive to duplicate. It sends its own response, success and
+ *  every failure path. */
 export async function runFinalize(
   ctx: StudioContext,
   res: ServerResponse,
@@ -421,17 +399,10 @@ export async function runFinalize(
       // running it anyway is exactly what turned "scripts/evil.sh" into the
       // unreadable "scripts[path]".
       //
-      // NARROWED to entry-scoped refusals on purpose (`isEntryScopedFinalizerRefusal`
-      // below) — `InteractiveFinalizerError` ALSO carries genuinely structural
-      // preconditions (a session whose `staging/` dir does not exist at all
-      // because the drafting turn crashed before writing anything; an invalid
-      // `packageId`, unreachable here in practice because `runFinalizeStep`'s
-      // own `SLUG_RE` check throws first) that P5-2 (this same suite) pins as
-      // 500 — those are environment/precondition failures the operator
-      // recovers from by re-running the drafting turn, not a "here is the one
-      // bad file" refusal. Widening the 400 mapping to catch those too would
-      // regress that pinned contract for no operator benefit: there is no
-      // single offending entry to name.
+      // NARROWED to entry-scoped refusals on purpose: the structural messages
+      // of the same class (see `isEntryScopedFinalizerRefusal` above) name no
+      // staged entry to fix and can quote a raw fs error with its host
+      // absolute path, so they take the sanitized 500 below.
       if (sessions.isFinalizerError(err) && isEntryScopedFinalizerRefusal(err as Error)) {
         sendJson(res, 400, { error: `staged package could not be copied: ${(err as Error).message}` }, origin);
         return;
@@ -457,58 +428,4 @@ export async function runFinalize(
   } catch (err) {
     sendJson(res, 500, { error: sanitizeError(err) }, origin);
   }
-}
-
-// ---------------------------------------------------------------------------
-// Route handler — POST /api/studio/authoring/finalize. Formerly the sole arm
-// of handleStudioAuthoringRoutes (guarded at :471, matched at :474).
-// ---------------------------------------------------------------------------
-
-export async function handleAuthoringFinalize(req: IncomingMessage, res: ServerResponse, ctx: RouteContext, rawUrl: string, method: string, sessions: AuthoringSessionPort): Promise<boolean> {
-  if (method !== 'POST') return false;
-
-  const url = pathOnly(rawUrl);
-  if (url !== FINALIZE_URL) return false;
-
-  const origin = allowedOrigin(req);
-
-  let body: unknown;
-  try {
-    body = await ctx.readBody();
-  } catch {
-    sendJson(res, 400, { error: 'invalid JSON body' }, origin);
-    return true;
-  }
-  const b = (body ?? {}) as Record<string, unknown>;
-  if (b === null || typeof b !== 'object' || Array.isArray(b)) {
-    sendJson(res, 400, { error: 'body must be a JSON object' }, origin);
-    return true;
-  }
-
-  // The wire contract is EXACTLY {project, sessionId, kind, id} — nothing
-  // else is ever read from the body (D5, WI2-4-wire).
-  const project = typeof b['project'] === 'string' ? b['project'] : '';
-  const sessionId = typeof b['sessionId'] === 'string' ? b['sessionId'] : '';
-  const kind = b['kind'];
-  const id = typeof b['id'] === 'string' ? b['id'].trim() : '';
-
-  if (!project) {
-    sendJson(res, 400, { error: 'project is required' }, origin);
-    return true;
-  }
-  if (!sessionId) {
-    sendJson(res, 400, { error: 'sessionId is required' }, origin);
-    return true;
-  }
-  if (kind !== 'skill' && kind !== 'hook' && kind !== 'template') {
-    sendJson(res, 400, { error: 'kind is required and must be "skill", "hook", or "template"' }, origin);
-    return true;
-  }
-  if (!id) {
-    sendJson(res, 400, { error: 'id is required' }, origin);
-    return true;
-  }
-
-  await runFinalize(ctx, res, origin, { project, sessionId, kind, id }, sessions);
-  return true;
 }

@@ -349,7 +349,7 @@ A package imports only a strictly lower rank: `contracts ← kernel ← {library
 
 ## Community registry
 
-`studio/community/registry.yaml` is the repo-tracked list of community items. Studio and `forge community refresh` write the file; the operator commits it. Repo facts (stars, update times) live once per source under `sources:`; an item carrying one is a load error.
+`studio/community/registry.yaml` is the repo-tracked list of community items. Studio writes the file, by hand edits and by the community refresh; the operator commits it. Repo facts (stars, update times) live once per source under `sources:`; an item carrying one is a load error.
 
 ## Licence
 

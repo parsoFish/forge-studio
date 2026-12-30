@@ -164,12 +164,6 @@
   {
     "file": "apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts",
     "kind": "path",
-    "cited": "orchestrator/studio/skill-library.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts",
-    "kind": "path",
     "cited": "skills/authored-skill/SKILL.md",
     "count": 1
   },
@@ -2606,12 +2600,6 @@
   {
     "file": "packages/library/bridge-studio-authoring.ts",
     "kind": "path",
-    "cited": "cli/bridge-studio-affordances.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/bridge-studio-authoring.ts",
-    "kind": "path",
     "cited": "cli/studio-path-guard.ts",
     "count": 1
   },
@@ -2670,12 +2658,6 @@
     "count": 1
   },
   {
-    "file": "packages/library/community-refresh-cmd.ts",
-    "kind": "path",
-    "cited": "orchestrator/cli.ts",
-    "count": 2
-  },
-  {
     "file": "packages/library/design.md",
     "kind": "path",
     "cited": "orchestrator/studio/registry.ts",
@@ -2691,24 +2673,12 @@
     "file": "packages/library/routes.ts",
     "kind": "path",
     "cited": "cli/dry-bridge.ts",
-    "count": 27
+    "count": 23
   },
   {
     "file": "packages/library/skill-path.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/skill-staging.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/skill-staging.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard",
     "count": 1
   },
   {
@@ -2973,18 +2943,6 @@
     "file": "packages/library/tests/unit/skill-path.test.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/tests/unit/skill-staging.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/tests/unit/skill-staging.test.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard.test",
     "count": 1
   },
   {

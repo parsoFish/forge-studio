@@ -193,7 +193,7 @@ export function loadCommunityRegistry(registryYamlPath: string): CommunityRegist
   const schemaVersion = reqNumber(meta, 'schemaVersion', registryYamlPath);
   if (schemaVersion !== COMMUNITY_REGISTRY_SCHEMA_VERSION) {
     throw new Error(
-      `${registryYamlPath}: meta.schemaVersion is ${schemaVersion} but this forge reads only v${COMMUNITY_REGISTRY_SCHEMA_VERSION}. v${COMMUNITY_REGISTRY_SCHEMA_VERSION} moves the repo-level facts (stars, upstreamUpdatedAt, fetchedAt, fetchedBy) off each item into a top-level "sources" map keyed by source URL. There is no compatibility path: re-shape the file, then run "forge community refresh" to populate the source rows.`,
+      `${registryYamlPath}: meta.schemaVersion is ${schemaVersion} but this forge reads only v${COMMUNITY_REGISTRY_SCHEMA_VERSION}. v${COMMUNITY_REGISTRY_SCHEMA_VERSION} moves the repo-level facts (stars, upstreamUpdatedAt, fetchedAt, fetchedBy) off each item into a top-level "sources" map keyed by source URL. There is no compatibility path: re-shape the file, then refresh the registry from Studio's /community page to populate the source rows.`,
     );
   }
   const lastRefresh = parseNullableString(meta['lastRefresh'], registryYamlPath, 'meta.lastRefresh');

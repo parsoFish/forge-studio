@@ -114,8 +114,8 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
     assert.deepEqual(authoring.artifact, { kind: 'file-package', label: 'Package' });
     // W6-CR-3 once added a "community-refresh" descriptor here (reusing
     // 'file-package', its own 'community' SESSION_STAGES extension); it was
-    // retired in W8-B5b, superseded by the deterministic `forge community
-    // refresh` mechanism, so this descriptor no longer exists.
+    // retired in W8-B5b, superseded by the deterministic community
+    // refresh, so this descriptor no longer exists.
   });
 });
 

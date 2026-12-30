@@ -243,7 +243,7 @@ test('COMPLEMENT PIN: over the REAL, live-loaded roster, resolveDispatchableAgen
   // project-brain-builder — declares `library: false` and so never enters
   // `listAgentDefinitions`'s roster at all). W8-B5b retired that session kind:
   // its work is now done by a deterministic, LLM-free refresh
-  // (`forge community refresh` / `POST /api/studio/community/refresh`) that is
+  // (`POST /api/studio/community/refresh`) that is
   // not an agent and has no roster entry. With it gone, the roster's
   // interactive membership is empty again.
   //

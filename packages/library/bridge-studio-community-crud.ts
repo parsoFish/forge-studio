@@ -135,7 +135,7 @@ function parseRegistryItemBody(raw: unknown): { ok: true; item: CommunityRegistr
     if (value !== undefined && value !== null) {
       return {
         ok: false,
-        error: `item.${field} is a REPO-level fact and is not a property of an item — it lives in the registry's "sources" map, keyed by this item's sourceUrl, and is written only by "forge community refresh". Remove it from the body.`,
+        error: `item.${field} is a REPO-level fact and is not a property of an item — it lives in the registry's "sources" map, keyed by this item's sourceUrl, and is written only by a community refresh. Remove it from the body.`,
       };
     }
   }

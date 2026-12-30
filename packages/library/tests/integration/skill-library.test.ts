@@ -1539,17 +1539,14 @@ describe('scanSkillPackage — quarantined keys are reported from BOTH top-level
 //
 // SURFACE NOTE (honest scope): this file tests the ORCHESTRATOR function
 // installSkillPackage — i.e. the d2 destination guard. Two sibling q80 vectors
-// are NOT reachable at this surface and are pinned in the bridge/staging suite
-// instead, NOT here:
-//   * d1 "client-named SOURCE root pointing outside both roots" — a bridge
-//     concern (apps/forge/tests/integration/bridge-studio-skills.test.ts); installSkillPackage is
-//     CONTRACTUALLY handed a package directory to copy, so it can never be the
-//     refusal point for the source path (post-fix it receives a server-minted,
-//     already-guarded staging realpath).
+// are NOT reachable at this surface, and no route takes a client-supplied
+// source root or entry path any more:
+//   * d1 "client-named SOURCE root pointing outside both roots" —
+//     installSkillPackage is CONTRACTUALLY handed a package directory to copy,
+//     so it can never be the refusal point for the source path.
 //   * a literal `..`-string ENTRY path ('a/../../../../tmp/OUT/x') — the entry
 //     paths installSkillPackage sees come from a real readdirSync() walk, which
-//     never yields a `..` segment, so that string is only injectable at the
-//     staging layer where `path` is client-supplied (packages/library/tests/unit/skill-staging.test.ts).
+//     never yields a `..` segment.
 // Writing either against installSkillPackage would produce a gate that can
 // never go GREEN (immutable-gates: a test must flip, not merely stay red), so
 // the reachable analogs below (a symlinked skills/<id>, and a symlinked NESTED

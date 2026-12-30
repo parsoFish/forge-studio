@@ -692,10 +692,10 @@ test('W6-B9 (reviewer finding on W6-B8) TBL-authoring-6: neither SKILL.md nor ho
 // awaiting-review-verdict — the ONLY route the UI's Approve button calls)
 // 409'd forever, because `deriveAuthoringPackageKind` only ever recognised
 // two of the three drafted-package shapes. The dedicated
-// `POST /api/studio/authoring/finalize` route (bridge-studio-authoring.ts)
-// already understood `kind:'template'` — WI3's own suite there is green —
-// which is exactly why the gap was invisible: nothing exercised the SAME
-// claim through the route the operator actually uses.
+// finalize route (since deleted) already understood `kind:'template'` and
+// WI3's own suite drove that route, which is exactly why the gap was
+// invisible: nothing exercised the SAME claim through the route the operator
+// actually uses.
 // ===========================================================================
 
 test('TBL-authoring-7 (W8-B4 FIX-1, reviewer repro): verdict approve with a staged template.md (no SKILL.md/hook.yaml) at awaiting-review -> 200 via the SAME generic verdict route the Approve button calls, never 409; installs into studio/artifact-templates/<id>.md', async () => {

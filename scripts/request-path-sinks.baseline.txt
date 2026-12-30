@@ -452,9 +452,9 @@ packages/library/bridge-studio-hooks.ts mkdirSync 1
 packages/library/bridge-studio-hooks.ts rmSync 1
 packages/library/bridge-studio-hooks.ts writeFileSync 2
 packages/library/bridge-studio-skills.ts existsSync 1
-packages/library/bridge-studio-skills.ts mkdirSync 2
+packages/library/bridge-studio-skills.ts mkdirSync 1
 packages/library/bridge-studio-skills.ts readFileSync 2
-packages/library/bridge-studio-skills.ts rmSync 2
+packages/library/bridge-studio-skills.ts rmSync 1
 packages/library/bridge-studio-skills.ts writeFileSync 2
 packages/library/bridge-studio-templates.ts mkdirSync 1
 packages/library/bridge-studio-templates.ts rmSync 2
@@ -468,8 +468,6 @@ packages/library/instruction-seed-match.ts existsSync 1
 packages/library/instruction-seed-match.ts readdirSync 1
 packages/library/instruction-seed-match.ts readFileSync 2
 packages/library/skill-path.ts readdirSync 1
-packages/library/skill-staging.ts mkdirSync 1
-packages/library/skill-staging.ts writeFileSync 1
 packages/library/studio-lint-library-passes.ts existsSync 3
 packages/library/studio-lint-tool-fence.ts readFileSync 1
 packages/library/studio/artifact-registry.ts readdirSync 3

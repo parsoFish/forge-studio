@@ -589,11 +589,9 @@ export async function handleCommunityRefresh(req: IncomingMessage, res: ServerRe
   const url = pathOnly(rawUrl);
   const origin = allowedOrigin(req);
 
-  // This route holds NO refresh logic of its own: it calls the same
-  // `runCommunityRefresh` that `forge community refresh` calls
-  // (packages/library/community-refresh-run.ts) and renders the typed result as HTTP. That
-  // sharing IS the deliverable — two hand-rolled load→refresh→write copies
-  // would drift, and a byte-parity test pins the two surfaces together.
+  // This route holds NO refresh logic of its own: it calls
+  // `runCommunityRefresh` (packages/library/community-refresh-run.ts) and renders
+  // the typed result as HTTP.
   //
   // The write destination is the FIXED, server-owned `communityRegistryPath(
   // forgeRoot)`; nothing request-derived reaches any path in this arm (the

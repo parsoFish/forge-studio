@@ -176,7 +176,7 @@ export function makeRouteTable(deps: RouteTableDeps): AssembledRouteTable {
       // HIGH-1 (row 206 follow-up) — spawnBrainFix's dispatch claim.
       isTurnAlive,
     }),
-    ...libraryRoutes({ agentFacts: libraryAgentFacts, isSdkAvailable, flowSource: libraryFlowSource, authoringSession: authoringSessionPort }),
+    ...libraryRoutes({ agentFacts: libraryAgentFacts, isSdkAvailable, flowSource: libraryFlowSource }),
     ...projectsRoutes({
       seedBrain: seedProjectBrain,
       checkBrainSeedContainment: checkProjectBrainSeedContainment,

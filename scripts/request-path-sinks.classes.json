@@ -659,12 +659,6 @@
   "verified": null,
   "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
- "packages/library/skill-staging.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/library/studio-lint-library-passes.ts": {
   "class": "other",
   "guard": null,
@@ -693,7 +687,7 @@
   "class": "unguarded",
   "guard": null,
   "verified": "read",
-  "note": "`POST /api/studio/skills/install` body `packageDir`; community install"
+  "note": "`POST /api/studio/community/:kind/:id/install`"
  },
  "packages/library/studio/hook-library.ts": {
   "class": "guarded",

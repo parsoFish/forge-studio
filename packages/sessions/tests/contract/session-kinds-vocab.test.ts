@@ -22,7 +22,7 @@ describe('SESSION_STAGES + SESSION_ARTIFACT_KINDS — closed vocabularies', () =
   //
   // W6-CR-3 briefly added 'community' as a SECOND extension — an 8th token,
   // backing the `community-refresh` session kind. W8-B5b retired that kind
-  // (superseded by the deterministic `forge community refresh` mechanism)
+  // (superseded by the deterministic community refresh)
   // and 'community' had no other consumer, so the vocabulary reverts to the
   // 7-token set this test now pins.
   it('AT-1: SESSION_STAGES is exactly the 7-token ordered vocabulary (R4-21 adds "authoring"), frozen', () => {
