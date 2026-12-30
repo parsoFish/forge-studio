@@ -13,7 +13,7 @@
  *     repo-status.
  *   - `apps/forge/tests/integration/bridge-studio-preflight-resolve.test.ts`'s
  *     "GET preflight/fix-agent/:runId returns a state" test.
- *   - `apps/forge/tests/integration/bridge-studio-save-repo.test.ts`'s repo-status coverage.
+ *   - `apps/forge/tests/integration/bridge-studio-project-save.test.ts`'s repo-status coverage.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

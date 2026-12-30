@@ -186,7 +186,6 @@ const EXPECTED_INVENTORY: readonly string[] = [
   'POST /api/studio/projects/:id/contract-reset/apply',
   'POST /api/studio/projects/:id/preflight/fix-agent',
   'POST /api/studio/projects/:id/preflight/fix-auto',
-  'POST /api/studio/projects/:id/save-repo',
   'POST /api/studio/projects/create',
   'PUT /api/studio/projects/:id',
 ].slice().sort();

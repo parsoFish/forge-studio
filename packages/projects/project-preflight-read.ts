@@ -12,7 +12,7 @@
  * are kernel (rank 1, always importable).
  *
  * The write-side siblings (`POST .../preflight/fix-auto`,
- * `POST .../preflight/fix-agent`, `POST .../save-repo`) live in
+ * `POST .../preflight/fix-agent`) live in
  * `apps/forge/bridge-studio-writes.ts` and are carved separately (a different
  * source file, a different worker in this same PR).
  */

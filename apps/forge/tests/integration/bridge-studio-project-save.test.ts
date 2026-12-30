@@ -1,7 +1,7 @@
 /**
  * R1-2 — bridge integration test for the project-repo write transaction: a
- * forge-UI write (PUT project.json) commits to forge-studio; save-repo merges it
- * into main. Project is a real git repo so the tx is exercised end-to-end.
+ * forge-UI write (PUT project.json) commits to forge-studio and merges it into
+ * main. Project is a real git repo so the tx is exercised end-to-end.
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +38,7 @@ async function getJson(path: string): Promise<Record<string, unknown>> {
 
 before(async () => {
   process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
-  forgeRoot = mkdtempSync(join(tmpdir(), 'save-repo-'));
+  forgeRoot = mkdtempSync(join(tmpdir(), 'project-save-'));
   for (const d of ['pending', 'in-flight', 'ready-for-review', 'done', 'failed']) {
     mkdirSync(join(forgeRoot, '_queue', d), { recursive: true });
   }
@@ -71,7 +71,7 @@ test('PUT project.json is one durable save — written + merged to main + on mai
   assert.equal(after.pending, false);
 });
 
-test('R5-01-F1: FORGE_DRY_BRIDGE=1 refuses PUT /api/studio/projects/:id and POST .../save-repo with the typed 409', async () => {
+test('R5-01-F1: FORGE_DRY_BRIDGE=1 refuses PUT /api/studio/projects/:id with the typed 409', async () => {
   const prior = process.env.FORGE_DRY_BRIDGE;
   process.env.FORGE_DRY_BRIDGE = '1';
   try {
@@ -87,16 +87,7 @@ test('R5-01-F1: FORGE_DRY_BRIDGE=1 refuses PUT /api/studio/projects/:id and POST
       error: 'dry-bridge', route: '/api/studio/projects/:id', method: 'PUT', action: 'git-remote',
     });
 
-    const saveRepoRes = await fetch(`${bridgeUrl}/api/studio/projects/${PROJECT}/save-repo`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
-    });
-    assert.equal(saveRepoRes.status, 409);
-    assert.deepEqual(await saveRepoRes.json(), {
-      error: 'dry-bridge', route: '/api/studio/projects/:id/save-repo', method: 'POST', action: 'git-remote',
-    });
-
-    // Neither refusal touched the repo at all — not even the local commit.
+    // The refusal did not touch the repo at all — not even the local commit.
     assert.equal(g(projectDir, ['rev-parse', 'HEAD']), beforeSha, 'dry-bridge must not commit anything');
   } finally {
     if (prior === undefined) delete process.env.FORGE_DRY_BRIDGE;

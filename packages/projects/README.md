@@ -79,7 +79,7 @@ reads.
 
 ## What it owns
 
-`routes.ts` is the package's HTTP surface: fifteen carved routes as an ordered,
+`routes.ts` is the package's HTTP surface: fourteen carved routes as an ordered,
 first-match-wins table `apps/forge/routes.ts` assembles, matching
 [`@forge/knowledge`](../knowledge/README.md)'s pattern. The reset row — `cmdProjectReset` ·
 `computeContractDrift` · `applyContractReset` · `AppTypeUnresolvedError` — is the same

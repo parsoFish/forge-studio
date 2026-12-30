@@ -1,7 +1,7 @@
 /**
  * routes.ts — `@forge/projects`'s HTTP routes, as a table.
  *
- * M4 §4 step 2 (projects routes carve, assembly pass). These fifteen routes
+ * M4 §4 step 2 (projects routes carve, assembly pass). These fourteen routes
  * used to reach their handlers through TWO monolithic if-chain dispatchers —
  * `handleStudioRoutes` (`apps/forge/bridge-studio.ts`, the read side) and
  * `handleStudioWriteRoutes` (`apps/forge/bridge-studio-writes.ts`, the write side) —
@@ -34,10 +34,9 @@
  * the literal `/api/studio/projects/create`: nothing in `RESERVED_OBJECT_IDS`
  * reserves the string `create`, so `POST /api/studio/projects/create` is
  * listed before the `/api/studio/projects/:id` row below it, and a method added
- * to `:id` later cannot capture it unseen. The table below
- * preserves the ORIGINAL if-chain's order in full (`save-repo` →
- * `preflight/fix-auto` → `preflight/fix-agent` → `create` → onboard →
- * `:id`, verified against `git show HEAD:apps/forge/bridge-studio-writes.ts` before
+ * to `:id` later cannot capture it unseen. The table below preserves the
+ * ORIGINAL if-chain's order (`preflight/fix-auto` → `preflight/fix-agent` →
+ * `create` → onboard → `:id`, verified against `git show HEAD:apps/forge/bridge-studio-writes.ts` before
  * this file was written) — not only the one collision that matters
  * mechanically, so a future reader diffing this table against the deleted
  * if-chain sees the same sequence.
@@ -70,15 +69,15 @@
  *
  * `dryClassification` — TWO provenances, same distinction `knowledge`'s table
  * draws for the same reason:
- *   · The six ORIGINAL MUTATING rows (`save-repo`, `preflight/fix-auto`,
- *     `preflight/fix-agent`, `create`, onboard-POST, and the
- *     `:id` PUT row) are carried from `cli/dry-bridge.ts`'s
- *     `BRIDGE_ROUTE_CLASSIFICATION` VERBATIM — see each row's own comment for
- *     its exact source line and reason string. The two new contract-reset rows are classified the SAME way — a verbatim
- *     `dry-bridge.ts` row each, added alongside them in the same PR that adds
- *     this table's own rows — for exactly the reason `BRIDGE_ROUTE_
- *     CLASSIFICATION`'s own coverage guard exists: a table row with no
- *     dry-bridge counterpart is a route that spawns/writes unclassified.
+ *   · The five ORIGINAL MUTATING rows (`preflight/fix-auto`,
+ *     `preflight/fix-agent`, `create`, onboard-POST, and the `:id` PUT row) are
+ *     carried from `cli/dry-bridge.ts`'s `BRIDGE_ROUTE_CLASSIFICATION`
+ *     VERBATIM — see each row's own comment for its exact source line and
+ *     reason string. The two new contract-reset rows are classified the SAME
+ *     way — a verbatim `dry-bridge.ts` row each, added alongside them in the
+ *     same PR that adds this table's own rows — for exactly the reason
+ *     `BRIDGE_ROUTE_CLASSIFICATION`'s own coverage guard exists: a table row
+ *     with no dry-bridge counterpart is a route that spawns/writes unclassified.
  *   · The seven GET rows are NOT in that table and never were — it is a
  *     mutating-route table. They are `exempt-local` here by CONSTRUCTION, not
  *     by lookup: each reads on-disk state (or, for the two starters routes
@@ -186,7 +185,6 @@ const m = {
   repoStatus: new RegExp(`^${PROJECTS}/([^/]+)/repo-status$`),
   preflightFixAgentStatus: new RegExp(`^${PROJECTS}/([^/]+)/preflight/fix-agent/([^/]+)$`),
   contractStages: new RegExp(`^${PROJECTS}/([^/]+)/contract-stages$`),
-  saveRepo: new RegExp(`^${PROJECTS}/([^/]+)/save-repo$`),
   preflightFixAuto: new RegExp(`^${PROJECTS}/([^/]+)/preflight/fix-auto$`),
   preflightFixAgent: new RegExp(`^${PROJECTS}/([^/]+)/preflight/fix-agent$`),
   contractReset: new RegExp(`^${PROJECTS}/([^/]+)/contract-reset$`),
@@ -220,7 +218,7 @@ export function projectsRoutes(deps: ProjectsRouteDeps): RouteTable<RouteContext
     isContainedProjectRepoPath: deps.isContainedProjectRepoPath,
     isUntouchedBrainSeedStub: deps.isUntouchedBrainSeedStub,
   });
-  const { handleProjectSaveRepo, handleProjectPreflightFixAuto, handleProjectPreflightFixAgent } =
+  const { handleProjectPreflightFixAuto, handleProjectPreflightFixAgent } =
     makePreflightWriteHandlers({ spawnPreflightFix: deps.spawnPreflightFix });
 
   return [
@@ -276,14 +274,6 @@ export function projectsRoutes(deps: ProjectsRouteDeps): RouteTable<RouteContext
     },
 
     // ---- write side (apps/forge/bridge-studio-writes.ts's former handleStudioWriteRoutes) ----
-    {
-      method: 'POST',
-      path: '/api/studio/projects/:id/save-repo',
-      matches: (url) => m.saveRepo.test(pathOnly(url)),
-      // dry-bridge.ts:131 — 'saveProjectRepo merges + pushes the project default branch'.
-      dryClassification: 'refuse',
-      handler: handleProjectSaveRepo,
-    },
     {
       method: 'POST',
       path: '/api/studio/projects/:id/preflight/fix-auto',
