@@ -1,30 +1,23 @@
 /**
- * journey-daemon-guard — pre-seed daemon/queue isolation guard.
+ * journey-daemon-guard — daemon/queue isolation check for a `_queue/` seeder.
  *
- * Why this exists (docs/known-gaps.md item 10): `e2e-journey.mjs` seeds queue
- * manifests straight into `_queue/{pending,in-flight}` to emulate a cycle. If a
- * real `forge serve` daemon is alive at the same time, it can claim one of those
- * manifests and run a REAL cycle to completion — including a real release-finalize
- * commit — while the harness thinks it's just emulating. This has happened twice
- * (a stray forge release + an mdtoc release, both untangled by hand). Refuse to
- * seed anything until we're sure the coast is clear.
- *
- * Node ≥22.18 strips types natively (no `tsx`/`ts-node` needed), so the daemon
- * helpers can be imported directly from the orchestrator TypeScript source
- * instead of re-implementing pid-file parsing here.
+ * No script calls it. Its one importer is
+ * packages/flows/tests/integration/trigger-harness-guard.test.ts, which pins
+ * the stray flow-run refusal; it does not protect a story or verify run.
  */
 import { daemonPaths, readPid, isAlive } from '@forge/flows';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * The DAEMON-LIVENESS half of the guard, split out (W8-C2b) so it can run
- * BEFORE anything mutates `_queue/`.
+ * Refuse to proceed if a live `forge serve` daemon is running, or if the queue
+ * already has stray manifests sitting in `pending`/`in-flight` (leftovers from a
+ * prior run, or — worse — real work a live scheduler is mid-claim on).
  *
  * @param {string} forgeRoot — absolute path to the forge install root.
- * @throws {Error} if a live daemon is found (and not auto-killed).
+ * @throws {Error} if a live daemon or a stray manifest is found.
  */
-export async function assertNoLiveDaemonProcess(forgeRoot) {
+export async function assertNoLiveDaemon(forgeRoot) {
   const { pidFile } = daemonPaths(forgeRoot);
   const pid = readPid(pidFile);
   if (pid !== null && isAlive(pid)) {
@@ -44,26 +37,11 @@ export async function assertNoLiveDaemonProcess(forgeRoot) {
     } else {
       throw new Error(
         `[e2e] REFUSING to seed: live forge daemon (pid ${pid}, ${pidFile}) could claim seeded queue ` +
-        `manifests and run a REAL cycle (known-gaps #10). Stop it first (\`forge daemon stop\`), or set ` +
+        `manifests and run a REAL cycle. Stop it first, or set ` +
         `FORGE_E2E_AUTOKILL_DAEMON=1 to have this guard SIGTERM it before seeding.`
       );
     }
   }
-
-}
-
-/**
- * Refuse to proceed if a live `forge serve` daemon is running, or if the queue
- * already has stray manifests sitting in `pending`/`in-flight` (leftovers from a
- * prior run, or — worse — real work a live scheduler is mid-claim on).
- *
- * @param {string} forgeRoot — absolute path to the forge install root.
- * @throws {Error} if a live daemon or a stray manifest is found.
- */
-export async function assertNoLiveDaemon(forgeRoot) {
-  // Idempotent: cheap pid-file read. Callers that already ran the liveness half
-  // before sweeping (e2e-journey.mjs) still get the same answer here.
-  await assertNoLiveDaemonProcess(forgeRoot);
 
   const strays = ['pending', 'in-flight'].flatMap((q) => {
     const dir = join(forgeRoot, '_queue', q);
@@ -73,7 +51,7 @@ export async function assertNoLiveDaemon(forgeRoot) {
   });
   // R2-04 (D-23): staged flow-run requests are dispatch fuel — a live drain
   // would claim them exactly like stray manifests (cron/webhook fires from a
-  // prior run must not leak into a journey's seeded state).
+  // prior run must not leak into a harness's seeded state).
   const flowRunsDir = join(forgeRoot, '_queue', 'flow-runs');
   if (existsSync(flowRunsDir)) {
     for (const f of readdirSync(flowRunsDir).filter((f) => f.endsWith('.json'))) {
@@ -83,7 +61,7 @@ export async function assertNoLiveDaemon(forgeRoot) {
   if (strays.length) {
     throw new Error(
       `[e2e] REFUSING to seed: stray queue manifest(s)/request(s) already present: ${strays.join(', ')} — ` +
-      `inspect/clear _queue before running the journey.`
+      `inspect/clear _queue before seeding.`
     );
   }
 }
