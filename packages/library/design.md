@@ -129,7 +129,7 @@ one bad sibling never hides the rest.
 Two collapses keep the port to four members and sessions' vocabulary out of library:
 
 - **`runAuthoringTurn` folds `loadSessionKinds` + `runInteractiveTurn` into one call.** Taking the descriptor separately would have put sessions' `SessionKindDescriptor` into library's types for no gain. `null` means the authoring kind is absent — the route's own 500. The turn stays a DYNAMIC import on the binding side, because a static one pulls the Claude Agent SDK into bridge start-up.
-- **`isFinalizerError` replaces an `instanceof`, and the classification stays here.** `InteractiveFinalizerError` carries only a message; which message shapes are an honest entry-scoped refusal (400) rather than a structural failure (500) is a fact about THIS route's contract, so the regex stays in library and only the "did it come from the copy layer" half is injected.
+- **`isFinalizerError` replaces an `instanceof`, and the classification stays here.** `InteractiveFinalizerError` carries only a message; which message shapes are an honest entry-scoped refusal (400) rather than a structural failure (500) is a fact about the finalize sequence's contract, so the regex stays in library and only the "did it come from the copy layer" half is injected.
 
 ### The Flow kind arrives by injection too
 

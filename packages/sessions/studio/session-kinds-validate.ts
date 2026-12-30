@@ -118,7 +118,7 @@ const CHECK_RETIRED_KIND_ID = 'session-kinds/retired-kind-id';
  * remove: retiring a kind twice must still be caught the second time.
  */
 const RETIRED_SESSION_KIND_IDS: ReadonlySet<string> = new Set([
-  'community-refresh', // W6-CR-3, retired W8-B5b (superseded by `forge community refresh`)
+  'community-refresh', // W6-CR-3, retired W8-B5b (superseded by the deterministic community refresh)
 ]);
 const CHECK_EMPTY_STAGES = 'session-kinds/empty-stages';
 const CHECK_UNKNOWN_STAGE = 'session-kinds/unknown-stage';

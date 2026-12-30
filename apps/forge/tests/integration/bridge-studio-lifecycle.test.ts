@@ -16,7 +16,7 @@
  * third real incident here was a community-refresh session at
  * 2026-08-18T12-54-32-abdfd26b, phase `gathering`, writes: [staging]
  * produced no files. The community-refresh session kind retired with
- * mechanism A — W8-B5's deterministic `forge community refresh` replaced
+ * mechanism A — W8-B5's deterministic community refresh (Studio) replaced
  * it. The fixture below is now a SYNTHETIC authoring-kind stand-in
  * preserving the exact same crash-detection coverage shape — a turnSpec
  * kind with a distinct `writes: [staging]` InteractiveRunnerError and no
