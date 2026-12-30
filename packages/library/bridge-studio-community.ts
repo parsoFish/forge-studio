@@ -437,7 +437,7 @@ async function handleInstall(ctx: RouteContext, res: ServerResponse, origin: str
  *   SERVER process's environment, and a 401 would invite a UI to prompt for a
  *   login it has no way to supply. 409 is this bridge's established "the server
  *   is in a state that conflicts with this request, here is the fix" status —
- *   the same one the contract-stages check uses to name `forge project migrate`,
+ *   the same one the contract-stages check uses for a malformed config,
  *   and the hook-already-exists and KB-active-job routes use for their own
  *   preconditions. The body carries `reason` + `remedy`, so a client
  *   distinguishes absent from rejected without parsing prose.

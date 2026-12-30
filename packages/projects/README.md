@@ -18,7 +18,7 @@ collapsed the legacy `"./*"` door; every importer now goes through
 `contract.test.ts` asserts this list against what the index actually exports, in
 both directions, and is required to FAIL against an empty index.
 
-### Values (48)
+### Values (47)
 
 | area | exports |
 |---|---|
@@ -31,7 +31,7 @@ both directions, and is required to FAIL against an empty index.
 | the reset | `cmdProjectReset` · `computeContractDrift` · `applyContractReset` · `AppTypeUnresolvedError` |
 | constraint blocks | `authorConstraintBlocks` · `globMatches` · `loadProjectConstraintBlocks` · `selectorMatches` |
 | gate recipes | `deriveGateRecipe` · `renderGateRecipeBlock` |
-| onboarding & roster | `scaffoldContractArtifacts` · `demoProcessChanged` · `loadProjectsWithMeta` · `cmdProjectMigrate` |
+| onboarding & roster | `scaffoldContractArtifacts` · `demoProcessChanged` · `loadProjectsWithMeta` |
 | studio validation | `validateDiscoveredProjects` |
 | HTTP routes | `projectsRoutes` |
 
@@ -79,7 +79,7 @@ reads.
 
 ## What it owns
 
-`routes.ts` is the package's HTTP surface: sixteen carved routes as an ordered,
+`routes.ts` is the package's HTTP surface: fourteen carved routes as an ordered,
 first-match-wins table `apps/forge/routes.ts` assembles, matching
 [`@forge/knowledge`](../knowledge/README.md)'s pattern. The reset row — `cmdProjectReset` ·
 `computeContractDrift` · `applyContractReset` · `AppTypeUnresolvedError` — is the same
@@ -110,7 +110,6 @@ paths for this reason; see that package's README for the sessions-side note.
 - **The two renames are not one transaction** (`projects/` and `brain/projects/` are separate roots), so the brain is renamed first and the project last: a crash between them leaves a brain with no project. The next create for that id repairs it — the injected brain seeder's `isUntouchedStub` confirms the brain is exactly the stub this function seeds (`kb.yaml`, `profile.md`, `themes/README.md`, no symlinks, nothing else) before it is removed; a brain holding anything else still refuses — see `packages/projects/tests/regression/project-create-brain-repair.test.ts`.
 - **`.forge/project.json` writes** (`writeProjectConfigPatch` in `project-config-write.ts`, `applyContractReset` in `reset.ts`) validate the merged config before writing, then `writeFileSync` the real path directly — not tmp-then-rename. Every write commits through `withStudioWrite` (`project-repo-tx.ts`) to the project's own `forge-studio` branch, scoped to only the paths it touched (never a bare `add -A`), so a crash before or after the write leaves at worst a visible, uncommitted diff in `git status` — never a silent loss and never an unrelated file swept in — see `packages/projects/tests/regression/project-repo-tx.test.ts` and `packages/projects/tests/unit/project-config-write.test.ts`.
 - **Contract reset**'s skill relocations run first through the kernel's `guardedRename`, fail-closed on the first rejection with no rollback of moves already made; a partial reset is left as ordinary uncommitted working-tree changes for the operator to inspect, not a silent half-reset — see `packages/projects/tests/integration/reset-drift-report.test.ts` and `packages/projects/tests/integration/reset-tracked-commit.test.ts`.
-- **Contract migration** (`project-migrate.ts`) validates the migrated shape before writing and writes nothing on a failed validation; a repeat run against an already-migrated file reports nothing-to-migrate and leaves it byte-unchanged, so re-running after a crash is always safe — see `packages/projects/tests/regression/project-migrate.test.ts` (AT-B6-8, AT-B6-10).
 - **Onboarding an existing repo** (`bridge-studio-project-onboard.ts`) checks containment up front, then writes in sequence: `mkdirSync(projectRoot)`, contract scaffolding, brain seeding, and `.forge/project.json` last. A directory is a managed project only once that file exists, and it is written as a temp file in `.forge/` renamed onto the guard-verified path, so a crash at any earlier step leaves a directory discovery does not pick up, and a re-run onboards over it — see `packages/projects/tests/regression/onboard-project-json-atomicity.test.ts`. It then commits what it wrote, plus any contract file the operator left uncommitted, to `forge-studio`; a project-bound agent run (`forge agent dispatch --project`) commits what it made dirty there on success (`beginStudioTransaction`). A Save (`saveProjectRepo`) refuses, naming the files, while any contract file (`.forge/project.json`, `.gitignore`, `AGENTS.md`, `roadmap.md`) is uncommitted — so main is never pushed without the contract — see `packages/projects/tests/integration/onboard-studio-transaction.test.ts` and `packages/projects/tests/regression/save-refuses-uncommitted-contract.test.ts`.
 
 ## Layout

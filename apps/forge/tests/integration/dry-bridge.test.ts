@@ -103,12 +103,11 @@ test('verdict routes are stub-actions, not full refuse', () => {
   assert.equal(classify('POST', '/api/runs/:id/gates/verdict')?.classification, 'stub-actions');
 });
 
-test('recovery abandon/requeue, runs resume, save-repo, PUT project are refuse', () => {
+test('recovery abandon/requeue, runs resume, PUT project are refuse', () => {
   assert.equal(classify('POST', '/api/recovery/:id/abandon')?.classification, 'refuse');
   assert.equal(classify('POST', '/api/recovery/:id/abandon')?.action, 'git-remote');
   assert.equal(classify('POST', '/api/recovery/:id/requeue')?.classification, 'refuse');
   assert.equal(classify('POST', '/api/runs/:id/resume')?.classification, 'refuse');
-  assert.equal(classify('POST', '/api/studio/projects/:id/save-repo')?.classification, 'refuse');
   assert.equal(classify('PUT', '/api/studio/projects/:id')?.classification, 'refuse');
   assert.equal(classify('PUT', '/api/studio/projects/:id')?.action, 'git-remote');
 });

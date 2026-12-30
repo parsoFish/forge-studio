@@ -537,8 +537,8 @@ packages/projects/constraint-blocks.ts readdirSync 1
 packages/projects/constraint-blocks.ts readFileSync 2
 packages/projects/contract-stages.ts realpathSync 2
 packages/projects/gate-recipes.ts existsSync 1
-packages/projects/preflight-build.ts existsSync 3
-packages/projects/preflight-build.ts readFileSync 2
+packages/projects/preflight-artifacts.ts existsSync 1
+packages/projects/preflight-artifacts.ts readFileSync 1
 packages/projects/preflight-demo.ts existsSync 1
 packages/projects/preflight-deps.ts existsSync 2
 packages/projects/preflight-deps.ts readFileSync 1
@@ -577,9 +577,6 @@ packages/projects/project-create.ts readFileSync 2
 packages/projects/project-create.ts renameSync 2
 packages/projects/project-create.ts rmSync 5
 packages/projects/project-create.ts writeFileSync 3
-packages/projects/project-migrate.ts existsSync 2
-packages/projects/project-migrate.ts readFileSync 1
-packages/projects/project-migrate.ts writeFileSync 1
 packages/projects/project-preflight-read.ts readFileSync 1
 packages/projects/project-repo-github.ts execFileSync 1
 packages/projects/project-repo-tx.ts execFileSync 1

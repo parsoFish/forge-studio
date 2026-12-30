@@ -1,6 +1,6 @@
 /**
  * project-preflight-write.test.ts — drives `makePreflightWriteHandlers`'s
- * three handlers (save-repo, fix-auto, fix-agent) directly with a fake
+ * two handlers (fix-auto, fix-agent) directly with a fake
  * req/res/ctx, mirroring `packages/knowledge/tests/integration/
  * routes-dispatch.test.ts`'s pattern: no bridge is booted (ruling 5), the
  * body comes from `ctx.readBody()` supplied by the test, and `spawnPreflightFix`
@@ -14,8 +14,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -50,20 +49,6 @@ function setup(): { forgeRoot: string; projectDir: string } {
   return { forgeRoot, projectDir };
 }
 
-/** A discoverable project that is ALSO a real git repo with one commit on
- *  `main` — `saveProjectRepo`'s minimum requirement (mirrors
- *  `project-repo-tx.test.ts`'s `setupRepo`). */
-function setupGitProject(): { forgeRoot: string; projectDir: string } {
-  const { forgeRoot, projectDir } = setup();
-  execFileSync('git', ['-C', projectDir, 'init', '-b', 'main'], { stdio: 'ignore' });
-  execFileSync('git', ['-C', projectDir, 'config', 'user.email', 'test@forge.dev']);
-  execFileSync('git', ['-C', projectDir, 'config', 'user.name', 'Forge Test']);
-  writeFileSync(join(projectDir, 'README.md'), '# demoproj\n');
-  execFileSync('git', ['-C', projectDir, 'add', '-A']);
-  execFileSync('git', ['-C', projectDir, 'commit', '-m', 'init'], { stdio: 'ignore' });
-  return { forgeRoot, projectDir };
-}
-
 function ctx(forgeRoot: string, body?: unknown): RouteContext {
   return {
     forgeRoot,
@@ -85,88 +70,6 @@ function fakeDeps(): PreflightWriteDeps & { calls: Array<{ forgeRoot: string; p:
     spawnPreflightFix: (forgeRoot, p) => { calls.push({ forgeRoot, p }); },
   };
 }
-
-// ---------------------------------------------------------------------------
-// save-repo
-// ---------------------------------------------------------------------------
-
-test('save-repo: a non-matching url/method is declined (returns false, nothing sent)', async () => {
-  const { forgeRoot } = setup();
-  try {
-    const { handleProjectSaveRepo } = makePreflightWriteHandlers(fakeDeps());
-    const { res, captured } = mockRes();
-    const answered = await handleProjectSaveRepo(mockReq(), res, ctx(forgeRoot), '/api/studio/projects/demoproj/save-repo', 'GET');
-    assert.equal(answered, false, 'GET must not be claimed — this route is POST-only');
-    assert.equal(captured.status, null);
-  } finally {
-    rmSync(forgeRoot, { recursive: true, force: true });
-  }
-});
-
-test('save-repo: under FORGE_DRY_BRIDGE=1, refuses with the typed dry-bridge shape (action: git-remote)', async () => {
-  const { forgeRoot } = setup();
-  const had = Object.prototype.hasOwnProperty.call(process.env, 'FORGE_DRY_BRIDGE');
-  const prev = process.env.FORGE_DRY_BRIDGE;
-  process.env.FORGE_DRY_BRIDGE = '1';
-  try {
-    const { handleProjectSaveRepo } = makePreflightWriteHandlers(fakeDeps());
-    const { res, captured } = mockRes();
-    const answered = await handleProjectSaveRepo(mockReq(), res, ctx(forgeRoot), '/api/studio/projects/demoproj/save-repo', 'POST');
-    assert.equal(answered, true);
-    assert.equal(captured.status, 409);
-    assert.equal(JSON.parse(captured.body).error, 'dry-bridge');
-  } finally {
-    if (had) process.env.FORGE_DRY_BRIDGE = prev; else delete process.env.FORGE_DRY_BRIDGE;
-    rmSync(forgeRoot, { recursive: true, force: true });
-  }
-});
-
-test('save-repo: an invalid project id is refused before any fs lookup', async () => {
-  const { forgeRoot } = setup();
-  try {
-    const { handleProjectSaveRepo } = makePreflightWriteHandlers(fakeDeps());
-    const { res, captured } = mockRes();
-    // A single path SEGMENT (so the route's own regex still matches — a
-    // multi-segment value like "../escape" fails the `[^/]+` capture group
-    // outright and falls through unmatched, which is a different, correct
-    // behaviour, not this AT) that nonetheless fails PROJECT_ID_RE (a space
-    // is not in `[A-Za-z0-9_-]`).
-    const answered = await handleProjectSaveRepo(mockReq(), res, ctx(forgeRoot), '/api/studio/projects/bad%20id/save-repo', 'POST');
-    assert.equal(answered, true);
-    assert.equal(captured.status, 400);
-  } finally {
-    rmSync(forgeRoot, { recursive: true, force: true });
-  }
-});
-
-test('save-repo: an unknown (undiscovered) project id 404s', async () => {
-  const { forgeRoot } = setup();
-  try {
-    const { handleProjectSaveRepo } = makePreflightWriteHandlers(fakeDeps());
-    const { res, captured } = mockRes();
-    const answered = await handleProjectSaveRepo(mockReq(), res, ctx(forgeRoot), '/api/studio/projects/ghost/save-repo', 'POST');
-    assert.equal(answered, true);
-    assert.equal(captured.status, 404);
-  } finally {
-    rmSync(forgeRoot, { recursive: true, force: true });
-  }
-});
-
-test('save-repo: a real git-backed project merges to main and answers 200', async () => {
-  const { forgeRoot, projectDir } = setupGitProject();
-  try {
-    const { handleProjectSaveRepo } = makePreflightWriteHandlers(fakeDeps());
-    const { res, captured } = mockRes();
-    const answered = await handleProjectSaveRepo(mockReq(), res, ctx(forgeRoot), '/api/studio/projects/demoproj/save-repo', 'POST');
-    assert.equal(answered, true);
-    assert.equal(captured.status, 200, `expected 200, got ${captured.status} body=${captured.body}`);
-    const body = JSON.parse(captured.body);
-    assert.equal(body.ok, true);
-  } finally {
-    rmSync(forgeRoot, { recursive: true, force: true });
-    void projectDir;
-  }
-});
 
 // ---------------------------------------------------------------------------
 // fix-auto

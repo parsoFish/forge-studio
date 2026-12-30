@@ -40,10 +40,6 @@ A project's forge configuration, stored at `.forge/project.json`.
 | `kb` | string or null | no | - | Knowledge base id bound to this project, or `null` for none. |
 | `artifactRoot` | string | no | - | Project-relative directory that holds the forge artifacts committed in the project repository. Must be a relative path with no leading slash, no backslash and no `..` segment. A value of `.` or an empty string means the project root. |
 | `appType` | string | no | - | Id of the app-type template the project was created from. |
-| `buildProcess` | object | no | - | How the project builds. Both fields are optional. |
-| `logging` | object | no | - | Logging settings. |
-| `metrics` | object | no | - | Metrics command and baseline settings. |
-| `sweep` | object | no | - | Parameter-sweep hooks. |
 | `releaseProcess` | object | no | - | Release preparation that forge does in a cycle before merge. Tagging and publishing are left to CI. |
 
 ### `testProcess`
@@ -114,35 +110,6 @@ A project's forge configuration, stored at `.forge/project.json`.
 | `apply` | array of string | yes | - | The project's own commands, run in order, that make the site match the tree under capture, such as `["gw reset", "gw apply"]`. Each runs without a shell, through `run`; write a sequence as a list, never with `&&`. If the before tree's run does not undo the change, both frames show the after state. The apply runs without the `authState` variable in its environment. |
 | `authState` | string | no | - | Name of an environment variable whose value is the path to a Playwright storage-state file the operator exported once. forge reads it at capture and never logs or copies it; if declared and unreadable, capture refuses, and a page the site answers with 401 is refused, not recorded. |
 
-### `buildProcess`
-
-| Name | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `local` | array of string | no | - | Build command as an argument array. An empty array counts as unset. |
-| `remote` | string | no | - | Worktree-relative path to the CI workflow file. No leading slash, backslash or `..` segment. |
-
-### `logging`
-
-| Name | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `heartbeat_seconds` | number | no | - | Seconds between agent heartbeat events. Must be greater than 0. |
-
-### `metrics`
-
-| Name | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `command` | array of string | no | - | Command as an argument array that prints scalar metrics to standard output. |
-| `baselines_dir` | string | no | - | Directory of locked baseline files. |
-| `tolerance_pct` | number | no | - | Percentage drift allowed before a regression is flagged. |
-
-### `sweep`
-
-| Name | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `start_command` | array of string | no | - | Command as an argument array that starts the test bed. |
-| `draw_function` | string | no | - | Worktree-relative path to a module that exports a sample-draw function. |
-| `measurement_extractor` | string | no | - | Worktree-relative path to a module that parses the output of `metrics.command`. |
-
 ### `releaseProcess`
 
 | Name | Type | Required | Default | Description |
@@ -186,7 +153,6 @@ A project's forge configuration, stored at `.forge/project.json`.
 - `demoMeans.portal` rejects unknown keys.
 - `demoMeans.portal.authState` matches `^[A-Z_][A-Z0-9_]*$`.
 - `appType` is not blank.
-- `logging.heartbeat_seconds` must be greater than 0.
 - `releaseProcess` requires `steps`.
 - `releaseProcess.steps[]` requires `kind`, `phase`, `text`.
 - `releaseProcess.steps[].kind` is one of `docs`, `changelog`, `version`.

@@ -18,8 +18,7 @@
  * a result object — `{ nextRegistry, outcomes, errors }` — and never touches
  * the filesystem: THE CALLER OWNS THE WRITE. That keeps the whole thing unit
  * testable without a network (no test in this repo makes a real request) and
- * mirrors `migrateProjectConfig`'s own compute-then-hand-back contract
- * (packages/projects/project-migrate.ts).
+ * is a compute-then-hand-back contract.
  *
  * THE CREDENTIAL. `process.env.GH_TOKEN`, read by the ORCHESTRATOR PROCESS,
  * never by a spawned agent. It is deliberately absent from

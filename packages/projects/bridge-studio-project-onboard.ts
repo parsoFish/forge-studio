@@ -13,16 +13,9 @@
  * generic `:id` arm, so it always won. Whichever table registers these rows
  * (`packages/projects/routes.ts`, T2's assembly — not this file) MUST list
  * `handleProjectsCreate`'s entry before `handleProjectPut`'s, or a project
- * literally id'd `create` becomes permanently un-updatable via POST — still
- * 200, nothing status-code-visible catches it wrong.
+ * literally id'd `create` could capture the create request.
  *
- * `handleProjectPut` ANSWERS BOTH PUT AND POST (carve-rules.md, verified at
- * the original `apps/forge/bridge-studio-writes.ts:2030`): its entry gate is
- * `if (projectMatch && method !== 'DELETE')`, kept verbatim below as
- * defense-in-depth even though the route table (T2's job) should only ever
- * register PUT and POST rows against this handler and never a DELETE row.
- * Two table rows share this ONE handler; a `method: 'PUT'` row alone would
- * silently drop POST support.
+ * `handleProjectPut` answers PUT alone.
  *
  * THREE INJECTED DEPENDENCIES, not direct imports — `OnboardDeps` below.
  * `projects` and `knowledge` are the SAME M4 §0 rank (both rank 2), so this
@@ -582,10 +575,9 @@ export function makeOnboardHandlers(deps: OnboardDeps): {
     const url = pathOnly(rawUrl);
     const origin = allowedOrigin(req);
     const projectMatch = url.match(/^\/api\/studio\/projects\/([^/]+)$/);
-    // W7-B4: DELETE now passes this handler's entry gate (agents/flows grew
-    // delete routes) — projects deliberately have no delete surface here, so a
-    // DELETE must fall through as unhandled (404), never enter the PUT logic.
-    if (!(projectMatch && method !== 'DELETE')) return false;
+    // W7-B4: projects deliberately have no delete surface here, so a DELETE
+    // must fall through as unhandled (404), never enter the PUT logic.
+    if (!(projectMatch && method === 'PUT')) return false;
 
     if (isDryBridge()) {
       refuseDryBridge(res, origin, { route: '/api/studio/projects/:id', method, action: 'git-remote', logsRoot: ctx.logsRoot });

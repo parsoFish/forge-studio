@@ -5,8 +5,8 @@
  * every file under a package's own `tests/` dir as that package too, so this
  * fixture can't reach for the real `seedProjectBrain` /
  * `checkProjectBrainSeedContainment` either. The real wiring is proven
- * separately, end-to-end, by `apps/forge/tests/unit/cli-create.test.ts`'s
- * "hard-green scaffold" case (`runCreate` → `@forge/cli.ts`, which injects the
+ * separately, end-to-end, by `apps/forge/tests/integration/bridge-studio-write.test.ts`'s
+ * "greenfield scaffold from a template" case (`apps/forge/routes.ts` injects the
  * real pair) — an assembly point that may import both packages.
  *
  * This fake stays faithful enough to keep every existing project-create

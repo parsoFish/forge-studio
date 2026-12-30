@@ -22,7 +22,6 @@ import { requireFactoryDemo, requireInstalledFactory } from './factory-cli-wirin
 import { loadBrainIndex, regenerateBrainIndex } from '@forge/knowledge';
 import { cmdBrainLint } from './cli-brain-lint.ts';
 import { cmdGate } from './cli-gate.ts';
-import { cmdCreate } from './cli-create.ts';
 import { cmdCost } from './cli-cost.ts';
 import { cmdInstructions, cmdConstraints } from './cli-instructions.ts';
 import { flagValue, flagValueStrict } from './cli-flags.ts';
@@ -36,7 +35,6 @@ import { worktreeDemoDir } from '@forge/flows';
 import { cmdAgent, cmdAgentRun } from './agent-run.ts';
 import { AGENT_DISPATCH_DEPS } from './session-kind-deps.ts';
 
-import { cmdProjectMigrate } from '@forge/projects';
 import { cmdProjectReset } from '@forge/projects';
 
 const args = process.argv.slice(2);
@@ -102,8 +100,6 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
     case 'constraints':
       return cmdConstraints(args.slice(1), resolvePreflightProjectDir);
 
-    case 'create':
-      return cmdCreate(args.slice(1));
     case 'demo-builder':
       return await cmdDemoBuilder(args.slice(1));
     case 'agent':
@@ -123,11 +119,9 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
       if (args[1] === 'converge') return cmdPreflightConverge(args.slice(2));
       return cmdPreflight(args.slice(1));
     case 'project':
-      // Both hidden from help — one-shot repairs Studio's error text points the operator
-      // at: `migrate` is W7-B6's flat-keys→testProcess fix, `reset` is S3's contract rebuild.
-      if (args[1] === 'migrate') process.exit(cmdProjectMigrate(args.slice(2)));
+      // Hidden from help: S3's contract rebuild, the CLI half of Studio's "Rebuild contract".
       if (args[1] === 'reset') process.exit(cmdProjectReset(args.slice(2)));
-      console.error('forge project: subcommands: migrate <project-id>, reset <project-id> [--dry-run|--apply]');
+      console.error('forge project: subcommands: reset <project-id> [--dry-run|--apply]');
       process.exit(2);
       break;
     case '--help':

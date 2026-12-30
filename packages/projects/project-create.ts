@@ -231,11 +231,12 @@ function copyTemplate(srcDir: string, destDir: string, subs: { id: string; title
 function stampAppType(projectDir: string, appType: string): void {
   const configPath = join(projectDir, ...PROJECT_CONFIG_REL_PATH.split('/'));
   // A template is not REQUIRED to ship a `.forge/project.json` — a scaffold
-  // from a bare template legitimately produces none, and `runCreate` reports
+  // from a bare template legitimately produces none, and the create route reports
   // that as `scaffolded` + not-hard-green (the preflight's job), not as a
   // failed create. There is nothing to stamp in that case, and throwing here
   // would turn a clause the preflight is supposed to REPORT into a create
-  // that dies. Pinned by `apps/forge/tests/unit/cli-create.test.ts:140`.
+  // that dies. Pinned by "a template with no .forge/project.json"
+  // in `packages/projects/tests/integration/project-create.test.ts`.
   if (!existsSync(configPath)) return;
   const raw = JSON.parse(readFileSync(configPath, 'utf8')) as Record<string, unknown>;
   raw.appType = appType;

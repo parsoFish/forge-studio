@@ -207,32 +207,25 @@ test('R4-12 AT-F1-4 (server half, GREEN-ON-ARRIVAL REGRESSION LOCK): deriveContr
 });
 
 // ---------------------------------------------------------------------------
-// W7-B6 review F6 — the migrate hint targets ONLY the shape migrate can fix
+// Retired flat gate keys: the 409 itself carries the edit the operator makes
 // ---------------------------------------------------------------------------
 
-test('W7-B6 F6 (RED) contract-stages 409: the MIGRATE-shape (flat keys, no testProcess) message appends the `forge project migrate` hint', async () => {
-  const dir = join(forgeRoot, 'projects', 'flatkeysproj');
-  mkdirSync(join(dir, '.forge'), { recursive: true });
-  writeFileSync(join(dir, '.forge', 'project.json'), JSON.stringify({ name: 'flatkeysproj', quality_gate_cmd: ['npm', 'test'] }), 'utf8');
-  const res = await fetch(`${url}/api/studio/projects/flatkeysproj/contract-stages`);
-  assert.equal(res.status, 409);
-  const body = (await res.json()) as { error?: string };
-  assert.match(String(body.error), /forge project migrate flatkeysproj/, 'the migrate-shape 409 must name the mechanical remedy');
-});
-
-test('W7-B6 F6 (RED) contract-stages 409: the CONFLICT-shape (flat keys ALONGSIDE testProcess) message must NOT append the migrate hint — migrate refuses that shape', async () => {
-  const dir = join(forgeRoot, 'projects', 'conflictkeysproj');
-  mkdirSync(join(dir, '.forge'), { recursive: true });
-  writeFileSync(
-    join(dir, '.forge', 'project.json'),
-    JSON.stringify({ name: 'conflictkeysproj', testProcess: { local: { cmd: ['npm', 'test'] } }, quality_gate_cmd: ['make', 'check'] }),
-    'utf8',
-  );
-  const res = await fetch(`${url}/api/studio/projects/conflictkeysproj/contract-stages`);
-  assert.equal(res.status, 409);
-  const body = (await res.json()) as { error?: string };
-  assert.ok(
-    !String(body.error).includes('forge project migrate'),
-    `the conflict shape points at a command that would DECLINE to act — the hint must not appear; got: ${body.error}`,
-  );
+test('contract-stages 409: a config with the retired flat gate keys names where each key goes, in both shapes', async () => {
+  const cases = [
+    { id: 'flatkeysproj', config: { quality_gate_cmd: ['npm', 'test'] }, says: /migrate: quality_gate_cmd → testProcess\.local\.cmd/ },
+    {
+      id: 'conflictkeysproj',
+      config: { testProcess: { local: { cmd: ['npm', 'test'] } }, quality_gate_cmd: ['make', 'check'] },
+      says: /remove: quality_gate_cmd → testProcess\.local\.cmd/,
+    },
+  ];
+  for (const { id, config, says } of cases) {
+    const dir = join(forgeRoot, 'projects', id);
+    mkdirSync(join(dir, '.forge'), { recursive: true });
+    writeFileSync(join(dir, '.forge', 'project.json'), JSON.stringify({ name: id, ...config }), 'utf8');
+    const res = await fetch(`${url}/api/studio/projects/${id}/contract-stages`);
+    assert.equal(res.status, 409);
+    const body = (await res.json()) as { error?: string };
+    assert.match(String(body.error), says);
+  }
 });

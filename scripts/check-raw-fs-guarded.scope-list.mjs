@@ -88,7 +88,7 @@ export const EXPLICIT_MODULES = [
   'packages/flows/enqueue-flow-run.ts',
   'packages/flows/enqueue-plan-run.ts',
   'packages/library/studio/template-library.ts',
-  'packages/projects/preflight-build.ts',
+  'packages/projects/preflight-artifacts.ts',
   'packages/projects/project-create.ts',
   'packages/stations/reflector-rerun.ts',
   'packages/flows/review-comments.ts',
@@ -124,5 +124,4 @@ export const EXPLICIT_MODULES = [
   'apps/forge/studio-lint.ts',
   'packages/library/studio-lint-library-passes.ts',
   'packages/projects/constraint-author.ts',
-  'packages/projects/project-migrate.ts',
 ];

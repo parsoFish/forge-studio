@@ -104,7 +104,6 @@ export { deriveGateRecipe, renderGateRecipeBlock } from './gate-recipes.ts';
 export { scaffoldContractArtifacts } from './project-contract-scaffold.ts';
 export { demoProcessChanged } from './bridge-studio-project-onboard.ts';
 export { loadProjectsWithMeta } from './project-roster.ts';
-export { cmdProjectMigrate } from './project-migrate.ts';
 
 // --- the HTTP route table ---------------------------------------------------
 export { projectsRoutes, type ProjectsRouteDeps } from './routes.ts';

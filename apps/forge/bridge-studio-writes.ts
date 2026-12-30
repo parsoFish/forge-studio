@@ -15,9 +15,8 @@
  *
  * M4-PROJECTS CARVE (§4 step 2, worker B): every PROJECTS route this file
  * used to answer — `POST /api/studio/projects/create`, `POST
- * /api/studio/projects` (onboard), `PUT`+`POST /api/studio/projects/:id`,
- * `POST /api/studio/projects/:id/save-repo`, `POST /api/studio/projects/:id/
- * preflight/fix-auto`, and the projects half of `POST /api/studio/projects/
+ * /api/studio/projects` (onboard), `PUT /api/studio/projects/:id`,
+ * `POST /api/studio/projects/:id/preflight/fix-auto`, and the projects half of `POST /api/studio/projects/
  * :id/preflight/fix-agent` — has MOVED to `packages/projects/routes.ts`
  * (table) via `bridge-studio-project-onboard.ts` and `bridge-studio-project-preflight-write.ts` (T2
  * assembles the table; not done in this file). `scaffoldContractArtifacts`
@@ -290,7 +289,7 @@ export async function handleStudioWriteRoutes(
   // POST/PUT/DELETE — W7-B3 — MOVED to `packages/library/
   // bridge-studio-community-crud.ts` in the M4 §4 step 2 residue carve; this
   // function no longer sees that URL at all, `libraryRoutes` claims it first.)
-  // Every OTHER write arm (projects/:id, save-repo, preflight/*, ...)
+  // Every OTHER write arm (projects/:id, preflight/*, ...)
   // dispatches on its URL match alone with no `method ===` test, so an
   // unscoped DELETE would fall into a PUT handler and act; those still fall
   // through here (404), exactly as before W7-B3 added the method to the top

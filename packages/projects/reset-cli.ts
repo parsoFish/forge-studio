@@ -8,8 +8,7 @@
  * and argv layer — `console.log`, exit codes, nothing else. Not one line of
  * behaviour changed in the move.
  *
- * `apps/forge/cli.ts` routes here with a single dispatch line, mirroring
- * `cmdProjectMigrate` (project-migrate.ts) exactly.
+ * `apps/forge/cli.ts` routes here with a single dispatch line.
  */
 import {
   FORGE_ROOT,
@@ -28,8 +27,7 @@ import {
 
 // ---------------------------------------------------------------------------
 // `forge project reset <id>` — CLI entry. `apps/forge/cli.ts` routes to this
-// with a single dispatch line (host: cli.ts repoint), mirroring
-// `cmdProjectMigrate` (project-migrate.ts) exactly.
+// with a single dispatch line.
 // ---------------------------------------------------------------------------
 
 function printDriftReport(drift: DriftReport): void {

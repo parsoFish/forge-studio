@@ -5,7 +5,7 @@
  * An operator who onboards a brand-new project through "Onboard a project"
  * with NO existing repo path (the default) could never save a single edit
  * afterwards: every "Save project" 500'd and silently discarded the edit,
- * with no in-Studio remedy (save-repo silently no-ops, preflight fix-auto
+ * with no in-Studio remedy (the project save silently no-ops, preflight fix-auto
  * best-effort-swallows the same failure) — only a manual `git commit` from a
  * shell outside Studio, contradicting D-12.
  *
