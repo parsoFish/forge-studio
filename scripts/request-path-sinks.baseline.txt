@@ -379,11 +379,9 @@ packages/knowledge/brain-write-lease.ts writeFileSync 1
 packages/knowledge/bridge-studio-kb-consolidate.ts appendFileSync 2
 packages/knowledge/bridge-studio-kb-consolidate.ts mkdirSync 2
 packages/knowledge/bridge-studio-kb-consolidate.ts readFileSync 1
-packages/knowledge/bridge-studio-kb-routes-lifecycle.ts existsSync 1
 packages/knowledge/bridge-studio-kb-routes-lifecycle.ts mkdirSync 3
-packages/knowledge/bridge-studio-kb-routes-lifecycle.ts rmSync 2
 packages/knowledge/bridge-studio-kb-routes-lifecycle.ts writeFileSync 2
-packages/knowledge/bridge-studio-kb-routes-maintenance.ts mkdirSync 2
+packages/knowledge/bridge-studio-kb-routes-maintenance.ts mkdirSync 1
 packages/knowledge/bridge-studio-kb-routes-maintenance.ts openSync 1
 packages/knowledge/bridge-studio-kb-routes-maintenance.ts readFileSync 1
 packages/knowledge/bridge-studio-kb-routes-maintenance.ts spawn 1
