@@ -212,13 +212,12 @@ const FAMILIES: Array<{
     },
   },
   {
-    // Row 206 sweep: demo-builder has no bespoke `/brief` route (no
-    // forge-ui caller); `/lock` is the one demo-builder spawn route and
-    // carries this family's dry-bridge coverage. `/lock` requires
-    // `awaiting-review` (its own new phase gate, same PR), seeded directly
-    // via fs — matches `ui-bridge-demo-generations.test.ts`'s `patchDemoStatus` idiom.
+    // demo-builder's only bespoke write is `/start` (exempt-local); it spawns
+    // through the generic affordance route. An approve is legal at
+    // `awaiting-review`, seeded directly via fs — matches
+    // `ui-bridge-demo-generations.test.ts`'s `patchDemoStatus` idiom.
     family: 'demo-builder (spawnDemoBuilderTurn)',
-    eventRoute: '/api/demo-builder/lock',
+    eventRoute: '/api/studio/sessions/:kind/:sessionId/:affordance',
     drive: async () => {
       const start = await post('/api/demo-builder/start', { project: PROJECT });
       assert.equal(start.status, 200, JSON.stringify(start.json));
@@ -227,7 +226,7 @@ const FAMILIES: Array<{
       const statusPath = join(forgeRoot, '_logs', '_sessions', PROJECT, '_demo', sessionId, 'status.json');
       const current = JSON.parse(readFileSync(statusPath, 'utf8')) as Record<string, unknown>;
       writeFileSync(statusPath, JSON.stringify({ ...current, phase: 'awaiting-review' }));
-      const { status, json } = await post('/api/demo-builder/lock', { project: PROJECT, sessionId });
+      const { status, json } = await post(`/api/studio/sessions/demo/${sessionId}/awaiting-review-verdict`, { project: PROJECT, verdict: 'approve' });
       return { status, json, logDirName: `_demo-${sessionId}` };
     },
   },

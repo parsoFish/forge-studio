@@ -18,7 +18,6 @@ import {
   fetchProjectBrainSessions,
   fetchStagedThemes,
   listDemoSessions,
-  demoBuilderLock,
   type ArchitectSessionSummary,
   type InstructionsSessionSummary,
   type ProjectBrainSession,
@@ -67,7 +66,7 @@ const GENERIC_PANEL_KINDS: ReadonlySet<string> = new Set(['demo', 'onboarding', 
  *     fetchProjectBrainSessions[+fetchStagedThemes]) — unchanged from the
  *     three retired pages. Still powers architect's and project-brain's own
  *     bespoke panels (question forms, briefing, verdict, theme review — the
- *     new read route's payload carries no `questions`/`draftUrl`/`staleMs`/
+ *     new read route's payload carries no `questions`/`staleMs`/
  *     `mode`, fields that live only on this older, richer summary shape).
  *     W6-B9: instructions keeps ITS branch here too, but ONLY to resolve
  *     `project` for a deep link that omits `?project=` (mirrors the W6-B6
@@ -120,7 +119,7 @@ export default function SessionShellPage({
   const [summaryError, setSummaryError] = useState<{ error: string; status?: number } | null>(null);
 
   // W7-C3 (home-sessions-27): every caller below (WS list-changed burst,
-  // poll, cancel/finalize handlers, the panel's onChanged) funnels through
+  // poll, cancel handler, the panel's onChanged) funnels through
   // ONE coalesced refresher per source — answering a demo question used to
   // fire four identical GET /api/demo-builder/sessions.
   const refreshSummaryNow = useCallback(() => {
@@ -214,7 +213,7 @@ export default function SessionShellPage({
   const project = summary?.data.project ?? queryProject ?? shellProject;
   const projectHint = summary?.data.project ?? queryProject ?? null;
   // W7-C3 (home-sessions-27): same coalescing for the shell read — the
-  // cancel/finalize handlers and the panel's onChanged all share one slot.
+  // cancel handler and the panel's onChanged all share one slot.
   const refreshShell = useMemo(
     () => makeCoalescedRefresh(() => fetchSessionShell(kind, sessionId, projectHint).then(setShellResult)),
     [kind, sessionId, projectHint],
@@ -228,14 +227,10 @@ export default function SessionShellPage({
   // A different session must never inherit the previous one's stage choice.
   useEffect(() => { setStageOverride(null); }, [kind, sessionId]);
 
-  // bead forge-8vfn.8.3.4 — the ONE selected-generation state. It used to be
-  // TWO: `GenerationGallery` (via `SessionArtifactPane`) and
-  // `SessionInteractivePanel`'s verdict-approve generation picker each owned
-  // an independent `useState`, so they could disagree about which
-  // generation an approve would lock. Lifted here and threaded, verbatim,
-  // to both — selecting in the gallery sets it, the panel's picker shows
-  // and sets the same value, and both lock actions act on exactly that
-  // generation. `GenerationSelection`'s own `sessionId` tag (never an
+  // bead forge-8vfn.8.3.4 — the ONE selected-generation state. The gallery
+  // (via `SessionArtifactPane`) sets it; `SessionInteractivePanel`'s
+  // verdict-approve reads it and locks exactly that generation.
+  // `GenerationSelection`'s own `sessionId` tag (never an
   // effect keyed on `[kind, sessionId]`, mirroring `preferredGenerationFor`'s
   // existing cross-session guard) is what stops a pick made in one session
   // from leaking into the next one this same page instance is reused for.
@@ -270,33 +265,6 @@ export default function SessionShellPage({
     const poll = setInterval(tick, SESSION_POLL_MS);
     return () => clearInterval(poll);
   }, [refreshShell, refreshSummary, viewState]);
-
-  // W7-B1 (sessions-kinds-07) — the artifact pane is wired for real on this
-  // page now: `project`/`sessionId` thread through (generation "view →"
-  // links need both), and a DEMO session that is still live gets a working
-  // finalize — the SAME `demoBuilderLock` POST the project-page panel uses,
-  // then a shell+summary refetch so the locked state lands. A failed lock
-  // surfaces its error here (`data-section="finalize-error"`), never a
-  // silently-swallowed click. Terminal (already locked/abandoned) sessions
-  // keep the control disabled — the pane's own honest absent-handler state.
-  const [finalizeError, setFinalizeError] = useState<string | null>(null);
-  const canFinalizeDemo = kind === 'demo' && project !== null && viewState.status === 'ready' && !viewState.terminal;
-  const onFinalizeGeneration = canFinalizeDemo
-    ? (generationNumber: number) => {
-        setFinalizeError(null);
-        void demoBuilderLock({ project: project as string, sessionId, generation: generationNumber })
-          .then((r) => {
-            if (!r.ok) setFinalizeError(r.error ?? 'failed to finalize this generation');
-            refreshShell();
-            refreshSummary();
-          })
-          .catch((err) => {
-            setFinalizeError(err instanceof Error ? err.message : String(err));
-          });
-      }
-    : undefined;
-
-
 
   // ---- live events (StageHex burst chips + activity log; architect/instructions) --
 
@@ -354,7 +322,6 @@ export default function SessionShellPage({
           lifecycle={viewState.lifecycle}
           finalized={viewState.finalized}
           selectedGeneration={selectedGeneration}
-          onSelectGeneration={setSelectedGeneration}
         />
       )
     : summary && summary.kind === 'architect' ? (
@@ -406,7 +373,6 @@ export default function SessionShellPage({
           lifecycle={viewState.lifecycle}
           finalized={viewState.finalized}
           selectedGeneration={selectedGeneration}
-          onSelectGeneration={setSelectedGeneration}
           onChanged={refreshShell}
           // W8-B4 FIX-1 — was a hardcoded skill/hook two-way branch (the
           // SAME blind-spot class as SessionInteractivePanel.tsx's own
@@ -572,13 +538,8 @@ export default function SessionShellPage({
               </div>
             )}
             <div>
-              {finalizeError && (
-                <div data-section="finalize-error" style={{ marginBottom: 10, fontSize: 12.5, color: 'var(--red, #f87171)' }}>
-                  {finalizeError}
-                </div>
-              )}
-              {/* W7-B1 (sessions-kinds-07): project/sessionId/finalize
-                  threaded — see the handler above.
+              {/* W7-B1 (sessions-kinds-07): project/sessionId threaded —
+                  generation "view →" links need both.
                   W7-C2 (sessions-kinds-30): the instructions summary already
                   carries the verdict context (where approve writes + the
                   current file's content, edit mode) — thread it so the
@@ -589,7 +550,6 @@ export default function SessionShellPage({
                 activeStage={viewState.selectedStage}
                 project={project ?? undefined}
                 sessionId={sessionId}
-                onFinalizeGeneration={onFinalizeGeneration}
                 selectedGeneration={selectedGeneration}
                 onSelectGeneration={setSelectedGeneration}
                 // W8-B3 (sessions-kinds-R08) — the settled phase, so the

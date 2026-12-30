@@ -1,20 +1,13 @@
 /**
  * Tests for the R4-16 demo-builder generation-gallery bridge routes:
  *
- *   - POST /api/demo-builder/lock gains an optional `generation` field,
- *     structurally validated (integer ≥ 1) BEFORE any write happens.
- *   - NEW GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename>
- *     serves one snapshot file out of `<sessionDir>/generations/<n>/`.
- *
- * TEST-FIRST PIN: neither exists at branch base. `POST /lock` today never
- * reads `body.generation` at all (it unconditionally flips phase→'locking'
- * and 200s); the GET route doesn't exist, so every request to it falls
- * through to the generic unmatched-route handler (`res.writeHead(404);
- * res.end();` — apps/forge/ui-bridge.ts:1298 — an EMPTY body, no JSON). That empty
- * body is exploited deliberately below: every rejection-probe test calls
- * `res.json()` on the response, which THROWS on today's empty 404 body —
- * this is what makes "malformed input → 400/404" tests genuinely RED right
- * now instead of coincidentally green because the route doesn't exist yet.
+ *   - the generic verdict route's approve (the one way to lock a demo) takes
+ *     an optional `generation` field, structurally validated (integer ≥ 1)
+ *     BEFORE any write happens.
+ *   - GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename>
+ *     serves one snapshot file out of `<sessionDir>/generations/<n>/`. Its
+ *     rejection probes call `res.json()`, so an unmatched route's empty 404
+ *     body throws rather than passing for a refusal.
  *
  * Harness mirrors apps/forge/tests/regression/ui-bridge-instructions.test.ts's pattern exactly (a
  * real bridge via `startBridge`, no SDK spawn — `FORGE_ARCHITECT_NO_SPAWN=1`).
@@ -50,6 +43,11 @@ async function post(path: string, body: unknown): Promise<{ status: number; json
     body: JSON.stringify(body),
   });
   return { status: res.status, json: (await res.json()) as Record<string, unknown> };
+}
+
+/** Approves (locks) a demo session through the generic verdict route. */
+function approve(sid: string, body: Record<string, unknown> = {}): Promise<{ status: number; json: Record<string, unknown> }> {
+  return post(`/api/studio/sessions/demo/${encodeURIComponent(sid)}/awaiting-review-verdict`, { project: 'demo', verdict: 'approve', ...body });
 }
 
 function readDemoStatusRaw(sid: string): string {
@@ -144,7 +142,7 @@ function rawPostBody(rawPath: string, bodyText: string, timeoutMs = 10000): Prom
 before(async () => {
   forgeRoot = mkdtempSync(join(tmpdir(), 'bridge-demo-gen-'));
   mkdirSync(repoDir(), { recursive: true });
-  // Row 206 — /lock's phase gate fails closed without a real registry.
+  // The verdict route fails closed without a real registry.
   mkdirSync(join(forgeRoot, 'studio'), { recursive: true });
   writeFileSync(join(forgeRoot, 'studio', 'session-kinds.yaml'), readFileSync(join(FORGE_ROOT, 'studio', 'session-kinds.yaml'), 'utf8'));
   ({ url, close } = await startBridge({ forgeRoot, port: 0 }));
@@ -156,35 +154,33 @@ after(async () => {
 });
 
 // ===========================================================================
-// POST /api/demo-builder/lock — generation validation (mandatory adversarial
-// AT — bridge lock validation)
+// Approve — generation validation (mandatory adversarial AT)
 // ===========================================================================
 
 // R4-16 AT-24 (also covers what was separately AT-26): a well-formed
 // generation is accepted AND actually persisted to status.json as
 // selectedGeneration — kills an implementation that validates the shape but
-// never writes it (both today's unmodified code AND a "validates but never
-// persists" implementation would 200 here; only the selectedGeneration
-// assertion tells them apart, which is the genuinely-red part). The second
+// never writes it (it would 200 here too; only the selectedGeneration
+// assertion tells them apart). The second
 // half proves the sibling contract: omitting "generation" entirely must
 // never invent a selectedGeneration key — kills an implementation that
 // defaults it (e.g. to null or 0) instead of leaving it truly absent.
-test('R4-16 AT-24: POST /lock persists a well-formed "generation" to status.json as selectedGeneration; omitting it leaves NO selectedGeneration key at all', async () => {
+test('R4-16 AT-24: approve persists a well-formed "generation" to status.json as selectedGeneration; omitting it leaves NO selectedGeneration key at all', async () => {
   const sid1 = await startSession();
   patchDemoStatus(sid1, { phase: 'awaiting-review' });
   writeGenerationFixture(sid1, 1, { 'DEMO.html': '<html>g1</html>', 'SKILL.md': '# s1' });
-  const { status, json } = await post('/api/demo-builder/lock', { project: 'demo', sessionId: sid1, generation: 1 });
+  const { status, json } = await approve(sid1, { generation: 1 });
   assert.equal(status, 200, `a well-formed generation must be accepted, got ${status}: ${JSON.stringify(json)}`);
   assert.equal(
     readDemoStatus(sid1).selectedGeneration,
     1,
-    'a well-formed "generation" must be persisted to status.json as selectedGeneration — today\'s code never writes this field at all',
+    'a well-formed "generation" must be persisted to status.json as selectedGeneration',
   );
 
   const sid2 = await startSession();
   patchDemoStatus(sid2, { phase: 'awaiting-review' });
   writeGenerationFixture(sid2, 1, { 'DEMO.html': '<html>g1</html>', 'SKILL.md': '# s1' });
-  const { status: status2 } = await post('/api/demo-builder/lock', { project: 'demo', sessionId: sid2 });
+  const { status: status2 } = await approve(sid2);
   assert.equal(status2, 200);
   assert.ok(!('selectedGeneration' in readDemoStatus(sid2)), 'omitting "generation" must never invent a selectedGeneration on status.json');
 });
@@ -192,18 +188,18 @@ test('R4-16 AT-24: POST /lock persists a well-formed "generation" to status.json
 // Row 206's registry-fails-closed pin: `ui-bridge-demo-lock-registry-fail-closed.test.ts`.
 
 for (const bad of [0, -1, 1.5, '1']) {
-  test(`R4-16 AT-25: POST /lock with generation=${JSON.stringify(bad)} → 400, naming the offending value, and status.json is NOT mutated`, async () => {
+  test(`R4-16 AT-25: approve with generation=${JSON.stringify(bad)} → 400, naming the offending value, and status.json is NOT mutated`, async () => {
     const sid = await startSession();
     patchDemoStatus(sid, { phase: 'awaiting-review' });
     const before_ = readDemoStatusRaw(sid);
 
-    const { status, json } = await post('/api/demo-builder/lock', { project: 'demo', sessionId: sid, generation: bad });
+    const { status, json } = await approve(sid, { generation: bad });
     assert.equal(status, 400, `generation=${JSON.stringify(bad)} must be rejected with 400, got ${status}: ${JSON.stringify(json)}`);
     assert.ok(String(json.error ?? '').toLowerCase().includes('generation'), `error must reference "generation", got: ${JSON.stringify(json)}`);
     assert.ok(String(json.error ?? '').includes(JSON.stringify(bad)), `error must name the offending value ${JSON.stringify(bad)}, got: ${JSON.stringify(json)}`);
 
     const after_ = readDemoStatusRaw(sid);
-    assert.equal(after_, before_, 'status.json must be byte-identical after a rejected lock request — never mutated on a rejected request');
+    assert.equal(after_, before_, 'status.json must be byte-identical after a rejected approve — never mutated on a rejected request');
     assert.equal(JSON.parse(after_).phase, 'awaiting-review', 'phase must NOT flip to "locking" on a rejected request');
   });
 }
@@ -436,57 +432,35 @@ test('R4-16 AT-42: filename=".." (raw %2E%2E, bypassing client-side dot-segment 
 // path-segment probes above).
 // ===========================================================================
 
-// Finding A (BLOCKER) — the four mutating routes (+ /start) reach the same
-// unguarded sink. `demoSessionDir(join(projectsRoot, '..'), '../OUTSIDE')`
-// resolves to `<forgeRoot>/OUTSIDE` (verified in pin 2's AT-36 against the
-// GET route; the SAME `demoSessionDir` call is used here). Reproduced live
-// per the brief: POST /lock with this body → 200 {"ok":true}, and
-// <forgeRoot>/OUTSIDE/status.json was MUTATED.
-//
-// NOTE on the spawn-marker ask: `dryBridgeAgentTurnMarker` is a no-op unless
-// `FORGE_DRY_BRIDGE=1` is set (dry-bridge.test.ts's own header) — this file
-// only sets `FORGE_ARCHITECT_NO_SPAWN=1` (which makes the real `spawnAgentTurn`
-// call itself a no-op, matching every other test in this file). Under that
-// env, `body.dryBridge` is ALWAYS absent from the response regardless of
-// whether validation passed or failed, so there is no side effect to observe
-// distinguishing "spawnAgentTurn was never reached" from "it was reached and
-// no-opped" — I could not find an observable signal for this from outside
-// the module (`spawnAgentTurn` itself is not exported), so per the brief's
-// own instruction this assertion is OMITTED rather than invented; the file
-// content assertion below is the real, observable proof of the fix.
-// Row 206 — `/lock` is this family's one forge-ui-called mutating route.
-const DEMO_MUTATING_ROUTES: Array<{ path: string; extraBody?: Record<string, unknown> }> = [
-  { path: '/api/demo-builder/lock', extraBody: { generation: 1 } },
-];
-
+// Finding A (BLOCKER) — the write that locks. Reproduced live on the route of
+// the time: an escaping project/sessionId returned 200 {"ok":true} and
+// MUTATED <logsRoot>/OUTSIDE/status.json.
 function outsideDirForTraversal(): string {
   // project='..' + sessionId='../OUTSIDE' under logsRoot resolves to <logsRoot>/OUTSIDE.
   return join(forgeRoot, '_logs', 'OUTSIDE');
 }
 
-for (const { path, extraBody } of DEMO_MUTATING_ROUTES) {
-  test(`R4-16 AT-43 (Finding A, BLOCKER): POST ${path} with project=".." + sessionId="../OUTSIDE" is rejected — 400, and a pre-existing outside status.json is left byte-for-byte UNCHANGED`, async () => {
-    const outsideDir = outsideDirForTraversal();
-    rmSync(outsideDir, { recursive: true, force: true });
-    mkdirSync(outsideDir, { recursive: true });
-    const plantedStatus = JSON.stringify(
-      { session_id: 'attacker-planted', project: 'not-a-real-project', project_repo_path: '/tmp/attacker-repo', phase: 'awaiting-review', iteration: 1, prompt: '', updated_at: '2020-01-01T00:00:00.000Z' },
-      null,
-      2,
-    );
-    writeFileSync(join(outsideDir, 'status.json'), plantedStatus);
+test('R4-16 AT-43 (Finding A, BLOCKER): approve with project=".." + sessionId="../OUTSIDE" is rejected — 400, and a pre-existing outside status.json is left byte-for-byte UNCHANGED', async () => {
+  const outsideDir = outsideDirForTraversal();
+  rmSync(outsideDir, { recursive: true, force: true });
+  mkdirSync(outsideDir, { recursive: true });
+  const plantedStatus = JSON.stringify(
+    { session_id: 'attacker-planted', project: 'not-a-real-project', project_repo_path: '/tmp/attacker-repo', phase: 'awaiting-review', iteration: 1, prompt: '', updated_at: '2020-01-01T00:00:00.000Z' },
+    null,
+    2,
+  );
+  writeFileSync(join(outsideDir, 'status.json'), plantedStatus);
 
-    try {
-      const { status, json } = await post(path, { project: '..', sessionId: '../OUTSIDE', ...extraBody });
-      assert.equal(status, 400, `${path} with an escaping project/sessionId must be rejected with 400, got ${status}: ${JSON.stringify(json)}`);
-      assert.ok(String(json.error ?? '').length > 0, `error must be present, got: ${JSON.stringify(json)}`);
-      const after = readFileSync(join(outsideDir, 'status.json'), 'utf8');
-      assert.equal(after, plantedStatus, "the outside status.json must be left byte-for-byte UNCHANGED — a 200-with-mutation and a 400-with-no-write must be distinguishable, and today's code mutates it");
-    } finally {
-      rmSync(outsideDir, { recursive: true, force: true });
-    }
-  });
-}
+  try {
+    const { status, json } = await approve('../OUTSIDE', { project: '..', generation: 1 });
+    assert.equal(status, 400, `an approve with an escaping project/sessionId must be rejected with 400, got ${status}: ${JSON.stringify(json)}`);
+    assert.ok(String(json.error ?? '').length > 0, `error must be present, got: ${JSON.stringify(json)}`);
+    const after = readFileSync(join(outsideDir, 'status.json'), 'utf8');
+    assert.equal(after, plantedStatus, "the outside status.json must be left byte-for-byte UNCHANGED — a 200-with-mutation and a 400-with-no-write must be distinguishable");
+  } finally {
+    rmSync(outsideDir, { recursive: true, force: true });
+  }
+});
 
 // /start is the CREATE-from-scratch case: it never calls readSessionStatus
 // first (no pre-planted file needed to observe the defect) — it is an
@@ -503,29 +477,21 @@ test('R4-16 AT-44 (Finding A, /start): POST /start with project=".." is rejected
   assert.ok(!existsSync(outsideParent), 'no <logsRoot>/_demo/ directory may ever be created — /start must never write outside the session home');
 });
 
-test('R4-16 AT-45: charset rejection — POST /lock with project failing PROJECT_ID_RE (e.g. "Bad Project"; W7-A4: uppercase + underscore are LEGAL) → 400, naming the offending value', async () => {
+test('R4-16 AT-45: charset rejection — approve with project failing PROJECT_ID_RE (e.g. "Bad Project"; W7-A4: uppercase + underscore are LEGAL) → 400, naming the offending value', async () => {
   const sid = await startSession();
-  const { status, json } = await post('/api/demo-builder/lock', { project: 'Bad Project', sessionId: sid, generation: 1 });
+  const { status, json } = await approve(sid, { project: 'Bad Project', generation: 1 });
   assert.equal(status, 400, `an invalid project id must be rejected with 400, got ${status}`);
   assert.ok(String(json.error ?? '').includes('Bad Project'), `error must name the offending project value, got: ${JSON.stringify(json)}`);
 });
 
-test('R4-16 AT-46: charset rejection — POST /lock with sessionId failing SAFE_ID_RE (embedded "/") → 400, naming the offending value', async () => {
-  const maliciousSessionId = 'sid/with/slashes';
-  const { status, json } = await post('/api/demo-builder/lock', { project: 'demo', sessionId: maliciousSessionId, generation: 1 });
-  assert.equal(status, 400, `a sessionId containing "/" must be rejected with 400, got ${status}`);
-  assert.ok(String(json.error ?? '').includes(maliciousSessionId), `error must name the offending sessionId value, got: ${JSON.stringify(json)}`);
-});
-
-// Positive control — GREEN today: `start` and `lock` are this family's own
-// write routes; `lock` requires `awaiting-review` (its own phase gate),
-// seeded directly here exactly as AT-24 does.
-test('R4-16 AT-47 (positive control, green today): the surviving demo-builder routes (start, lock) still succeed end-to-end with a valid project + sessionId', async () => {
+// Positive control: `/start` then approve, which is only legal at
+// `awaiting-review` (seeded directly here exactly as AT-24 does).
+test('R4-16 AT-47 (positive control): start then approve succeed end-to-end with a valid project + sessionId', async () => {
   const started = await post('/api/demo-builder/start', { project: 'demo' });
   assert.equal(started.status, 200);
   const sid = started.json.sessionId as string;
   patchDemoStatus(sid, { phase: 'awaiting-review' });
-  assert.equal((await post('/api/demo-builder/lock', { project: 'demo', sessionId: sid })).status, 200);
+  assert.equal((await approve(sid)).status, 200);
 });
 
 // ---------------------------------------------------------------------------
@@ -564,7 +530,25 @@ test('R4-16 AT-48 (Finding B, BLOCKER): GET generation route — a symlinked ses
   }
 });
 
-test('R4-16 AT-49 (Finding B, BLOCKER): POST /lock — a symlinked session dir is rejected, and a pre-existing outside status.json is left byte-for-byte UNCHANGED', async () => {
+test('GET generation route — a session dir symlinked to ANOTHER real project\'s session never serves that project\'s demo', async () => {
+  // Inside the logs root, so a root-wide containment check would admit it.
+  const victimDir = join(forgeRoot, '_logs', '_sessions', 'victim', '_demo', 'victimSession');
+  mkdirSync(join(victimDir, 'generations', '1'), { recursive: true });
+  writeFileSync(join(victimDir, 'generations', '1', 'DEMO.html'), 'VICTIM-PROJECT-DEMO-CONTENT-2e77a');
+  mkdirSync(demoKindDir(), { recursive: true });
+  symlinkSync(victimDir, demoSessionDirFor('crossSession'), 'dir');
+  try {
+    const own = await fetch(`${url}/api/demo-builder/generation/victim/victimSession/1/DEMO.html`);
+    assert.equal(await own.text(), 'VICTIM-PROJECT-DEMO-CONTENT-2e77a', 'precondition: served through its own project');
+    const res = await fetch(`${url}/api/demo-builder/generation/demo/crossSession/1/DEMO.html`);
+    assert.ok(res.status === 400 || res.status === 404, `a cross-project symlink must be rejected, got ${res.status}`);
+    assert.ok(!(await res.text()).includes('VICTIM-PROJECT-DEMO-CONTENT-2e77a'));
+  } finally {
+    rmSync(demoSessionDirFor('crossSession'), { force: true });
+  }
+});
+
+test('R4-16 AT-49 (Finding B, BLOCKER): approve — a symlinked session dir is rejected, and a pre-existing outside status.json is left byte-for-byte UNCHANGED', async () => {
   const outsideDir = mkdtempSync(join(tmpdir(), 'symlinked-session-outside-post-'));
   try {
     const attackerSessionId = 'attackerLockSession456';
@@ -581,7 +565,7 @@ test('R4-16 AT-49 (Finding B, BLOCKER): POST /lock — a symlinked session dir i
     );
     writeFileSync(join(outsideDir, 'status.json'), plantedStatus);
 
-    const { status } = await post('/api/demo-builder/lock', { project: 'demo', sessionId: attackerSessionId, generation: 1 });
+    const { status } = await approve(attackerSessionId, { generation: 1 });
     assert.ok(status === 400 || status === 404, `a symlinked session dir must be rejected (400 or 404), got ${status}`);
     const after = readFileSync(join(outsideDir, 'status.json'), 'utf8');
     assert.equal(after, plantedStatus, 'the outside status.json (reached through the symlinked session dir) must be left byte-for-byte UNCHANGED');

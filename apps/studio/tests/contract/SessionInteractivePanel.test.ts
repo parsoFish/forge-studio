@@ -128,8 +128,8 @@ test("question-form affordance renders identically for instructions' 'briefing' 
 // server-derived `affordance.meta.verdicts` — never a client-side per-kind
 // name table (deleted APPROVE_ONLY_KINDS). `kind` here is just an arbitrary
 // string; these tests prove the panel reads NOTHING from it to decide which
-// verdict buttons render — only `meta.verdicts` and (for the generation
-// picker) the real artifact kind.
+// verdict buttons render — only `meta.verdicts` and (for the line naming the
+// generation an approve locks) the real artifact kind.
 // ---------------------------------------------------------------------------
 
 function generationGallery(numbers: number[]): SessionArtifactPayload {
@@ -141,9 +141,9 @@ function generationGallery(numbers: number[]): SessionArtifactPayload {
   };
 }
 
-test('verdict affordance with meta.verdicts:[approve,reject] renders BOTH buttons, plus a generation picker sourced from the real artifact (never a kind==="demo" compare)', () => {
+test('verdict affordance with meta.verdicts:[approve,reject] renders BOTH buttons, and names the generation an approve locks from the real artifact (never a kind==="demo" compare)', () => {
   const html = render({
-    kind: 'not-actually-demo', // proves the picker is artifact-driven, not name-driven
+    kind: 'not-actually-demo', // proves the line is artifact-driven, not name-driven
     phase: 'awaiting-review',
     affordances: [{ id: 'awaiting-review-verdict', kind: 'verdict', phase: 'awaiting-review', meta: { verdicts: ['approve', 'reject'] } }],
     artifact: generationGallery([1, 2, 3]),
@@ -151,30 +151,27 @@ test('verdict affordance with meta.verdicts:[approve,reject] renders BOTH button
   expect(html).toContain('data-affordance-kind="verdict"');
   expect(html).toContain('data-action="verdict-approve"');
   expect(html).toContain('data-action="verdict-reject"');
-  expect(html).toContain('data-field="session-generation-pick"');
-  expect(html).toContain('auto (latest — #3)');
-  expect(html).toContain('generation #1');
-  expect(html).toContain('generation #2');
+  expect(html).toContain('Approve locks generation #3');
 });
 
-test('verdict affordance with NO generations yet renders no picker (never a picker with nothing to pick), regardless of kind', () => {
+test('verdict affordance with NO generations yet names no generation to lock, regardless of kind', () => {
   const html = render({
     kind: 'demo',
     phase: 'awaiting-review',
     affordances: [{ id: 'awaiting-review-verdict', kind: 'verdict', phase: 'awaiting-review', meta: { verdicts: ['approve', 'reject'] } }],
     artifact: generationGallery([]),
   });
-  expect(html).not.toContain('data-field="session-generation-pick"');
+  expect(html).not.toContain('Approve locks generation');
 });
 
-test('a generation-gallery artifact under a NON-demo kind still renders the picker — proves the picker is driven by artifact.kind, never a kind==="demo" compare (W6-B6 post-merge review MEDIUM finding)', () => {
+test('a generation-gallery artifact under a NON-demo kind still names the generation to lock — proves the line is driven by artifact.kind, never a kind==="demo" compare (W6-B6 post-merge review MEDIUM finding)', () => {
   const html = render({
     kind: 'kb-cleanup',
     phase: 'awaiting-review',
     affordances: [{ id: 'awaiting-review-verdict', kind: 'verdict', phase: 'awaiting-review', meta: { verdicts: ['approve', 'reject'] } }],
     artifact: generationGallery([5]),
   });
-  expect(html).toContain('data-field="session-generation-pick"');
+  expect(html).toContain('Approve locks generation #5');
 });
 
 // ---------------------------------------------------------------------------

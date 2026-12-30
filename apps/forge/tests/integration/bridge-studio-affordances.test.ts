@@ -806,35 +806,6 @@ test('UNHANDLED-2: a valid, currently-derived next-turn affordance -> 501 Unhand
 });
 
 // ===========================================================================
-// PARITY — the generic verdict write reaches the SAME phase the bespoke
-// per-kind route reaches, for an equivalent sibling session
-// ===========================================================================
-
-// There is no `PARITY-instructions` or `PARITY-demo-brief` test: neither
-// `/api/instructions/verdict` nor `/api/demo-builder/brief` has a bespoke
-// route to compare the generic twin against (row 206 sweep,
-// forge-8vfn.8.5.56 — neither has a forge-ui caller). The TABLE TESTS above
-// pin each generic route's own behaviour directly. `PARITY-demo` below
-// covers the one case with a bespoke route still called from forge-ui:
-// `/api/demo-builder/lock`.
-
-test('PARITY-demo: generic verdict-approve and the bespoke /api/demo-builder/lock route reach the SAME phase', async () => {
-  const project = 'paritydemo';
-  const bespokeId = freshSessionId();
-  const genericId = freshSessionId();
-  const bespokeDir = seedSession(project, '_demo', bespokeId, { session_id: bespokeId, project, project_repo_path: '', phase: 'awaiting-review', iteration: 1 });
-  const genericDir = seedSession(project, '_demo', genericId, { session_id: genericId, project, project_repo_path: '', phase: 'awaiting-review', iteration: 1 });
-
-  const bespokeRes = await postJson(`${bridgeUrl}/api/demo-builder/lock`, { project, sessionId: bespokeId });
-  assert.equal(bespokeRes.status, 200);
-  const genericRes = await postJson(affordanceUrl('demo', genericId, 'awaiting-review-verdict'), { project, verdict: 'approve' });
-  assert.equal(genericRes.status, 200);
-
-  assert.equal(readPhase(bespokeDir), readPhase(genericDir));
-  assert.equal(readPhase(genericDir), 'locking');
-});
-
-// ===========================================================================
 // noop-phase discipline — an approve on a noop row advances EXACTLY like the
 // bespoke route did; nothing else ever advances it
 // ===========================================================================

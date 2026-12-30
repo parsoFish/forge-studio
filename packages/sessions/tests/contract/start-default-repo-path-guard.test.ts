@@ -59,12 +59,11 @@ const ARMS = [
     endMarker: 'return false;',
   },
   {
-    // Row 206 sweep: demo-builder has no bespoke `/brief` route; `/lock`
-    // is the next arm after `/start`.
+    // demo-builder's `/start` is likewise the LAST arm in its file.
     kind: 'demo-builder',
     file: 'bridge-studio-demo.ts',
     startMarker: "url === '/api/demo-builder/start'",
-    endMarker: "url === '/api/demo-builder/lock'",
+    endMarker: 'return false;',
   },
 ] as const;
 

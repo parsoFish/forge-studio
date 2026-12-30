@@ -74,12 +74,7 @@ function claimant(method: string, url: string): string | null {
 
 test('the table is ordered, and every entry declares method, path, matcher and a dry classification', () => {
   const table = sessionsRoutes(noopDeps);
-  // 31: 36 since forge-mfv5.2.8 closed GET /api/demo-builder/fragment/…,
-  // minus 6 for the row 206 sweep (forge-8vfn.8.5.56): no forge-ui caller
-  // reaches a bespoke /api/instructions/{brief,answer,verdict} or
-  // /api/demo-builder/{brief,feedback,abandon} table entry; +1 for
-  // /api/project-brain/revise (forge-mfv5.1.15).
-  assert.equal(table.length, 31, 'a route added or removed without updating this pin');
+  assert.equal(table.length, 26, 'a route added or removed without updating this pin');
   assert.equal(claimant('GET', '/api/demo-builder/fragment/p/s/e'), null, 'the retired fragment route claims nothing');
   for (const [method, deadUrl] of [
     ['POST', '/api/instructions/brief'],
@@ -136,10 +131,9 @@ for (const [method, url, path] of ARCHITECT_ROUTES) {
 }
 
 // Row 206 sweep (forge-8vfn.8.5.56): instructions has no bespoke /brief,
-// /answer or /verdict route (no forge-ui caller); only these three arms are pinned.
+// /answer or /verdict route (no forge-ui caller); only these two arms are pinned.
 const INSTRUCTIONS_ROUTES = [
   ['GET', '/api/instructions/sessions', '/api/instructions/sessions'],
-  ['GET', '/api/instructions/file/mdtoc/s1/AGENTS.md', '/api/instructions/file/:project/:sessionId/*name'],
   ['POST', '/api/instructions/start', '/api/instructions/start'],
 ] as const;
 

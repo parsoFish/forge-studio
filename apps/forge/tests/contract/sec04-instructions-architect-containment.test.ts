@@ -13,7 +13,7 @@
  * Neither goes through the fixed `resolveSessionDir`
  * (packages/kernel/session-dir.ts → resolveGuardedPath, per-segment
  * identity+charset+symlink). So a `..`-laden `project` OR `sessionId` escapes
- * `the sessions root` entirely, and the two GET `/file/` routes' only check —
+ * `the sessions root` entirely, and the GET `/file/` route's only check —
  *   base     = <sessionDir> + sep
  *   requested = join(<sessionDir>, filename)
  *   requested.startsWith(base)
@@ -39,7 +39,7 @@
  * WIRE MECHANICS: the traversal for the POST routes rides in the JSON BODY, so
  * a plain `fetch()` with the shipped `x-forge-csrf: 1` header carries it
  * verbatim (CSRF is presence-only and NOT a mitigation — the payload is
- * same-origin-shaped). The two GET `/file/` routes read the traversal from the
+ * same-origin-shaped). The GET `/file/` route reads the traversal from the
  * URL path, `split('/')`-then-`decodeURIComponent`, so a literal `/` in
  * `project` must be `%2F`-smuggled and issued RAW via `node:http` (fetch would
  * normalise it away) — mirroring the R4-16 demo-builder containment file.
@@ -364,26 +364,6 @@ test('(RED) POST /api/instructions/start with a "../.." project writes status.js
 // sessionId-traversal pin to exercise. The generic affordance route's OWN
 // containment is covered by `packages/sessions/tests/` (SEC-04 leaf/dir pins
 // on `kinds/instructions.ts`).
-
-// --- file GET : self-defeating startsWith, arbitrary filename ---------------
-
-test('(RED) GET /api/instructions/file with a %2F-smuggled "../.." project serves an arbitrary file OUTSIDE the logs root', async () => {
-  const outside = newOutsideDir('sec04-instr-file-outside-');
-  const rel = relative(sessionsRoot(), outside);
-  const escapedSessionDir = join(outside, '_instructions', 'sess-instr-file');
-  mkdirSync(escapedSessionDir, { recursive: true });
-  writeFileSync(join(escapedSessionDir, 'SECRET-INSTR.txt'), 'PWNED-INSTR-FILE-CONTENT-e11b7');
-  assert.ok(existsSync(join(escapedSessionDir, 'SECRET-INSTR.txt')), 'precondition: out-of-root secret planted');
-
-  const rawPath = `/api/instructions/file/${encodeSlashes(rel)}/sess-instr-file/SECRET-INSTR.txt`;
-  const { status, body } = await rawGet(bridgeUrl, rawPath);
-
-  assert.ok(
-    !body.includes('PWNED-INSTR-FILE-CONTENT-e11b7'),
-    `the startsWith(base) check is tautological when project/sid are traversed — an arbitrary out-of-root file is served — status ${status}: ${body}`,
-  );
-  assert.ok(is4xx(status), `a traversed project/sid file read must be rejected 4xx — got ${status}: ${body}`);
-});
 
 // --- listInstructionsSessions : symlinked _instructions folds to out-of-root ---
 

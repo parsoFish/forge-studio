@@ -77,8 +77,6 @@ export const DEMO_DECLARATION_REL_PATH = '.forge/demo/demo-process.json';
 /** The reviewable sample the ground pass renders by running the declaration. */
 export const DEMO_HTML_REL_PATH = '.forge/demo/DEMO.html';
 export const DEMO_LOCK_REL_PATH = '.forge/demo/demo.lock.json';
-/** Where each locked demo is snapshotted so previous demos stay viewable. */
-export const DEMO_HISTORY_REL_DIR = '.forge/demo/history';
 /** Forge-root-relative path to the base stylesheet the agent inlines. */
 export const FORGE_DEMO_CSS_REL_PATH = 'studio/demo/forge-demo.css';
 
