@@ -3906,12 +3906,6 @@
     "count": 1
   },
   {
-    "file": "scripts/lib/boot-studio.mjs",
-    "kind": "stem",
-    "cited": "e2e-deadpaths",
-    "count": 1
-  },
-  {
     "file": "scripts/lib/journey-assertions.mjs",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
