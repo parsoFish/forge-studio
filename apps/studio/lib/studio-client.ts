@@ -1876,20 +1876,6 @@ export async function fetchRepoStatus(projectId: string): Promise<RepoStatus> {
   return readRepoStatus(await studioRead<Record<string, unknown>>(`/api/studio/projects/${encodeURIComponent(projectId)}/repo-status`));
 }
 
-/** Merge the accumulated forge-studio changes into the project's default branch + push. */
-export async function saveProjectRepo(
-  projectId: string,
-): Promise<{ ok: boolean; merged: boolean; pushed: boolean; detail: string; error?: string }> {
-  const r = await studioPost(`/api/studio/projects/${encodeURIComponent(projectId)}/save-repo`, {});
-  return {
-    ok: r.ok,
-    error: r.error,
-    merged: r.data?.merged === true,
-    pushed: r.data?.pushed === true,
-    detail: typeof r.data?.detail === 'string' ? r.data.detail : '',
-  };
-}
-
 // --- Stage D — preflight resolution -----------------------------------------
 
 /** Apply every deterministic AUTO-tier preflight fix, then return updated clauses. */
