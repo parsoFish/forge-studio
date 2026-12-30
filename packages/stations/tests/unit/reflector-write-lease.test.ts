@@ -75,8 +75,8 @@ function setupHarness(suffix: string): {
   );
 
   // Row 212 follow-up 3 (bead forge-8vfn.8.5.48): a tmp `logsRoot`, threaded
-  // through `makeInput` as `CycleInput.logsRoot` — which `runReflector` AND
-  // `cycle-recap.ts` now honour for every `_logs/<cycleId>/*` path — instead
+  // through `makeInput` as `CycleInput.logsRoot` — which `runReflector`
+  // honours for every `_logs/<cycleId>/*` path — instead
   // of the real checkout's `_logs/`. `node --test` runs files in parallel,
   // and each one's generalised residue guard diffs the SAME shared repo
   // `_logs/` over its own lifetime: a transient real-tree write here, even

@@ -426,7 +426,7 @@ export async function applyReviewVerdict(
     // Plan 2.7 — the structured send-back event. Appends to the SAME cycle's
     // events.jsonl the fix-loop drain re-claims (one lineage), carrying the
     // operator's feedback verbatim so send-backs are auditable from the event
-    // log alone. cycle-retention + cycle-recap count `reviewer.verdict.send-back`.
+    // log alone. cycle-retention counts `reviewer.verdict.send-back`.
     // Best-effort: the fix WIs are already compiled, so a logging failure must
     // not fail the verdict. The per-WI `pm.work-item-emitted` emits give the
     // run page its hex + drawer spec for each fix WI before dispatch

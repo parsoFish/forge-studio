@@ -125,7 +125,7 @@ throw-and-continue).
 from `packages/factory/class-profiles.ts`, which now imports them back down).
 `phases/` and `gates/` are the bands themselves, in the same relative layout
 they had in `packages/factory`. The root files (`demo-model.ts`, `demo-types.ts`,
-`cycle-recap.ts`, `reflect-reconcile.ts`, `reflection-doc.ts`,
+`reflect-reconcile.ts`, `reflection-doc.ts`,
 `reflector-rerun.ts`, `release-process.ts`, `release-finalize-invocation.ts`)
 are the band content those phases need — the demo bundle model, the reflection
 doc parser, the release-finalize steps.

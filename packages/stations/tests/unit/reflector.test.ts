@@ -5,7 +5,6 @@
  *   - S6A: brain-lint trigger + retention tagging.
  *   - REF-1: user-questions.json derivation from user-questions.md (post-exit).
  *   - REF-4: brain index regeneration after agent exits.
- *   - S6B: recap.md written on successful close.
  *
  * The agent SDK is stubbed via the `deps.sdkQuery` injectable. The brain-lint
  * runner is stubbed via `deps.brainLint`. The cycle log dir + manifest are
@@ -81,7 +80,7 @@ function setupHarness(opts: { suffix: string }): Harness {
   );
 
   // forge-8vfn.8.5.48: a tmp `logsRoot` (`CycleInput.logsRoot`, honoured by
-  // `runReflector`/`cycle-recap.ts`) keeps this suite off the real `_logs/`.
+  // `runReflector`) keeps this suite off the real `_logs/`.
   const logsRoot = join(tmp, '_logs');
   const cycleLogDir = resolve(logsRoot, cycleId);
   const logger = createLogger(cycleId, logsRoot);
@@ -201,12 +200,6 @@ test('runReflector: clean lint run → lint_status:clean + lint-invoked event', 
     assert.ok(lintEvent, 'expected reflector.lint-invoked event');
     assert.equal(lintEvent!.metadata?.['result'], 'clean');
     assert.equal(lintEvent!.metadata?.['findings_count'], 0);
-
-    // Brain-lint report written even on clean.
-    const reportPath = resolve(h.cycleLogDir, 'brain-lint.md');
-    assert.ok(existsSync(reportPath), 'expected brain-lint.md report');
-    const body = readFileSync(reportPath, 'utf8');
-    assert.match(body, /no findings/);
   } finally {
     h.cleanup();
   }
@@ -238,7 +231,7 @@ test('runReflector: missing brain-lint executable → lint_status:skipped + lint
   }
 });
 
-test('runReflector: lint exits with findings → lint_status:flagged + lint-flagged event + report written', async () => {
+test('runReflector: lint exits with findings → lint_status:flagged + lint-flagged event', async () => {
   const h = setupHarness({ suffix: 'flagged' });
   try {
     const result = await runReflector(makeInput(h), h.logger, {
@@ -253,13 +246,6 @@ test('runReflector: lint exits with findings → lint_status:flagged + lint-flag
     const flaggedEvent = events.find((e) => e.message === 'reflector.lint-flagged');
     assert.ok(flaggedEvent, 'expected reflector.lint-flagged event');
     assert.equal(flaggedEvent!.metadata?.['findings_count'], 2);
-
-    // Report file present + non-empty.
-    const reportPath = resolve(h.cycleLogDir, 'brain-lint.md');
-    assert.ok(existsSync(reportPath), 'expected brain-lint.md report on flagged run');
-    const body = readFileSync(reportPath, 'utf8');
-    assert.match(body, /Errors/);
-    assert.match(body, /missing required frontmatter/);
   } finally {
     h.cleanup();
   }
@@ -542,38 +528,6 @@ test('runReflector: REF-4 — brain-index-regenerated event emitted on successfu
     const events = h.events();
     const idxEvent = events.find((e) => e.message === 'reflector.brain-index-regenerated');
     assert.ok(idxEvent, 'expected reflector.brain-index-regenerated event on successful close');
-  } finally {
-    h.cleanup();
-  }
-});
-
-test('runReflector: writes _logs/<id>/recap.md on successful close (S6B)', async () => {
-  // S6B — the orchestrator writes a one-page recap after retention + lint,
-  // before reflector.end. The file must exist and contain the six sections.
-  const h = setupHarness({ suffix: 'recap' });
-  try {
-    const result = await runReflector(makeInput(h), h.logger, {
-      sdkQuery: fakeSdkQueryClean,
-      brainLint: makeCleanLintStub(),
-    });
-    assert.equal(result.reflection_status, 'closed');
-
-    const recapPath = resolve(h.cycleLogDir, 'recap.md');
-    assert.ok(existsSync(recapPath), 'expected _logs/<id>/recap.md');
-    const body = readFileSync(recapPath, 'utf8');
-    assert.match(body, /# Cycle recap/);
-    assert.match(body, /## Outcome/);
-    assert.match(body, /## Stats/);
-    assert.match(body, /## Themes written/);
-    assert.match(body, /## Brain gaps/);
-    assert.match(body, /## Lint/);
-    assert.match(body, /## Links/);
-
-    // reflector.recap-emitted event surfaced.
-    const events = h.events();
-    const recapEvent = events.find((e) => e.message === 'reflector.recap-emitted');
-    assert.ok(recapEvent, 'expected reflector.recap-emitted event');
-    assert.equal(recapEvent!.metadata?.['lint_status'], 'clean');
   } finally {
     h.cleanup();
   }
