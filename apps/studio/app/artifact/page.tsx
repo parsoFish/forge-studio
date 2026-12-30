@@ -36,8 +36,8 @@
  *   on the view-mode verdict after an approve (forge-nk1y.25).
  *   type=reflection is the SOLE reflection surface — the interactive ReflectionGate
  *   (questions + freeform + submit) above the read-only ReflectionRenderer.
- *   The legacy /review/[cycleId] + /reflect/[cycleId] routes now redirect here
- *   (M7-3, D-12); the harness drives these moments on /artifact directly.
+ *   There is no other review or reflection page (M7-3, D-12); the harness
+ *   drives these moments on /artifact directly.
  */
 
 import { useEffect, useState, useCallback, Suspense } from 'react';

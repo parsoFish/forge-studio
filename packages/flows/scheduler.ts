@@ -330,7 +330,7 @@ export function unmetBuildDeps(filename: string, paths: QueuePaths): string[] {
 function ensureLayout(cfg: { queueRoot: string; worktreesRoot: string }, projectsRoot: string): void {
   // SEC-02: the projects root is a containment root for manifest
   // `project_repo_path`, and a containment root
-  // that does not exist fails CLOSED. `forge init`'s `layoutDirs` creates the
+  // that does not exist fails CLOSED. `forge studio`'s `layoutDirs` creates the
   // default one, but the DAEMON has its own layout bootstrap and an install that
   // predates this change never had it — so create it here too. The caller
   // passes the CONFIGURED root (`resolveProjectsDir`, the one Studio's roster
@@ -351,7 +351,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-// Lightweight status helper for `forge status`.
+// Lightweight status helper: manifest counts per queue state.
 export function status(queueRoot = '_queue'): { counts: Record<string, number> } {
   return { counts: counts(getPaths(queueRoot)) };
 }

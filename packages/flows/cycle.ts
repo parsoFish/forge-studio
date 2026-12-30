@@ -228,7 +228,7 @@ export async function runCycle(input: CycleInput, wiring: PhaseWiring): Promise<
     tee: input.eventTee,
   });
 
-  // G6: tag the cohort on the cycle's first event so `forge metrics` (which
+  // G6: tag the cohort on the cycle's first event so `metrics.ts` (which
   // reconstructs everything from the JSONL log) and the reflector can
   // separate autonomous-progress cycles from hand-directed project surgery.
   // Single read of the manifest's `origin` field; defaults to `architect`.

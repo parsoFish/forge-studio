@@ -2,13 +2,12 @@
  * bridge-cycle-data — read-only cycle-scoped data routes on the bridge.
  *
  * forge-4zk: carved out of `apps/forge/ui-bridge.ts` (feature move, no
- * behaviour change) — the cycle-data GET family (events / cost / graph /
- * work-item / artifact) plus the served-file hardening helpers the artifact
+ * behaviour change) — the cycle-data GET family (events / cost / work-item /
+ * artifact) plus the served-file hardening helpers the artifact
  * route depends on:
  *
  *   GET /api/events/<cycleId>              → full events.jsonl as JSON array
  *   GET /api/cost/<cycleId>                → per-cycle cost summary (U1)
- *   GET /api/graph/<cycleId>               → work-item dependency graph (mermaid)
  *   GET /api/work-item/<cycleId>/<wiId>    → single work-item definition
  *   GET /api/artifact/<cycleId>/<filename> → a served cycle artifact (PLAN/DEMO/etc.)
  *
@@ -143,7 +142,7 @@ export function servedFileHeaders(filename: string, origin: string): OutgoingHtt
 }
 
 /**
- * The cycle-data GET family: events / cost / graph / work-item / artifact.
+ * The cycle-data GET family: events / cost / work-item / artifact.
  * Dispatched from `handleHttp` after the health/cycles/liveness routes and
  * before the architect routes — same position the arms held inline. Returns
  * `false` on no match (passthrough to the next handler).
@@ -218,34 +217,6 @@ export async function handleCycleDataRoutes(
         perPhase: m.per_phase, // { phase: { cost_usd, iterations, duration_ms } }
         perSkill: m.per_skill, // { skill: { invocations, cost_usd, duration_ms } }
       }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: String(err) }, origin);
-    }
-    return true;
-  }
-  if (method === 'GET' && url.startsWith('/api/graph/')) {
-    const cycleId = decodeUrlPart(url.slice('/api/graph/'.length));
-    // Prefer the immutable cycle snapshot; fall back to the live worktree graph
-    // while the cycle is still in-flight (the snapshot is only mirrored at cycle
-    // end). Without this fallback a RESUMED cycle — whose PM phase is skipped, so
-    // it has no snapshot until it finishes — serves no graph, and the WI hexes
-    // vanish from the live hex view for the whole run. Mirrors /api/work-item.
-    // SEC-04 (bd forge-ebj) — BOTH the snapshot path (cycleId under the
-    // trusted logsRoot) and the live-worktree fallback (initiativeId, derived
-    // from the request-supplied cycleId, under the trusted forgeRoot) are
-    // request-derived. Route each through the per-segment identity guard with
-    // the untrusted id as its OWN segment; a traversed cycleId or a symlinked
-    // leaf/dir at either location is refused rather than followed out of root.
-    const initiativeId = (cycleId.match(/_(INIT-.+)$/) ?? [, cycleId])[1] as string;
-    const raw =
-      guardedReadFile(ctx.logsRoot, [cycleId, 'work-items-snapshot', '_graph.md']) ??
-      guardedReadFile(ctx.forgeRoot, ['_worktrees', initiativeId, '.forge', 'work-items', '_graph.md']);
-    if (raw === null) {
-      sendJson(res, 404, { error: 'no _graph.md for cycle', cycleId }, origin);
-      return true;
-    }
-    try {
-      sendJson(res, 200, { cycleId, mermaid: raw }, origin);
     } catch (err) {
       sendJson(res, 500, { error: String(err) }, origin);
     }

@@ -18,7 +18,7 @@ and watch them from. It ships one example factory, the develop flow.
 ```bash
 git clone https://github.com/parsoFish/forge-studio.git && cd forge-studio
 npm install && npm run build && npm link
-forge init && forge studio
+forge studio
 ```
 
 Then open `http://localhost:4124`. Set `FORGE_CLAUDE_CLI` before your first

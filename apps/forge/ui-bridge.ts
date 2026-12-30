@@ -3,7 +3,7 @@
  * artefacts (events.jsonl + queue dirs) to the browser-side forge-ui
  * over a single WebSocket connection.
  *
- * Started by `forge watch`; outlives no individual cycle. On client
+ * Started by `forge studio`; outlives no individual cycle. On client
  * connect it sends a snapshot of the current cycle list + recent events,
  * then keeps a tail open on every in-flight cycle's events.jsonl and
  * pushes new lines as they arrive.
@@ -473,23 +473,17 @@ export async function startBridge(opts: BridgeOptions): Promise<{ url: string; c
   });
   const wss = new WebSocketServer({ server: http, path: '/ws' });
 
-  const debugWs = process.env.FORGE_BRIDGE_DEBUG === '1';
-  let connectionSeq = 0;
-  wss.on('connection', (ws, req) => {
+  wss.on('connection', (ws) => {
     clients.add(ws);
-    const id = ++connectionSeq;
-    if (debugWs) console.error(`[bridge] ws#${id} connect from ${req.socket.remoteAddress} clients=${clients.size}`);
     // A watcher is now connected — begin streaming the live cycles.
     startTailsForLive();
-    ws.on('close', (code, reason) => {
+    ws.on('close', () => {
       clients.delete(ws);
       if (clients.size === 0) stopAllTails();
-      if (debugWs) console.error(`[bridge] ws#${id} close code=${code} reason="${reason.toString()}" remaining=${clients.size}`);
     });
-    ws.on('error', (err) => {
+    ws.on('error', () => {
       clients.delete(ws);
       if (clients.size === 0) stopAllTails();
-      if (debugWs) console.error(`[bridge] ws#${id} error: ${err.message}`);
     });
     // Initial snapshot.
     try {
@@ -675,7 +669,7 @@ async function handleHttp(
     sendJson(res, 200, ctx.liveness(), origin);
     return;
   }
-  // forge-4zk: the events/cost/graph/work-item/artifact GET family carved to
+  // forge-4zk: the events/cost/work-item/artifact GET family carved to
   // `./bridge-cycle-data.ts` (feature move, no behaviour change).
   if (await handleCycleDataRoutes(req, res, { logsRoot: ctx.logsRoot, forgeRoot: ctx.forgeRoot }, url, method)) return;
 

@@ -4,7 +4,6 @@
  * is the sole operator interaction point). Surviving subcommands:
  *
  * Operator (in `forge --help`):
- *   forge init                              scaffold a runnable install + env check
  *   forge studio                            bring up the operator UI (the surface)
  *   forge studio lint                       validate studio definitions (CI/merge gate)
  *
@@ -16,7 +15,7 @@
  *   forge community refresh [--dry-run]     deterministic community-registry refresh (needs GH_TOKEN)
  */
 
-import { existsSync, readdirSync, statSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
+import { existsSync, statSync, mkdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { clearOwnPidFile, serve, startServeLock } from '@forge/flows';
 import { requireFactoryDemo, requireInstalledFactory } from './factory-cli-wiring.ts';
@@ -30,8 +29,8 @@ import { flagValue, flagValueStrict } from './cli-flags.ts';
 import { runStudioLint } from './studio-lint.ts';
 import { runPreflight, formatPreflightReport, buildVerdictEvent } from '@forge/projects';
 import { runContractComplianceLoop, formatComplianceReport } from '@forge/projects';
-import { assertEnv, defaultConfigPath, forgeBinOnPath, loadConfig, resolveProjectsDir, runInit,
-  ensureLayoutDirs, ensureDefaultConfig, resolveGuardedPath, writeProjectGroundFile, type InitReport } from '@forge/kernel';
+import { assertEnv, defaultConfigPath, forgeBinOnPath, loadConfig, resolveProjectsDir,
+  ensureLayoutDirs, ensureDefaultConfig, resolveGuardedPath, writeProjectGroundFile } from '@forge/kernel';
 import { createLogger, bridgeCycleId, installForgeRefGuardHook } from '@forge/kernel';
 import { worktreeDemoDir } from '@forge/flows';
 import { cmdAgent, cmdAgentRun } from './agent-run.ts';
@@ -72,8 +71,6 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
   if (cmd && sdkVerbs.has(cmd)) assertEnv('warn');
 
   switch (cmd) {
-    case 'init':
-      return cmdInit();
     case 'studio':
       return await cmdStudio(args.slice(1));
     // S9/DEC-6: the OPERATOR cycle-management + recovery verbs (cycle, enqueue,
@@ -160,8 +157,7 @@ function cmdHelp(): void {
     `forge — construction platform for agentic software factories
 
 Usage:
-  forge init                              Scaffold a runnable install (forge.config.json + _queue/ layout) and check the environment
-  forge studio [--bridge-only] [--no-open] [--dev] [--attach|--no-takeover] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
+  forge studio [--bridge-only] [--no-open] [--dev] [--attach] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
                                           Bring up Studio, the operator UI: run a cycle, review and approve, recover a
                                           stuck initiative, inspect cost, events and artifacts. Foreground (Ctrl-C quits).
                                           Defaults: bridge=4123, ui=4124. A second \`forge studio\` attaches to a healthy
@@ -174,26 +170,6 @@ Usage:
 Cycle management, review and recovery are in Studio. Run \`forge studio\` and use the browser.
 For how a factory works, see the How forge works page of the docs site.`,
   );
-}
-
-function cmdInit(): void {
-  console.log('forge init: scaffolding a runnable forge install…\n');
-  const report: InitReport = runInit(FORGE_ROOT);
-
-  if (report.created.length > 0) {
-    console.log('Created:');
-    for (const p of report.created) console.log(`  + ${p}`);
-  } else {
-    console.log('Layout + config already present — nothing to create.');
-  }
-
-  if (report.envIssues.length > 0) {
-    console.log('\nEnvironment:');
-    for (const i of report.envIssues) console.log(`  ! ${i}`);
-  }
-
-  console.log('\nNext steps:');
-  for (const h of report.hints) console.log(`  → ${h}`);
 }
 
 async function cmdServe(rest: string[]): Promise<void> {
@@ -214,11 +190,6 @@ async function cmdServe(rest: string[]): Promise<void> {
     await release();
   }
   if (once) {
-    // Once-mode is the showcase / debug entry point — surface the most
-    // recent cycle's report path as a breadcrumb. The forever-mode
-    // operator's monitor (or `forge metrics`) is the right place for
-    // ongoing visibility, so we only print this for `--once`.
-    printLatestReportHint();
     // Everything serve() does for `--once` is already awaited + flushed by
     // the time we reach here, but the Claude Agent SDK / child phases leave
     // open handles (sockets, stdio pipes) that keep the Node event loop
@@ -235,35 +206,6 @@ async function cmdServe(rest: string[]): Promise<void> {
 // it alive while Studio owns the port; the Studio UI bridge is the operator
 // API, and GET /api/health reports serve's state. `forge serve` itself is the
 // one command that runs the scheduler, one per forge root (its own lock).
-
-function printLatestReportHint(): void {
-  const logsRoot = resolve('_logs');
-  if (!existsSync(logsRoot)) return;
-  let newest: { cycleId: string; mtimeMs: number } | null = null;
-  let entries: string[] = [];
-  try {
-    entries = readdirSync(logsRoot);
-  } catch {
-    return;
-  }
-  for (const name of entries) {
-    const reportPath = join(logsRoot, name, 'report.md');
-    if (!existsSync(reportPath)) continue;
-    try {
-      const st = statSync(reportPath);
-      if (!newest || st.mtimeMs > newest.mtimeMs) {
-        newest = { cycleId: name, mtimeMs: st.mtimeMs };
-      }
-    } catch {
-      /* skip */
-    }
-  }
-  if (!newest) return;
-  const reportPath = resolve(logsRoot, newest.cycleId, 'report.md');
-  console.log('');
-  console.log(`📄 Cycle report: ${reportPath}`);
-  console.log(`   View: forge report ${newest.cycleId}`);
-}
 
 function cmdBrain(rest: string[]): void | Promise<void> {
   const sub = rest[0];
@@ -380,20 +322,20 @@ async function cmdStudioLauncher(rest: string[], logLabel = '[forge studio]'): P
   const opts: {
     bridgeOnly?: boolean; bridgePort?: number; uiPort?: number;
     noOpen?: boolean; readyFile?: string; dev?: boolean;
-    noTakeover?: boolean; forceTakeover?: boolean;
+    attachOnly?: boolean; forceTakeover?: boolean;
   } = {};
   for (let i = 0; i < rest.length; i += 1) {
     const a = rest[i];
     if (a === '--bridge-only') opts.bridgeOnly = true;
     else if (a === '--no-open') opts.noOpen = true;
     else if (a === '--dev') opts.dev = true;
-    else if (a === '--attach' || a === '--no-takeover') opts.noTakeover = true;
+    else if (a === '--attach') opts.attachOnly = true;
     else if (a === '--force-takeover') opts.forceTakeover = true;
     else if (a === '--bridge-port') opts.bridgePort = parsePortFlag(rest[++i], '--bridge-port');
     else if (a === '--ui-port') opts.uiPort = parsePortFlag(rest[++i], '--ui-port');
     else if (a === '--ready-file') opts.readyFile = rest[++i];
     else if (a === '--help' || a === '-h') {
-      console.log(`forge studio [--bridge-only] [--no-open] [--dev] [--attach|--no-takeover] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
+      console.log(`forge studio [--bridge-only] [--no-open] [--dev] [--attach] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
   Bring up the forge operator UI at http://localhost:4124 (foreground; Ctrl-C quits).
   Awaits a health probe on the bridge then the UI before opening the browser,
   then emits a deterministic 'forge-studio-ready {json}' line on stdout.
@@ -405,8 +347,8 @@ async function cmdStudioLauncher(rest: string[], logLabel = '[forge studio]'): P
     --dev            Serve via \`next dev\` instead of a production build (default:
                      \`next build\` — skipped when the existing build is already
                      fresh — then \`next start\`). Use for iterating on forge-ui code.
-    --attach         Attach read-only to a running bridge; never take it over
-    --no-takeover    (alias of --attach) — error if none is healthy.
+    --attach         Attach read-only to a running bridge; never take it over.
+                     Error if none is healthy.
     --force-takeover Replace a running bridge even if it is healthy (escape hatch).
     --bridge-port    HTTP/WS port for the bridge (default: 4123).
     --ui-port        Port for the UI server (default: 4124).

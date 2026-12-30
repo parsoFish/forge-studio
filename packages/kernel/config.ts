@@ -414,8 +414,8 @@ export type EnvAssertionMode = 'warn' | 'throw';
 
 /**
  * Gather environment-setup issues without any side effect (no stderr, no
- * throw). The single source of which env vars matter; `assertEnv` and
- * `forge init` both read from here. Currently only `ANTHROPIC_API_KEY`.
+ * throw). The single source of which env vars matter; `assertEnv` reads
+ * from here. Currently only `ANTHROPIC_API_KEY`.
  */
 export function collectEnvIssues(): string[] {
   const issues: string[] = [];
