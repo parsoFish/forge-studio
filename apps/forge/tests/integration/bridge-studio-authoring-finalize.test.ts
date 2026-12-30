@@ -803,22 +803,10 @@ test('WI2-6-containment: a "project" whose dir is a symlink escaping the project
 
 // ===========================================================================
 // P5 (T3 pin round 5, BLOCKER — state corruption) — `runFinalize` guarded-
-// writes `phase:'committing'` BEFORE running the turn, and NOTHING today
-// reverts it on a downstream failure. Live-reproduced: an invalid `id` (an
-// ordinary operator typo — SLUG_RE requires a leading lowercase letter, so a
-// leading capital or digit bricks the session) or a session whose staging/
-// dir is missing (the drafting turn crashed) both 500 and leave the session
-// stuck at "committing" FOREVER — every subsequent retry, even with a VALID
-// id, then 409s ("required phase is awaiting-review"). There is no route and
-// no UI affordance to recover; only hand-editing status.json unbricks it.
-//
-// The corrected contract: on ANY failure after the phase was advanced to
-// "committing", status.json must be returned to "awaiting-review" so the
-// operator can retry, and a subsequent finalize with a VALID id (or, for the
-// missing-staging case, once real staging/ content exists) must actually
-// SUCCEED — not just report a recoverable-looking phase. P5-3 is the control:
-// a session that reaches "committed" via a REAL success must stay committed
-// — the revert must never fire on the success path.
+// writes `phase:'committing'` BEFORE running the turn. On ANY later failure
+// status.json must return to "awaiting-review", and a finalize retried with a
+// valid id (or once real staging/ content exists) must actually SUCCEED.
+// P5-3 is the control: the revert never fires on the success path.
 //
 // The session verdict door refuses both P5-1 and P5-2 before any phase write,
 // so they pin the outcome only. The revert itself is pinned by PIN G (the
