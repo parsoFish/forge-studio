@@ -76,7 +76,7 @@ function fixtureFlow(): FlowDefinition {
     costCeilingUsd: 0,
     origin: 'seed',
     accepts: ['code'],
-    nodes: [{ id: 'only-node' }],
+    nodes: [{ id: 'only-node', gate: 'contract' }],
     edges: [],
     triggers: [],
     path: '',

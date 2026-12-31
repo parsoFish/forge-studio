@@ -27,7 +27,7 @@ function flow(): FlowDefinition {
   return {
     id: 'test-decompose-only', name: 'Decompose only', version: 1, goal: 'fixture',
     project: null, kb: null, costCeilingUsd: 0, origin: 'seed', accepts: ['code'],
-    nodes: [{ id: 'pm' }], edges: [], triggers: [], path: '',
+    nodes: [{ id: 'pm', gate: 'contract' }], edges: [], triggers: [], path: '',
   };
 }
 

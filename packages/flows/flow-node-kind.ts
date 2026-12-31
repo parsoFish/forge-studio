@@ -52,6 +52,6 @@ export function resolveNodeKind(node: FlowNode, agents: ReadonlyMap<string, Agen
 export function requireNodeKind(flowId: string, node: FlowNode, agents: ReadonlyMap<string, AgentDefinition>): NodeKind {
   const kind = resolveNodeKind(node, agents);
   if (kind !== null) return kind;
-  const missing = node.agent ? `agent "${node.agent}", which is not in the roster` : `no agent, and gate "${node.gate ?? ''}" has no executor`;
+  const missing = node.agent ? `agent "${node.agent}", which is not in the roster` : (node.gate ? `no agent, and gate "${node.gate}" has no executor` : 'neither an agent nor a gate');
   throw new Error(`flow-runner: flow "${flowId}" cannot run — node "${node.id}" names ${missing} (see \`forge studio lint\`)`);
 }
