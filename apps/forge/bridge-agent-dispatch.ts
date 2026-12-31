@@ -25,7 +25,7 @@
  * is a dependency measurement rather than an ownership opinion: `ctx.mergePr`,
  * `ctx.finalizeAfterMerge` and `ctx.queueRoot` appear in this whole function
  * only inside this arm, and the handler it delegates to is flows' own
- * (`applyPlanVerdict`), which also serves `/api/runs/:id/gates/plan`.
+ * (`applyPlanVerdict`).
  *
  * Mirrors the architect spawn: an operator-driven, file-checkpointed runner
  * authoring a managed project's AGENTS.md (Stage A, instructions), DEMO.html
@@ -454,7 +454,7 @@ export function spawnClaimedAgentDispatch(
  * dependency measurement rather than an ownership opinion: `ctx.mergePr`,
  * `ctx.finalizeAfterMerge` and `ctx.queueRoot` appear in this whole function
  * only inside this arm, and the handler it delegates to is flows'
- * (`applyPlanVerdict`), which also serves `/api/runs/:id/gates/plan`.
+ * (`applyPlanVerdict`).
  */
 export async function handleArchitect(
   req: IncomingMessage,
@@ -484,7 +484,6 @@ export async function handleArchitect(
         sessionId: typeof body['sessionId'] === 'string' ? body['sessionId'] : '',
         kind: (body['kind'] as 'approve' | 'revise' | 'reject') ?? 'reject',
         rationale: typeof body['rationale'] === 'string' ? body['rationale'] : undefined,
-        entryRoute: '/api/plan-verdict',
       });
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);

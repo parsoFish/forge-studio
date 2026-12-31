@@ -517,7 +517,7 @@ export function KbDrainPanelView({
           round-grouped finding row. The per-row link stays (it names WHICH
           finding), but the fact that unapplied edits to a real brain are
           sitting here waiting now gets a sticky, panel-width affordance in the
-          GateBar/DemoReviewSurface idiom, plus a Home attention row. */}
+          DemoReviewSurface idiom, plus a Home attention row. */}
       {pendingDrafts.length > 0 && (
         <div
           data-component="drain-pending-drafts-bar"

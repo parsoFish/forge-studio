@@ -78,7 +78,7 @@ test('the view-mode verdict STAMP fetch also rides the declared flag — absent 
 });
 
 test('gate mode authors a verdict — the prior doc is not fetched; the demo evidence is (when declared)', () => {
-  const gated = run({ status: 'gated', artifactsReady: { demo: 'gate', pr: 'gate', verdict: 'view' } });
+  const gated = run({ status: 'gated', artifactsReady: { demo: 'view', pr: 'view', verdict: 'view' } });
   const plan = planArtifactRequests('verdict', gated, 'gate', true);
   expect(plan.probeVerdictJson).toBe(false);
   expect(plan.probeDemoJson).toBe(true);

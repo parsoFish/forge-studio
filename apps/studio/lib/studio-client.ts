@@ -900,7 +900,7 @@ export function parseRun(raw: unknown): Run {
     ...(r.reflectionLostNote !== undefined ? { reflectionLostNote: r.reflectionLostNote } : {}),
     // W6-SW-3 (sweep C8#1): declared-data-fails-open guard, same pattern as
     // trigger/reflectionLost above — project is parsed and served, must not
-    // be silently dropped here (GateBar depends on it reaching the client).
+    // be silently dropped here (the run page's project link depends on it).
     ...(r.project !== undefined ? { project: r.project } : {}),
     // W7-B7 / forge-8vfn.8.1.23: same guard — prUrl feeds the PR link, reviewRound data-review-round.
     ...(r.prUrl !== undefined ? { prUrl: r.prUrl } : {}),

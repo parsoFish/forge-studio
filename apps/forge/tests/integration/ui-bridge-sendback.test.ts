@@ -387,6 +387,7 @@ test('forge-mfv5.1.28: malformed qualityGateCmd / filesInScope are refused at th
       [{ qualityGateCmd: 'pytest tests/' }, 'qualityGateCmd'],
       [{ filesInScope: Array.from({ length: 201 }, (_, i) => `f${i}.py`) }, 'filesInScope'],
       [{ filesInScope: [42] }, 'filesInScope'],
+      [{ filesInScope: [] }, 'filesInScope'],
     ] as const) {
       const { status, json } = await postVerdict(url, { initiativeId, kind: 'send-back', rationale: 'r', acceptanceCriteria: [TYPED_AC], ...extra });
       assert.equal(status, 400, JSON.stringify(json));
@@ -404,46 +405,6 @@ test('forge-mfv5.1.28: a send-back with neither a blocking comment nor a typed w
     assert.match(error, /blocking comment/);
     assert.match(error, /typed work item/);
     assert.equal(existsSync(join(worktreePath, '.forge', 'work-items', 'WI-1.md')), false);
-  });
-});
-
-// ---- forge-mfv5.1.28 row-7 follow-up: the run-gate door agrees with /api/verdict ----
-
-async function postGate(url: string, runId: string, body: Record<string, unknown>): Promise<{ status: number; json: unknown }> {
-  const res = await fetch(`${url}/api/runs/${runId}/gates/verdict`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
-    body: JSON.stringify(body),
-  });
-  return { status: res.status, json: await res.json() };
-}
-
-test('forge-mfv5.1.28: POST /api/runs/:id/gates/verdict passes a typed send-back\'s qualityGateCmd + filesInScope to the compiled fix WI', async () => {
-  await withBridge('gatedoor', async (url, { initiativeId, worktreePath }) => {
-    const { status, json } = await postGate(url, initiativeId, {
-      verdict: 'send-back', rationale: 'AC2 is measured by nothing.', acceptanceCriteria: [TYPED_AC],
-      qualityGateCmd: ['python3', '-m', 'pytest', 'tests/'], filesInScope: ['tests/test_structure.py'],
-    });
-    assert.equal(status, 200, JSON.stringify(json));
-    const wi = parseWorkItem(readFileSync(join(worktreePath, '.forge', 'work-items', 'WI-1.md'), 'utf8'));
-    assert.deepEqual(wi.quality_gate_cmd, ['python3', '-m', 'pytest', 'tests/']);
-    assert.deepEqual(wi.files_in_scope, ['tests/test_structure.py']);
-  });
-});
-
-test('forge-mfv5.1.28: POST /api/runs/:id/gates/verdict refuses malformed lists at the boundary, naming the field, before any write', async () => {
-  await withBridge('gatebad', async (url, { initiativeId, worktreePath }) => {
-    for (const [extra, field] of [
-      [{ qualityGateCmd: ['pytest', ''] }, 'qualityGateCmd'],
-      [{ qualityGateCmd: 'pytest tests/' }, 'qualityGateCmd'],
-      [{ filesInScope: [42] }, 'filesInScope'],
-      [{ filesInScope: [] }, 'filesInScope'],
-    ] as const) {
-      const { status, json } = await postGate(url, initiativeId, { verdict: 'send-back', rationale: 'r', acceptanceCriteria: [TYPED_AC], ...extra });
-      assert.equal(status, 400, JSON.stringify(json));
-      assert.match(String((json as Record<string, unknown>).error), new RegExp(field));
-    }
-    assert.equal(existsSync(join(worktreePath, '.forge', 'work-items', 'WI-1.md')), false, 'nothing compiled');
   });
 });
 
@@ -469,15 +430,13 @@ test('forge-mfv5.1.43: a typed send-back with a check per criterion compiles the
 });
 
 test('forge-mfv5.1.43: a typed send-back whose criterion has a prose WHEN and no check is refused by name, nothing written', async () => {
-  for (const post of [postVerdict, (u: string, b: Record<string, unknown>) => postGate(u, String(b.initiativeId), { ...b, verdict: 'send-back' })]) {
-    await withBridge('prose', async (url, { initiativeId, worktreePath }) => {
-      const acs = [ROUND3.acceptanceCriteria[0], { given: 'the CLI', when: 'the operator reads the help text', then: 'remove-member is listed' }];
-      const { status, json } = await post(url, { initiativeId, kind: 'send-back', rationale: 'r', acceptanceCriteria: acs });
-      assert.equal(status, 400, JSON.stringify(json));
-      assert.match(String((json as Record<string, unknown>).error), /AC2 \(when: the operator reads the help text\) has no falsifying check/);
-      assert.equal(existsSync(join(worktreePath, '.forge', 'work-items', 'WI-1.md')), false, 'nothing compiled');
-    });
-  }
+  await withBridge('prose', async (url, { initiativeId, worktreePath }) => {
+    const acs = [ROUND3.acceptanceCriteria[0], { given: 'the CLI', when: 'the operator reads the help text', then: 'remove-member is listed' }];
+    const { status, json } = await postVerdict(url, { initiativeId, kind: 'send-back', rationale: 'r', acceptanceCriteria: acs });
+    assert.equal(status, 400, JSON.stringify(json));
+    assert.match(String((json as Record<string, unknown>).error), /AC2 \(when: the operator reads the help text\) has no falsifying check/);
+    assert.equal(existsSync(join(worktreePath, '.forge', 'work-items', 'WI-1.md')), false, 'nothing compiled');
+  });
 });
 
 test('forge-mfv5.1.43: a malformed check is refused naming the criterion; an unknown derivedFrom is refused naming the field', async () => {
@@ -527,8 +486,6 @@ test('forge-mfv5.1.52: send-back scope — "tests" → 400 "did you mean tests/"
     const orphan = await postVerdict(url, sendBack(initiativeId, ['tests/unit/deep/test_x.py']));
     assert.equal(orphan.status, 400);
     assert.match(String((orphan.json as Record<string, unknown>).error), /"tests\/unit\/deep\/test_x\.py" refused: not in the worktree and neither is its directory — name its existing directory as "tests\/"/);
-    const gateDoor = await postGate(url, initiativeId, { verdict: 'send-back', rationale: 'r', acceptanceCriteria: [TYPED_AC], filesInScope: ['tests'] });
-    assert.equal(gateDoor.status, 400, 'the run-gate door refuses the same way');
     assert.equal(existsSync(join(worktreePath, '.forge', 'work-items', 'WI-1.md')), false, 'nothing compiled');
   });
 });

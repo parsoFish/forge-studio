@@ -12,13 +12,12 @@
  *   mode — gate | view (auto-inferred if absent; an explicit `gate` is honoured
  *          ONLY when the run is actually gated for that artifact — lib/artifact-mode.ts)
  *
- * Gate-bar wiring (W7-B7: the structured-plan decisions gate was deleted —
- * artifact-plan-19 — a cycle plan is always view-only; the plan's interactive
- * gate is the architect session's PlanGate):
- *   demo    → GateBar  (gateId='verdict'; posts rationale + synthesized AC — artifact-plan-18/V01)
+ * Where a gate renders (a cycle plan is always view-only; the plan's
+ * interactive gate is the architect session's PlanGate):
  *   verdict → DemoReviewSurface (decision card + criteria | findings + demo;
  *             forge-mfv5.1.31) / ReviewVerdictForm when no demo.json was filed
- *   plan / workitems / pr / reflection → view only (no gate bar)
+ *   demo    → view only; links to the verdict page while the run awaits one
+ *   plan / workitems / pr / reflection → view only
  *
  * data-* contract (main):
  *   data-page="artifact", data-page-ready, data-run, data-artifact-type,
@@ -51,7 +50,7 @@ import { PageLoadError } from '@/components/PageLoadError';
 import { fetchErrorPropsFrom } from '@/components/FetchErrorState';
 import { useBridgeRecoveryWhenFailed } from '@/lib/use-bridge-status';
 import { ArtifactTrail, type ArtifactKey } from '@/components/studio/artifact/ArtifactTrail';
-import { GateBar, type GateState } from '@/components/studio/artifact/GateBar';
+import { DemoVerdictLink } from '@/components/studio/artifact/DemoVerdictLink';
 import { WorkItemsRenderer, type WorkItemEntry } from '@/components/studio/artifact/WorkItemsRenderer';
 import { PrRenderer, type PrDoc } from '@/components/studio/artifact/PrRenderer';
 import { VerdictRenderer, verdictRecordToDoc, type VerdictDoc } from '@/components/studio/artifact/VerdictRenderer';
@@ -547,9 +546,7 @@ function EmptyState({
 
 function ArtifactPageInner() {
   const params = useSearchParams();
-  // W7-A4 (artifact-plan-06): `?cycle=` is an alias of `?run=` — the bridge
-  // calls the same id `cycleId` everywhere, and Home/showcase links use it.
-  const runId    = params.get('run') ?? params.get('cycle') ?? '';
+  const runId    = params.get('run') ?? '';
   const typeRaw  = params.get('type') ?? 'plan';
   const modeParam = params.get('mode');
 
@@ -604,7 +601,7 @@ function ArtifactPageInner() {
   // distinct from a thrown read (bridge unreachable), which leaves this false
   // so the "no queue record" note never renders off an outage.
   const [runRecordAbsent, setRunRecordAbsent] = useState(false);
-  const [gateState,  setGateState]  = useState<GateState>('idle');
+  const [gateState,  setGateState]  = useState<'idle' | 'approved' | 'sent-back'>('idle');
   // W8-A2 (crosscut-08): a bridge read that THREW — never "not yet produced",
   // never "no such run"; the shared PageLoadError with Retry. `loadKey` re-runs
   // the load on Retry / bridge recovery, same contract as the sibling detail
@@ -627,10 +624,10 @@ function ArtifactPageInner() {
   const artifactRunId = run?.id ?? runId;
 
   // W7-FIX-A3 (round-2 finding 1) + W7-B7 (artifact-plan-18/25): the id every
-  // GATE post is keyed on — the run's INITIATIVE id. `POST
-  // /api/runs/<id>/gates/<gateId>` validates against INIT_ID_RE, so the raw
-  // `?run=` handle (a CYCLE id) 400s. ONE resolution rule for every verdict
-  // surface on this page (GateBar, ReviewVerdictForm, DemoReviewSurface):
+  // verdict post is keyed on — the run's INITIATIVE id. `POST /api/verdict`
+  // validates against INIT_ID_RE, so the raw `?run=` handle (a CYCLE id) 400s.
+  // ONE resolution rule for both verdict surfaces on this page
+  // (ReviewVerdictForm, DemoReviewSurface):
   // lib/initiative-id.ts — recovers the embedded INIT- id when the run model
   // carries none (orphan log dirs, unclaimed handles).
   const gateInitiativeId = effectiveInitiativeId(run?.initiativeId ?? runId, artifactRunId);
@@ -642,24 +639,10 @@ function ArtifactPageInner() {
 
   const isGateMode = mode === 'gate';
 
-  // Gate bar: plan + demo on a real run; verdict uses ReviewVerdictForm. NEVER
-  // for an architect plan — the PlanGate inside ArchitectPlanGate is the one
-  // control set (W7-A3, artifact-plan-01/09, sessions-kinds-14).
-  const showGateBar = isGateMode && !isArchitect && (type === 'plan' || type === 'demo');
-
   // W7-A3 linkage + the live serve status for the architect post-approve
   // payoff: reads the runs list + serve status on a slow visible-only poll
   // (no page-level fetch when this is not an architect plan).
   const loop = useLoopClosureState(archSession?.initiativeIds, isArchitect);
-  const gateId = type === 'plan' ? 'plan' : 'verdict';
-
-  // Gate bar hint text. W7-B7 (artifact-plan-19): the old plan hint told the
-  // operator to "resolve all design decisions" — a control that could never
-  // appear (the structured-plan branch was a dead path, now deleted).
-  const gateHint = type === 'plan'
-    ? 'Review the plan below, then approve to continue.'
-    : 'Review the demo evidence above, then approve or send back.';
-  const gateLabel = 'This run is blocked on you';
 
   // Load run + artifact
   const load = useCallback(async (signal: { cancelled: boolean }) => {
@@ -877,9 +860,9 @@ function ArtifactPageInner() {
   }[statusPill ?? 'planned'] ?? { color: 'var(--faint)', border: 'var(--line-2)', bg: 'var(--panel-2)' };
 
   // artifactsReady — normalise 'work-items' key to 'workitems' for the trail
-  const artifactsReadyForTrail: Partial<Record<ArtifactKey, 'view' | 'gate'>> = {};
+  const artifactsReadyForTrail: Partial<Record<ArtifactKey, 'view'>> = {};
   if (run?.artifactsReady) {
-    const ar = run.artifactsReady as Record<string, 'view' | 'gate'>;
+    const ar = run.artifactsReady as Record<string, 'view'>;
     for (const [k, v] of Object.entries(ar)) {
       const key = k === 'work-items' ? 'workitems' : k;
       if (isValidType(key)) artifactsReadyForTrail[key as ArtifactKey] = v;
@@ -951,7 +934,7 @@ function ArtifactPageInner() {
       data-mode={mode}
       data-gate-state={gateState}
       data-run-kind={isArchitect ? 'architect-session' : 'cycle'}
-      style={{ minHeight: '100vh', background: 'var(--bg)', paddingBottom: showGateBar ? 120 : 40 }}
+      style={{ minHeight: '100vh', background: 'var(--bg)', paddingBottom: 40 }}
     >
       <StudioNav />
 
@@ -1183,9 +1166,9 @@ function ArtifactPageInner() {
                 </div>
               )}
 
+              {type === 'demo' && <DemoVerdictLink run={run} />}
+
               {/* All other types: show empty state when artifact is absent.
-                  In gate mode, show a compact placeholder instead of the full empty
-                  state so the gate bar (when one exists) remains reachable.
                   W7-B7: verdict now gets the SAME honest empty state in view
                   mode — a missing verdict.json rendered a completely blank
                   page (artifact-plan-12). The verdict GATE (authoring) keeps
@@ -1196,25 +1179,7 @@ function ArtifactPageInner() {
                   "not yet produced ← Back to monitor" EmptyState would bury a
                   LIVE gate awaiting the operator's Stage-2 answers. */}
               {!isArchitect && type !== 'reflection' && !(type === 'verdict' && isGateMode) && (!artifact || artifact.type === 'empty') && (
-                isGateMode ? (
-                  <div style={{
-                    border: '1px solid var(--line)',
-                    borderRadius: 8,
-                    padding: '14px 18px',
-                    background: 'var(--panel)',
-                    fontSize: 13,
-                    color: 'var(--dim)',
-                    marginBottom: 16,
-                  }}>
-                    Artifact evidence not available — the {PHASE_FOR_TYPE[type]} phase has not
-                    produced the <strong>{type}</strong> artifact yet.
-                    {/* W7-B7 (artifact-plan-20): promise a gate control ONLY
-                        when one actually renders below. */}
-                    {showGateBar && <> You can still approve or send back below.</>}
-                  </div>
-                ) : (
-                  <EmptyState type={type} backHref={monitorHref} status={run?.status ?? null} isOrphan={runRecordAbsent} />
-                )
+                <EmptyState type={type} backHref={monitorHref} status={run?.status ?? null} isOrphan={runRecordAbsent} />
               )}
 
               {/* Rendered PLAN.html (the snapshotted plan artifact — the only
@@ -1343,29 +1308,6 @@ function ArtifactPageInner() {
           )}
         </div>
       </div>
-
-      {/* Gate bar — plan + demo only (verdict uses ReviewVerdictForm above).
-          Renders unconditionally in gate mode so the operator can always
-          approve/send-back even when the artifact body is absent (e.g. demo.json
-          missing at a demo gate). */}
-      {showGateBar && ready && (
-        <GateBar
-          runId={gateInitiativeId}
-          gateId={gateId}
-          // W7-B7 (artifact-plan-19): the structured-plan decisions gate was a
-          // dead path (nothing produces plan.json) and is deleted — nothing
-          // ever holds Approve disabled here any more.
-          decisionsResolved={true}
-          label={gateLabel}
-          hint={gateHint}
-          // W6-SW-3 (sweep C8#1): thread the run's project through so a
-          // plan-gate Approve/Send-back doesn't 400 (applyPlanVerdict
-          // requires it). Fall back to the architect session's project for
-          // a plan gate reached before a manifest/cycle exists.
-          project={run?.project ?? archSession?.project}
-          onStateChange={(s) => setGateState(s)}
-        />
-      )}
     </main>
   );
 }

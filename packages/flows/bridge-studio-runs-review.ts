@@ -83,7 +83,7 @@ export async function applyReviewVerdict(
     kind: 'approve' | 'send-back';
     rationale: string;
     acceptanceCriteria?: AcceptanceCriterion[];
-    /** forge-mfv5.1.43: the prose doors (blocking comments, gate notes) say so; any other send-back is typed and every criterion carries its check. */
+    /** forge-mfv5.1.43: the comment door (blocking review comments) says so; any other send-back is typed and every criterion carries its check. */
     derivedFrom?: 'comments';
     concernKind?: 'packaging' | 'code-fix';
     qualityGateCmd?: string[];
@@ -108,7 +108,7 @@ export async function applyReviewVerdict(
     sendJson(res, 400, { error: `unknown kind: ${kind}` }, origin);
     return;
   }
-  // forge-mfv5.1.28: both send-back doors' one boundary check, before any manifest or worktree access.
+  // forge-mfv5.1.28: the send-back's one boundary check, before any manifest or worktree access.
   const gateError = body.qualityGateCmd === undefined ? null : stringList('qualityGateCmd', body.qualityGateCmd, 64, 500);
   const scopeError = body.filesInScope === undefined ? null : stringList('filesInScope', body.filesInScope, 200, 500);
   const listError = gateError ?? scopeError;

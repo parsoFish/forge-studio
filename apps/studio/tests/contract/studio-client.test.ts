@@ -832,7 +832,7 @@ test('parseRun: FIELD-PARITY PIN — every field declared on the client Run type
     prUrl: 'https://github.com/parsoFish/gitpulse/pull/12',
     reviewRound: 2,
     // W6-SW-3 (sweep C8#1): declared on Run and carried by parseRun, so `Required<Run>` demands it
-    // here — the pin is only a FIELD-PARITY pin if it enumerates every field (GateBar needs this one).
+    // here — the pin is only a FIELD-PARITY pin if it enumerates every field.
     project: 'gitpulse',
     // W8-A2 (ON-7, bead forge-6gv.3.4): the derived budget-stop outcome.
     // `Required<Run>` demands it the moment the field is declared, which is

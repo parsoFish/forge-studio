@@ -4,11 +4,8 @@
  *
  * The verdict routes validate `INIT-YYYY-MM-DD-slug`; run handles in the UI
  * are routinely CYCLE ids (`<timestamp>_<initiativeId>` — the timestamp
- * segment carries no `_`). DemoReviewSurface had this recovery privately
- * while GateBar and ReviewVerdictForm posted the raw handle and 400'd — two
- * verdict surfaces, two id rules. Now all three resolve through here (the
- * bridge additionally recovers server-side: packages/flows/bridge-studio-runs.ts
- * `recoverInitiativeId` — defence in depth, same rule).
+ * segment carries no `_`). DemoReviewSurface and ReviewVerdictForm both
+ * resolve through here; the bridge does not recover the id server-side.
  */
 
 /**

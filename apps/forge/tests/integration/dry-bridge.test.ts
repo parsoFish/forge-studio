@@ -100,7 +100,6 @@ function classify(method: string, route: string): (typeof BRIDGE_ROUTE_CLASSIFIC
 
 test('verdict routes are stub-actions, not full refuse', () => {
   assert.equal(classify('POST', '/api/verdict')?.classification, 'stub-actions');
-  assert.equal(classify('POST', '/api/runs/:id/gates/verdict')?.classification, 'stub-actions');
 });
 
 test('recovery abandon/requeue, runs resume, PUT project are refuse', () => {
@@ -134,7 +133,6 @@ test('the NO_SPAWN-guarded spawn routes are stub-actions via the spawn-helper me
     ['POST', '/api/architect/start'],
     ['POST', '/api/architect/answer'],
     ['POST', '/api/plan-verdict'],
-    ['POST', '/api/runs/:id/gates/plan'],
     ['POST', '/api/project-brain/brief'],
     ['POST', '/api/project-brain/approve'],
     ['POST', '/api/studio/projects/:id/preflight/fix-agent'],

@@ -152,8 +152,6 @@ export const HAND_ROUTE_CLASSIFICATION: readonly RouteClassification[] = [
     reason: 'spawnArchitectTurn — StuckWarning re-run; re-spawns the existing session as-is (no round/answers mutation), the agent turn is skipped with marker + event' },
   { method: 'POST', route: '/api/plan-verdict', classification: 'stub-actions', guard: 'spawn-helper',
     reason: 'applyPlanVerdict → spawnArchitectTurn — marker on approve/revise (reject never spawns); no RouteEntry — still an if-chain arm' },
-  { method: 'POST', route: '/api/runs/:id/gates/plan', classification: 'stub-actions', guard: 'spawn-helper',
-    reason: 'same handler as /api/plan-verdict (applyPlanVerdict); no RouteEntry — still an if-chain arm' },
   // Row 206 (forge-8vfn.8.5.56) — the generic question-form/verdict
   // affordance route (`/api/studio/sessions/:kind/:id/:affordance`) is the
   // one dispatching write surface for instructions' briefing/answer/verdict
@@ -177,8 +175,6 @@ export const HAND_ROUTE_CLASSIFICATION: readonly RouteClassification[] = [
   // RouteEntry (still if-chain arms in apps/forge/ui-bridge.ts) --------------
   { method: 'POST', route: '/api/verdict', classification: 'stub-actions',
     reason: 'approve path proceeds (state transition + artifact writes) but skips runReleaseFinalize/mergePr/finalizeAfterMerge — the exact incident actions' },
-  { method: 'POST', route: '/api/runs/:id/gates/verdict', classification: 'stub-actions',
-    reason: 'same handler as /api/verdict (applyReviewVerdict)' },
   { method: 'POST', route: '/api/reflect/:cycleId/answer', classification: 'stub-actions', action: 'spawn-agent',
     reason: 'feedback bookkeeping proceeds; reflector rerun is the skipped agent turn' },
 
