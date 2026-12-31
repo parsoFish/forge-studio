@@ -17,7 +17,7 @@
 ### External-system profiles
 
 - [`gstack-conventions`](./themes/gstack-conventions.md) — gstack's process-not-tools philosophy and the conventions forge inherited (skills, /autoplan, markdown-artifacts).
-- [`alternative-loop-runtimes`](./themes/alternative-loop-runtimes.md) — Aider, OpenHands, OpenClaw, Hermes — adapter slots in `loops/_adapters/`.
+- [`alternative-loop-runtimes`](./themes/alternative-loop-runtimes.md) — Aider, OpenHands, OpenClaw, Hermes — profiles of the loop runtimes forge rejected.
 
 ## Format
 

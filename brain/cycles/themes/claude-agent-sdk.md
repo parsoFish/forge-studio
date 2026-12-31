@@ -25,7 +25,7 @@ Forge v2 uses the first-party [`@anthropic-ai/claude-agent-sdk`](https://www.npm
 
 The Ralph loop driver (`packages/agents/ralph/runner.ts`) calls `query()` from the SDK. The orchestrator's `cycle.ts` invokes Claude Code skills via the SDK. Subagents (parallel, isolated context, per-agent tool/model config) use the SDK's native subagent support.
 
-Trade-off: Anthropic-only models. v1 already standardised on Claude. If portability later matters, an Aider adapter under `loops/_adapters/` is the documented escape hatch.
+Trade-off: Anthropic-only models. v1 already standardised on Claude. There is no adapter escape hatch: the runtime adapter registry was deleted with one adapter in it, so portability would be new work.
 
 ## Sources
 
