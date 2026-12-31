@@ -378,8 +378,8 @@ const brainLintFullMemoByRoot = new Map<string, { key: string; result: RunBrainL
  * Memory-only, mtime-keyed memo of `runBrainLint({ cwd: forgeRoot, scope:
  * 'full' })` (D-27). Every full-scope read path behind the Studio bridge
  * — `GET /api/studio/kbs` (via `attachKbLintSummaries` below), the per-KB
- * detail/health route, the kb-cleanup session's live findings, and the KB
- * maintenance `op:'lint'` action, all in packages/knowledge/bridge-studio-kbs.ts — shares
+ * detail/health route and the kb-cleanup session's live findings, all in
+ * packages/knowledge/bridge-studio-kbs.ts — shares
  * this ONE memo keyed by forgeRoot, so a long-lived bridge process serving
  * many requests against an unchanged brain tree pays the full ~500-file lint
  * once, not once per request.
@@ -450,8 +450,8 @@ export function runBrainLintFullMemoized(forgeRoot: string): RunBrainLintResult 
  *
  * Every OTHER full-scope call site (a pre-mutation read, or a route that
  * performs no write of its own — `attachKbLintSummaries`, `buildKbHealth`,
- * `computeAgentCleanupFindings`, the maintenance `op:'lint'` action, and
- * `runBrainConsolidateNow`'s own initial scan) stays on
+ * `computeAgentCleanupFindings` and `runBrainConsolidateNow`'s own initial
+ * scan) stays on
  * `runBrainLintFullMemoized` — forcing every read would defeat the whole
  * point of W6-P2.
  */

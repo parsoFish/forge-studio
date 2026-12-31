@@ -185,8 +185,7 @@ export function listKbRuns(forgeRoot: string, kbId: string, sessionIsReadable: S
   }
 
   // Consolidate runs — `_brainfix-<kbId>-consolidate-*` top-level dirs
-  // (per-finding `__<i>` sub-runs excluded, mirroring the consolidate/active
-  // route's own exclusion in packages/knowledge/bridge-studio-kbs.ts).
+  // (per-finding `__<i>` sub-runs excluded).
   for (const runId of consolidateRunIdsFor(forgeRoot, kbId)) {
     const r = readConsolidateRunRow(forgeRoot, runId);
     rows.push({ kind: 'consolidate', id: runId, when: r.when, status: r.status, costUsd: r.costUsd, detail: r.detail });

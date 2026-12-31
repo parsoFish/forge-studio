@@ -11,7 +11,7 @@
  *   →  the theme file on disk and the session's terminal phase.
  *
  * `runKbDrain` is not on knowledge's public door, so it is reached by a
- * relative path — the precedent `tests/regression/kb-drain-gate-regression.test.ts`
+ * relative path — the precedent `packages/sessions/tests/regression/kb-drain-gate-regression.test.ts`
  * sets, and for the same reason (sessions is the higher rank; the subject
  * under test spans both packages).
  *
