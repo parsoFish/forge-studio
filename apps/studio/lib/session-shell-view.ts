@@ -229,7 +229,10 @@ function emptyStageMessageFor(
 //   - turns exist  → a transcript is the honest way to read this session;
 //   - a `question-form` affordance is live → the operator is being asked to
 //     type right now, and the answer lands in the transcript, so the pane
-//     belongs even before the first turn exists;
+//     belongs even before the first turn exists. Live means the page renders
+//     a control for it: the caller passes no affordances for a kind whose own
+//     panel takes the operator's input (project-brain's brief form), because
+//     the derived question form is not on that page;
 //   - otherwise    → no transcript pane; the panel and the artifact stand on
 //     their own, and `reason` says why in the DOM rather than in prose the
 //     operator has to read.
@@ -361,13 +364,13 @@ export function sessionCeilingLine(ceiling: SessionCeiling | null): string {
     : `Session spend ceiling $${ceiling.usd.toFixed(2)} (${CEILING_SOURCE_LABEL[ceiling.source]})`;
 }
 
-function buildReadyState(payload: SessionShellPayload, stage: string): SessionShellReadyState {
+function buildReadyState(payload: SessionShellPayload, stage: string, rendersAffordances: boolean): SessionShellReadyState {
   const turns = turnsForStage(payload.turns, stage);
   const artifactKind = payload.artifact.kind;
   const stageSelectorVisible = payload.stages.length > 1;
   const panes = deriveSessionPanes({
     allTurns: payload.turns,
-    affordances: payload.affordances,
+    affordances: rendersAffordances ? payload.affordances : [],
     transcriptError: payload.transcriptError,
     transcriptSources: payload.transcriptSources,
     legacy: payload.legacy,
@@ -418,9 +421,14 @@ function buildReadyState(payload: SessionShellPayload, stage: string): SessionSh
 }
 
 /** Derives the initial ready state for a freshly-fetched session payload,
- *  selecting `defaultStage` (never `stages[0]` — AT-48). */
-export function sessionShellState(payload: SessionShellPayload): SessionShellReadyState {
-  return buildReadyState(payload, payload.defaultStage);
+ *  selecting `defaultStage` (never `stages[0]` — AT-48).
+ *
+ *  `rendersAffordances` says whether the page renders the payload's derived
+ *  affordances at all: the generic panel does, a kind with its own panel
+ *  (architect, project-brain) does not. It is read by the pane decision only
+ *  (`deriveSessionPanes`); `affordances` itself is carried through unchanged. */
+export function sessionShellState(payload: SessionShellPayload, rendersAffordances = true): SessionShellReadyState {
+  return buildReadyState(payload, payload.defaultStage, rendersAffordances);
 }
 
 export type SelectStageResult =
@@ -485,12 +493,12 @@ export function selectStage(state: SessionShellReadyState, stage: string): Selec
  *  preserving the server's message VERBATIM — a 409 stage-conflict must
  *  reach the operator, never be smoothed into "no-session" or a generic
  *  message. */
-export function deriveSessionShellViewState(result: SessionShellFetchResult | null): SessionShellViewState {
+export function deriveSessionShellViewState(result: SessionShellFetchResult | null, rendersAffordances = true): SessionShellViewState {
   if (result === null) {
     return { status: 'loading', dataAttrs: { 'data-session-status': 'loading' } };
   }
   if (result.ok) {
-    return sessionShellState(result.payload);
+    return sessionShellState(result.payload, rendersAffordances);
   }
   if (result.errorKind === 'not-found') {
     return {

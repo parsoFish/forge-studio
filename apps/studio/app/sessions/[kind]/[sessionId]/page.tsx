@@ -236,13 +236,15 @@ export default function SessionShellPage({
   // from leaking into the next one this same page instance is reused for.
   const [selectedGeneration, setSelectedGeneration] = useState<GenerationSelection>(null);
   const viewState = useMemo(() => {
-    const base = deriveSessionShellViewState(shellResult);
+    // Only the generic panel renders derived affordances, so only its kinds
+    // let one of them ask for the transcript pane before the first turn.
+    const base = deriveSessionShellViewState(shellResult, GENERIC_PANEL_KINDS.has(kind));
     if (base.status === 'ready' && stageOverride !== null && stageOverride !== base.selectedStage) {
       const switched = selectStage(base, stageOverride);
       if (switched.ok) return switched.state;
     }
     return base;
-  }, [shellResult, stageOverride]);
+  }, [shellResult, stageOverride, kind]);
 
   // sessions-kinds-37 — ONE poller now drives both reads this page needs:
   // the shell route (every kind — transcript/artifact/affordances) always,
@@ -520,9 +522,10 @@ export default function SessionShellPage({
               chat transcript WRAPS it only when this session actually has
               turns to read (or is asking the operator for text right now).
               `viewState.panes` is derived in lib/session-shell-view.ts from
-              the session's own turns + affordances, never from a per-kind
-              list here and never from a stored `transcript` flag (the wire's
-              old proxy, which was wrong for `authoring`). A kb-cleanup
+              the session's own turns and the affordances this page renders
+              (the generic panel's kinds), never from a stored `transcript`
+              flag (the wire's old proxy, which was wrong for `authoring`).
+              A kb-cleanup
               session (or, historically, community-refresh, W8-B5b WI-3
               retired) that has recorded nothing no longer gets half the
               screen occupied by an empty box apologising for itself — the
