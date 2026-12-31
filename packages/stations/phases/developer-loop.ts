@@ -136,33 +136,6 @@ export async function dispatchInOrder(items: readonly WorkItem[], dispatch: (wi:
 }
 
 /**
- * Adapt an EventLogger into the `resolveSdkId` log callback (SPEC §1). When a
- * SKILL.md declares a `runtime.sdk` that is not available (unregistered, or
- * registered-but-available:false in this environment), `resolveSdkId` falls
- * back to `claude` AND fires this callback so the fallback is observable in the
- * event log instead of being a silent downgrade.
- */
-function sdkFallbackEventSink(
-  logger: EventLogger,
-  initiativeId: string,
-  phase: 'developer-loop' | 'unifier',
-  skill: string,
-): (event: { type: string; sdk?: string }) => void {
-  return (event) => {
-    logger.emit({
-      initiative_id: initiativeId,
-      phase,
-      skill,
-      event_type: 'log',
-      input_refs: [],
-      output_refs: [],
-      message: event.type,
-      metadata: { requested_sdk: event.sdk ?? null, resolved_sdk: 'claude' },
-    });
-  };
-}
-
-/**
  * G8 wave 2 (2026-07-12) — resolve which git identity a `makeAgentWithTelemetry`
  * call's agent commits should carry. The phase alone discriminates: the
  * per-WI dev-loop call site (`phase: 'developer-loop'`) always sets
@@ -212,10 +185,8 @@ export function makeAgentWithTelemetry(
   agentOpts: Omit<ClaudeAgentOptions, 'onToolUse' | 'onHeartbeat' | 'onUsageDelta' | 'onReasoning' | 'onProjectSkillsLoaded'>,
   // Runtime selection (SPEC §1). Now threaded from the SKILL.md runtime.sdk via
   // the phase agent spec (devAgentSpec/unifierAgentSpec), resolved through
-  // resolveSdkId at the caller so a free-text/unavailable id falls back to
-  // 'claude' (logged). The 'claude' default here is the safe fallback for any
-  // future call site that does not yet thread an sdk; the conformance suite is
-  // the admission gate for any non-claude adapter.
+  // resolveSdkId at the caller, where an unknown id throws. The conformance
+  // suite is the admission gate for any non-claude adapter.
   sdkId = 'claude',
   // Studio observability sub-gap #2 — when provided, fired for each non-empty
   // assistant text block. Only wired for dev-loop per-WI agents (not unifier).
@@ -350,13 +321,8 @@ export async function runDeveloperLoop(
   const sdkQueryFn = sdkQuery as unknown as QueryFn;
 
   // SPEC §1: resolve the dev agent's runtime sdk ONCE (seam F4: THIS def's
-  // own declared `runtime.sdk`). resolveSdkId gates a free-text / unavailable
-  // id back to 'claude' and logs `sdk.unavailable-fallback` so the downgrade
-  // is observable rather than silent. Stock SKILL.md → 'claude'.
-  const DEV_SDK_ID = resolveSdkId(
-    agentDef.runtime.sdk,
-    sdkFallbackEventSink(logger, input.initiativeId, 'developer-loop', agentDef.slug),
-  );
+  // own declared `runtime.sdk`). An unknown id throws here, by name.
+  const DEV_SDK_ID = resolveSdkId(agentDef.runtime.sdk);
 
   // Live-acc env guard (2026-06-06): when the project declares an
   // `acceptance_gate` with `requires_env`, a WI whose gate targets the acc

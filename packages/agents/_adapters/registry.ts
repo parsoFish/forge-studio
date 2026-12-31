@@ -59,31 +59,15 @@ export function isSdkAvailable(id: string): boolean {
 }
 
 /**
- * Resolves a requested sdk id to a usable one, defaulting to the canonical
- * 'claude' adapter. The gate that stops a body's free-text `runtime.sdk` from
- * reaching `getAdapter()` with an id nothing is registered under (which throws).
- *
- *   - unset/empty → 'claude'
- *   - set but not available (unregistered, or registered-but-available:false)
- *     → log `sdk.unavailable-fallback` (if a logger is supplied) and fall back
- *     to 'claude'
- *   - set and available → returned as-is
- *
- * The `log` callback is optional because the registry has no EventLogger in
- * scope.
- * TODO(threading): consumer passes a logger once runtime.sdk is threaded
- * through to the call site, so the fallback is observable in the event log.
+ * Resolves a requested sdk id to a usable one: unset or empty is `claude`, an
+ * id with no usable adapter throws, naming it. An agent never runs on a runtime
+ * its definition did not name.
  */
-export function resolveSdkId(
-  sdk: string | undefined,
-  log?: (event: { type: string; sdk?: string }) => void,
-): string {
-  if (sdk === undefined || sdk === '') {
-    return 'claude';
-  }
+export function resolveSdkId(sdk: string | undefined): string {
+  if (sdk === undefined || sdk === '') return 'claude';
   if (!isSdkAvailable(sdk)) {
-    log?.({ type: 'sdk.unavailable-fallback', sdk });
-    return 'claude';
+    const usable = registeredSdkIds().filter(isSdkAvailable).join(', ');
+    throw new Error(`unknown runtime "${sdk}": an agent definition's runtime.sdk must be one of: ${usable}`);
   }
   return sdk;
 }

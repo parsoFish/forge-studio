@@ -47,10 +47,8 @@ export type PhaseAgentSpec = {
   disallowedTools: readonly string[];
   /**
    * The runtime SDK id (SPEC §1) this agent runs on — mirrors the SKILL.md
-   * `runtime.sdk` frontmatter (today: `claude`). Free-text
-   * here is gated at the call site by `resolveSdkId` before it reaches
-   * `getAdapter` (which throws on an unregistered id), so an unknown/unavailable
-   * sdk falls back to `claude` rather than crashing the phase.
+   * `runtime.sdk` frontmatter (today: `claude`). `resolveSdkId`
+   * throws, naming it, on an id with no usable adapter.
    */
   sdk?: string;
   /**

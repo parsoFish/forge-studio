@@ -355,6 +355,9 @@ export async function runAgent(def: AgentDefinition, ctx: RunContext): Promise<R
 
   // Step 1: derive the spec from the studio SKILL.md (D-09).
   const spec = deriveAgentSpec(relative(ctx.forgeRoot ?? FORGE_ROOT, def.path), ctx.forgeRoot ?? FORGE_ROOT);
+  // Both spawn shapes: a one-shot agent always spawns on the pinned Claude SDK, so
+  // an unknown runtime must stop here, not run on claude in its place.
+  const sdkId = resolveSdkId(spec.sdk);
 
   // forge-8vfn.5.50 — this run's own spawn marker, minted before EITHER
   // branch because both spawn. Per run, never a constant: a constant would
@@ -481,7 +484,7 @@ export async function runAgent(def: AgentDefinition, ctx: RunContext): Promise<R
     if (loopStrategy === 'one-shot') {
       spawned = await runOneShotSpawn(def, ctx, spec, runMarker, turnSink);
     } else {
-      spawned = await runInvocationSpawn(def, ctx, spec, logger, initiativeId, inputRefs, runMarker, turnSink);
+      spawned = await runInvocationSpawn(def, ctx, spec, sdkId, logger, initiativeId, runMarker, turnSink);
     }
   } catch (err) {
     turnSink.flushIteration(1);
@@ -705,25 +708,13 @@ async function runInvocationSpawn(
   def: AgentDefinition,
   ctx: RunContext,
   spec: PhaseAgentSpec,
+  sdkId: string,
   logger: EventLogger,
   initiativeId: string,
-  inputRefs: string[],
   runMarker: string,
   turnSink?: ReturnType<typeof makeToolEventSink>,
 ): Promise<RunAgentResult> {
   // Resolve the adapter + build the agent invocation.
-  const sdkId = resolveSdkId(spec.sdk, (event) => {
-    logger.emit({
-      initiative_id: initiativeId,
-      phase: 'orchestrator',
-      skill: def.slug,
-      event_type: 'log',
-      input_refs: inputRefs,
-      output_refs: [],
-      message: event.type,
-      metadata: { sdk: event.sdk },
-    });
-  });
   const adapter = getAdapter(sdkId);
   // W7-B5 (agents-21): the run ceiling, ENFORCED on this path via the
   // adapter's per-iteration budget — one invocation-path run is exactly ONE
