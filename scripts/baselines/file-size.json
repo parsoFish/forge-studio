@@ -25,7 +25,7 @@
   "apps/studio/lib/session-client.ts": 1197,
   "apps/studio/lib/studio-client.ts": 2022,
   "apps/studio/tests/contract/session-shell-view.test.ts": 802,
-  "apps/studio/tests/contract/studio-client.test.ts": 1266,
+  "apps/studio/tests/contract/studio-client.test.ts": 1251,
   "apps/studio/tests/integration/agent-ledger.test.ts": 1205,
   "apps/studio/tests/integration/session-artifact-view.test.ts": 1167,
   "apps/studio/tests/unit/community-view.test.ts": 867,
