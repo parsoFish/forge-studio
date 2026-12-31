@@ -807,21 +807,6 @@ export async function fetchRuns(flowId?: string): Promise<Run[]> {
   return (body.runs ?? []).map(parseRun);
 }
 
-/** Stage C — a decomposed, not-yet-running initiative the develop flow can launch. */
-export type PlannedInitiative = {
-  initiativeId: string;
-  project: string | null;
-  title: string;
-  ready: boolean;
-  blockedBy: string[];
-};
-
-/** Fetch the develop-able (planned) initiatives for the initiative-select kickoff. */
-export async function fetchPlannedInitiatives(): Promise<PlannedInitiative[]> {
-  const body = await studioRead<{ planned?: PlannedInitiative[] }>('/api/runs/planned');
-  return body.planned ?? [];
-}
-
 /**
  * W7-FIX-A3 (round-2 finding 2) — a run lookup with the bridge's PER-RUN
  * existence fact attached. `run: null` says the queue knows no such run;
