@@ -23,7 +23,7 @@
   "apps/studio/components/studio/PhaseDrawer.tsx": 916,
   "apps/studio/components/studio/RoadmapCanvas.tsx": 867,
   "apps/studio/lib/session-client.ts": 1198,
-  "apps/studio/lib/studio-client.ts": 2132,
+  "apps/studio/lib/studio-client.ts": 2050,
   "apps/studio/tests/contract/session-shell-view.test.ts": 802,
   "apps/studio/tests/contract/studio-client.test.ts": 1350,
   "apps/studio/tests/integration/agent-ledger.test.ts": 1205,
