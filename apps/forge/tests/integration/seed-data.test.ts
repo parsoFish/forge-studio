@@ -143,8 +143,8 @@ test('listAgentDefinitions returns the studio agent roster', () => {
       // band guard) — a composition.guards entry and studio/catalog.yaml row,
       // never spawned on the flow path (execOnboardPreflight intercepts it).
       'contract-check',
-      // R4-07: the demo agent is a library roster agent — composes it takes
-      // develop output + the demo skill to author demo.json and judge ACs.
+      // R4-07: the demo agent is a library roster agent — it plans how a
+      // finished change is demonstrated.
       'demo-agent',
       'developer-ralph',
       // R4-02: the onboarding agent — brings an existing project up to the

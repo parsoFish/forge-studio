@@ -19,7 +19,7 @@
  * blocker, and (DEMO) demoProcess step presence can't prove the demo evidence
  * is correct (hand-verified at onboarding).
  * DEMO is the project half of the demo contract family; the forge half is
- * skills/demo/SKILL.md.
+ * skills/demo-agent/SKILL.md.
  *
  * This file is the BARREL of a clause-family split (it grew past the
  * 800-line baseline cap): `runPreflight` (the composer), `buildVerdictEvent`,

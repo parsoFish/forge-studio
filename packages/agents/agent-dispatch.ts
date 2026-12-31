@@ -4,7 +4,7 @@
  *
  * R2-01-F3 landed the `forge agent run` CLI over the four *interactive*
  * runners but deferred the deeper convergence + left non-interactive roster
- * agents (project-scoped-review, adversarial-review, doc-updater, the R4-02
+ * agents (project-scoped-review, adversarial-review, the R4-02
  * onboarding agent, …) with no run surface at all. This module is that
  * surface: resolve a def by slug, refuse the interactive agents (they keep
  * their bespoke session pages — architect / instructions / demo-builder /

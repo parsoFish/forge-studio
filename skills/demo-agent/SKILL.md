@@ -6,7 +6,7 @@ phase: integrate
 surface: unattended
 purpose: Plan how THIS change is demonstrated — the evidence form per checkpoint, within the project's declared means — and say what it enables.
 composition:
-  skills: [demo]
+  skills: []
   tools: []
   mcps: []
   guards: [event-log, integrate-band]
