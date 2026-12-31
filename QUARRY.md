@@ -58,9 +58,9 @@ operator-ratified new cap — never a silent raise.
 | `kernel` | 42 | 6,843 | **5,896** | ratified 5,896 — forge-nk1y.42: `run-prefix.ts` (`demoMeans.run` validation + the tree's own pyproject commands) and the in-tree-first checkpoint head resolver; +98 measured on main 5,798 after trimming its comments 122 → 98, lane-ratified (≤100, ruling 666). |
 | `library` | 60 | 16,324 | **16,992** | ratified 16,992 — +65: installCommunityHookPackage/installSkillPackage adopt stage-then-rename, G2 staged community install (forge-8vfn.8.5.2); see git history for prior raises. |
 | `projects` | 54 | 11,652 | **10,337** | ratified 10,337 — forge-8vfn.31: `demoMeans.portal` (`demo-portal.ts`) and the `portal-before-after` plan form; +94 measured on this PR's tree after a read for slack (−8), lane-ratified (≤100, ruling 666). |
-| `knowledge` | 42 | 11,967 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
+| `knowledge` | 42 | 11,999 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
 | `agents` | 42 | 10,998 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted and the example adapter is a test fixture; the cap ratchets down to the measured tree. |
-| `sessions` | 64 | 20,475 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
+| `sessions` | 64 | 20,483 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
 | `flows` | 93 | 25,217 | **26,657** | ratified 26,657 — forge-mfv5.1.62: Requeue re-classifies a failure from its log, a superseded fix WI is resolved, a failed drain round with nothing pending lands in failed/; +31 measured after a read for slack, lane-ratified (≤100, ruling 666). |
 | `factory` | 18 | 3,435 | **2,297** | ratified 2,297 — F3 re-attribution of the station executor to `stations` (operator ruling items 81/83); see git history for prior raises. |
 | `stations` | 56 | 13,149 | **13,771** | ratified 13,771 — forge-mfv5.1.61: a turn-capped review chunk is partial, never a failed review (`review-partial.ts`); the reviewer is told its bound; integrate skips on a review resume; +69 measured on this PR's tree, lane-ratified (≤100, ruling 666). |
@@ -68,7 +68,7 @@ operator-ratified new cap — never a silent raise.
 | `apps/forge` | 38 | 8,561 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
 | `apps/studio` | 0 | 0 | — | the `git mv` of `forge-ui`; it quarries nothing from these four trees. |
 | `apps/docs` | 0 | 0 | — | the published docs site (R20), owner `apps/docs`; it quarries nothing and imports nothing from the product (`check-boundaries.mjs` rule `docs-app-imports-product`). Its content is pages, not production code: word ceilings (`check-docs-budget.mjs --strict`) bound it, not a LOC cap. |
-| **total** | **522** | **130,793** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
+| **total** | **522** | **130,833** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
 
 ## Three numbers that are findings, not targets
 
@@ -352,7 +352,7 @@ operator-ratified new cap — never a silent raise.
 | packages/sessions/kinds/instructions.ts | sessions | verbatim | 753 |
 | packages/sessions/interactive-finalizers.ts | sessions | verbatim | 595 |
 | packages/sessions/interactive-runner.ts | sessions | verbatim | 305 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
-| packages/sessions/interactive-agent-step.ts | sessions | rewritten | 760 |
+| packages/sessions/interactive-agent-step.ts | sessions | rewritten | 768 |
 | packages/sessions/interactive-session.ts | sessions | rewritten | 780 Row 164 (forge-8vfn.8.1.51, ruling 1904): wires the shared interval heartbeat ticker around `runStructuredTurn`/`runAgentTurn`'s stream loops, stopped in a `finally`. |
 | packages/sessions/heartbeat.ts | sessions | rewritten | 109 Row 164 (forge-8vfn.8.1.51, ruling 1904): adds `startHeartbeatTicker`, the interval ticker every SDK-call path shares — see the function's own doc comment. |
 | packages/sessions/turn-cost-rows.ts | sessions | verbatim | 167 |
@@ -424,7 +424,7 @@ operator-ratified new cap — never a silent raise.
 | apps/forge/session-kind-deps.ts | apps/forge | rewritten | 62 |
 | apps/forge/brain-fix-turn.ts | apps/forge | rewritten | 99 |
 | apps/forge/manifest-fixtures.ts | apps/forge | rewritten | 46 |
-| packages/knowledge/project-brain-build.ts | knowledge | rewritten | 268 |
+| packages/knowledge/project-brain-build.ts | knowledge | rewritten | 300 |
 | packages/knowledge/project-brain-seed.ts | knowledge | verbatim | 394 |
 | packages/knowledge/testing.ts | knowledge | verbatim | 13 **M7-C 2026-09-25 (bead forge-8vfn.5.31) — the one test-only subpath: `resolveKbProcesses` has no production consumer outside this package, only two `apps/forge` tests reach for it, so it stays off the main door and behind `@forge/knowledge/testing` instead.** |
 | packages/projects/project-config.ts | projects | verbatim | 317 |

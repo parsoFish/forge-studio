@@ -124,15 +124,19 @@ export type RunInteractiveTurnCtx = {
   turnId?: (args: { descriptor: SessionKindDescriptor; phaseRow: TurnSpecPhase; status: InteractiveTurnStatus }) => string | undefined;
   /** Call-time seam: where this turn's agent works and what it is told, for a kind whose agent reads somewhere
    *  other than its session dir (project-brain: the project repo or the cycle archives, from one turn section of
-   *  its SKILL.md). Undefined ⇒ the session dir and the generic prompt. */
+   *  its SKILL.md). Undefined ⇒ the session dir and the generic prompt. A plan may carry `verify`: called once
+   *  the turn has staged its declared writes, it throws to refuse the turn (project-brain: a revise round that
+   *  changed no staged theme); the session then stays where it is and feedback.md is kept for the retry. */
   turnPlan?: (args: {
     descriptor: SessionKindDescriptor;
     status: InteractiveTurnStatus;
     forgeRoot: string;
+    logsRoot: string;
+    sessionId: string;
     writeRoots: readonly string[];
     feedback: string | null;
     skillFor: (turnId: string) => string;
-  }) => { cwd: string; prompt: string } | undefined;
+  }) => { cwd: string; prompt: string; verify?: () => void } | undefined;
   /** Extra prompt lines a caller injects (seed matching + provenance footer); appended after operator feedback. */
   promptContext?: (args: { descriptor: SessionKindDescriptor; phaseRow: TurnSpecPhase; status: InteractiveTurnStatus }) => readonly string[];
   /** promoteToQueue's manifest ports, bound at apps/forge (see QueuePorts). Absent ⇒ promoteToQueue refuses. */
@@ -269,6 +273,7 @@ export async function runAgentStyleStep(args: {
   const extraContext = ctx.promptContext?.({ descriptor, phaseRow, status }) ?? [];
   let doneOutput: Record<string, unknown> | null = null; // set by the structured branch; read by the tail's doneField/ceiling check.
   let feedbackToClear = false; // set by the agent branch; feedback.md goes only once the turn has something to show for it.
+  let verifyPlan: (() => void) | undefined; // set by the agent branch: the plan's own check of what the turn staged.
 
   if (turnSpec.style === 'agent') {
     // bead forge-eip (W6-CR-3) — a REAL write-root fence, derived from THIS
@@ -288,7 +293,7 @@ export async function runAgentStyleStep(args: {
     const writeRoots = resolveWriteRoots(sessionDir, phaseRow.writes ?? []);
     const operatorFeedback = readOperatorFeedback(sessionDir);
     const plan = ctx.turnPlan?.({
-      descriptor, status, forgeRoot: args.forgeRoot, writeRoots, feedback: operatorFeedback,
+      descriptor, status, forgeRoot: args.forgeRoot, logsRoot, sessionId: ctx.sessionId, writeRoots, feedback: operatorFeedback,
       skillFor: (turnId) => loadSkillTurnPrompt({ name: descriptor.agent, turnId }),
     });
     const prompt = plan?.prompt ?? buildTurnPrompt(descriptor, phaseRow, status, skill, writeRoots, operatorFeedback, extraContext);
@@ -329,9 +334,11 @@ export async function runAgentStyleStep(args: {
     // that wrote them also recorded them on its own verdicts.json record
     // (cli/bridge-studio-affordances.ts), which is what the transcript renders
     // per round. Deleted only AFTER the turn actually folded them into a
-    // prompt AND produced its declared writes (below) — a turn that threw, or
-    // staged nothing, leaves the note in place for the retry.
+    // prompt AND produced its declared writes (below) — a turn that threw,
+    // staged nothing, or was refused by its plan leaves the note in place for
+    // the retry.
     feedbackToClear = operatorFeedback !== null;
+    verifyPlan = plan?.verify;
   } else if (turnSpec.style === 'structured') {
     // bead 8vfn.6.6 item 1 — resolve against TURN_SCHEMAS; fail LOUD (never
     // fabricate/fall back) on an undeclared or unresolvable schema id, the
@@ -391,6 +398,7 @@ export async function runAgentStyleStep(args: {
       `runInteractiveTurn: session kind "${descriptor.id}" phase "${phaseRow.phase}" declares writes: [${(phaseRow.writes ?? []).join(', ')}], but the turn produced no files there — refusing to advance the session with an empty package rather than persisting a ghost turn to status.json.`,
     );
   }
+  verifyPlan?.();
   if (feedbackToClear) clearOperatorFeedback(sessionDir);
   // Finding 1 fix: validate `next` BEFORE persisting it — see
   // assertNextPhaseKnown's own doc comment.

@@ -68,7 +68,7 @@ test('the deps every agent turn is handed make the project-brain agent work in t
 
 test('the turn plan answers only for project-brain: every other kind keeps the generic plan', () => {
   const plan = AGENT_DISPATCH_DEPS.sessionKind.turnPlan({
-    descriptor: { id: 'authoring' }, status: { phase: 'analyzing' }, forgeRoot: '/nowhere',
+    descriptor: { id: 'authoring' }, status: { phase: 'analyzing' }, forgeRoot: '/nowhere', logsRoot: '/nowhere/_logs', sessionId: SESSION_ID,
     writeRoots: ['/nowhere/staging'], feedback: null, skillFor: () => { throw new Error('must not load a skill for another kind'); },
   });
   assert.equal(plan, undefined);
