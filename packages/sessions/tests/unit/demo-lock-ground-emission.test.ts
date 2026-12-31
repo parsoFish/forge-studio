@@ -7,14 +7,12 @@
  * the step throws without a `.forge/demo/DEMO.html` in the repo, and until
  * #666 the write pass could not produce one. Six runs of the containment fence
  * therefore measured a code path the story could not enter, and S1 run 7 — the
- * first run to reach the lock — found all three of its writes undeclared:
+ * first run to reach the lock — found its writes undeclared:
  *
  *     UNDECLARED A .forge/demo/demo.lock.json
- *     UNDECLARED A .forge/demo/history/<sid>/DEMO.html
- *     UNDECLARED A .forge/demo/history/<sid>/meta.json
  *
- * The paths were never secret. `runLockStep` already emits a `log` event whose
- * `output_refs` name two of them — but the containment fence reads `file_change`
+ * The path was never secret. `runLockStep` already emits a `log` event whose
+ * `output_refs` name it — but the containment fence reads `file_change`
  * and a write tool's `output_refs`, deliberately and by name, because a path
  * appearing in a log at all is not evidence the run wrote it (S1 run 5's
  * architect READ `roadmap.md`, and a looser rule would have licensed it).
@@ -114,7 +112,7 @@ test('locking declares every one of its ground writes as a file_change row', asy
   const declared = fileChangeRows(logsRoot);
   const paths = declared.map((r) => r.path).sort();
 
-  // The three paths S1 run 7 measured as undeclared, plus the two
+  // The lock S1 run 7 measured as undeclared, plus the two
   // forge-mfv5.2.8 added (the declaration in project.json, the restored
   // sample), named absolutely — the fence discards a relative `output_ref`
   // outright, so an emission that used a bare rel path would read as no
@@ -123,8 +121,6 @@ test('locking declares every one of its ground writes as a file_change row', asy
     join(repoPath, '.forge', 'project.json'),
     join(repoPath, DEMO_HTML_REL_PATH),
     join(repoPath, DEMO_LOCK_REL_PATH),
-    join(repoPath, '.forge', 'demo', 'history', SESSION_ID, 'DEMO.html'),
-    join(repoPath, '.forge', 'demo', 'history', SESSION_ID, 'meta.json'),
   ].sort();
 
   assert.deepEqual(paths, expected, 'every file the lock step writes into the ground is declared');
@@ -139,9 +135,7 @@ test('locking declares every one of its ground writes as a file_change row', asy
 
 test("a re-lock declares demo.lock.json as a MODIFY — the file it overwrote already existed", async () => {
   const { project, projectRoot, repoPath, logsRoot } = setupLockable();
-  // A previous session already locked this project. Only `demo.lock.json`
-  // survives a session boundary: `history/<sid>/` is per-session and is always
-  // a creation, which is why the two are emitted with different ops.
+  // A previous session already locked this project.
   writeFileSync(join(repoPath, DEMO_LOCK_REL_PATH), '{"session_id":"2026-09-01T00-00-00"}\n');
 
   await runDemoBuilderTurn({
@@ -159,11 +153,6 @@ test("a re-lock declares demo.lock.json as a MODIFY — the file it overwrote al
     byPath.get(join(repoPath, DEMO_LOCK_REL_PATH)),
     'modify',
     'the lock overwrote an existing file — read before the write, or every lock looks like a creation',
-  );
-  assert.equal(
-    byPath.get(join(repoPath, '.forge', 'demo', 'history', SESSION_ID, 'DEMO.html')),
-    'write',
-    'this session\'s history dir is new regardless',
   );
 });
 
@@ -184,5 +173,5 @@ test('the lock step emits into the SESSION log, not a fresh bridge run', async (
   // would attribute the lock's writes to `_bridge/<id>` instead of the session
   // that made them. The fence accepts either, so nothing goes red — the run
   // just records the wrong author. Assert the session carries them.
-  assert.equal(fileChangeRows(logsRoot).length, 5, 'all five rows in the demo session log');
+  assert.equal(fileChangeRows(logsRoot).length, 3, 'all three rows in the demo session log');
 });

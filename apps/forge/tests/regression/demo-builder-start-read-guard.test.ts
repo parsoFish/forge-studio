@@ -71,13 +71,10 @@ const SRC = readFileSync(
 );
 
 /** Extract the POST /api/demo-builder/start handler block: from its route
- *  match to the next handler, POST /api/demo-builder/lock (row 206,
- *  forge-8vfn.8.5.56: `/start` and `/lock` are adjacent — the generic
- *  question-form/verdict affordance route is the write surface for
- *  demo-builder's brief and feedback phases). */
+ *  match to the function's own close — `/start` is the last arm in the file. */
 function demoBuilderStartBlock(src: string): string {
   const startMarker = "url === '/api/demo-builder/start'";
-  const endMarker = "url === '/api/demo-builder/lock'";
+  const endMarker = '\n  return false;\n}';
   const start = src.indexOf(startMarker);
   assert.ok(start >= 0, 'could not locate the /api/demo-builder/start handler');
   const end = src.indexOf(endMarker, start);
@@ -148,7 +145,7 @@ test('demo-builder/start: body.project must be contained via resolveGuardedPath 
 
 // ===========================================================================
 // Part 2 — behaviour positive controls (must pass BEFORE and AFTER the fix).
-// Wire-level, mirroring apps/forge/tests/regression/bridge-studio-demo-builder-containment.test.ts's
+// Wire-level, mirroring apps/forge/tests/contract/sec04-projectbrain-demo-containment.test.ts's
 // harness (ephemeral port, temp projectsRoot, no SDK spawn).
 // ===========================================================================
 

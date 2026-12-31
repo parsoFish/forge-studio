@@ -147,7 +147,7 @@ function plantGuardedDirWithSymlinkedStatus(sessionId: string, victimStatusPath:
 // the instructions briefing phase; no forge-ui caller reaches
 // `/api/instructions/brief`, so there is no bespoke route here for a
 // leaf-symlink pin to exercise. Pinning this shape at a DIFFERENT bespoke
-// write route (project-brain/brief, architect/answer, demo-builder/lock)
+// write route (project-brain/brief, architect/answer)
 // would conflate two different protections: every one of those routes
 // carries its OWN phase gate (this same sweep), and the READ leg's victim
 // is deliberately planted at a TERMINAL phase — exactly the shape a phase

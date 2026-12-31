@@ -576,7 +576,6 @@ packages/projects/reset.ts writeFileSync 2
 packages/sessions/bash-fence.ts realpathSync 1
 packages/sessions/bridge-studio-architect.ts readFileSync 1
 packages/sessions/bridge-studio-demo.ts existsSync 1
-packages/sessions/bridge-studio-instructions.ts readFileSync 1
 packages/sessions/bridge-studio-kickoff.ts mkdirSync 7
 packages/sessions/bridge-studio-kickoff.ts writeFileSync 5
 packages/sessions/bridge-studio-lifecycle.ts openSync 1
@@ -620,9 +619,9 @@ packages/sessions/kinds/architect.ts readdirSync 2
 packages/sessions/kinds/architect.ts readFileSync 2
 packages/sessions/kinds/architect.ts writeFileSync 2
 packages/sessions/kinds/demo-builder.ts existsSync 1
-packages/sessions/kinds/demo-builder.ts mkdirSync 2
-packages/sessions/kinds/demo-builder.ts readFileSync 2
-packages/sessions/kinds/demo-builder.ts writeFileSync 4
+packages/sessions/kinds/demo-builder.ts mkdirSync 1
+packages/sessions/kinds/demo-builder.ts readFileSync 1
+packages/sessions/kinds/demo-builder.ts writeFileSync 2
 packages/sessions/kinds/demo-generate.ts existsSync 2
 packages/sessions/kinds/demo-generate.ts mkdirSync 1
 packages/sessions/kinds/demo-generate.ts readFileSync 3

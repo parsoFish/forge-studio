@@ -1,8 +1,7 @@
 /**
- * RED — forge-8vfn.8.3.4: `GenerationGallery`'s "finalize-generation" and
- * `SessionInteractivePanel`'s verdict-approve generation picker used to be
- * wired to two INDEPENDENT selection states, so they could disagree on
- * which generation an approve would lock.
+ * forge-8vfn.8.3.4 — `GenerationGallery` picks a generation and
+ * `SessionInteractivePanel`'s verdict-approve locks it. One state feeds both,
+ * so they cannot disagree on which generation an approve would lock.
  *
  * Source-level pin (same technique as `session-artifact-threading.test.ts`,
  * which this file sits beside): the session page is a hook-heavy client
@@ -57,12 +56,12 @@ test('forge-8vfn.8.3.4: SessionArtifactPane (which feeds GenerationGallery) read
   assert.match(sites[0]!, /\bonSelectGeneration=\{setSelectedGeneration\}/, 'SessionArtifactPane must receive onSelectGeneration={setSelectedGeneration}');
 });
 
-test('forge-8vfn.8.3.4: BOTH SessionInteractivePanel call sites (legacy + live) read and write the SAME selectedGeneration state — never a second, independently-named one', () => {
+test('forge-8vfn.8.3.4: BOTH SessionInteractivePanel call sites (legacy + live) read the SAME selectedGeneration state — never a second, independently-named one, and never a second setter', () => {
   const src = readFileSync(PAGE, 'utf8');
   const sites = callSites(src, '<SessionInteractivePanel');
   assert.equal(sites.length, 2, `expected exactly two SessionInteractivePanel call sites (legacy + live), found ${sites.length}`);
   for (const [index, site] of sites.entries()) {
     assert.match(site, /\bselectedGeneration=\{selectedGeneration\}/, `SessionInteractivePanel call site #${index} must receive selectedGeneration={selectedGeneration}`);
-    assert.match(site, /\bonSelectGeneration=\{setSelectedGeneration\}/, `SessionInteractivePanel call site #${index} must receive onSelectGeneration={setSelectedGeneration}`);
+    assert.doesNotMatch(site, /\bonSelectGeneration=/, `SessionInteractivePanel call site #${index} sets the generation — the gallery is the only picker`);
   }
 });

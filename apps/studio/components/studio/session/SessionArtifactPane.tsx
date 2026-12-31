@@ -77,31 +77,22 @@ export type MarkdownDraftContext = {
 // so there is no second call to make.
 //
 // **generation-gallery's selection is LIFTED, not internal (bead
-// forge-8vfn.8.3.4).** `GenerationGallery` used to own its selection state
-// internally; it is now a CONTROLLED component (`selection`/`onSelect`),
-// because `SessionInteractivePanel`'s verdict-approve generation picker
-// used to keep an INDEPENDENT selection of its own — the two controls could
-// disagree about which generation an approve would lock. `selectedGeneration`/
-// `onSelectGeneration` below are this pane's own optional passthrough of
-// the SAME session-page-owned state `SessionInteractivePanel` receives;
-// absent (a caller that predates this fix, or a DOM-pin test), the pane
-// falls back to an inert `null`/no-op pair — `GenerationGallery` then
-// simply shows no explicit pick, its own pre-existing "newest" default,
-// exactly like before this fix landed. The stored value is still looked up
+// forge-8vfn.8.3.4).** `GenerationGallery` is a CONTROLLED component
+// (`selection`/`onSelect`). `selectedGeneration`/`onSelectGeneration` below
+// are this pane's own optional passthrough of the session page's one value,
+// which `SessionInteractivePanel`'s verdict-approve posts. Absent (a DOM-pin
+// test), the pane falls back to an inert `null`/no-op pair and the gallery
+// shows its "newest" default. The stored value is looked up
 // BY VALUE — a poll-stable generation NUMBER fed through
 // `generationGalleryView`'s optional `preferredNumber` (R4-16 pin 2,
 // Finding D), never an index derived from whichever `artifact` object
 // reference happened to arrive on the latest 3s poll tick.
 //
 // `project`/`sessionId` are OPTIONAL passthrough, needed only by
-// generation-gallery's per-item "view" links + "finalize" action (D7: gallery
+// generation-gallery's per-item "view" links (D7: gallery
 // items carry metadata, never bodies, so viewing one requires resolving a
 // bridge URL keyed on project+session+generation+filename). The other kinds
-// ignore them entirely. `onFinalizeGeneration` is likewise optional —
-// owned and wired by whichever caller has a live demo-builder session to act
-// on; the generic `/sessions/[kind]/[sessionId]` deep-link route (this
-// pane's sole real caller) always wires it for a live, non-terminal demo
-// session (see that page's own `onFinalizeGeneration` derivation).
+// ignore them entirely.
 // `activeStage` (R4-17) is the currently-selected session stage
 // (session-shell-view.ts's `state.selectedStage`) — threaded straight to the
 // dispatcher; every stage-UNAWARE kind (everything except contract-buildout)
@@ -120,7 +111,6 @@ export function SessionArtifactPane({
   project,
   sessionId,
   activeStage,
-  onFinalizeGeneration,
   draftContext,
   terminalPhase = null,
   selectedGeneration = null,
@@ -130,7 +120,6 @@ export function SessionArtifactPane({
   project?: string;
   sessionId?: string;
   activeStage?: string;
-  onFinalizeGeneration?: (generationNumber: number) => void;
   /** W7-C2 — markdown-draft only; every other kind ignores it (same
    *  optional-passthrough convention as `project`/`sessionId` above). */
   draftContext?: MarkdownDraftContext;
@@ -200,21 +189,6 @@ export function SessionArtifactPane({
             sessionId={sessionId}
             selection={selectedGeneration}
             onSelect={onSelectGeneration}
-            // W8-B3 (sessions-kinds-07) — the REAL reason, from the caller
-            // that knows it: a settled session names the phase that settled
-            // it, instead of the hardcoded "Not available from this view".
-            // W8-F6 (adversarial review, finding 2): `terminalPhase` can
-            // honestly be `''` — a LEGACY session whose event log never
-            // recorded a phase is terminal with no phase name. Interpolating
-            // that produced "This session is  — its demo can no longer be
-            // finalized". Same guard, same wording rule as
-            // SessionInteractivePanel's own zero-affordance copy.
-            finalizeUnavailableReason={
-              terminalPhase === null ? null
-              : terminalPhase === '' ? 'This session has ended — its demo can no longer be finalized'
-              : `This session is ${terminalPhase} — its demo can no longer be finalized`
-            }
-            onFinalize={onFinalizeGeneration}
           />
         ) : view.kind === 'contract-buildout' ? (
           <ContractBuildout view={view} activeStage={activeStage} project={project} />
@@ -557,7 +531,7 @@ function CleanupActionList({ actions }: { actions: CleanupPlanAction[] }): JSX.E
 }
 
 /** D10's explicit failure state: an artifact kind `sessionArtifactView` could
- *  not resolve to a renderer (reserved or genuinely unrecognised) reaches
+ *  not resolve to a renderer (unrecognised) reaches
  *  here instead of silently rendering as any specific kind's view — the
  *  dispatcher's thrown message (naming the offending kind) is shown
  *  verbatim, never swallowed. */

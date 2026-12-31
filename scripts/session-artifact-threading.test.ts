@@ -3,19 +3,17 @@
  * page's artifact pane is wired for real.
  *
  * THE DEFECT: `/sessions/demo/<sid>` rendered
- * `<SessionArtifactPane artifact activeStage/>` ONLY — `project`,
- * `sessionId` and `onFinalizeGeneration` were never threaded, even though
- * the pane's own props already accept and forward all three into
- * `GenerationGallery`. Result: on the DEDICATED demo-session screen the
- * demo itself could not be opened (canView needs project+sessionId) and
- * "Finalize this generation" was permanently disabled ("Not available from
- * this view") — the whole deliverable unreachable from its own page.
+ * `<SessionArtifactPane artifact activeStage/>` ONLY — `project` and
+ * `sessionId` were never threaded, even though the pane's own props already
+ * accept and forward both into `GenerationGallery`. Result: on the DEDICATED
+ * demo-session screen the demo itself could not be opened (canView needs
+ * project+sessionId) — the deliverable unreachable from its own page.
  *
  * Source-level pin (same technique as `home-no-new-polling.test.ts` /
  * `not-found-consolidation.test.ts`): the page component is a hook-heavy
  * client page with two poll loops — a renderToStaticMarkup harness would
  * need the whole bridge mocked, so the wiring is pinned structurally
- * instead: the ONE `<SessionArtifactPane` call site must thread the three
+ * instead: the ONE `<SessionArtifactPane` call site must thread the
  * props. The pane/gallery BEHAVIOUR for present-vs-absent props is already
  * render-tested (`session-artifact-view.test.ts` et al.); what was missing
  * was only this call site.
@@ -45,9 +43,8 @@ test('W7-B1 (sessions-kinds-07): the session page threads project + sessionId in
   assert.ok(/\bsessionId=/.test(site), 'SessionArtifactPane must receive sessionId= (canView needs it)');
 });
 
-test('W7-B1 (sessions-kinds-07): the session page wires onFinalizeGeneration — "Finalize this generation" must not be permanently disabled on the demo session\'s own page', () => {
+test('W7-B1 (sessions-kinds-07): a demo generation can be picked and locked from the session\'s own page — the gallery sets the selection, the verdict panel posts it', () => {
   const src = readFileSync(PAGE, 'utf8');
-  const site = paneCallSite(src);
-  assert.ok(/\bonFinalizeGeneration=/.test(site), 'SessionArtifactPane must receive onFinalizeGeneration=');
-  assert.ok(src.includes('demoBuilderLock'), 'the finalize handler must post through the existing demoBuilderLock client — never a bespoke endpoint');
+  assert.match(paneCallSite(src), /\bonSelectGeneration=/, 'SessionArtifactPane must receive onSelectGeneration=, or no generation can be picked');
+  assert.match(src, /<SessionInteractivePanel[^>]*\bselectedGeneration=/, 'the verdict panel must receive the picked generation');
 });

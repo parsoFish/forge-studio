@@ -352,15 +352,10 @@ describe('7.6.47 — a session id that becomes a path segment is validated at th
 
     // The generic affordance route (row 206, forge-8vfn.8.5.56) is the one
     // write surface for instructions briefing/interview/verdict and for
-    // demo-builder's brief — its own bogus-sessionId sweep immediately above
+    // demo-builder's brief and lock — its own bogus-sessionId sweep immediately above
     // now runs for BOTH kinds (and every other registered kind), closing the
     // gap a single `kind='authoring'` loop left open. No forge-ui caller
     // reaches `POST /api/instructions/brief` or `POST /api/demo-builder/brief`.
-
-    test(`POST /api/demo-builder/lock refuses ${label}`, async () => {
-      await refusesAndCreatesNothing(`demo-builder/lock sid=${String(sid)}`, () =>
-        post('/api/demo-builder/lock', { project: PROJECT, sessionId: sid }));
-    });
 
     test(`POST /api/project-brain/brief refuses ${label}`, async () => {
       await refusesAndCreatesNothing(`project-brain/brief sid=${String(sid)}`, () =>

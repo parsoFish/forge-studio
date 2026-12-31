@@ -248,10 +248,6 @@ test('locking → writes the declaration into demoProcess + demo.lock.json + sta
   assert.equal(lock.demo_html, DEMO_HTML_REL_PATH);
   assert.deepEqual(lock.declaration, DRIVABLE_DECLARATION, 'lock records the declaration it wrote');
   assert.equal(Object.prototype.hasOwnProperty.call(lock, 'demo_skill'), false, 'no composer skill is recorded');
-  // The locked demo is snapshotted to history/<sessionId>/ so it stays viewable.
-  const histDemo = join(repoPath, '.forge', 'demo', 'history', sessionId, 'DEMO.html');
-  assert.ok(existsSync(histDemo), 'locked demo archived to history');
-  assert.ok(existsSync(join(repoPath, '.forge', 'demo', 'history', sessionId, 'meta.json')), 'history meta written');
   assert.equal(readSessionStatus<DemoBuilderStatus>(sessionDir)?.phase, 'locked');
 });
 

@@ -66,21 +66,17 @@ function contentTypeFor(filename: string): string {
  *  `basename()` runs first so a `filename` that still carries `/`-joined
  *  path segments contributes only its leaf.
  *
- *  This is genuinely load-bearing, not decorative, for SOME of the six
+ *  This is genuinely load-bearing, not decorative, for SOME of the three
  *  call sites and NOT others — checked per route, not assumed: `isSafeSegment`
  *  (packages/kernel/path-guard.ts, backing `isSafeSubPath`/`resolveGuardedPath`,
- *  which gate the `/api/artifact/`, `/api/architect/file/` and
- *  `/api/instructions/file/` routes) denies control characters (so CR/LF
- *  header-injection is ALREADY refused before this ever runs on those three
+ *  which gate the `/api/artifact/` and `/api/architect/file/` routes) denies control characters (so CR/LF
+ *  header-injection is ALREADY refused before this ever runs on those two
  *  routes — a 400, not a sanitised 200) but has no opinion on a bare `"`, so
  *  THIS function is what stops a quote breaking out of the quoted-string on
  *  those routes.
  *  `/api/demo-builder/generation/`'s `GENERATION_FILENAME_RE` is a strict
  *  `[A-Za-z0-9._-]+` allowlist that already excludes `"` and control
- *  characters — this function is unreachable-but-harmless for that route.
- *  `/api/demo-builder/demo/` and `/api/demo-builder/history/<project>/<id>`
- *  always pass the fixed literal `'DEMO.html'`, never request-derived
- *  input. */
+ *  characters — this function is unreachable-but-harmless for that route. */
 function sanitizeHeaderFilename(filename: string): string {
   const leaf = basename(filename);
   const cleaned = leaf.replace(/[^A-Za-z0-9._-]/g, '_');

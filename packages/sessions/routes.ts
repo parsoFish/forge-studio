@@ -150,14 +150,10 @@ function familyContext(ctx: RouteContext, deps: SessionsRouteDeps) {
  *  keeps a classification per URL; all five delegate into the carved family
  *  module, which holds the arms verbatim. */
 const ARCHITECT_FILE_RE = /^\/api\/architect\/file\//;
-const INSTRUCTIONS_FILE_RE = /^\/api\/instructions\/file\//;
 const PB_THEMES_RE = /^\/api\/project-brain\/themes\/([^/]+)\/([^/]+)$/;
 const ONBOARDING_ACTIVE_RE = /^\/api\/studio\/projects\/([^/]+)\/onboarding\/active$/;
 const KB_CLEANUP_START_RE = /^\/api\/studio\/kbs\/([^/]+)\/cleanup\/start$/;
-const DEMO_SERVE_RE = /^\/api\/demo-builder\/demo\//;
 const DEMO_GENERATION_RE = /^\/api\/demo-builder\/generation\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/;
-const DEMO_HIST_LIST_RE = /^\/api\/demo-builder\/history\/([^/]+)$/;
-const DEMO_HIST_SERVE_RE = /^\/api\/demo-builder\/history\/([^/]+)\/([^/]+)$/;
 
 export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext> {
   type Res = Parameters<RouteTable<RouteContext>[number]['handler']>[1];
@@ -211,13 +207,6 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'GET',
       path: '/api/instructions/sessions',
       matches: (url) => pathOf(url) === '/api/instructions/sessions',
-      dryClassification: 'exempt-local',
-      handler: instr,
-    },
-    {
-      method: 'GET',
-      path: '/api/instructions/file/:project/:sessionId/*name',
-      matches: (url) => INSTRUCTIONS_FILE_RE.test(pathOf(url)),
       dryClassification: 'exempt-local',
       handler: instr,
     },
@@ -332,35 +321,8 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
     },
     {
       method: 'GET',
-      path: '/api/demo-builder/demo/:project/:sessionId',
-      matches: (url) => DEMO_SERVE_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
-      handler: demo,
-    },
-    {
-      // MUST precede the two history matchers: this one is four segments after
-      // the prefix, they are one and two, so they do not actually collide — but
-      // the ordering is pinned rather than left to the regexes' luck.
-      method: 'GET',
       path: '/api/demo-builder/generation/:project/:sessionId/:n/:file',
       matches: (url) => DEMO_GENERATION_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
-      handler: demo,
-    },
-    {
-      // Two segments BEFORE one segment: `/history/:project/:id` must be tried
-      // before `/history/:project`, or the shorter pattern claims neither — the
-      // host chain had them in this order and the order is part of the contract.
-      method: 'GET',
-      path: '/api/demo-builder/history/:project/:id',
-      matches: (url) => DEMO_HIST_SERVE_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
-      handler: demo,
-    },
-    {
-      method: 'GET',
-      path: '/api/demo-builder/history/:project',
-      matches: (url) => DEMO_HIST_LIST_RE.test(pathOf(url)),
       dryClassification: 'exempt-local',
       handler: demo,
     },
@@ -373,16 +335,7 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
     },
     // Row 206 (forge-8vfn.8.5.56) — the generic question-form/verdict
     // affordance route is the one dispatching write surface for
-    // demo-builder's brief/feedback/abandon; no forge-ui caller reaches a
-    // bespoke table entry for any of the three. `/lock` keeps its own table
-    // entry below — forge-ui calls it directly.
-    {
-      method: 'POST',
-      path: '/api/demo-builder/lock',
-      matches: (url) => pathOf(url) === '/api/demo-builder/lock',
-      dryClassification: 'stub-actions',
-      handler: demo,
-    },
+    // demo-builder's brief/revise/lock/abandon; none has a bespoke entry.
     {
       // MUST precede the two-segment read matcher: this is the cross-kind index
       // at exactly `/api/studio/sessions`, and a matcher for it that forgot to

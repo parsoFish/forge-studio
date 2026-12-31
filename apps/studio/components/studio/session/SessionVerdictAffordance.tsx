@@ -1,6 +1,6 @@
 'use client';
 
-import { type SessionAffordance, type SessionArtifactPayload } from '@/lib/session-client';
+import { type GenerationGalleryEntry, type SessionAffordance, type SessionArtifactPayload } from '@/lib/session-client';
 import { disabledAttrs } from '@/lib/disabled-reason';
 import { deriveApproveGate } from '@/lib/session-verdict-gate';
 import { preferredGenerationFor, type GenerationSelection } from '@/lib/session-artifact-view';
@@ -21,27 +21,24 @@ import { ErrorLine, sectionStyle, labelStyle, inputStyle } from './session-panel
 // here"; the SAME write route validates a posted verdict against this SAME
 // value, so there is no second, hand-kept per-kind table on either side.
 //
-// Approve additionally offers a generation picker (`handleDemoVerdict`
-// accepts an optional `generation`) whenever the session's own artifact IS a
-// real `generation-gallery` with at least one generation — driven by the
-// wire artifact kind, never a `kind === 'demo'` compare. Approve's
+// Approve is the ONLY way to lock a demo generation. Whenever the session's
+// own artifact IS a real `generation-gallery` with at least one generation —
+// driven by the wire artifact kind, never a `kind === 'demo'` compare — this
+// card names the generation an approve would lock, and stays disabled with
+// the reason when the lock would refuse that generation. Approve's
 // extra-fields gate is GENERIC, driven by `affordance.meta.requires`
 // (studio/session-kinds.yaml's authored `requires:` list) — never a
 // client-side "file-package needs an id" assumption. `kind` itself is NEVER
 // sent in the body — the write route derives it server-side from the REAL
 // staged files.
 //
-// **Generation selection is LIFTED (bead forge-8vfn.8.3.4).** This picker
-// used to own a local `useState<string>('')`, independent of
-// `GenerationGallery`'s OWN local selection state — so the two controls
-// could disagree about which generation an approve would lock. Both are now
-// driven by the SAME `selectedGeneration`/`onSelectGeneration` pair, owned
-// by the session page (one `useState`, `lib/session-artifact-view.ts`'s
-// `GenerationSelection` shape) and threaded to `GenerationGallery` the same
-// way — `preferredGenerationFor` resolves it to a concrete number for THIS
-// session (`sessionId`), falling back to "auto (latest)" exactly as before
-// when nothing has been picked, or when the lifted value belongs to a
-// different session.
+// **Generation selection is LIFTED (bead forge-8vfn.8.3.4).** The pick is
+// made in `GenerationGallery`, held by the session page (one `useState`,
+// `lib/session-artifact-view.ts`'s `GenerationSelection` shape) and only read
+// here — `preferredGenerationFor` resolves it to a concrete number for THIS
+// session (`sessionId`). Nothing picked, or a pick made in a different
+// session, means the newest: the body then names no `generation` and the
+// runner locks the latest, which is what the gallery shows selected.
 // ---------------------------------------------------------------------------
 
 /** Detects a drafted authoring package's shape purely by file PRESENCE —
@@ -69,11 +66,12 @@ function shapeWaitingHint(): string {
   return `Waiting for the draft to include a ${names.slice(0, -1).join(', ')} or ${names[names.length - 1]} before this can be saved.`;
 }
 
-/** The sorted (newest-first) generation numbers a `generation-gallery`
- *  artifact carries, or `[]` for any other artifact kind. */
-function generationOptions(artifact: SessionArtifactPayload | null): number[] {
-  if (!artifact || artifact.kind !== 'generation-gallery') return [];
-  return artifact.generations.map((g) => g.number).sort((a, b) => b - a);
+/** The generation an approve would lock: the picked one, else the newest.
+ *  `null` for any other artifact kind, or a gallery with nothing in it. */
+function generationToLock(artifact: SessionArtifactPayload | null, picked: number | undefined): GenerationGalleryEntry | null {
+  if (artifact === null || artifact.kind !== 'generation-gallery') return null;
+  const newestFirst = [...artifact.generations].sort((a, b) => b.number - a.number);
+  return newestFirst.find((g) => g.number === picked) ?? newestFirst[0] ?? null;
 }
 
 export function SessionVerdictAffordance({
@@ -81,7 +79,6 @@ export function SessionVerdictAffordance({
   artifact,
   sessionId,
   selectedGeneration,
-  onSelectGeneration,
   packageId,
   setPackageId,
   notesText,
@@ -100,9 +97,8 @@ export function SessionVerdictAffordance({
    *  against it, so a selection made in a different session never leaks in. */
   sessionId: string;
   /** The ONE lifted selection (bead forge-8vfn.8.3.4) — the SAME value
-   *  `GenerationGallery` reads/writes. `null` means "nothing picked yet". */
+   *  `GenerationGallery` sets. `null` means "nothing picked yet". */
   selectedGeneration: GenerationSelection;
-  onSelectGeneration: (next: GenerationSelection) => void;
   packageId: string;
   setPackageId: (value: string) => void;
   notesText: string;
@@ -117,47 +113,19 @@ export function SessionVerdictAffordance({
 }): JSX.Element {
   const packageArtifact = artifact !== null && artifact.kind === 'file-package' ? artifact : null;
   const packageShape = packageArtifact ? draftShapeOf(packageArtifact.files) : null;
-  const generations = generationOptions(artifact);
-  // `pickedGeneration` is `undefined` for "auto (latest)" — either nothing
-  // has been picked yet, or the lifted selection belongs to a different
-  // session (`preferredGenerationFor`'s own guard) — mirroring
-  // `generationGalleryView`'s identical fallback so the two controls' idea
-  // of "the current pick" can never diverge.
   const pickedGeneration = preferredGenerationFor(selectedGeneration, sessionId);
-  // The resolved value for `data-selected-generation` — unlike the `<select>`
-  // itself (which must show the literal "auto" option when nothing was
-  // picked), this names the ACTUAL generation an approve would lock right
-  // now, mirroring `GenerationGallery`'s own `data-selected-generation`
-  // exactly so the two can be compared directly in a test or a story.
-  const resolvedGeneration = pickedGeneration ?? (generations.length > 0 ? generations[0] : null);
+  const toLock = generationToLock(artifact, pickedGeneration);
 
   const verdicts = affordance.meta?.verdicts ?? [];
   const requiresFields = affordance.meta?.requires ?? [];
-  const gate = deriveApproveGate({ requires: requiresFields, idValue: packageId, packageShape, busy });
+  const gate = deriveApproveGate({ requires: requiresFields, idValue: packageId, packageShape, busy, declaration: toLock?.declaration });
   const idRequired = gate.idRequired;
 
   return (
     <div key={affordance.id} data-section="session-affordance" data-affordance-kind="verdict" style={sectionStyle}>
-      {generations.length > 0 && (
-        <div style={{ marginBottom: 10 }}>
-          <div style={labelStyle}>Generation to lock (optional — defaults to the latest)</div>
-          <select
-            value={pickedGeneration !== undefined ? String(pickedGeneration) : ''}
-            onChange={(e) => {
-              const raw = e.target.value;
-              onSelectGeneration(raw === '' ? null : { sessionId, number: Number(raw) });
-            }}
-            data-field="session-generation-pick"
-            data-selected-generation={resolvedGeneration ?? ''}
-            style={inputStyle}
-          >
-            <option value="">auto (latest — #{generations[0]})</option>
-            {generations.map((n) => (
-              <option key={n} value={n}>
-                generation #{n}
-              </option>
-            ))}
-          </select>
+      {toLock !== null && (
+        <div data-selected-generation={toLock.number} style={{ ...labelStyle, marginBottom: 10 }}>
+          Approve locks generation #{toLock.number}
         </div>
       )}
       {idRequired && (

@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-249 files, 1398 sink calls; 188 classified (accidentally-safe 8, guarded 48, not-request-derived 39, other 79, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+248 files, 1393 sink calls; 187 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 79, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -195,8 +195,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/projects/reset.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/bash-fence.ts` | 1 | guarded |  | exec | the resolved candidate of a `Bash` tool call's OWN command text |
 | `packages/sessions/bridge-studio-architect.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot` |
-| `packages/sessions/bridge-studio-demo.ts` | 1 | unguarded |  | exec | `project` / `sessionId` / `element` / generation number and filename |
-| `packages/sessions/bridge-studio-instructions.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot` |
+| `packages/sessions/bridge-studio-demo.ts` | 1 | unguarded |  | exec | `project` / `sessionId` / generation number and filename |
 | `packages/sessions/bridge-studio-kickoff.ts` | 12 | guarded |  | exec | `project` / `sessionId` / `kbId`, each its own `segments[]` element under the fixed `projectsRoot` or `logsRoot` |
 | `packages/sessions/bridge-studio-lifecycle.ts` | 4 | guarded | `resolveGuardedPath` | exec | `GET /api/studio/sessions` rows + `GET /api/studio/sessions/:kind/:sessionId` (`project`/`kind`/`sessionId`) |
 | `packages/sessions/bridge-studio-session-index.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` and `sessionId` as directory ENTRY NAMES read by `readdirSync`, never a route parameter |
@@ -210,7 +209,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/sessions/kinds/architect-session.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/kinds/architect-steps.ts` | 7 | guarded |  | exec | no request field |
 | `packages/sessions/kinds/architect.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/sessions/kinds/demo-builder.ts` | 9 | accidentally-safe |  | read | `status.project_repo_path` joined with the fixed literal `.forge/demo` dropped the two composer literals,… |
+| `packages/sessions/kinds/demo-builder.ts` | 5 | accidentally-safe |  | read | `status.project_repo_path` joined with the fixed literal `.forge/demo` dropped the two composer literals,… |
 | `packages/sessions/kinds/demo-generate.ts` | 10 | guarded | `resolveGuardedPath` |  | `status.project_repo_path` |
 | `packages/sessions/kinds/demo-session-store.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/kinds/fix-turn.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
