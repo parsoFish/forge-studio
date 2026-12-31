@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-246 files, 1375 sink calls; 186 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 78, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+246 files, 1372 sink calls; 186 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 78, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -41,7 +41,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/factory/demo-planner.ts` | 1 | not-request-derived |  | read | `def.path` — the executing agent def's own SKILL.md, resolved by the agent registry, as agent-skill-text.ts reads it |
 | `packages/flows/bridge-recovery.ts` | 20 | guarded |  | exec | `initiativeId` (route param, `INIT_ID_RE`-gated) |
 | `packages/flows/bridge-studio-runs-review.ts` | 8 | unclassified |  |  |  |
-| `packages/flows/bridge-studio-runs.ts` | 11 | unguarded |  | read | `POST /api/plan-verdict` body `project`, `sessionId` |
+| `packages/flows/bridge-studio-runs.ts` | 8 | unguarded |  | read | `POST /api/plan-verdict` body `project`, `sessionId` |
 | `packages/flows/ci-gate.ts` | 1 | unclassified |  |  |  |
 | `packages/flows/claim-validator.ts` | 2 | not-request-derived |  | read | realpathSync only canonicalises the claimed manifest's project_repo_path (validated upstream by assertManifestPathFields) and the roster's own paths, to match the project against the roster Studio reads (forge-8vfn.30.4); no content is read through it |
 | `packages/flows/cost-by-class.ts` | 5 | not-request-derived |  |  | `forgeRoot` |

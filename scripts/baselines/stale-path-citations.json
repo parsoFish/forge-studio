@@ -1566,12 +1566,6 @@
     "count": 1
   },
   {
-    "file": "packages/agents/design.md",
-    "kind": "path",
-    "cited": "packages/sessions/studio/session-kinds.test.ts",
-    "count": 1
-  },
-  {
     "file": "packages/agents/failure-classifier.ts",
     "kind": "path",
     "cited": "docs/adr/429-quota.md",
@@ -1785,12 +1779,6 @@
     "file": "packages/flows/bridge-studio-runs-review.ts",
     "kind": "stem",
     "cited": "demo-fix-loop",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/bridge-studio-runs.ts",
-    "kind": "stem",
-    "cited": "architect-runner",
     "count": 1
   },
   {
