@@ -134,9 +134,6 @@ export type SuperviseServeOptions = Partial<ServeSupervisorDeps> & {
   /** The forge install root — resolves the real pid/stop-marker files and the
    *  real `spawnServeDetached` target when a dep is not injected. */
   forgeRoot: string;
-  /** Log prefix for the default `log` — `[forge studio]` (canonical) or
-   *  `[forge watch]` (deprecated alias). Defaults to `[forge studio]`. */
-  logLabel?: string;
 };
 
 export type ServeSupervisorHandle = {
@@ -150,7 +147,6 @@ export type ServeSupervisorHandle = {
 
 function resolveDeps(opts: SuperviseServeOptions): ServeSupervisorDeps {
   const { forgeRoot } = opts;
-  const label = opts.logLabel ?? '[forge studio]';
   const paths = daemonPaths(forgeRoot);
   return {
     readPid: opts.readPid ?? (() => readPidFile(paths.pidFile)),
@@ -188,7 +184,7 @@ function resolveDeps(opts: SuperviseServeOptions): ServeSupervisorDeps {
     clearTimer: opts.clearTimer ?? ((handle: unknown) => clearTimeout(handle as NodeJS.Timeout)),
     now: opts.now ?? (() => performance.now()),
     wallNow: opts.wallNow ?? (() => Date.now()),
-    log: opts.log ?? ((line: string) => console.log(`${label} serve ${line}`)),
+    log: opts.log ?? ((line: string) => console.log(`[forge studio] serve ${line}`)),
   };
 }
 

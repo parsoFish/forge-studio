@@ -91,7 +91,7 @@
  *     CLOSED — `{ok:false}` — rather than skipping the bad round and
  *     continuing; this keeps "never fabricate" unambiguous (no partial
  *     transcript with a silently-dropped round).
- *   - `deriveSessionArtifact` throws for a reserved artifact kind.
+ *   - `deriveSessionArtifact` throws for an unrecognised artifact kind.
  */
 
 import { after } from 'node:test';

@@ -44,22 +44,6 @@ export function groupTemplateLibrary(entries: readonly TemplateLibraryEntry[]): 
 }
 
 // ---------------------------------------------------------------------------
-// Filtering
-// ---------------------------------------------------------------------------
-
-/** Case-insensitive match on name + description. Empty query returns a NEW
- *  array of every entry (never the same reference, never mutates input). */
-export function filterTemplates(entries: readonly TemplateLibraryEntry[], query: string): TemplateLibraryEntry[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...entries];
-  return entries.filter((e) => {
-    const name = e.name.toLowerCase();
-    const description = (e.description ?? '').toLowerCase();
-    return name.includes(q) || description.includes(q);
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Badges
 // ---------------------------------------------------------------------------
 

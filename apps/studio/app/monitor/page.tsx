@@ -8,7 +8,6 @@ import { useNowTicker } from '@/lib/use-now-ticker';
 import { StudioPage } from '@/components/StudioPage';
 import { FetchErrorState } from '@/components/FetchErrorState';
 import { HistoryLedger } from '@/components/studio/HistoryLedger';
-import { UnresolvedHistoriesNotice } from '@/components/studio/UnresolvedHistoriesNotice';
 import { HomeSessionsStrip } from '@/components/studio/HomeSessionsStrip';
 import { MonitorSummaryStrip } from '@/components/studio/MonitorSummaryStrip';
 import { RunRail } from '@/components/studio/RunRail';
@@ -232,15 +231,12 @@ export default function MonitorPage() {
         data-page-section="ledger"
         data-section="activity"
         aria-label="Recent activity"
-        data-recent-runs-unresolved={ledger.agentRowsReady ? ledger.unresolved : 0}
         data-ledger-total={ledger.rows.length}
       >
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--text)', margin: '0 0 4px' }}>
           Recent activity
         </h2>
-        {ledger.agentRowsReady ? (
-          <UnresolvedHistoriesNotice unresolved={ledger.unresolved} total={ledger.total} onRetry={ledger.retry} />
-        ) : null}
+        {ledger.error ? <FetchErrorState what="standalone agent runs" error={ledger.error.message} status={ledger.error.status} onRetry={ledger.retry} compact /> : null}
         <HistoryLedger rows={ledger.rows} nowMs={nowMs} showKindChip pageSize={MONITOR_LEDGER_PAGE} filterable />
       </section>
     </StudioPage>

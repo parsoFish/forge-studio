@@ -6,7 +6,7 @@
  * cycle cards. See `cycle-grouping.ts` for the pure functions under test.
  */
 import { test, expect } from 'vitest';
-import { groupCyclesByInitiative, groupInitiativesByProject } from '../../lib/cycle-grouping.ts';
+import { groupCyclesByInitiative } from '../../lib/cycle-grouping.ts';
 import type { Cycle } from '../../lib/bridge-client.ts';
 
 function cycle(overrides: Partial<Cycle> & { cycleId: string; initiativeId: string }): Cycle {
@@ -76,27 +76,4 @@ test('output is sorted newest-active-cycle-first', () => {
   ]);
 
   expect(groups.map((g) => g.initiativeId)).toEqual(['INIT-b', 'INIT-c', 'INIT-a']);
-});
-
-test('groupInitiativesByProject buckets initiatives by project, alpha-sorted', () => {
-  const groups = groupCyclesByInitiative([
-    cycle({ cycleId: '2026-07-01T08-00-00_INIT-a', initiativeId: 'INIT-a', project: 'zeta' }),
-    cycle({ cycleId: '2026-07-02T08-00-00_INIT-b', initiativeId: 'INIT-b', project: 'alpha' }),
-    cycle({ cycleId: '2026-07-03T08-00-00_INIT-c', initiativeId: 'INIT-c', project: 'alpha' }),
-  ]);
-
-  const tracks = groupInitiativesByProject(groups);
-
-  expect(tracks.map((t) => t.project)).toEqual(['alpha', 'zeta']);
-  expect(tracks.find((t) => t.project === 'alpha')?.initiatives).toHaveLength(2);
-  expect(tracks.find((t) => t.project === 'zeta')?.initiatives).toHaveLength(1);
-});
-
-test('groupInitiativesByProject falls back to an "unassigned" bucket when project is missing', () => {
-  const groups = groupCyclesByInitiative([
-    cycle({ cycleId: '2026-07-01T08-00-00_INIT-a', initiativeId: 'INIT-a' }),
-  ]);
-
-  const tracks = groupInitiativesByProject(groups);
-  expect(tracks).toEqual([{ project: 'unassigned', initiatives: groups }]);
 });

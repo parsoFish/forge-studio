@@ -8,7 +8,7 @@
  * anything. `node.gate` (`packages/contracts/studio-types.ts:161`) is the GATE
  * KIND — `plan` or `verdict`. Two fields, one name, different meanings.
  *
- * `RunRail.tsx` receives `flowId?: string` and NOT the flow definition, so it
+ * `RunRail.tsx` received a flow id and NOT the flow definition, so it
  * held a node id with nothing to resolve it against and hardcoded
  * `type=verdict` for any run whose status was `gated`. `PhaseDrawer`'s
  * `ArtifactChip` was handed the type per entry and threw it away on the gate

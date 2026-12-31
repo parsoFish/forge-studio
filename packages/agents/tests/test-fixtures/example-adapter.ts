@@ -1,28 +1,15 @@
 /**
- * Example adapter — dependency-free in-repo mock (M6-2, SPEC §1).
+ * Example adapter — a dependency-free runtime for the conformance suite (SPEC §1).
  *
- * Proves that a SECOND runtime adapter can plug into the RuntimeAdapter
- * interface without importing any external SDK. This is the reference
- * template for future real adapters (Codex / Gemini / local-model).
- *
- * To add a real SDK adapter:
- *   1. Copy this file to loops/_adapters/<sdk>/index.ts.
- *   2. Replace the deterministic mock body with real SDK calls.
- *   3. Run packages/agents/_adapters/conformance.ts against it — it must pass.
- *   4. Register it in packages/agents/_adapters/registry.ts.
- *   5. Install the dep (ask-first event per PRINCIPLES.md).
- *
- * Contract satisfied:
- *   id           'example' — distinct from 'claude'; safe to co-register.
- *   available    true — the mock has no missing dep.
- *   createAgent  returns an AgentInvocation that resolves deterministically
- *                without touching the filesystem or any external service.
- *   query        an async generator yielding a minimal-but-valid message
- *                stream (assistant message + result message) so anything
- *                consuming query() receives a well-formed stream.
+ * Proves a SECOND adapter satisfies the RuntimeAdapter interface without any
+ * external SDK. It is a test fixture, not a product runtime: the production
+ * registry does not know it. A real adapter lives in
+ * `packages/agents/_adapters/<sdk>/`, passes
+ * `packages/agents/_adapters/conformance.ts`, and is then registered in
+ * `packages/agents/_adapters/registry.ts`.
  */
 
-import type { RuntimeAdapter, AdapterAgentOptions, QueryFn } from '../types.ts';
+import type { RuntimeAdapter, AdapterAgentOptions, QueryFn } from '../../_adapters/types.ts';
 import type { AgentInvocation, AgentIterationInfo } from '../../ralph/runner.ts';
 
 // ---------------------------------------------------------------------------

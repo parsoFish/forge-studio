@@ -88,15 +88,14 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
 
   // Kills: shipping the 'cleanup-plan' artifact renderer without promoting
   // its row in SESSION_ARTIFACT_KINDS (leaving kb-cleanup a permanent
-  // reserved-artifact-kind lint error, mirroring every prior reserved->live
-  // flip's own pin above); a row added as a plain mutable object instead of
+  // unknown-artifact-kind lint error); a row added as a plain mutable object instead of
   // individually Object.freeze()'d (defeating the registry's whole
   // deep-freeze discipline, per this file's own header note on
   // SESSION_ARTIFACT_KINDS).
   it('R4-19-F2 AT-3: SESSION_ARTIFACT_KINDS gains a frozen {id:"cleanup-plan", status:"live"} row, and sessionArtifactKindState("cleanup-plan") === "live" — a mutation attempt on the row must never take effect', () => {
     const row = SESSION_ARTIFACT_KINDS.find((k) => k.id === 'cleanup-plan');
     assert.ok(row, 'expected a "cleanup-plan" row in SESSION_ARTIFACT_KINDS — not present yet (this IS the RED this test pins)');
-    assert.equal(row!.status, 'live', 'cleanup-plan must ship live (a real renderer) — never reserved');
+    assert.equal(row!.status, 'live', 'cleanup-plan must ship live (a real renderer)');
     assert.ok(
       Object.isFrozen(row),
       'each row must be individually frozen — SESSION_ARTIFACT_KINDS.push(Object.freeze({...})) is not enough; the file header is explicit that Object.freeze is SHALLOW on the outer array alone',

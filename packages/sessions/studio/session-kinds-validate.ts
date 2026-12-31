@@ -124,7 +124,6 @@ const CHECK_EMPTY_STAGES = 'session-kinds/empty-stages';
 const CHECK_UNKNOWN_STAGE = 'session-kinds/unknown-stage';
 const CHECK_DEFAULT_STAGE_NOT_IN_STAGES = 'session-kinds/default-stage-not-in-stages';
 const CHECK_UNKNOWN_ARTIFACT_KIND = 'session-kinds/unknown-artifact-kind';
-const CHECK_RESERVED_ARTIFACT_KIND = 'session-kinds/reserved-artifact-kind';
 const CHECK_LEGACY_ROUTE_NOT_FOUND = 'session-kinds/legacy-route-not-found';
 const CHECK_TURNSPEC_UNKNOWN_STYLE = 'session-kinds/turnspec-unknown-style';
 const CHECK_TURNSPEC_UNKNOWN_STEP = 'session-kinds/turnspec-unknown-step';
@@ -583,21 +582,12 @@ export function validateSessionKinds(forgeRoot: string): Finding[] {
       );
     }
 
-    const artifactState = sessionArtifactKindState(d.artifact.kind);
-    if (artifactState === undefined) {
+    if (sessionArtifactKindState(d.artifact.kind) === undefined) {
       findings.push(
         err(
           obj,
           CHECK_UNKNOWN_ARTIFACT_KIND,
           `Session kind "${d.id}" declares unknown artifact kind "${d.artifact.kind}" — must be one of ${allowedArtifactKinds}`,
-        ),
-      );
-    } else if (artifactState === 'reserved') {
-      findings.push(
-        err(
-          obj,
-          CHECK_RESERVED_ARTIFACT_KIND,
-          `Session kind "${d.id}" declares reserved artifact kind "${d.artifact.kind}" — it parses fine but has no renderer implementation anywhere; wire the renderer (and flip it live in SESSION_ARTIFACT_KINDS) before using it`,
         ),
       );
     }

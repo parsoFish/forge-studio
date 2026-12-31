@@ -37,8 +37,8 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
     const architect = byId(descs, 'architect');
     assert.equal(architect.agent, 'architect');
     // W6-IA-8: /architect/[sessionId] + /architect/[sessionId]/interview were
-    // pure path-shape moves, converted to next.config.mjs `redirects()`
-    // entries with their page directories deleted outright — legacyRoutes is
+    // pure path-shape moves, with their page directories deleted outright
+    // and no redirect from the old paths — legacyRoutes is
     // now honestly [] (see studio/session-kinds.yaml's own comment).
     assert.deepEqual(architect.legacyRoutes, []);
     assert.deepEqual(architect.stages, ['roadmap']);
@@ -47,8 +47,8 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
 
     const instructions = byId(descs, 'instructions');
     assert.equal(instructions.agent, 'instructions-creator');
-    // W6-IA-8: /instructions/[sessionId] converted to a next.config.mjs
-    // `redirects()` entry, page directory deleted — legacyRoutes is now [].
+    // W6-IA-8: /instructions/[sessionId] moved to the shared session
+    // screen, page directory deleted, no redirect — legacyRoutes is now [].
     assert.deepEqual(instructions.legacyRoutes, []);
     assert.deepEqual(instructions.stages, ['instructions']);
     assert.equal(instructions.defaultStage, 'instructions');
@@ -56,8 +56,8 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
 
     const projectBrain = byId(descs, 'project-brain');
     assert.equal(projectBrain.agent, 'project-brain-builder');
-    // W6-IA-8: /project-brain/[sessionId] converted to a next.config.mjs
-    // `redirects()` entry, page directory deleted — legacyRoutes is now [].
+    // W6-IA-8: /project-brain/[sessionId] moved to the shared session
+    // screen, page directory deleted, no redirect — legacyRoutes is now [].
     assert.deepEqual(projectBrain.legacyRoutes, []);
     assert.deepEqual(projectBrain.stages, ['brain']);
     assert.equal(projectBrain.defaultStage, 'brain');

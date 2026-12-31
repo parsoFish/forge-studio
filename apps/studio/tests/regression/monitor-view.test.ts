@@ -273,7 +273,7 @@ test('summary.total always equals the row count the surface renders', () => {
  *
  * `useEverythingLedger` — the ONLY producer of the row list Home and Monitor
  * hand to `buildMonitorSummary` — merges flow rows with
- * `fetchRecentAgentRunsWithMeta(agents, undefined, 'standalone')`, so a
+ * `fetchRecentAgentRunsAggregate(RECENT_AGENT_RUNS_LIMIT, 'standalone')`, so a
  * `linkKind: 'session'` row does not reach this derivation from those two
  * surfaces today. It IS produced elsewhere in the codebase (`agent-ledger.ts`
  * `deriveSessionRow`, behind `GET /api/agents/:slug/history`, which

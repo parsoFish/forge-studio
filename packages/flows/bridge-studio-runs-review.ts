@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { parseManifest, persistManifestSendBack, persistManifestSpecs } from './manifest.ts';
 import type { AcceptanceCriterion } from './work-item.ts';
 import { compileFixWorkItems, writeReviewCapExhaustedMarker, hasReviewCapExhaustedMarker, FixLoopCapError, FixConcernInvalidError } from './fix-work-items.ts';
-import { loadConfig, resolveReviewLoopCaps, sendJson, allowedOrigin, stringList, type StudioContext } from '@forge/kernel';
+import { defaultConfigPath, loadConfig, resolveReviewLoopCaps, sendJson, allowedOrigin, stringList, type StudioContext } from '@forge/kernel';
 import { notify } from './notify.ts';
 import { writeVerdictJson } from './flow-artifacts.ts';
 import { createLogger, type EventLogger } from '@forge/kernel';
@@ -404,7 +404,7 @@ export async function applyReviewVerdict(
     // D-20: the round this send-back opens + the config-owned caps. The
     // compiler enforces both caps BEFORE writing (reject-then-park — accepting
     // would enqueue work that never runs).
-    const caps = resolveReviewLoopCaps();
+    const caps = resolveReviewLoopCaps(loadConfig(defaultConfigPath(ctx.forgeRoot)));
     const currentRound = (manifest.review_rounds ?? 0) + 1;
     const { appended, workItem, supersedes } = compileFixWorkItems({
       worktreePath,
@@ -426,7 +426,7 @@ export async function applyReviewVerdict(
     // Plan 2.7 — the structured send-back event. Appends to the SAME cycle's
     // events.jsonl the fix-loop drain re-claims (one lineage), carrying the
     // operator's feedback verbatim so send-backs are auditable from the event
-    // log alone. cycle-retention + cycle-recap count `reviewer.verdict.send-back`.
+    // log alone. cycle-retention counts `reviewer.verdict.send-back`.
     // Best-effort: the fix WIs are already compiled, so a logging failure must
     // not fail the verdict. The per-WI `pm.work-item-emitted` emits give the
     // run page its hex + drawer spec for each fix WI before dispatch

@@ -14,18 +14,12 @@
 
 # legacyRoutes is deliberately [] as of W6-IA-8 — the two prior entries
 # (/architect/[sessionId], /architect/[sessionId]/interview) named
-# forge-ui/app/ page directories that implemented the redirect themselves;
-# both were PURE path-shape moves (the destination is knowable from the URL
-# alone), so policy converted them to next.config.mjs `redirects()` entries
-# and deleted the page directories outright. `legacyRoutes`/`legacyRouteResolves`
-# (this file's own header comment, orchestrator/studio/session-kinds.ts) model
-# ONLY a forge-ui/app/ route directory — a next.config.mjs wire redirect is a
-# structurally different mechanism, so the honest value here is now `[]`,
-# same as every other kind below with no live forge-ui/app/ predecessor. The
-# old paths still work (see next.config.mjs); collectSessionRows
-# (cli/ui-bridge.ts) falls back to the modern `/sessions/architect/<sid>` href
-# for freshly-generated session rows, which is a strict improvement — no
-# redirect hop on internally-generated links.
+# forge-ui/app/ page directories that are deleted, and the old paths no longer
+# resolve. `legacyRoutes`/`legacyRouteResolves` (this file's own header comment,
+# orchestrator/studio/session-kinds.ts) model ONLY a forge-ui/app/ route
+# directory, so the honest value here is `[]`, same as every other kind below;
+# collectSessionRows (cli/ui-bridge.ts) builds the `/sessions/architect/<sid>`
+# href for session rows.
 - id: architect
   agent: architect
   title: Planning session
@@ -37,10 +31,8 @@
     label: Roadmap draft
 
 # legacyRoutes is deliberately [] as of W6-IA-8 — /instructions/[sessionId]
-# was a pure path-shape move (destination knowable from the URL alone),
-# converted to a next.config.mjs `redirects()` entry with its page directory
-# deleted outright (see the "architect" descriptor above for the full
-# rationale — same policy, same mechanism).
+# moved to /sessions/instructions/[sessionId] and its page directory is deleted
+# (see the "architect" descriptor above).
 - id: instructions
   agent: instructions-creator
   title: Instructions session
@@ -111,11 +103,8 @@
       - { phase: rejected, step: terminal }
 
 # legacyRoutes is deliberately [] as of W6-IA-8 — /project-brain/[sessionId]
-# was a pure path-shape move (destination knowable from the URL alone, its
-# `?project=` query forwarded automatically by Next's redirect passthrough),
-# converted to a next.config.mjs `redirects()` entry with its page directory
-# deleted outright (see the "architect" descriptor above for the full
-# rationale — same policy, same mechanism).
+# moved to /sessions/project-brain/[sessionId] and its page directory is deleted
+# (see the "architect" descriptor above).
 - id: project-brain
   agent: project-brain-builder
   title: Brain creation session
@@ -131,13 +120,12 @@
 # real demo-builder sessions live under _demo/<sid> (demoSessionDir,
 # orchestrator/demo-builder-runner.ts). "demo-builder" would resolve
 # _demo-builder/ and 404 for every real session.
-# legacyRoutes is deliberately [] as of W6-B10 — /demo/[sessionId] is now a
-# next.config.mjs wire redirect (like architect/instructions/project-brain
-# above), not a forge-ui/app/ page directory, so it cannot be declared here
-# (legacyRouteResolves — this file's own header comment,
+# legacyRoutes is deliberately [] as of W6-B10 — /demo/[sessionId] moved to
+# /sessions/demo/[sessionId] and its page directory is deleted, so it cannot be
+# declared here (legacyRouteResolves — this file's own header comment,
 # orchestrator/studio/session-kinds.ts — checks a REAL page directory).
-# Before W6-B10 it was a data-dependent client shim redirecting to the
-# PROJECT PAGE (R1-03-F2's inline DemoBuilderPanel); R1-03-F2 is now
+# Before W6-B10 the demo builder sat on the PROJECT PAGE (R1-03-F2's inline
+# DemoBuilderPanel); R1-03-F2 is now
 # REVERSED (docs/roadmaps/R1-contract-componentry.md) — the demo builder is
 # this dedicated session screen, the same one every other interactive kind
 # shares, not an inline panel.
@@ -164,7 +152,7 @@
       # (the phase table had no matching row at all) and the operator could
       # never get the agent started from the dedicated screen. `awaits:
       # questions` renders the generic free-text box (SessionInteractivePanel)
-      # exactly the way `demoBuilderBrief`/`SessionBriefing` did inline;
+      # exactly the way `demoBuilderBrief` did inline;
       # `handleDemoBrief` (cli/bridge-studio-affordances.ts) mirrors
       # `POST /api/demo-builder/brief` (cli/ui-bridge.ts) — same prompt.md
       # write, same phase -> generating transition. No `next:` here — the

@@ -33,9 +33,6 @@ export type RunControl = {
   destructive: boolean;
 };
 
-/** The full action vocabulary, in render order. */
-export const RUN_CONTROL_ACTIONS = ['stop-run', 'resume-run', 'requeue-run', 'abandon-run'] as const;
-
 /**
  * M7 row 150 (bead forge-8vfn.8.1.39, rulings 1771 + 1774) — the ONLY control
  * an active/gated run offers. Non-destructive by construction: it never

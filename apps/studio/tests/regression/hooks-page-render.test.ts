@@ -1,16 +1,10 @@
 /**
- * Render pins for the /hooks library page's search box + community union
- * (W8-B4, library-38 S2 REGRESSION — a regression introduced by the
- * library-11 fix).
+ * Render pins for the /hooks library page's local list + community union
+ * (W8-B4, library-38 S2 REGRESSION).
  *
- * ACTUAL, as measured at the wave-7 gate: the `/hooks` search box never
- * filtered the COMMUNITY section, so "No hooks match your search." rendered
- * DIRECTLY ABOVE a matching community card — the page asserted "no matches"
- * while displaying a match. Root cause: `app/hooks/page.tsx` derived
- * `communityHooks` via `communityHooksToUnion(communityItems, …)` with NO
- * query applied, while the local list WAS query-filtered
- * (`filterHooks(entries, query)`); the empty state was gated on the local
- * `filtered.length === 0` alone.
+ * ACTUAL, as measured at the wave-7 gate: the empty state was gated on the
+ * LOCAL list alone, so the page asserted "no hooks" directly above a
+ * community card. The empty state needs BOTH lists empty.
  *
  * This file renders the REAL `HookLibraryResults` component
  * (components/studio/HookLibraryResults.tsx) — the presentational results
@@ -69,7 +63,7 @@ function okEntry(overrides: Partial<HookLibraryEntryOk> & { id: string }): HookL
 function communityHookItem(id: string, overrides: Partial<CommunityItem> = {}): CommunityItem {
   return {
     // W8-B5 landed schemaVersion 2: `category` is REQUIRED (`string | null`) on
-    // CommunityItem, and filterCommunityItems now matches on it. Resolved FORWARD
+    // CommunityItem. Resolved FORWARD
     // onto B5's shape -- the fixture supplies the field rather than the type being
     // loosened back to optional.
     id, kind: 'hook', name: id, desc: '', category: null, upstream: '', hub: null, signals: null,
@@ -83,61 +77,58 @@ function render(props: Parameters<typeof HookLibraryResults>[0]): string {
   return renderToStaticMarkup(React.createElement(HookLibraryResults, props));
 }
 
-const NO_MATCH_TEXT = 'No hooks match your search.';
+const EMPTY_TEXT = 'No hooks yet — author one to get started.';
 
 // ---------------------------------------------------------------------------
-// Pin 1 (library-38): a query matching ONLY a community hook renders the
+// Pin 1 (library-38): ONLY a community hook to show renders the
 // community card AND does NOT render the empty state. This is the EXACT
 // contradiction the gate observed — assert both halves in one test.
 // ---------------------------------------------------------------------------
 
-test('library-38 pin 1: a query matching only a community hook renders its card and NOT the empty state', () => {
+test('library-38 pin 1: only a community hook to show renders its card and NOT the empty state', () => {
   const html = render({
     status: 'ready',
     error: null,
-    query: 'block-protected-branch',
-    filtered: [], // the local list has nothing matching
+    entries: [], // nothing in the local library
     communityHooks: [communityHookItem('block-protected-branch-push', { name: 'block-protected-branch-push' })],
   });
   expect(html).toContain('data-card-type="community-hook"');
   expect(html).toContain('data-hook-id="block-protected-branch-push"');
-  expect(html).not.toContain(NO_MATCH_TEXT);
+  expect(html).not.toContain(EMPTY_TEXT);
 });
 
 // ---------------------------------------------------------------------------
-// Pin 2 (library-38, the CONTROL): a query matching nothing in EITHER list
+// Pin 2 (library-38, the CONTROL): nothing in EITHER list
 // DOES render the empty state. Without this pin, pin 1 could be satisfied
 // by "never show the empty state at all" — this proves the empty state
-// still fires for a genuine no-match.
+// still fires for a genuinely empty library.
 // ---------------------------------------------------------------------------
 
-test('library-38 pin 2 (control): a query matching nothing in either list renders the empty state', () => {
+test('library-38 pin 2 (control): nothing in either list renders the empty state', () => {
   const html = render({
     status: 'ready',
     error: null,
-    query: 'this-matches-absolutely-nothing-xyz',
-    filtered: [],
+    entries: [],
     communityHooks: [],
   });
-  expect(html).toContain(NO_MATCH_TEXT);
+  expect(html).toContain(EMPTY_TEXT);
 });
 
 // ---------------------------------------------------------------------------
-// Pin 3 (library-38, no regression): a query matching only a LOCAL hook
+// Pin 3 (library-38, no regression): only a LOCAL hook to show
 // still renders that card, with no empty state, exactly as before the fix.
 // ---------------------------------------------------------------------------
 
-test('library-38 pin 3: a query matching only a local hook still renders its card, no regression', () => {
+test('library-38 pin 3: only a local hook to show still renders its card, no regression', () => {
   const html = render({
     status: 'ready',
     error: null,
-    query: 'pre-pr-security-review',
-    filtered: [okEntry({ id: 'pre-pr-security-review', name: 'pre-pr-security-review' })],
+    entries: [okEntry({ id: 'pre-pr-security-review', name: 'pre-pr-security-review' })],
     communityHooks: [],
   });
   expect(html).toContain('data-card-type="hook"');
   expect(html).toContain('data-hook-id="pre-pr-security-review"');
-  expect(html).not.toContain(NO_MATCH_TEXT);
+  expect(html).not.toContain(EMPTY_TEXT);
 });
 
 // ---------------------------------------------------------------------------
@@ -153,8 +144,7 @@ test('library-09 pin 4 (call site 1: app/hooks/page.tsx HookCard): an approved h
   const html = render({
     status: 'ready',
     error: null,
-    query: '',
-    filtered: [okEntry({ id: 'approved-hook', name: 'approved-hook', trust: 'approved', scanVerdict: 'clean' })],
+    entries: [okEntry({ id: 'approved-hook', name: 'approved-hook', trust: 'approved', scanVerdict: 'clean' })],
     communityHooks: [],
   });
   expect(html).toContain('data-hook-trust="approved"');
@@ -171,8 +161,7 @@ test('library-09 pin 5: needs-review, overridden and blocked badges still render
   const html = render({
     status: 'ready',
     error: null,
-    query: '',
-    filtered: [
+    entries: [
       okEntry({ id: 'needs-review-hook', name: 'needs-review-hook', trust: 'needs-review', scanVerdict: 'clean' }),
       okEntry({ id: 'overridden-hook', name: 'overridden-hook', trust: 'overridden', scanVerdict: 'blocked' }),
     ],
@@ -190,16 +179,14 @@ test('library-09 pin 5: needs-review, overridden and blocked badges still render
 
 // ---------------------------------------------------------------------------
 // Supporting coverage: data-section="community-hooks" data-count reflects
-// the ALREADY-FILTERED communityHooks length (the count prop this component
-// receives, not a re-derivation) — HookLibraryResults never re-filters.
+// the communityHooks length it was given, not a re-derivation.
 // ---------------------------------------------------------------------------
 
-test('the community section\'s data-count matches the (already-filtered) communityHooks length it was given', () => {
+test('the community section\'s data-count matches the communityHooks length it was given', () => {
   const html = render({
     status: 'ready',
     error: null,
-    query: 'irrelevant-to-this-check',
-    filtered: [],
+    entries: [],
     communityHooks: [communityHookItem('a'), communityHookItem('b')],
   });
   expect(html).toContain('data-section="community-hooks" data-count="2"');
@@ -217,8 +204,7 @@ test('forge-8vfn.8.3.7: an ootb hook renders the ProvenanceBadge ("ootb", machin
   const html = render({
     status: 'ready',
     error: null,
-    query: '',
-    filtered: [okEntry({ id: 'shipped-hook', name: 'shipped-hook', origin: 'ootb' })],
+    entries: [okEntry({ id: 'shipped-hook', name: 'shipped-hook', origin: 'ootb' })],
     communityHooks: [],
   });
   expect(html).toContain('data-provenance="ootb"');
@@ -229,8 +215,7 @@ test('forge-8vfn.8.3.7: an operator hook renders NO ProvenanceBadge — operator
   const html = render({
     status: 'ready',
     error: null,
-    query: '',
-    filtered: [okEntry({ id: 'authored-hook', name: 'authored-hook', origin: 'operator' })],
+    entries: [okEntry({ id: 'authored-hook', name: 'authored-hook', origin: 'operator' })],
     communityHooks: [],
   });
   expect(html).not.toContain('data-provenance="ootb"');
@@ -241,8 +226,7 @@ test('an empty communityHooks array renders no community section at all', () => 
   const html = render({
     status: 'ready',
     error: null,
-    query: '',
-    filtered: [okEntry({ id: 'a' })],
+    entries: [okEntry({ id: 'a' })],
     communityHooks: [],
   });
   expect(html).not.toContain('data-section="community-hooks"');

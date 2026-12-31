@@ -123,7 +123,7 @@ export const SPAWN_AGENT_SPECS: Record<SpawnableAgentId, { argvPrefix: readonly 
  *  spawn pattern). Best-effort + fire-and-forget — the runner checkpoints to
  *  the session dir and the relevant `broadcast*Changed` signal drives the UI
  *  re-fetch. `FORGE_ARCHITECT_NO_SPAWN=1` disables the spawn for harness /
- *  curl runs that pre-seed session state (mirrors `FORGE_BRIDGE_DEBUG`).
+ *  curl runs that pre-seed session state.
  *
  *  The runner's stderr (uncaught exceptions, SDK errors) is captured to
  *  `_logs/_<logPrefix>-<sid>/stderr.log` so stalls are diagnosable via the

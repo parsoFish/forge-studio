@@ -55,13 +55,6 @@ function labelFor(path: string): string {
   return segments[segments.length - 1] || path;
 }
 
-function clampIndex(index: number, length: number): number {
-  if (length === 0) return -1;
-  if (index < 0) return 0;
-  if (index > length - 1) return length - 1;
-  return index;
-}
-
 /** Derive tab view-state from a package's files, in package order (the
  *  backend already orders SKILL.md first for a skill package — this is a
  *  passthrough, never a re-sort).
@@ -81,13 +74,7 @@ function clampIndex(index: number, length: number): number {
 export function filePackageTabs(files: readonly PackageFile[], preferredPath?: string): FilePackageState {
   const tabs = files.map((f) => ({ path: f.path, label: labelFor(f.path), body: f.body }));
   const preferredIndex = preferredPath === undefined ? -1 : tabs.findIndex((t) => t.path === preferredPath);
-  return { tabs, activeIndex: clampIndex(preferredIndex >= 0 ? preferredIndex : 0, tabs.length) };
-}
-
-/** Select a tab by index, clamped into range — never throws, and always
- *  returns a NEW state object (immutability). */
-export function selectFile(state: FilePackageState, index: number): FilePackageState {
-  return { ...state, activeIndex: clampIndex(index, state.tabs.length) };
+  return { tabs, activeIndex: tabs.length === 0 ? -1 : Math.max(preferredIndex, 0) };
 }
 
 /** Map a file path's extension to a display-language token; unknown → 'text'. */

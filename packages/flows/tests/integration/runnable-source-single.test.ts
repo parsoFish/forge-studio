@@ -1,5 +1,5 @@
 /**
- * `forge-8vfn.7.6.132` — the three surfaces READ the shared rule, and none
+ * `forge-8vfn.7.6.132` — the surfaces READ the shared rule, and none
  * re-derives it. T1 ruling 1124: "one predicate for one convention, never three
  * hand copies."
  *
@@ -39,7 +39,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
  * door listing the card would pin a coupling the design removed.
  */
 const SURFACES = [
-  'packages/flows/planned-initiatives.ts',
   'apps/studio/lib/kickoff-candidates.ts',
   'apps/forge/bridge-studio.ts',
 ];

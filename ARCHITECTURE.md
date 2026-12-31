@@ -19,8 +19,8 @@
 > — architect runs natively in Studio; review/reflect render
 > on the unified `/artifact` viewer); (e) **the swappable seams are real and
 > used in production**:
-> runtime adapter registry and the KbBackend seam (filesystem-only today) — the
-> **runtime adapter** seam carries a second implementation shipped.
+> the runtime adapter registry (`claude` only today) and the KbBackend seam
+> (filesystem-only today).
 >
 > **Platform and example ([D-32](./DECISIONS.md)):**
 > forge-studio is a builder of software factories. The platform — `packages/*`,
@@ -57,7 +57,7 @@ flowchart TB
 
     subgraph STUDIO["Forge Studio — the ONE product · forge studio · D-12"]
         direction LR
-        AR["1 · Architect<br/>idea → PLAN gate → INIT-*.md<br/>/architect/&lt;sid&gt;"]
+        AR["1 · Architect<br/>idea → PLAN gate → INIT-*.md<br/>/sessions/architect/&lt;sid&gt;"]
         RV["5 · Review/Reflect<br/>structured demo, approve/send-back<br/>/artifact/&lt;cycleId&gt;"]
     end
 
@@ -73,7 +73,7 @@ flowchart TB
 
     subgraph SEAMS["Swappable seams"]
         direction LR
-        RA["Runtime adapter registry<br/>claude (live) · gemini · aider<br/>packages/agents/_adapters/registry.ts"]
+        RA["Runtime adapter registry<br/>claude (the only runtime)<br/>packages/agents/_adapters/registry.ts"]
         KB["KbBackend seam<br/>FilesystemKbBackend (live, only impl)<br/>packages/knowledge/kb-backend.ts"]
         FE["Flow engine node executors<br/>DEFAULT_NODE_EXECUTORS map<br/>inject overrides via createPhaseExecutor({overrides})"]
     end
@@ -121,7 +121,7 @@ The same flow in one line (terminal-friendly fallback): the operator works only
 on **Forge Studio** (`forge studio`; architect → review/reflect on `/artifact`);
 the **flow engine** walks a YAML DAG dispatching nodes through a **registry** (no
 switch); agents are created via `getAdapter(sdkId).createAgent` (runtime adapter
-seam — the seam that carries a second implementation); the brain's store is behind
+seam — `claude` only today); the brain's store is behind
 a `KbBackend` seam (filesystem-only today); the **brain** is read by planners +
 reflector and written by the reflector.
 
@@ -178,7 +178,7 @@ The brain is itself a small set of agents (Claude Code skills):
 ### 2. Architect *(human-in-the-loop)*
 
 The architect runs **natively inside Forge Studio** on the dedicated
-`/architect/<sid>` screen
+`/sessions/architect/<sid>` screen
 ([D-12](./DECISIONS.md)).
 
 Responsibility: turn ideas + existing roadmap + brain knowledge into **initiatives** — coherent units of work, each carrying Given/When/Then acceptance criteria in its body, that move a project to a desired state.
@@ -219,7 +219,7 @@ loop:
 ```
 
 Key properties:
-- **Runtime adapter seam (SPEC §1)** — agents are created via `getAdapter(sdkId).createAgent`, not `createClaudeAgent` directly. The registry (`packages/agents/_adapters/registry.ts`) holds `claudeAdapter` (live), `geminiAdapter`, and `aiderAdapter` (both DEP+CREDS-GATED; `available:false` until provisioned). A second adapter is a one-file drop-in that passes the conformance suite.
+- **Runtime adapter seam (SPEC §1)** — agents are created via `getAdapter(sdkId).createAgent`, not `createClaudeAgent` directly. The registry (`packages/agents/_adapters/registry.ts`) holds one runtime, `claudeAdapter`. A second adapter is a one-file drop-in that passes the conformance suite.
 - **Parallel work** = N git worktrees × N Ralph instances, coordinated by the orchestrator's scheduler.
 - **The developer loop is *complete* for an initiative** when all work items have landed in the initiative branch with all checks passing.
 - **Merge conflict handling** is part of the loop, not the orchestrator.
@@ -273,7 +273,7 @@ The Studio bridge writes the handoff files the phases already consume:
 
 | Moment | Studio screen | File handoff (written by the bridge) |
 |---|---|---|
-| Architect *(out-of-cycle — file-checkpointed runner; [D-12](./DECISIONS.md))* | `/architect/<sid>` | writes `_queue/pending/INIT-*.md` + roadmap rows |
+| Architect *(out-of-cycle — file-checkpointed runner; [D-12](./DECISIONS.md))* | `/sessions/architect/<sid>` | writes `_queue/pending/INIT-*.md` + roadmap rows |
 | Review + Reflect *(structured demo, approve/send-back; [D-07](./DECISIONS.md), [D-12](./DECISIONS.md))* | `/artifact/<cycleId>` | `verdict-response.md`; approve → closure merges the PR; free-form feedback → `_logs/<id>/user-feedback.md` |
 
 Everything else runs unattended for arbitrary durations via:
@@ -318,19 +318,18 @@ Budget helpers (`packages/flows/flow-budgets.ts`): `CostTracker` (cost-ceiling c
 
 ### Swappable seams
 
-The seams are declarative data over interfaces. The **runtime adapter** seam ships a
-**second implementation** behind it, making the subsumption claim mechanically true; the
-second impls are DEP+CREDS-GATED (`available:false` until provisioned). The **KbBackend**
-seam is present but **filesystem-only** (one impl, `FilesystemKbBackend`); the **flow
-engine** is registry-driven (any node type is a data-table entry).
+The seams are declarative data over interfaces. The **runtime adapter** seam ships **one
+runtime** (`claudeAdapter`); a test fixture holds it to a second implementation. The
+**KbBackend** seam is present but **filesystem-only** (one impl, `FilesystemKbBackend`);
+the **flow engine** is registry-driven (any node type is a data-table entry).
 
 | Seam | Interface / registry | 1st impl (live) | 2nd impl |
 |---|---|---|---|
-| **Runtime adapter** (SPEC §1) | `RuntimeAdapter` · `packages/agents/_adapters/registry.ts` | `claudeAdapter` — Claude Agent SDK | `geminiAdapter` (`@google/genai`), `aiderAdapter` (Aider CLI) — DEP-gated |
+| **Runtime adapter** (SPEC §1) | `RuntimeAdapter` · `packages/agents/_adapters/registry.ts` | `claudeAdapter` — Claude Agent SDK | none in production — the example adapter is a test fixture that holds the seam to a second implementation |
 | **KbBackend** (D-09) | `KbBackend` · `packages/knowledge/kb-backend.ts` | `FilesystemKbBackend` (reads `brain/<kbId>/`) | none today — seam present, filesystem-only |
-| **Dev-loop runtime** | via RuntimeAdapter seam | Ralph + Claude Agent SDK | Aider CLI via `aiderAdapter` — DEP-gated |
+| **Dev-loop runtime** | via RuntimeAdapter seam | Ralph + Claude Agent SDK | none today |
 
-The closure is `packages/agents/tests/contract/conformance.test.ts`: it runs every registered runtime adapter, the Gemini and Aider second implementations included, through one contract.
+The closure is `packages/agents/tests/contract/conformance.test.ts`: it runs the registered runtime adapter and the example fixture through one contract.
 
 Cycle helpers extracted to `packages/flows/cycle-helpers.ts` to break the `flow-runner ↔ cycle` circular dependency: `openPrInline`, `commitDevLoopBoundary`, `enforceDevLoopCloseInvariant`, `assertNonEmptyDelivery`, `enforceFinalCiGate`, `preservingForgeScratch`. That extraction left a three-module cycle behind it — `cycle → flow-runner → cycle-helpers → cycle` — which M2-B closed: the runner no longer imports `cycle-helpers.ts` at all (the phases reach it through the port's deps), and the CI-gate decision core the helpers reached back into `cycle.ts` for now sits below both, in `packages/flows/ci-gate.ts`.
 

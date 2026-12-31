@@ -22,7 +22,7 @@
  *  - The manifest AND `_logs/` both live under the SAME mkdtemp dir ->
  *    normalized to `<TMP>` (row 212 follow-up 3, bead forge-8vfn.8.5.48 —
  *    `_logs/` moved out from under the real checkout into `CycleInput
- *    .logsRoot`, which `runReflector`/`cycle-recap.ts` now honour, so this
+ *    .logsRoot`, which `runReflector` honours, so this
  *    test leaves no transient write in the real tree for a PARALLEL
  *    `node --test` file's residue guard to misattribute to itself).
  *  - The cycle id is a FIXED literal (not the `uniqueCycleId()` helper
@@ -82,7 +82,7 @@ test('runReflector: pins the exact {prompt, options} spawn call (characterizatio
   const tmp = mkdtempSync(join(tmpdir(), 'reflector-spawn-capture-'));
   // Row 212 follow-up 3 (bead forge-8vfn.8.5.48): a tmp `logsRoot` (inside
   // `tmp`, already normalized to `<TMP>` below), threaded through
-  // `CycleInput.logsRoot` — which `runReflector`/`cycle-recap.ts` now honour
+  // `CycleInput.logsRoot` — which `runReflector` honours
   // for every `_logs/<cycleId>/*` path — instead of the real checkout's
   // `_logs/`. `node --test` runs files in parallel, and each one's
   // generalised residue guard diffs the SAME shared repo `_logs/` over its

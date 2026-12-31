@@ -8,7 +8,7 @@
  *
  * `runDeveloperLoop` itself can't be driven end-to-end here (same documented
  * constraint as `developer-loop.cost-ceiling.test.ts` /
- * `developer-loop.wi-concurrent-dispatch.test.ts`: it always spawns a real
+ * `developer-loop.wi-worktree-fanin.test.ts`: it always spawns a real
  * Claude SDK query internally, with no injection seam on `CycleInput`). This
  * instead calls the exported `makeAgentWithTelemetry` directly — the exact
  * function the commit under test changed — through the REAL `claude` adapter

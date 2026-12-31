@@ -1,6 +1,6 @@
 /**
  * AT3 (R4-13) — acceptance for the NOT-YET-EXISTING pure layout functions
- * `byDepth` / `columnFor` in apps/studio/lib/roadmap-dag-layout.ts.
+ * `byDepth` in apps/studio/lib/roadmap-dag-layout.ts.
  *
  * R4-13 replaces `SerpentineTimeline` (roadmap laid out over TIME, ordered by
  * the INIT-YYYY-MM-DD date in the id) with a dependency DAG laid out over
@@ -11,12 +11,11 @@
  *
  * CONTRACT this file pins:
  *   byDepth(initiatives: RoadmapInitiative[]): Map<initiativeId, column>
- *   columnFor(initiativeId: string, initiatives: RoadmapInitiative[]): column
  * `RoadmapInitiative` (apps/studio/lib/bridge-client.ts:199-215) carries
  * `initiativeId` and `dependsOnInitiatives: string[]`.
  *
  * KILLS:
- *  - a naive single-dep-chain walk (e.g. `1 + columnFor(dependsOnInitiatives[0])`,
+ *  - a naive single-dep-chain walk (e.g. one past `dependsOnInitiatives[0]`,
  *    or "hops to the nearest root") that mis-columns a real MULTI-parent node —
  *    the central fixture below gives a node parents at depth 0 AND depth 2 and
  *    requires column 3, which a single-parent hop returns as 1;
@@ -27,7 +26,7 @@
  *    the mockup cap).
  *
  * RED AT BASE: apps/studio/lib/roadmap-dag-layout.ts does NOT exist on this branch
- * yet — the `byDepth`/`columnFor` import below fails to resolve, so the whole
+ * yet — the `byDepth` import below fails to resolve, so the whole
  * file fails to load and every test is RED until the implementer creates the
  * module. Marker to grep in the runner output: `R4-13-AT3`.
  *
@@ -37,7 +36,7 @@
 import { test, expect } from 'vitest';
 
 import type { RoadmapInitiative } from '@/lib/bridge-client';
-import { byDepth, columnFor } from '@/lib/roadmap-dag-layout';
+import { byDepth } from '@/lib/roadmap-dag-layout';
 
 /** Pinned cap — mirrors the mockup DAG cap (round-6/7 notes). A node whose
  *  natural depth would exceed this clamps to it; a cycle never exceeds it. */
@@ -63,7 +62,7 @@ function init(id: string, dependsOnInitiatives: string[] = []): RoadmapInitiativ
 //   X depends on [A, B]  ->  col = max(0, 2) + 1 = 3
 //
 // X's dependsOnInitiatives lists the SHALLOW parent (A, depth 0) FIRST, so a
-// `1 + columnFor(dependsOnInitiatives[0])` walk yields 1, and a "hops to the
+// one-past-`dependsOnInitiatives[0]` walk yields 1, and a "hops to the
 // nearest root" walk (X -> A -> root) also yields 1 — both wrong. The only
 // correct answer is max(parent column) + 1 = 3.
 // ---------------------------------------------------------------------------
@@ -96,14 +95,8 @@ test('R4-13-AT3: a MULTI-parent node columns to max(parent column)+1 = 3, NOT a 
   expect(cols.get('X')).not.toBe(2);
 });
 
-test('R4-13-AT3: columnFor(id, initiatives) agrees with byDepth for the multi-parent node', () => {
-  expect(columnFor('X', MULTI_PARENT)).toBe(3);
-  expect(columnFor('X', MULTI_PARENT)).toBe(byDepth(MULTI_PARENT).get('X'));
-});
-
 test('R4-13-AT3: depth is order-independent — reversing the input (child before parents) still columns X at 3 (kills "assumes input is topologically pre-sorted")', () => {
   const reversed = [...MULTI_PARENT].reverse(); // X now appears first
-  expect(columnFor('X', reversed)).toBe(3);
   const cols = byDepth(reversed);
   expect(cols.get('B')).toBe(2);
   expect(cols.get('X')).toBe(3);
@@ -141,7 +134,6 @@ test('R4-13-AT3: a chain DEEPER than the cap clamps to MAX_COLUMN (12), while un
 
   // Past the cap: clamped to MAX_COLUMN, never unbounded.
   expect(cols.get('n15')).toBe(MAX_COLUMN);
-  expect(columnFor('n15', chain)).toBe(MAX_COLUMN);
 
   for (const node of chain) {
     expect(cols.get(node.initiativeId) as number).toBeLessThanOrEqual(MAX_COLUMN);

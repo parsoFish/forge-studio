@@ -66,5 +66,5 @@ resolve or break according to the environment rather than the brain.
 
 ## Scope
 
-- `brain-lint` is invoked at the end of every cycle (gating retro completion) and on demand.
-- It writes a report to `_logs/<cycle-id>/brain-lint.md` with categories: `auto-fixed`, `flagged`, `errors`.
+- `brain-lint` is invoked at the end of every cycle and on demand.
+- At cycle end the outcome is on the `reflector.lint-invoked` or `reflector.lint-flagged` event, and a flagged run does not block the close. `forge brain lint --scope cycle-touched-themes --cycle <cycle-id>` prints the findings.

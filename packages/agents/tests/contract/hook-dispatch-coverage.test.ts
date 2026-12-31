@@ -91,7 +91,7 @@ const HOOK_DISPATCH_EXEMPT: Record<string, string> = {
   'packages/agents/_adapters/claude/index.ts':
     'the adapter registry shim. `query` is the raw stream boundary a direct-stream phase injects (that phase wires its own bag), and `createAgent` delegates to createClaudeAgent, which forwards opts.hooks.',
   'packages/agents/_adapters/registry.ts':
-    'the registry TABLE itself: it value-imports the four adapter objects only to key them by sdk id (`getAdapter`/`resolveSdkId`) and never builds, holds or passes an options bag — every caller that obtains an adapter here is itself enumerated by ADAPTER_CALL and must wire its own. Newly enumerated by W8-F5\'s ADAPTER_VALUE_IMPORT rule, which exists to catch a CONSUMER importing an adapter object directly.',
+    'the registry TABLE itself: it value-imports the adapter objects only to key them by sdk id (`getAdapter`/`resolveSdkId`) and never builds, holds or passes an options bag — every caller that obtains an adapter here is itself enumerated by ADAPTER_CALL and must wire its own. Newly enumerated by W8-F5\'s ADAPTER_VALUE_IMPORT rule, which exists to catch a CONSUMER importing an adapter object directly.',
 };
 
 /** Any of these means the file participates in hook dispatch.
@@ -125,8 +125,7 @@ const VALUE_IMPORT = /import\s*\{[^}]*\bpinned(?:SdkQuery|StreamQuery)\b[^}]*\}\
 const ADAPTER_CALL = /(?<!function\s)\bgetAdapter\s*\(/;
 
 /**
- * A VALUE import of a runtime ADAPTER OBJECT (`claudeAdapter`, `geminiAdapter`,
- * `aiderAdapter`, `exampleAdapter`). W8-F5 adversarial review: this is a THIRD
+ * A VALUE import of a runtime ADAPTER OBJECT (`claudeAdapter`). W8-F5 adversarial review: this is a THIRD
  * spawn route that matches neither of the two above — `claudeAdapter.query` IS
  * `pinnedSdkQuery` re-exported under another name
  * (`loops/_adapters/claude/index.ts:20,28`), so

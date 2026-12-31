@@ -6,17 +6,14 @@
  * flag is reconciled with this registry: a sdk is selectable in the UI iff
  * `isSdkAvailable(id)` returns true here.
  *
- * Adding a real second adapter (Codex / Gemini / local) later:
- *   1. Implement RuntimeAdapter in loops/_adapters/<sdk>/index.ts.
+ * Adding a real second adapter later:
+ *   1. Implement RuntimeAdapter in packages/agents/_adapters/<sdk>/index.ts.
  *   2. Run the conformance suite (packages/agents/_adapters/conformance.ts) — must pass.
  *   3. Import + register below.
  *   4. Install the npm dep (ask-first event per PRINCIPLES.md).
  */
 
 import { claudeAdapter } from './claude/index.ts';
-import { exampleAdapter } from './example/index.ts';
-import { geminiAdapter } from './gemini/index.ts';
-import { aiderAdapter } from './aider/index.ts';
 import type { RuntimeAdapter } from './types.ts';
 
 // ---------------------------------------------------------------------------
@@ -25,13 +22,6 @@ import type { RuntimeAdapter } from './types.ts';
 
 const ADAPTERS: Record<string, RuntimeAdapter> = {
   claude: claudeAdapter,
-  example: exampleAdapter,
-  // M8-A flywheel drop-ins: registered but available:false until their dep +
-  // creds are provisioned (geminiAdapter: @google/genai + GEMINI_API_KEY;
-  // aiderAdapter: the aider CLI + its model key). Registering an unavailable
-  // adapter is harmless — getAdapter resolves it, isSdkAvailable stays false.
-  gemini: geminiAdapter,
-  aider: aiderAdapter,
 };
 
 // ---------------------------------------------------------------------------

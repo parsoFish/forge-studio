@@ -257,12 +257,6 @@
   "verified": null,
   "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
- "packages/flows/forge-metrics.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/flows/forge-requeue.ts": {
   "class": "other",
   "guard": null,
@@ -350,8 +344,8 @@
  "packages/flows/queue.ts": {
   "class": "not-request-derived",
   "guard": null,
-  "verified": "exec",
-  "note": "`GET /api/runs/planned` (the forge-develop kickoff surface) via `listPlannedInitiatives`"
+  "verified": "read",
+  "note": "`GET /api/cycles` via `listInFlight` (`apps/forge/bridge-cycle-scan.ts`); the architect step's `takenInitiativeIds` via `listAllInitiativeIds`; both enumerate server-owned queue dirs"
  },
  "packages/flows/requeue-resume.ts": {
   "class": "other",
@@ -807,13 +801,7 @@
   "class": "unguarded",
   "guard": null,
   "verified": "exec",
-  "note": "`project` / `sessionId` / `element` / generation number and filename"
- },
- "packages/sessions/bridge-studio-instructions.ts": {
-  "class": "guarded",
-  "guard": "resolveGuardedPath",
-  "verified": "exec",
-  "note": "`project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot`"
+  "note": "`POST /api/demo-builder/start` mode probe `<repoPath>/.forge/demo/demo.lock.json`: the root is guarded, the tail is not, so a symlinked `.forge` answers for a file outside it (one boolean, no bytes)"
  },
  "packages/sessions/bridge-studio-kickoff.ts": {
   "class": "guarded",

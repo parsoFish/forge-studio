@@ -420,12 +420,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/regression/bridge-studio-demo-builder-containment.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/regression/bridge-studio-project-create-containment.test.ts",
     "kind": "path",
     "cited": "brain/profile.md",
@@ -600,18 +594,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/app/hooks/page.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/app/hooks/page.tsx",
-    "kind": "path",
-    "cited": "scripts/journeys/hooks.mjs",
-    "count": 1
-  },
-  {
     "file": "apps/studio/app/page.tsx",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
@@ -759,13 +741,7 @@
     "file": "apps/studio/components/studio/SessionsIndex.tsx",
     "kind": "stem",
     "cited": "sessions-index",
-    "count": 4
-  },
-  {
-    "file": "apps/studio/components/studio/UnresolvedHistoriesNotice.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
+    "count": 2
   },
   {
     "file": "apps/studio/lib/agent-builder-view.ts",
@@ -854,12 +830,6 @@
   {
     "file": "apps/studio/lib/projects-index-filter.ts",
     "kind": "stem",
-    "cited": "sessions-index",
-    "count": 3
-  },
-  {
-    "file": "apps/studio/lib/projects-index-filter.ts",
-    "kind": "stem",
     "cited": "stand-up-create",
     "count": 1
   },
@@ -867,12 +837,6 @@
     "file": "apps/studio/lib/projects-index-filter.ts",
     "kind": "stem",
     "cited": "stand-up-onboard",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/lib/projects-index-health.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
     "count": 1
   },
   {
@@ -900,12 +864,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/lib/sessions-index-filter.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
-    "count": 1
-  },
-  {
     "file": "apps/studio/lib/skill-client.ts",
     "kind": "path",
     "cited": "orchestrator/studio/skill-library.ts",
@@ -921,19 +879,13 @@
     "file": "apps/studio/lib/status-colors.ts",
     "kind": "stem",
     "cited": "wi-status",
-    "count": 2
+    "count": 1
   },
   {
     "file": "apps/studio/lib/studio-client.ts",
     "kind": "path",
     "cited": "orchestrator/studio/types.ts",
     "count": 4
-  },
-  {
-    "file": "apps/studio/next.config.mjs",
-    "kind": "stem",
-    "cited": "flows-run",
-    "count": 1
   },
   {
     "file": "apps/studio/tests/contract/bridge-transport-guard.test.ts",
@@ -979,12 +931,6 @@
   },
   {
     "file": "apps/studio/tests/contract/page-load-error-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/recent-runs-unresolved-render.test.ts",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
@@ -1110,12 +1056,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/integration/projects-index-filter.test.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/integration/run-panel-render.test.ts",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
@@ -1143,12 +1083,6 @@
     "file": "apps/studio/tests/integration/session-artifact-view.test.ts",
     "kind": "stem",
     "cited": "knowledge-page-kb-maintenance.test",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/integration/session-artifact-view.test.ts",
-    "kind": "stem",
-    "cited": "session-kinds.test",
     "count": 1
   },
   {
@@ -1362,12 +1296,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/unit/run-rail-collapse.test.ts",
-    "kind": "stem",
-    "cited": "flows-run",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/unit/session-client.test.ts",
     "kind": "path",
     "cited": "packages/sessions/bridge-studio-sessions.test.ts",
@@ -1389,12 +1317,6 @@
     "file": "apps/studio/tests/unit/session-client.test.ts",
     "kind": "stem",
     "cited": "session-transcript.test",
-    "count": 2
-  },
-  {
-    "file": "apps/studio/tests/unit/sessions-index-filter.test.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
     "count": 2
   },
   {
@@ -3444,21 +3366,9 @@
     "count": 1
   },
   {
-    "file": "packages/sessions/tests/contract/session-kinds-vocab.test.ts",
-    "kind": "stem",
-    "cited": "session-transcript.test",
-    "count": 1
-  },
-  {
     "file": "packages/sessions/tests/contract/session-transcript-cleanup-plan.test.ts",
     "kind": "path",
     "cited": "brain/cycles/themes/bar.md",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/tests/contract/session-transcript-derive.test.ts",
-    "kind": "stem",
-    "cited": "session-kinds.test",
     "count": 1
   },
   {

@@ -2,39 +2,26 @@
  * bridge-studio-demo.ts — the demo-builder session kind's `/api/demo-builder/*`
  * routes, carved out of `apps/forge/ui-bridge.ts`.
  *
- * Ten routes: five reads (sessions list, the demo server, a generation file
- * server, and two history routes — the fragment server went with the
- * per-element fragments in forge-mfv5.2.8) and five writes (start,
- * brief, feedback, lock, abandon). Arms VERBATIM; the only edits are
- * `readJson(req)` → `ctx.readBody()` (ruling 30), shared helpers imported from
- * `bridge-studio-session-helpers.ts`, and the host's spawn/serve surface
+ * Three routes: two reads (sessions list, a generation file server) and one
+ * write (start). Every other write (brief, revise, lock, abandon) goes through
+ * the generic question-form/verdict affordance route, whose demo arms live in
+ * `kinds/demo-builder.ts`. Shared helpers come from
+ * `bridge-studio-session-helpers.ts`; the host's spawn/serve surface is
  * injected.
- *
- * A PRE-EXISTING FINDING CARRIED ACROSS, NOT FIXED HERE. The `/demo/` and
- * (since retired) `/fragment/` routes' containment is still LEXICAL only — they compare a built
- * path against a built base rather than resolving each untrusted segment
- * through a guard, which is the self-defeating idiom
- * already recorded as `unguarded` in scripts/request-path-sinks.classes.json.
- * The `/generation/` route beside them IS fully guarded. A carve is the wrong
- * place to change a guard: fixing it here would hide a security change inside a
- * move. It is recorded on the way past, with its row unchanged.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { allowedOrigin, sanitizeError, sendJson, sendIfDispatchRefused, SAFE_ID_RE, MAX_SKILL_ID_LENGTH, decodeUrlPart } from '@forge/kernel';
-import { guardedFile, guardedReadDir, guardedReadFile, resolveGuardedPath, sessionDirSegments } from '@forge/kernel';
+import { allowedOrigin, sanitizeError, sendJson, SAFE_ID_RE, MAX_SKILL_ID_LENGTH, decodeUrlPart } from '@forge/kernel';
+import { guardedFile, resolveGuardedPath, sessionDirSegments } from '@forge/kernel';
 
-import { DEMO_HTML_REL_PATH, type DemoBuilderStatus } from './kinds/demo-session-store.ts';
-import { GENERATIONS_DIRNAME, DEMO_KIND_DIR } from './kinds/demo-session-store.ts';
-import { guardedReadSessionStatus, guardedWriteSessionStatus } from './session-status-io.ts';
+import { GENERATIONS_DIRNAME, DEMO_KIND_DIR, type DemoBuilderStatus } from './kinds/demo-session-store.ts';
+import { guardedWriteSessionStatus } from './session-status-io.ts';
 import { LEGACY_SESSION_TERMINAL_PHASES } from './session-phases.ts';
 import { ceilingStatusFields, resolveStartCeilingFor } from './session-start-ceiling.ts';
 import { listDemoSessions } from './bridge-studio-session-index.ts';
 import { safeReadFileInSession } from './studio/session-transcript.ts';
-import { deriveSessionAffordances } from './studio/session-kinds-affordances.ts';
-import { loadSessionKinds, type SessionKindDescriptor } from './studio/session-kinds.ts';
 import {
   deriveRowLifecycle,
   invalidGenerationProjectReason,
@@ -93,14 +80,11 @@ export async function handleDemoRoutes(
       // (isContainedProjectRepoPath — the same guard the serve routes apply),
       // THEN route each leaf through the per-segment identity guard (leaf
       // included) with that now-contained value as the root. A forged
-      // out-of-root path yields no demoUrl (safe default), never a
-      // disclosure. DEMO.html lives in the PROJECT REPO under .forge/demo/.
+      // out-of-root path reads as "no locked demo" (safe default), never a
+      // disclosure.
       const repoContained =
         typeof s.project_repo_path === 'string' &&
         ctx.isContainedProjectRepoPath(s.project_repo_path, { forgeRoot: ctx.forgeRoot, projectsRoot: ctx.projectsRoot });
-      const demoUrl = repoContained && guardedFile(s.project_repo_path, DEMO_HTML_REL_PATH.split('/'), 'read') !== null
-        ? `/api/demo-builder/demo/${encodeURIComponent(s.project)}/${encodeURIComponent(s.session_id)}`
-        : null;
       // W8-A2 (ON-7 defect 1) — see the architect route: the derived lifecycle,
       // and `staleMs` from the runner's own heartbeat/`updated_at`, never the
       // status file's mtime. NOTE the on-disk log dir for this kind is
@@ -119,7 +103,6 @@ export async function handleDemoRoutes(
         targetElement: s.targetElement ?? null,
         iteration: s.iteration,
         prompt: s.prompt,
-        demoUrl,
         hasLockedDemo: repoContained && guardedFile(s.project_repo_path, ['.forge', 'demo', 'demo.lock.json'], 'read') !== null,
         staleMs,
         ...(rowLifecycle ? { lifecycle: rowLifecycle } : {}),
@@ -129,98 +112,19 @@ export async function handleDemoRoutes(
     return true;
   }
 
-  // GET /api/demo-builder/demo/<project>/<sid> — serve the session's DEMO.html
-  // from the PROJECT REPO (.forge/demo/DEMO.html), with a path-escape guard.
-  // Reads status.json to resolve project_repo_path. (Unlike the instructions
-  // /file route, the served file lives in the repo, NOT the session dir.)
-  if (method === 'GET' && url.startsWith('/api/demo-builder/demo/')) {
-    const rest = url.slice('/api/demo-builder/demo/'.length).split('/').map(decodeUrlPart);
-    const [project, sessionId] = rest;
-    if (!project || !sessionId) {
-      sendJson(res, 400, { error: 'expected /api/demo-builder/demo/<project>/<sid>' }, origin);
-      return true;
-    }
-    // SEC-03 WI-6, Half A — route through the SHIPPED choke point
-    // (`resolveDemoSessionDir`, ~1477) instead of calling `demoSessionDir`
-    // raw. `split('/')` above runs on the RAW url BEFORE `decodeURIComponent`,
-    // so a %2F-smuggled ".." survives the split and only becomes a "/"
-    // afterwards — invisible to the truthiness check that used to be the
-    // only gate here. `resolveDemoSessionDir` validates `project`/`sessionId`
-    // by charset (never reaching `join`) AND proves real realpath
-    // containment inside THIS project's own resolved dir.
-    const dirOutcome = resolveDemoSessionDir(ctx.logsRoot, project, sessionId);
-    if (!dirOutcome.ok) {
-      sendJson(res, 400, { error: dirOutcome.reason }, origin);
-      return true;
-    }
-    // SEC-04 (bd forge-ebj) — the status.json READ goes through the guarded
-    // leaf sibling (leaf included) so a symlinked status leaf inside the
-    // resolved-contained session dir is refused, not followed.
-    const status = guardedReadSessionStatus<DemoBuilderStatus>(ctx.logsRoot, sessionDirSegments(project, DEMO_KIND_DIR, sessionId));
-    if (!status) {
-      sendJson(res, 404, { error: 'session not found', project, sessionId }, origin);
-      return true;
-    }
-    // SEC-03 WI-6, Half B — `status.project_repo_path` is untrusted at READ
-    // time (status.json content, not routing input; a forged file on disk
-    // reaches here exactly the way a forged session dir did for Half A). The
-    // OLD check here built BOTH `base` and `requested` from this SAME
-    // untrusted value, so `requested.startsWith(base)` was true BY
-    // CONSTRUCTION for every possible value — a guard that cannot fail is
-    // not a guard, so it is deleted here rather than kept as decoration.
-    // Validate the value itself instead, with the SHIPPED
-    // `isContainedProjectRepoPath` (packages/flows/manifest-path-guard.ts) — the same
-    // guard `invalidProjectRepoPath` (~1610) applies to `project_repo_path`
-    // on every `/start` route. (`invalidProjectRepoPath` itself is not
-    // reused directly: its `candidate === ''` early-return means "absent,
-    // use the caller's default" — correct for a request body at WRITE time,
-    // wrong here, where the field is mandatory and already persisted; a
-    // forged empty string must be REJECTED, not silently treated as fine.)
-    if (typeof status.project_repo_path !== 'string' || !ctx.isContainedProjectRepoPath(status.project_repo_path, { forgeRoot: ctx.forgeRoot, projectsRoot: ctx.projectsRoot })) {
-      sendJson(res, 400, { error: 'session data invalid: project_repo_path is not a valid project directory' }, origin);
-      return true;
-    }
-    // SEC-04 (bd forge-ebj) — project_repo_path is proven contained above, but
-    // the DEMO.html LEAF beneath it could still be a symlink/hardlink out of
-    // root; route the whole leaf path (fixed DEMO_HTML_REL_PATH segments under
-    // the now-contained repo root) through the per-segment identity + nlink
-    // guard so a symlinked DEMO.html is refused, not followed.
-    const demoBody = guardedReadFile(status.project_repo_path, DEMO_HTML_REL_PATH.split('/'));
-    if (demoBody === null) {
-      sendJson(res, 404, { error: 'DEMO.html not found', project, sessionId }, origin);
-      return true;
-    }
-    try {
-      res.writeHead(200, ctx.servedFileHeaders('DEMO.html', origin));
-      res.end(demoBody);
-    } catch (err) {
-      sendJson(res, 500, { error: String(err) }, origin);
-    }
-    return true;
-  }
-
   // GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename> — serve
   // one R4-16 generation-snapshot file out of <sessionDir>/generations/<n>/.
   // ALL FOUR path segments are validated before any fs call: `project`/
-  // `sessionId` go through `resolveDemoSessionDir` above — the ONE choke
-  // point every demo-builder route (this GET route AND the five POST routes
-  // below) resolves a session dir through, closing both the ".."-shaped
-  // escape (pin 2, Finding A) AND a symlinked session dir whose NAME
-  // legitimately passes SAFE_ID_RE (pin 3, Finding B); `n`/`filename`
+  // `sessionId` go through `resolveDemoSessionDir` — the ONE choke point both
+  // this route and `/start` resolve a session dir through, closing both the
+  // ".."-shaped escape (pin 2, Finding A) AND a symlinked session dir whose
+  // NAME legitimately passes SAFE_ID_RE (pin 3, Finding B); `n`/`filename`
   // against GENERATION_NUMBER_RE/GENERATION_FILENAME_RE, structurally
   // forbidding `..`, `/`, an absolute path, or a bare `.`/`..`. The final
   // read then goes through `safeReadFileInSession` (session-transcript.ts's
   // realpath choke point, D11) as belt-and-braces against a symlink escape
   // from WITHIN the already-validated session dir (e.g. one generation-
   // snapshot FILE symlinked out, rather than the session dir itself).
-  //
-  // The sibling /demo/ and (since retired) /fragment/ GET routes remained OUT OF SCOPE
-  // for this round: they still validate `project`/`sessionId` for
-  // non-emptiness only and rely solely on a lexical `startsWith(base)` check
-  // on the resolved file path — a real gap, filed as an evidenced follow-up
-  // rather than fixed here (a containment change for those two wants its own
-  // attack round). Every demo-builder POST route (start/brief/feedback/lock/
-  // abandon), by contrast, IS now covered — see their call sites below.
   const generationMatch = url.match(/^\/api\/demo-builder\/generation\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/);
   if (method === 'GET' && generationMatch) {
     let project: string;
@@ -259,80 +163,10 @@ export async function handleDemoRoutes(
     return true;
   }
 
-  // GET /api/demo-builder/history/<project> — list previously-locked demos
-  // (snapshots under <repo>/.forge/demo/history/<id>/), newest first.
-  const histListMatch = url.match(/^\/api\/demo-builder\/history\/([^/]+)$/);
-  if (method === 'GET' && histListMatch) {
-    const project = decodeUrlPart(histListMatch[1]);
-    // SEC-04 (bd forge-ebj) — `project` was folded raw into
-    // `join(projectsRoot, project, '.forge','demo','history')` and enumerated
-    // with NO guard: a `%2F`-smuggled `../..` project enumerated an
-    // out-of-root history tree, and an in-root project whose `.forge/demo/
-    // history` is a git-plantable SYMLINK was followed out of root by
-    // readdirSync. Gate the request-derived `project` (its OWN segment under
-    // the trusted projectsRoot) first — a traversed/symlinked project is a 400
-    // — then route the history readdir + each per-id leaf through the guard so
-    // a symlinked history dir (or a symlinked id/leaf beneath it) is refused,
-    // never followed. A legit project with no history yet reads as empty.
-    const projGuard = resolveGuardedPath(ctx.projectsRoot, [project]);
-    if (!projGuard.ok) {
-      sendJson(res, 400, { error: 'invalid project' }, origin);
-      return true;
-    }
-    const histSegs = [project, '.forge', 'demo', 'history'];
-    const entries: Array<Record<string, unknown>> = [];
-    const ids = guardedReadDir(ctx.projectsRoot, histSegs) ?? [];
-    for (const id of ids) {
-      if (guardedFile(ctx.projectsRoot, [...histSegs, id, 'DEMO.html'], 'read') === null) continue;
-      const metaRaw = guardedReadFile(ctx.projectsRoot, [...histSegs, id, 'meta.json']);
-      const meta = (metaRaw !== null ? ctx.safeParseJson<Record<string, unknown>>(metaRaw) : null) ?? {};
-      entries.push({
-        id,
-        demoUrl: `/api/demo-builder/history/${encodeURIComponent(project)}/${encodeURIComponent(id)}`,
-        lockedAt: typeof meta.locked_at === 'string' ? meta.locked_at : null,
-        prompt: typeof meta.prompt === 'string' ? meta.prompt : '',
-        iterations: typeof meta.iterations === 'number' ? meta.iterations : null,
-      });
-    }
-    entries.sort((a, b) => String(b.lockedAt ?? '').localeCompare(String(a.lockedAt ?? '')));
-    sendJson(res, 200, { history: entries }, origin);
-    return true;
-  }
-
-  // GET /api/demo-builder/history/<project>/<id> — serve a snapshotted DEMO.html.
-  const histServeMatch = url.match(/^\/api\/demo-builder\/history\/([^/]+)\/([^/]+)$/);
-  if (method === 'GET' && histServeMatch) {
-    const project = decodeUrlPart(histServeMatch[1]);
-    const id = decodeUrlPart(histServeMatch[2]);
-    // SEC-04 (bd forge-ebj) — the old `requested.startsWith(base)` was
-    // self-defeating: `base` and `requested` were BOTH built from the same
-    // untrusted `project`, so a `../..` traversal sat in BOTH sides and the
-    // check was tautological; and a symlinked `.forge/demo/history` dir is
-    // lexically inside `base` yet readFileSync followed it out of root. Route
-    // the WHOLE path (project AND id each as their OWN segment under the
-    // trusted projectsRoot, DEMO.html leaf included) through the per-segment
-    // identity guard, which the lexical prefix check structurally cannot do. A
-    // rejected/absent path both collapse to 404 (no existence oracle).
-    const demoHtml = guardedReadFile(ctx.projectsRoot, [project, '.forge', 'demo', 'history', id, 'DEMO.html']);
-    if (demoHtml === null) {
-      sendJson(res, 404, { error: 'demo not found', project, id }, origin);
-      return true;
-    }
-    try {
-      res.writeHead(200, ctx.servedFileHeaders('DEMO.html', origin));
-      res.end(demoHtml);
-    } catch (err) {
-      sendJson(res, 500, { error: String(err) }, origin);
-    }
-    return true;
-  }
-
-
-  // R4-16 round 2 (pin 3, Finding A) — every route below resolves its
-  // session dir through `resolveDemoSessionDir`, the ONE choke point (see
-  // its own header comment, above the GET generation route). Each rejects
-  // with a 400 naming the offending value BEFORE any read, write,
-  // `mkdirSync`, or spawn.
+  // R4-16 round 2 (pin 3, Finding A) — `/start` resolves its session dir
+  // through `resolveDemoSessionDir`, the ONE choke point (see its own header
+  // comment), and rejects with a 400 naming the offending value BEFORE any
+  // write or `mkdirSync`.
   if (method === 'POST' && url === '/api/demo-builder/start') {
     try {
       const body = (await ctx.readBody()) as { project?: string; mode?: 'create' | 'update'; projectRepoPath?: string; targetElement?: string; modelTier?: unknown };
@@ -420,101 +254,13 @@ export async function handleDemoRoutes(
       ctx.broadcastDemoChanged();
       sendJson(res, 200, { ok: true, sessionId, mode }, origin);
     } catch (err) {
-      // sanitizeError, not String(err) — the same helper 13 sibling routes in
-      // this file already use. A genuine fs error on the status write (EACCES,
+      // sanitizeError, not String(err). A genuine fs error on the status write (EACCES,
       // ENOSPC) otherwise echoes an absolute filesystem path into the response.
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
     }
     return true;
   }
 
-  // There is no `/api/demo-builder/{brief,feedback,abandon}` route here
-  // (row 206 sweep, forge-8vfn.8.5.56). Measured unused: `demoBuilderBrief`/
-  // `demoBuilderFeedback`/`demoBuilderAbandon` (`apps/studio/lib/bridge-client-interviews.ts`)
-  // have no caller anywhere in `apps/studio` — every demo-builder affordance
-  // the UI actually drives (briefing, feedback, abandon) POSTs through
-  // the generic `question-form`/`verdict` affordance (`postSessionAffordance`,
-  // `packages/sessions/kinds/demo-builder.ts`'s `handleDemoBrief`/
-  // `handleDemoVerdict`, phase-gated via `deriveSessionAffordances`), each
-  // arm individually phase-gated rather than spawning unconditionally.
-  //
-  // `/api/demo-builder/lock` is the one demo-builder route here:
-  // `demoBuilderLock` IS called (`apps/studio/app/sessions/[kind]/[sessionId]/page.tsx`
-  // and `GenerationGallery.tsx`), so it spawns through the SAME
-  // phase gate its generic twin's verdict-approve already enforces — read
-  // from the shared `deriveSessionAffordances` derivation, not a hand-kept
-  // second copy of "which phase may lock".
-
-  // POST /api/demo-builder/lock {project, sessionId, generation?} — lock the
-  // current demo in. R4-16: an optional `generation` names which snapshot to
-  // lock — structurally validated (integer ≥ 1) BEFORE any write, so a
-  // rejected request never mutates status.json.
-  if (method === 'POST' && url === '/api/demo-builder/lock') {
-    try {
-      const body = (await ctx.readBody()) as { project?: string; sessionId?: string; generation?: unknown };
-      if (!body.project || !body.sessionId) {
-        sendJson(res, 400, { error: 'project and sessionId are required' }, origin);
-        return true;
-      }
-      const dirOutcome = resolveDemoSessionDir(ctx.logsRoot, body.project, body.sessionId);
-      if (!dirOutcome.ok) {
-        sendJson(res, 400, { error: dirOutcome.reason }, origin);
-        return true;
-      }
-      const hasGeneration = Object.prototype.hasOwnProperty.call(body, 'generation') && body.generation !== undefined;
-      if (hasGeneration && !(typeof body.generation === 'number' && Number.isInteger(body.generation) && body.generation >= 1)) {
-        sendJson(res, 400, { error: `generation must be an integer >= 1, got ${JSON.stringify(body.generation)}` }, origin);
-        return true;
-      }
-      // SEC-04 (bd forge-ebj) — status.json read+write through the guarded leaf
-      // siblings (leaf-symlink close).
-      const dirSegs = sessionDirSegments(body.project, DEMO_KIND_DIR, body.sessionId);
-      const status = guardedReadSessionStatus<DemoBuilderStatus>(ctx.logsRoot, dirSegs);
-      if (!status) {
-        sendJson(res, 404, { error: 'session not found', sessionId: body.sessionId }, origin);
-        return true;
-      }
-      // Row 206 (forge-8vfn.8.5.56) — this arm spawns only from a phase
-      // whose row derives a `verdict` affordance for this kind (today:
-      // `awaiting-review` — `studio/session-kinds.yaml`), via the SAME
-      // derivation the generic twin's own verdict-approve write gates on,
-      // not a second, hand-kept "awaiting-review" literal. FAILS CLOSED:
-      // a registry that cannot load is answered 500, naming the load
-      // error — this gate never falls through to "allow" on an
-      // undeterminable phase.
-      let demoDescriptor: SessionKindDescriptor | undefined;
-      try {
-        demoDescriptor = loadSessionKinds(ctx.forgeRoot).find((d) => d.id === 'demo');
-      } catch (err) {
-        sendJson(res, 500, { error: `demo-builder lock: the session-kinds registry failed to load — refusing rather than guessing the phase gate: ${sanitizeError(err)}` }, origin);
-        return true;
-      }
-      const verdictCurrentlyAvailable = demoDescriptor !== undefined
-        && deriveSessionAffordances(demoDescriptor, status.phase).some((a) => a.kind === 'verdict');
-      if (!verdictCurrentlyAvailable) {
-        sendJson(res, 409, { error: `session is not awaiting review (phase: ${status.phase})`, sessionId: body.sessionId }, origin);
-        return true;
-      }
-      // Row 206 part (a) — claim BEFORE this write: the m7-e-r206-fixgate-s1
-      // capture is this exact route writing `phase: 'locking'` and then
-      // finding the prior turn's exit window still live.
-      ctx.claimAgentTurnSlot(ctx.forgeRoot, 'demo-builder', body.sessionId);
-      if (guardedWriteSessionStatus<DemoBuilderStatus>(ctx.logsRoot, dirSegs, {
-        ...status,
-        phase: 'locking',
-        ...(hasGeneration ? { selectedGeneration: body.generation as number } : {}),
-      }) === null) {
-        sendJson(res, 400, { error: 'invalid session path', sessionId: body.sessionId }, origin);
-        return true;
-      }
-      ctx.spawnClaimedAgentTurn(ctx.forgeRoot, 'demo-builder', body.project, body.sessionId);
-      ctx.broadcastDemoChanged();
-      sendJson(res, 200, { ok: true, ...ctx.dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/demo-builder/lock', body.sessionId) }, origin);
-    } catch (err) {
-      if (!sendIfDispatchRefused(res, err, origin)) sendJson(res, 500, { error: String(err) }, origin);
-    }
-    return true;
-  }
   return false;
 }
 
@@ -571,7 +317,7 @@ function invalidGenerationSessionIdReason(id: string): string | null {
 
 /**
  * R4-16 round 2 (pin 3, Findings A + B, both BLOCKER) — the ONE choke point
- * every demo-builder route uses to turn a CALLER-SUPPLIED `project` +
+ * both demo-builder routes that take one use to turn a CALLER-SUPPLIED `project` +
  * `sessionId` into a session dir. This is the ONLY place a caller-supplied
  * `project`/`sessionId` is turned into a session dir via `demoSessionDir(
  * join(ctx.projectsRoot, project), sessionId)` in the demo-builder handler
@@ -580,10 +326,10 @@ function invalidGenerationSessionIdReason(id: string): string | null {
  * enumerated, never caller-supplied — so it is deliberately outside this
  * function's coverage, not an oversight; the original wording overstated
  * this as the ONLY caller of `demoSessionDir` full stop, which is what let
- * the `/demo/` and (since retired, forge-mfv5.2.8) `/fragment/` GET routes be written straight past
+ * two since-retired GET routes be written straight past
  * this choke point undetected) — round 1 validated `project`/`sessionId` on
  * the GET generation route alone, which closed that one ROUTE, not the class: the
- * five sibling routes (start/brief/feedback/lock/abandon) built the exact
+ * sibling write routes (only `/start` survives) built the exact
  * same unguarded call themselves and reached `readSessionStatus`/
  * `writeSessionStatus` (no containment of their own) with only a
  * non-emptiness check on the inputs (AT-43/44, reproduced live).

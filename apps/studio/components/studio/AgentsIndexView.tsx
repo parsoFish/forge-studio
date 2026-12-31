@@ -4,8 +4,8 @@
  * (`components/studio/agent-builder/RunView.tsx`): the actual
  * `app/agents/page.tsx` is a thin client shell that fetches the agent
  * roster (`fetchStudioAgents` — the SAME fetch `/library` already makes)
- * and this section's "recent agent runs" ledger (`lib/agents-index.ts`'s
- * `fetchRecentAgentRuns`) and renders `<AgentsIndexView .../>` with the
+ * and this section's "recent agent runs" ledger (`lib/studio-client.ts`'s
+ * `fetchRecentAgentRunsAggregate`) and renders `<AgentsIndexView .../>` with the
  * resolved data. `StudioNav` is mounted by the page shell and handed in as
  * the `nav` prop, rendered first inside the `main[data-page]`, so this
  * component stays renderable via `renderToStaticMarkup` without the router
@@ -61,11 +61,8 @@ export type AgentsIndexViewProps = {
    *  failure state INSTEAD of "No agents yet — create your first one." */
   error?: { message: string; status?: number } | null;
   onRetry?: () => void;
-  /** W7-FIX-A1 (A1-09): how many per-agent history reads came back
-   *  `'unresolved'` (of `recentRunsTotal` fanned out) — rendered as an honest
-   *  notice ABOVE the rows that WERE read; 0/omitted = every read settled. */
-  recentRunsUnresolved?: number;
-  recentRunsTotal?: number;
+  /** The recent-runs read's own failure — separate from the roster's `error`. */
+  recentRunsError?: { message: string; status?: number } | null;
   onRetryRecentRuns?: () => void;
   /** W7-B5 (agents-40): the bound the current rows were fetched under —
    *  published as `data-limit` so a truncated list is never silent. */
@@ -80,7 +77,7 @@ export type AgentsIndexViewProps = {
 
 export function AgentsIndexView({
   ready, agents, recentRunsReady, recentRuns, nowMs, error = null, onRetry,
-  recentRunsUnresolved = 0, recentRunsTotal = 0, onRetryRecentRuns,
+  recentRunsError = null, onRetryRecentRuns,
   recentRunsLimit, onShowAllRecentRuns = null, nav = null,
 }: AgentsIndexViewProps) {
   return (
@@ -178,9 +175,8 @@ export function AgentsIndexView({
           ready={recentRunsReady}
           rows={recentRuns}
           nowMs={nowMs}
-          unresolved={recentRunsUnresolved}
-          total={recentRunsTotal}
-          onRetryUnresolved={onRetryRecentRuns}
+          error={recentRunsError}
+          onRetry={onRetryRecentRuns}
           {...(recentRunsLimit !== undefined ? { limit: recentRunsLimit } : {})}
           onShowAll={onShowAllRecentRuns}
         />

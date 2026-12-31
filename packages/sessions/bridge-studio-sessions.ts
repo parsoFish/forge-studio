@@ -110,7 +110,7 @@
  *     with it: a corrupt verdicts.json used to make the session
  *     unrenderable, so the operator could not approve/reject/revise their
  *     way out of the very state that produced it. Fail-closed, scoped to the
- *     one pane. A `deriveSessionArtifact` throw (reserved artifact kind)
+ *     one pane. A `deriveSessionArtifact` throw (unrecognised artifact kind)
  *     surfaces as a 500 — never a 200 with an empty artifact.
  */
 
@@ -560,7 +560,7 @@ export async function handleStudioSessionsRoutes(
         artifact = deriveSessionArtifact({ descriptor, sessionDir, parseManifest: ctx.parseManifest });
       }
     } catch (err) {
-      // A reserved (or otherwise unrecognised) artifact kind — an explicit
+      // An unrecognised artifact kind — an explicit
       // error, never a 200 with an empty artifact.
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
       return true;

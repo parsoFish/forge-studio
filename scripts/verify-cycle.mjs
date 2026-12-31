@@ -479,7 +479,7 @@ function assessOutcomes({ finalStatus, cost, repoPath, cycleId, initiativeId, pr
 }
 
 async function startWatch() {
-  // Reuse existing forge watch on 4124/4123 if up; else spawn.
+  // Reuse an existing forge studio on 4124/4123 if up; else spawn.
   const probe = async (url) => {
     try {
       const c = new AbortController();
@@ -779,7 +779,7 @@ async function driveArchitect(page, watch, { project, idea, repoPath }) {
 
     // Best-effort: focus the dedicated architect screen for the frame gallery.
     try {
-      await page.goto(`${watch.uiUrl}/architect/${encodeURIComponent(sessionId)}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${watch.uiUrl}/sessions/architect/${encodeURIComponent(sessionId)}`, { waitUntil: 'domcontentloaded' });
     } catch { /* */ }
 
     const deadline = Date.now() + 25 * 60_000; // generous — the architect runs the real SDK
@@ -947,7 +947,7 @@ async function main() {
     }
   }
 
-  log('starting forge watch…');
+  log('starting forge studio…');
   // Every exit below (return OR throw, incl. the REFUSING throw further
   // down) runs through this ONE finally, which tears down a studio this run
   // SPAWNED and never one it only REUSED (M7-A row 82; verify-cycle-teardown.mjs).

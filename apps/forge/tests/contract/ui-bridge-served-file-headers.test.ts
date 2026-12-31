@@ -11,26 +11,21 @@
  * exploit exists — this pins a MISSING DEFENCE, not a demonstrated breach.
  *
  * `contentTypeFor` (apps/forge/bridge-cycle-data.ts, carved out of ui-bridge.ts
- * by forge-4zk) has SEVEN call sites across FIVE route families — re-derived
- * by `grep -n "contentTypeFor" apps/forge/bridge-cycle-data.ts` before writing
- * this file, not copied from any brief unverified:
+ * by forge-4zk) reaches THREE served-file routes:
  *
  *   GET /api/artifact/<cycleId>/<filename>
  *   GET /api/architect/file/<project>/<sid>/<filename>
- *   GET /api/instructions/file/<project>/<sid>/<filename>
- *   GET /api/demo-builder/demo/<project>/<sid>                (DEMO.html)
  *   GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename>
- *   GET /api/demo-builder/history/<project>/<id>               (DEMO.html)
  *
  * Two kinds of assertion:
  *   1. Per-route, real-request-path pins (one `before()`-seeded fixture per
- *      route, all six driven through a live `startBridge()` — never a
+ *      route, all three driven through a live `startBridge()` — never a
  *      helper called directly, so a route that forgets to wire the helper
  *      in shows up here, not just in the source ratchet).
  *   2. A source-level ENUMERATION RATCHET: `contentTypeFor` must have no
  *      direct caller anywhere in apps/forge/bridge-cycle-data.ts outside the
  *      one hardening helper (`servedFileHeaders`) — this is what catches the
- *      SEVENTH route a future change adds, which the six fixtures above
+ *      FOURTH route a future change adds, which the three fixtures above
  *      structurally cannot.
  *
  * Header-injection scope, checked per mechanism rather than assumed:
@@ -51,7 +46,6 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { startBridge } from '../../ui-bridge.ts';
-import type { DemoBuilderStatus } from '@forge/sessions';
 
 process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
 
@@ -63,9 +57,6 @@ let close: () => Promise<void>;
 
 const CYCLE_ID = 'served-headers-cycle';
 const ARCH_SID = '2026-08-23T00-00-00';
-const INSTR_SID = '2026-08-23T00-00-01';
-const DEMO_SID = 'demo-session-1';
-const HIST_ID = 'hist-1';
 let genSid: string; // minted by the real /start route inside before()
 
 function repoDir(): string {
@@ -75,22 +66,6 @@ function repoDir(): string {
 /** Session dirs live under the logs root, never in the ground (repoDir()). */
 function sessionsHome(): string {
   return join(logsRoot, '_sessions', 'demo');
-}
-
-function plantStatus(sessionDir: string, status: DemoBuilderStatus): void {
-  mkdirSync(sessionDir, { recursive: true });
-  writeFileSync(join(sessionDir, 'status.json'), JSON.stringify({ ...status, updated_at: new Date().toISOString() }, null, 2));
-}
-
-function makeStatus(overrides: Partial<DemoBuilderStatus> & { project: string; project_repo_path: string }): DemoBuilderStatus {
-  return {
-    session_id: 'sid',
-    phase: 'awaiting-review',
-    iteration: 1,
-    prompt: '',
-    updated_at: new Date().toISOString(),
-    ...overrides,
-  } as DemoBuilderStatus;
 }
 
 async function post(path: string, body: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
@@ -123,30 +98,9 @@ before(async () => {
   mkdirSync(join(sessionsHome(), '_architect', ARCH_SID), { recursive: true });
   writeFileSync(join(sessionsHome(), '_architect', ARCH_SID, 'PLAN.html'), '<!doctype html><body>arch plan</body>');
 
-  // Route 3 — GET /api/instructions/file/<project>/<sid>/<filename>
-  mkdirSync(join(sessionsHome(), '_instructions', INSTR_SID), { recursive: true });
-  writeFileSync(join(sessionsHome(), '_instructions', INSTR_SID, 'AGENTS.draft.md'), '# draft');
-
-  // Route 4 — GET /api/demo-builder/demo/<project>/<sid> (the fragment
-  // route that was route 5 went with the per-element fragments, forge-mfv5.2.8)
-  mkdirSync(join(repoDir(), '.forge', 'demo'), { recursive: true });
-  writeFileSync(join(repoDir(), '.forge', 'demo', 'DEMO.html'), '<!doctype html><body>demo</body>');
-  plantStatus(
-    join(sessionsHome(), '_demo', DEMO_SID),
-    makeStatus({ session_id: DEMO_SID, project: 'demo', project_repo_path: repoDir() }),
-  );
-
-  // Route 7 — GET /api/demo-builder/history/<project>/<id>
-  mkdirSync(join(repoDir(), '.forge', 'demo', 'history', HIST_ID), { recursive: true });
-  writeFileSync(join(repoDir(), '.forge', 'demo', 'history', HIST_ID, 'DEMO.html'), '<!doctype html><body>history demo</body>');
-  writeFileSync(
-    join(repoDir(), '.forge', 'demo', 'history', HIST_ID, 'meta.json'),
-    JSON.stringify({ locked_at: '2026-08-23T00:00:00.000Z', prompt: 'x', iterations: 1 }),
-  );
-
   ({ url, close } = await startBridge({ forgeRoot, port: 0 }));
 
-  // Route 6 — GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename>.
+  // Route 3 — GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename>.
   // Minted through the real /start route (so status.json + project_repo_path
   // are exactly what a real session carries), then the generation snapshot is
   // written directly onto disk — mirrors apps/forge/tests/integration/ui-bridge-demo-generations.test.ts.
@@ -190,26 +144,8 @@ const ROUTES: RouteCase[] = [
     wantDispositionFilename: 'PLAN.html',
   },
   {
-    name: 'GET /api/instructions/file/<project>/<sid>/<filename> (.md)',
-    path: () => `/api/instructions/file/demo/${encodeURIComponent(INSTR_SID)}/AGENTS.draft.md`,
-    wantContentTypeFamily: 'plain',
-    wantDispositionFilename: 'AGENTS.draft.md',
-  },
-  {
-    name: 'GET /api/demo-builder/demo/<project>/<sid> (DEMO.html)',
-    path: () => `/api/demo-builder/demo/demo/${DEMO_SID}`,
-    wantContentTypeFamily: 'html',
-    wantDispositionFilename: 'DEMO.html',
-  },
-  {
     name: 'GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename>',
     path: () => `/api/demo-builder/generation/demo/${genSid}/1/DEMO.html`,
-    wantContentTypeFamily: 'html',
-    wantDispositionFilename: 'DEMO.html',
-  },
-  {
-    name: 'GET /api/demo-builder/history/<project>/<id> (DEMO.html)',
-    path: () => `/api/demo-builder/history/demo/${HIST_ID}`,
     wantContentTypeFamily: 'html',
     wantDispositionFilename: 'DEMO.html',
   },
@@ -367,17 +303,16 @@ test('enumeration ratchet: contentTypeFor has NO direct callers in apps/forge/br
   );
 });
 
-test('enumeration re-derivation: exactly 6 res.writeHead(200, ...) call sites reference the hardening helper, across the host AND the carved session routes', () => {
+test('enumeration re-derivation: exactly 3 res.writeHead(200, ...) call sites reference the hardening helper, across the host AND the carved session routes', () => {
   // This pin is defense-in-depth for a security invariant: every file served on
   // the bridge origin must get its content-type through `servedFileHeaders`, so
   // the CSP / x-content-type-options / content-disposition hardening rides along.
   //
-  // forge-mfv5.2.8 retired the fragment route, so seven became six — a route
-  // REMOVED, not carved, which is the one reason this count may drop.
+  // The count drops only when a route is REMOVED, never when one is carved.
   //
-  // M4's session-routes carve moved one of the seven call sites out of
+  // M4's session-routes carve moved one of the call sites out of
   // `apps/forge/ui-bridge.ts` and into `@forge/sessions`, where the helper arrives
-  // injected and so reads `ctx.servedFileHeaders(`. Decrementing this count to 6
+  // injected and so reads `ctx.servedFileHeaders(`. Decrementing this count
   // would have kept the test green while the guard went BLIND to the route that
   // moved — a defense-in-depth lint has to follow the dispatch it backstops.
   // So the pin now spans both files and states the split.
@@ -394,14 +329,9 @@ test('enumeration re-derivation: exactly 6 res.writeHead(200, ...) call sites re
       expected: 1,
     },
     {
-      path: join(import.meta.dirname, '..', '..', '..', '..', 'packages', 'sessions', 'bridge-studio-instructions.ts'),
-      rel: 'packages/sessions/bridge-studio-instructions.ts',
-      expected: 1,
-    },
-    {
       path: join(import.meta.dirname, '..', '..', '..', '..', 'packages', 'sessions', 'bridge-studio-demo.ts'),
       rel: 'packages/sessions/bridge-studio-demo.ts',
-      expected: 3,
+      expected: 1,
     },
   ];
   let total = 0;
@@ -420,5 +350,5 @@ test('enumeration re-derivation: exactly 6 res.writeHead(200, ...) call sites re
     );
     total += matches.length;
   }
-  assert.equal(total, 6, `the invariant is about the six served-file routes as a whole, wherever they live — found ${total}`);
+  assert.equal(total, 3, `the invariant is about the three served-file routes as a whole, wherever they live — found ${total}`);
 });

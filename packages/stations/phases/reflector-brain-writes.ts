@@ -223,7 +223,7 @@ export async function runReflectorBrainWrites(
       initiativeId: input.initiativeId,
       parentEventId: startEventId,
       cause: 'brain-gate-failed',
-      detail: 'F-13 brain-first gate failed (zero brain reads) — reflection abandoned before retention/lint/recap',
+      detail: 'F-13 brain-first gate failed (zero brain reads) — reflection abandoned before retention/lint',
       skill: def.slug,
     });
     return { ok: false };
@@ -350,8 +350,8 @@ function readEventLog(logFilePath: string): EventLogEntry[] {
 /**
  * List theme files the reflector wrote this pass (mtime >= sinceMs).
  * Returns minimal metadata for the retention heuristic. Exported: also used
- * by `reflector.ts`'s own post-write tail (recap + reflection.json) so both
- * files agree on ONE definition of "fresh".
+ * by `reflector.ts`'s own post-write tail (reflection.json) so both agree on
+ * ONE definition of "fresh".
  */
 export function listFreshThemes(themesDir: string, sinceMs: number): ThemeMeta[] {
   if (!existsSync(themesDir)) return [];

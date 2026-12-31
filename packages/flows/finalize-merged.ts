@@ -28,7 +28,6 @@ import { getPaths } from './queue.ts';
 import { confirmPrMerged } from './pr.ts';
 import { pendingFixWorkItems } from './fix-work-items.ts';
 import { runClosure, promoteMergedToDone } from './phases/closure.ts';
-import { writeCycleReport } from './cycle-report.ts';
 import { createLogger, type EventLogger } from '@forge/kernel';
 import * as worktree from './worktree.ts';
 import type { WorktreeHandle } from './worktree.ts';
@@ -385,18 +384,6 @@ function makeDefaultFinalizeOne(
       pruneWiWorktrees: pruneWiWorktreesFn,
       logsRoot,
     });
-
-    // report.md was written once at cycle.end (pr-open). Now that the merge is
-    // confirmed + finalized, regenerate it so the report reflects the MERGED
-    // state (baseline/diff render against the merge commit) instead of staying
-    // permanently "Status: pr-open / no merge event recorded".
-    if (input.cycleId) {
-      try {
-        writeCycleReport({ cycleId: input.cycleId });
-      } catch {
-        /* report regeneration is best-effort — never block finalize on it */
-      }
-    }
     return true;
   };
 }

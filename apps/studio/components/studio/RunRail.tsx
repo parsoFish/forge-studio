@@ -1,18 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 import type { Flow, Run } from '@/lib/studio-client';
 import { gateArtifactHref } from '@/lib/gate-artifact-href';
-import { initialCollapsed, railStorageKey, serializeCollapsed, visibleGroupRuns, type RailCollapsed } from '@/lib/run-rail-collapse';
 import { describeOperatorStop, describeRoundHalt, describeStopOnBudget, runFailureNoteKind } from '@/lib/run-controls';
 
 // ---------------------------------------------------------------------------
 // RunRail — left panel listing runs grouped by status. Each group is a
-// COLLAPSIBLE section (chevron + count) so the rail stays navigable as runs
-// pile up; the rail is height-bounded by its flex parent and scrolls
-// internally rather than growing the page.
+// labelled section with its count; the rail is height-bounded by its flex
+// parent and scrolls internally rather than growing the page.
 // Groups: NEEDS YOU (gated) / ACTIVE / FAILED / QUEUED (planned) / COMPLETE.
 // ---------------------------------------------------------------------------
 
@@ -20,12 +17,9 @@ interface RunRailProps {
   runs: Run[];
   activeRunId: string | null;
   onSelect: (runId: string) => void;
-  /** W7-A3 (flows-31): the flow id keys the persisted group-collapse state
-   *  (`forge-run-groups:<flowId>`, next to the run selection's own key). */
-  flowId?: string;
-  /** 7.6.62 — the flow DEFINITION, not just its id. The gate KIND lives on the
+  /** 7.6.62 — the flow DEFINITION. The gate KIND lives on the
    *  parked node (`node.gate`), and `run.gate` is only the node ID, so a rail
-   *  holding `flowId` alone could not derive it and hardcoded `verdict` for any
+   *  without the definition could not derive it and hardcoded `verdict` for any
    *  gated run — sending a PLAN-gated architect run to a review verdict that
    *  does not exist for it. Optional: a caller without the definition gets no
    *  gate link rather than a wrong one. */
@@ -45,36 +39,7 @@ function statusDotStatus(status: Run['status']): string {
   return status;
 }
 
-export function RunRail({ runs, activeRunId, onSelect, flowId = '', flow = null }: RunRailProps) {
-  // Per-group collapse state. W7-A3 (flows-31): persisted per flow in
-  // sessionStorage (the run SELECTION already was) and, absent a stored
-  // choice, COMPLETE starts collapsed once it outgrows the threshold — the
-  // rail is height-bounded by its flex parent and scrolls internally.
-  const [collapsed, setCollapsed] = useState<RailCollapsed>({});
-  const completeCount = runs.filter((r) => r.status === 'complete').length;
-  useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = sessionStorage.getItem(railStorageKey(flowId));
-    } catch {
-      /* sessionStorage unavailable (SSR/private mode) — non-fatal */
-    }
-    setCollapsed(initialCollapsed(stored, { complete: completeCount }));
-    // Re-derive when the flow changes or the complete pile crosses the
-    // threshold before the operator has expressed a choice.
-  }, [flowId, completeCount]);
-  const toggle = (status: Run['status']) => {
-    setCollapsed((c) => {
-      const next = { ...c, [status]: !(c[status] ?? false) };
-      try {
-        sessionStorage.setItem(railStorageKey(flowId), serializeCollapsed(next));
-      } catch {
-        /* non-fatal */
-      }
-      return next;
-    });
-  };
-
+export function RunRail({ runs, activeRunId, onSelect, flow = null }: RunRailProps) {
   if (runs.length === 0) {
     return (
       <div
@@ -113,14 +78,9 @@ export function RunRail({ runs, activeRunId, onSelect, flowId = '', flow = null 
       {GROUPS.map(({ label, status }) => {
         const group = runs.filter((r) => r.status === status);
         if (group.length === 0) return null;
-        const isCollapsed = collapsed[status] ?? false;
         return (
-          <div key={status} data-run-group={status} data-group-collapsed={isCollapsed ? 'true' : 'false'} data-group-count={group.length}>
-            <button
-              type="button"
-              data-action="toggle-run-group"
-              aria-expanded={!isCollapsed}
-              onClick={() => toggle(status)}
+          <div key={status} data-run-group={status} data-group-count={group.length}>
+            <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -134,24 +94,8 @@ export function RunRail({ runs, activeRunId, onSelect, flowId = '', flow = null 
                 textTransform: 'uppercase',
                 color: 'var(--faint)',
                 padding: '10px 14px 6px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                textAlign: 'left',
               }}
             >
-              <span
-                aria-hidden
-                style={{
-                  fontSize: 8,
-                  lineHeight: 1,
-                  display: 'inline-block',
-                  transition: 'transform 0.12s',
-                  transform: isCollapsed ? 'rotate(-90deg)' : 'none',
-                }}
-              >
-                ▼
-              </span>
               <span>{label}</span>
               <span
                 style={{
@@ -167,17 +111,13 @@ export function RunRail({ runs, activeRunId, onSelect, flowId = '', flow = null 
               >
                 {group.length}
               </span>
-            </button>
-            {/* W7-FIX-A3: a collapsed group still renders the SELECTED run's
-                card (`data-pinned-selection="true"`) — collapse hides the
-                pile, never the selection. */}
-            {visibleGroupRuns(group, isCollapsed, activeRunId).map((run) => (
+            </div>
+            {group.map((run) => (
               <RunCard
                 flow={flow}
                 key={run.id}
                 run={run}
                 isSelected={run.id === activeRunId}
-                pinned={isCollapsed}
                 onSelect={onSelect}
               />
             ))}
@@ -195,14 +135,11 @@ export function RunRail({ runs, activeRunId, onSelect, flowId = '', flow = null 
 function RunCard({
   run,
   isSelected,
-  pinned = false,
   onSelect,
   flow = null,
 }: {
   run: Run;
   isSelected: boolean;
-  /** Rendered inside a COLLAPSED group because it is the selection. */
-  pinned?: boolean;
   onSelect: (id: string) => void;
   /** 7.6.62 — the flow DEFINITION, the only place the parked node's gate KIND
    *  lives. Null means no gate link rather than a guessed one. */
@@ -233,7 +170,6 @@ function RunCard({
       data-run-id={run.id}
       data-run-status={run.status}
       data-reflection-lost={run.reflectionLost}
-      {...(pinned ? { 'data-pinned-selection': 'true' } : {})}
       onClick={() => onSelect(run.id)}
       style={{
         display: 'flex',

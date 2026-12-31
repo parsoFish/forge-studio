@@ -13,34 +13,41 @@
  *     can't silently re-add a dead dispatch branch,
  *   - the surviving dispatchable commands (studio lint, architect, brain) still
  *     dispatch (no "unknown command"),
- *   - `forge --help` advertises ONLY init/studio/studio lint, never the retired
- *     verbs nor the internalised `architect run`.
+ *   - `forge --help` advertises ONLY studio/studio lint/preflight, never the
+ *     retired verbs nor the internalised `architect run`,
+ *   - `forge studio` scaffolds its own install on first launch, so no separate
+ *     setup verb is needed.
  *
  * We spawn the real CLI entrypoint (the dispatch switch only exists there) and only
- * exercise commands with a fast, no-op failure path — never serve/studio/init
- * (long-lived or side-effecting).
+ * exercise commands with a fast, no-op failure path — never serve/studio
+ * (long-lived or side-effecting) against this checkout.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
-const CLI = resolve(import.meta.dirname, '..', '..', 'cli.ts');
+const HOST_DIR = resolve(import.meta.dirname, '..', '..');
+const CLI = join(HOST_DIR, 'cli.ts');
 
 type Run = { status: number | null; stdout: string; stderr: string };
 
-function runForge(args: string[]): Run {
+function runForge(args: string[], cli = CLI): Run {
   const r = spawnSync(
     process.execPath,
-    ['--experimental-strip-types', CLI, ...args],
+    ['--experimental-strip-types', cli, ...args],
     { encoding: 'utf8', timeout: 30_000 },
   );
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-// M7-5 lifecycle verbs + the S9/DEC-6 retired operator cycle-management/recovery verbs.
+// M7-5 lifecycle verbs + the S9/DEC-6 retired operator cycle-management/recovery verbs,
+// + `init`: the `forge studio` preflight scaffolds the install.
 const REMOVED = [
+  'init',
   'start', 'stop', 'pause', 'resume', 'status',
   'cycle', 'enqueue', 'metrics', 'review', 'report', 'log', 'requeue',
 ];
@@ -92,7 +99,7 @@ test("kept: 'forge studio lint' still dispatches", () => {
   assert.doesNotMatch(r.stderr, /unknown command:/, r.stderr);
 });
 
-test('help: advertises only init/studio/studio lint, not the retired verbs', () => {
+test('help: advertises only studio/studio lint/preflight, not the retired verbs', () => {
   const r = runForge(['--help']);
   assert.equal(r.status, 0);
   const help = r.stdout;
@@ -109,13 +116,33 @@ test('help: advertises only init/studio/studio lint, not the retired verbs', () 
   // R2-01-F3a: the generic agent-run path is an INTERNAL spawn target too — hidden.
   assert.doesNotMatch(help, /forge agent\b/, 'agent run must be hidden from help');
   // The surviving operator surface IS advertised.
-  for (const kept of ['forge init', 'forge studio']) {
-    assert.match(help, new RegExp(kept), `help should advertise '${kept}'`);
-  }
+  assert.match(help, /forge studio \[/, 'help should advertise the launcher');
   assert.match(help, /forge studio lint/, 'help should advertise the studio lint gate');
   // DEC-6 retires cycle management from the CLI, not the contract check: the operator
   // runs `forge preflight <project>` directly, so it must be discoverable.
   assert.match(help, /forge preflight/, 'help should advertise the contract check');
+});
+
+// The CLI derives its root from its own location, so an empty install is a copy of the host
+// directory alone. `--attach` with no bridge listening is a real launch that stops after the
+// preflight (port 1 can never answer).
+test('first launch: `forge studio` on an empty root creates the layout and the default config', () => {
+  const root = mkdtempSync(join(tmpdir(), 'forge-first-launch-'));
+  try {
+    cpSync(HOST_DIR, join(root, 'apps', 'forge'), {
+      recursive: true, filter: (src) => src !== join(HOST_DIR, 'tests'),
+    });
+    symlinkSync(resolve(HOST_DIR, '..', '..', 'node_modules'), join(root, 'node_modules'));
+    const r = runForge(['studio', '--attach', '--bridge-port', '1'], join(root, 'apps', 'forge', 'cli.ts'));
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /no healthy forge bridge is listening on :1/);
+    for (const dir of ['_queue/pending', '_queue/in-flight', '_queue/failed', '_worktrees', '_logs', 'projects']) {
+      assert.ok(existsSync(join(root, dir)), `expected ${dir} to be created`);
+    }
+    assert.equal(JSON.parse(readFileSync(join(root, 'forge.config.json'), 'utf8')).projectsDir, './projects');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 /**

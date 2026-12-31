@@ -78,7 +78,6 @@ const RUN = { id: 'run-1', flowId: 'forge-develop', status: 'active', phases: []
 const ROWS: Row[] = [
   // ---- list reads: THROW on any failure, 404 included ----
   { name: 'fetchRuns', call: () => sc.fetchRuns(), path: '/api/runs', okBody: { runs: [RUN] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },
-  { name: 'fetchPlannedInitiatives', call: () => sc.fetchPlannedInitiatives(), path: '/api/runs/planned', okBody: { planned: [{ initiativeId: 'INIT-1', project: null, title: 't', ready: true, blockedBy: [] }] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },
   { name: 'fetchStudioAgents', call: () => sc.fetchStudioAgents(), path: '/api/studio/agents', okBody: { agents: [{ id: 'a', name: 'A' }] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },
   { name: 'fetchStudioAgentsWithMeta', call: () => sc.fetchStudioAgentsWithMeta(), path: '/api/studio/agents', okBody: { agents: [{ id: 'a', name: 'A' }], defaultCostCeilingUsd: 3 }, positive: (v) => expect((v as { defaultCostCeilingUsd: number }).defaultCostCeilingUsd).toBe(3), mode: 'throws', on404: 'throws' },
   { name: 'fetchStarters', call: () => sc.fetchStarters(), path: '/api/studio/starters', okBody: { starters: [{ id: 's', name: 'S' }] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },

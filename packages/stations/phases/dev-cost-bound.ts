@@ -53,10 +53,10 @@ export function resolveWiCostBudgetUsd(input: CycleInput): number {
  * — checked at the SAME point as `gateErrored`/`loopCapExhausted`: after the
  * current iteration's gate result is in, BEFORE the next agent invocation
  * starts. Re-reads `input.remainingCostBudgetUsd()` on every call (never
- * memoized), so a SIBLING work item's concurrent spend against the shared
+ * memoized), so an EARLIER work item's spend against the shared
  * cycle ceiling — not just this WI's own accumulated cost — can trip it
  * (AC4: two work items each individually under budget can still jointly
- * cross the cycle ceiling under concurrent dispatch).
+ * cross the cycle ceiling).
  *
  * Because the check runs BEFORE the next iteration starts, the halt lands at
  * the next iteration boundary, not mid-iteration and not only at the end of

@@ -32,7 +32,9 @@
  * shape hits this same correct behaviour for free.
  */
 
+import { declarationDrivesCheckpoint } from '@forge/contracts';
 import type { AuthoringPackageKind } from './authoring-package-shape';
+import type { GenerationGalleryEntry } from './session-client';
 
 /** Mirrors the server's own id rule (the write route 400s a non-slug id with
  *  the same rule text). Advisory here — the server stays the enforcement. */
@@ -70,12 +72,24 @@ export type ApproveGate = {
   readonly providedFields: Readonly<Record<string, string>>;
 };
 
+/** Why locking this generation would be refused, or `null`. The rule the lock
+ *  itself refuses on, so an Approve the page offers is never one the runner
+ *  then refuses. */
+function lockBlockedReason(declaration: GenerationGalleryEntry['declaration']): string | null {
+  if (declaration === null) return 'This generation has no declaration to lock';
+  const drive = declarationDrivesCheckpoint(declaration);
+  return drive.ok ? null : `This declaration drives no checkpoint — locking would be refused: ${drive.reason}`;
+}
+
 export function deriveApproveGate(input: {
   readonly requires: readonly string[];
   /** The operator's typed id, as typed (trimmed here, once). */
   readonly idValue: string;
   readonly packageShape: DraftShape;
   readonly busy: boolean;
+  /** The declaration of the generation this approve would lock. Absent when
+   *  the verdict locks no generation. */
+  readonly declaration?: GenerationGalleryEntry['declaration'];
 }): ApproveGate {
   const idRequired = input.requires.includes('id');
   const idValue = input.idValue.trim();
@@ -100,6 +114,7 @@ export function deriveApproveGate(input: {
     // field" leaves the operator with no way to work out WHICH field, or that
     // there is no control for it at all. The button's reason now says.
     : unmet.length > 0 ? `Fill in ${unmet.map((f) => `"${f}"`).join(', ')} first`
+    : input.declaration !== undefined ? lockBlockedReason(input.declaration)
     : null;
 
   const hint: string | null =

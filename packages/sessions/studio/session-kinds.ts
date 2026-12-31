@@ -5,15 +5,9 @@
  * Studio routes it replaces, which of the six SESSION_STAGES it can occupy,
  * and which artifact renderer displays its output.
  *
- * Mirrors flow-trigger.ts's shipped/reserved-row precedent: SESSION_STAGES
- * and SESSION_ARTIFACT_KINDS are frozen, rows-as-data vocabularies. A
- * `reserved` artifact kind PARSES fine (loadSessionKinds is purely
- * structural) but is a lint ERROR on use (validateSessionKinds) — R4-15/16/17/21
- * extend this registry by adding a descriptor (not a page) plus, when they
- * ship, a renderer that promotes the matching row from reserved to live.
- * R4-21's 'file-package' flip was the LAST reserved row — the vocabulary is
- * now 6-live/0-reserved; a future extension re-opens the pattern by adding a
- * new row starting `reserved`.
+ * SESSION_STAGES and SESSION_ARTIFACT_KINDS are frozen, rows-as-data
+ * vocabularies. The registry grows by adding a descriptor (not a page) plus,
+ * for a new artifact kind, its row in the same change as its renderer.
  *
  * Mirrors template-library.ts's load/validate split (also drawn identically
  * in validate.ts for agents/flows): `loadSessionKinds` throws only on a
@@ -72,52 +66,30 @@ import { reqString, reqObject, stringArray, optString, optNumber } from '@forge/
  *  package's door, `packages/sessions/index.ts` — are unchanged. */
 export { SESSION_STAGES, type SessionStage } from '@forge/contracts';
 
-/** One artifact-kind row: `live` has a real renderer (deriveSessionArtifact,
- *  session-transcript.ts); `reserved` is vocabulary-reserved so nobody squats
- *  different semantics on the id, but has ZERO renderer implementation
- *  anywhere — using one is a lint error (session-kinds/reserved-artifact-kind),
- *  never a silent stub. */
-export type SessionArtifactKindRow = { readonly id: string; readonly status: 'live' | 'reserved' };
+/** One artifact-kind row. Every row has a real renderer (deriveSessionArtifact,
+ *  session-transcript.ts). */
+export type SessionArtifactKindRow = { readonly id: string; readonly status: 'live' };
 
 // Object.freeze is SHALLOW — freezing the outer array alone leaves each row
 // object mutable (`SESSION_ARTIFACT_KINDS[0].status = 'HACKED'` would
 // silently succeed), and sessionArtifactKindState reads straight off these
-// rows, so an in-process mutation could flip a `reserved` row to `live` for
+// rows, so an in-process mutation would change the vocabulary for
 // the rest of the process. Each row is frozen individually before the outer
 // array is frozen, so the whole structure is deep-frozen.
 export const SESSION_ARTIFACT_KINDS: readonly SessionArtifactKindRow[] = Object.freeze([
   Object.freeze({ id: 'roadmap-draft', status: 'live' }),
   Object.freeze({ id: 'markdown-draft', status: 'live' }),
   Object.freeze({ id: 'brain-structure', status: 'live' }),
-  // R4-21: the creation-agent authoring session's 'file-package' case in
-  // deriveSessionArtifact (session-transcript.ts) ships a real renderer —
-  // flips reserved→live. Declaration order is unchanged; only status flips.
-  // This is the LAST reserved row — the vocabulary is now 6-live/0-reserved.
   Object.freeze({ id: 'file-package', status: 'live' }),
-  // R4-17: the onboarding session's 'contract-buildout' case in
-  // deriveSessionArtifact (session-transcript.ts) ships a real renderer —
-  // flips reserved→live. It consumes ALREADY-DERIVED rows the caller
-  // supplies (packages/projects/contract-stages.ts's deriveContractStages) rather than
-  // reading sessionDir itself (D4). Declaration order is unchanged; only
-  // status flips.
   Object.freeze({ id: 'contract-buildout', status: 'live' }),
-  // R4-16: deriveGenerationGallery (session-transcript.ts) ships a real
-  // renderer — flips reserved→live. Declaration order is unchanged (still
-  // last); only status flips.
   Object.freeze({ id: 'generation-gallery', status: 'live' }),
-  // R4-19-F2: the kb-cleanup session's 'cleanup-plan' case in
-  // deriveSessionArtifact (session-transcript.ts) ships a real renderer —
-  // lands directly as 'live' (never 'reserved') because the renderer lands
-  // in the SAME change, mirroring the file-package/contract-buildout rows'
-  // own precedent above of landing live rather than staging a reserved row
-  // for a later flip.
   Object.freeze({ id: 'cleanup-plan', status: 'live' }),
 ] as const);
 export type SessionArtifactKind = (typeof SESSION_ARTIFACT_KINDS)[number]['id'];
 
-/** Total function over the artifact-kind vocabulary: `live` | `reserved` |
+/** Total function over the artifact-kind vocabulary: `live`, or
  *  `undefined` for anything unrecognised. Never throws, never guesses. */
-export function sessionArtifactKindState(id: string): 'live' | 'reserved' | undefined {
+export function sessionArtifactKindState(id: string): 'live' | undefined {
   return SESSION_ARTIFACT_KINDS.find((k) => k.id === id)?.status;
 }
 

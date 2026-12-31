@@ -2,7 +2,7 @@
  * Acceptance tests — Library card render contract (forge-n5r/forge-3oq,
  * R6-07 batch-H honesty pass).
  *
- * Renders the REAL `FlowCard` / `AgentCard` / `ProjectCard` / `KbCard`
+ * Renders the REAL `FlowCard` / `AgentCard` / `ProjectCard`
  * (apps/studio/components/studio/LibraryCard.tsx) via `react-dom/server`'s
  * `renderToStaticMarkup`, matching the precedent + rationale in
  * `./run-panel-render.test.ts`'s header (no jsdom/@testing-library, no new
@@ -27,7 +27,7 @@
  *
  *  - forge-3oq: `ProvenanceBadge` is fed by `provenanceOfFlowOrigin(flow.origin)`
  *    — a CLIENT-side inference — and only Flow has any per-object signal at
- *    all (AgentCard/ProjectCard/KbCard render no `data-provenance` today).
+ *    all (AgentCard/ProjectCard render no `data-provenance` today).
  *    The server is gaining a per-type `provenance` field on the wire; every
  *    card must READ it verbatim, never re-derive it. Also pins the wire
  *    boundary that field arrives through: `fetchStudioKbs`/`Flows`/`Agents`/
@@ -41,7 +41,7 @@ import { test, expect, vi, afterEach } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { FlowCard, AgentCard, ProjectCard, KbCard } from '@/components/studio/LibraryCard';
+import { FlowCard, AgentCard, ProjectCard } from '@/components/studio/LibraryCard';
 import { deriveFlowStatus } from '../../lib/home-view.ts';
 import {
   fetchStudioKbs,
@@ -268,12 +268,6 @@ test('ProjectCard: renders data-provenance from the server field — ProjectCard
   const project = { ...makeProject({ id: 'p1' }), provenance: 'operator' } as Project;
   const html = renderToStaticMarkup(React.createElement(ProjectCard, { project, kbs: [], index: 0 }));
   expect(html).toContain('data-provenance="operator"');
-});
-
-test('KbCard: renders data-provenance from the server field, including the honest "unknown" (the-server-cannot-attest) value — KbCard has NO data-provenance attribute at all today', () => {
-  const kb = { ...makeKb({ id: 'k1' }), provenance: 'unknown' } as Kb;
-  const html = renderToStaticMarkup(React.createElement(KbCard, { kb, index: 0 }));
-  expect(html).toContain('data-provenance="unknown"');
 });
 
 // ---- wire-boundary parse (forge-3oq/forge-2am): cast-not-parse is the ------

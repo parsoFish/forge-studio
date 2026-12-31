@@ -128,9 +128,8 @@ test('KB maintenance op=fix-agent is refuse/spawn-agent; op=lint|fix-auto|index 
 });
 
 test('the NO_SPAWN-guarded spawn routes are stub-actions via the spawn-helper mechanism (never a 409)', () => {
-  // Row 206 sweep (forge-8vfn.8.5.56): /api/instructions/{brief,answer,
-  // verdict} and /api/demo-builder/{brief,feedback,abandon} have no
-  // forge-ui caller; /api/demo-builder/lock is the one listed below.
+  // Instructions and demo-builder spawn only through the generic affordance
+  // route, which classifies itself at its own table entry.
   const spawnRoutes: Array<[string, string]> = [
     ['POST', '/api/architect/start'],
     ['POST', '/api/architect/answer'],
@@ -138,7 +137,6 @@ test('the NO_SPAWN-guarded spawn routes are stub-actions via the spawn-helper me
     ['POST', '/api/runs/:id/gates/plan'],
     ['POST', '/api/project-brain/brief'],
     ['POST', '/api/project-brain/approve'],
-    ['POST', '/api/demo-builder/lock'],
     ['POST', '/api/studio/projects/:id/preflight/fix-agent'],
   ];
   for (const [method, route] of spawnRoutes) {

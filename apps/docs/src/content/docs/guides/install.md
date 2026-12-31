@@ -29,14 +29,6 @@ npm run build
 npm link        # puts `forge` on your PATH
 ```
 
-Create the working layout and check your environment:
-
-```bash
-forge init
-```
-
-`forge init` writes a default `forge.config.json` and the directories forge uses, including `projects/`, where your projects live. It warns when `ANTHROPIC_API_KEY` is unset (Claude Code's own credentials work instead) and when `gh` is not logged in.
-
 Tell forge which Claude Code binary to run agents through:
 
 ```bash
@@ -50,6 +42,8 @@ Put that line in your shell profile. `.env.example` lists the other environment 
 ```bash
 forge studio
 ```
+
+The first run writes a default `forge.config.json` and the directories forge uses, including `projects/`, where your projects live. It warns when `ANTHROPIC_API_KEY` is unset; Claude Code's own credentials work instead.
 
 Studio serves on two fixed ports: the bridge on 4123 and the UI on `http://localhost:4124`. On WSL2, open that address in your Windows browser. The command stays in the foreground; Ctrl-C stops it. It also runs `forge serve`, the background scheduler that picks up approved work.
 

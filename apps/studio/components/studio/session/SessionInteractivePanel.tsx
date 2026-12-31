@@ -42,7 +42,7 @@ import { type AuthoringPackageKind, isAuthoringPackageKind } from '@/lib/authori
 //     briefing/answer box, and the per-question `ArchitectQuestionForm`
 //     path for a real interview round).
 //   - `verdict` → `SessionVerdictAffordance.tsx` (approve/reject/revise, the
-//     generation picker, the authoring package-id field). See that file's
+//     authoring package-id field). See that file's
 //     own header for the render contract each kind pins.
 // `staged-review` / `next-turn` stay HIDDEN entirely (W6-B9 reviewer fix;
 // previously rendered disabled with a "not yet wired" label). B4 returns 501
@@ -101,7 +101,6 @@ export function SessionInteractivePanel({
   onPackageFinalized,
   finalized = null,
   selectedGeneration = null,
-  onSelectGeneration = () => {},
 }: {
   /** The session-kind id (e.g. 'demo', 'onboarding') — the POST route's own
    *  `:kind` segment. */
@@ -153,16 +152,11 @@ export function SessionInteractivePanel({
    *  the object this session produced. Rendered as a PERMANENT link in the
    *  terminal state. */
   finalized?: { kind: string; id: string; exists: boolean } | null;
-  /** bead forge-8vfn.8.3.4 — the ONE generation selection, lifted to the
-   *  session page and shared verbatim with `GenerationGallery`
-   *  (`SessionArtifactPane`'s own `selectedGeneration` prop) so the two
-   *  controls can never disagree about which generation an approve locks.
-   *  Optional, defaulting to "nothing picked" / a no-op setter, so a DOM-pin
-   *  test that predates this (or any kind whose artifact is never a
-   *  generation-gallery) needs no update — the real page always passes the
-   *  live pair. */
+  /** bead forge-8vfn.8.3.4 — the ONE generation selection, held by the
+   *  session page, set by `GenerationGallery` and only read here, so what the
+   *  gallery shows selected is what an approve locks. Optional, defaulting to
+   *  "nothing picked": most kinds' artifacts are never a generation-gallery. */
   selectedGeneration?: GenerationSelection;
-  onSelectGeneration?: (next: GenerationSelection) => void;
 }): JSX.Element {
   const [answerText, setAnswerText] = useState('');
   const [packageId, setPackageId] = useState('');
@@ -278,7 +272,6 @@ export function SessionInteractivePanel({
               artifact={artifact}
               sessionId={sessionId}
               selectedGeneration={selectedGeneration}
-              onSelectGeneration={onSelectGeneration}
               packageId={packageId}
               setPackageId={setPackageId}
               notesText={notesText}

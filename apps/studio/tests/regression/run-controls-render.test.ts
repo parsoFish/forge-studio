@@ -43,7 +43,6 @@ vi.mock('@/lib/use-serve-status', () => ({
 
 import { RunControls } from '../../components/studio/RunControls.tsx';
 import { FlowRunDetail } from '../../components/studio/FlowRunDetail.tsx';
-import { RUN_CONTROL_ACTIONS } from '../../lib/run-controls.ts';
 import type { Run, RunStatus, Flow } from '../../lib/studio-client.ts';
 
 beforeEach(() => {
@@ -76,11 +75,10 @@ function markup(Component: unknown, props: Record<string, unknown>): string {
 
 // ---- flows-28 / flows-49: the failed-run controls ---------------------------
 
-// row 150 (rulings 1771 + 1774): `RUN_CONTROL_ACTIONS` now also carries
-// `stop-run`, which a FAILED run never renders (it is active/gated-only) —
-// so the failed-run assertions below name their three actions explicitly
-// rather than looping the whole vocabulary.
+// row 150 (rulings 1771 + 1774): `stop-run` is active/gated-only, so a FAILED
+// run's three actions are named apart from the whole vocabulary.
 const FAILED_RUN_ACTIONS = ['resume-run', 'requeue-run', 'abandon-run'] as const;
+const EVERY_RUN_ACTION = ['stop-run', ...FAILED_RUN_ACTIONS] as const;
 
 test('flows-28: a failed run renders all three recovery controls, each with its own run id', () => {
   const html = markup(RunControls, { run: run('failed') });
@@ -165,7 +163,7 @@ test('flows-23 / MEDIUM-2: a QUEUED run with serve UNREAD (null) says it could n
   expect(html).not.toContain('data-component="queued-awaits-serve"');
   expect(html).toContain('data-run-status="planned"');
   // and no run-scoped recovery button, which would be a lie
-  for (const action of RUN_CONTROL_ACTIONS) {
+  for (const action of EVERY_RUN_ACTION) {
     expect(html, action).not.toContain(`data-action="${action}"`);
   }
 });
