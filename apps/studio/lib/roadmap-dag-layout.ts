@@ -80,14 +80,3 @@ export function byDepth(
   }
   return columns;
 }
-
-/**
- * The dependency-depth column of a single initiative. Agrees with
- * `byDepth(initiatives).get(initiativeId)`; returns 0 for an unknown id.
- */
-export function columnFor(
-  initiativeId: string,
-  initiatives: readonly RoadmapInitiative[],
-): number {
-  return byDepth(initiatives).get(initiativeId) ?? 0;
-}

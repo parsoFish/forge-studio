@@ -4,11 +4,9 @@
  *
  * RED at branch base (`d17b4251`): the index had no filter, no sort and no
  * search — a static mirror of the bridge's id-order with no operator lever at
- * all. This is the same defect `home-sessions-07` closed for `/sessions` in
- * W7-B1, and this module deliberately mirrors `./sessions-index-filter.ts`'s
- * shape so the two indexes behave identically.
+ * all.
  *
- * Two rules carried over from that precedent, both earned:
+ * Two rules, both earned:
  *  · the DEFAULT sort is the SERVER's order, untouched — a filter only removes
  *    rows. Re-sorting by default would silently reorder three live journeys'
  *    expectations and hide the bridge's own ordering contract.

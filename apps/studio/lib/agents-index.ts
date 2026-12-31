@@ -110,11 +110,3 @@ export async function fetchRecentAgentRunsWithMeta(
     return { rows: [], unresolved: total, total };
   }
 }
-
-export async function fetchRecentAgentRuns(
-  agents: Agent[],
-  limit: number = RECENT_AGENT_RUNS_LIMIT,
-  kind: 'flow' | 'standalone' | 'all' = 'all',
-): Promise<LedgerRow[]> {
-  return (await fetchRecentAgentRunsWithMeta(agents, limit, kind)).rows;
-}

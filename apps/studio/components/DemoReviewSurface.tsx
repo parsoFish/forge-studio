@@ -23,7 +23,6 @@ import {
   fetchReviewComments,
   addReviewComment,
   resolveReviewComment,
-  editReviewComment,
   deleteReviewComment,
   isResponse,
   type ReviewComment,
@@ -100,8 +99,6 @@ export function DemoReviewSurface({
   const handlers: CommentHandlers = useMemo(() => ({
     onAdd: (region, body, blocking) => apply(addReviewComment(cycleId, { region, body, blocking })),
     onResolve: (id) => apply(resolveReviewComment(cycleId, id)),
-    // W7-B7 (artifact-plan-15): edit fixes a typo'd concern without losing its anchor.
-    onEdit: (id, patch) => apply(editReviewComment(cycleId, id, patch)),
     onDelete: (id) => apply(deleteReviewComment(cycleId, id)),
   }), [apply, cycleId]);
 

@@ -152,7 +152,7 @@
       # (the phase table had no matching row at all) and the operator could
       # never get the agent started from the dedicated screen. `awaits:
       # questions` renders the generic free-text box (SessionInteractivePanel)
-      # exactly the way `demoBuilderBrief`/`SessionBriefing` did inline;
+      # exactly the way `demoBuilderBrief` did inline;
       # `handleDemoBrief` (cli/bridge-studio-affordances.ts) mirrors
       # `POST /api/demo-builder/brief` (cli/ui-bridge.ts) — same prompt.md
       # write, same phase -> generating transition. No `next:` here — the

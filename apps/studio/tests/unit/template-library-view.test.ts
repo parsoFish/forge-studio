@@ -13,7 +13,6 @@
 import { test, expect } from 'vitest';
 import {
   groupTemplateLibrary,
-  filterTemplates,
   templateBadges,
   previewClassFor,
 } from '../../lib/template-library-view.ts';
@@ -55,28 +54,6 @@ test('AT-48: groupTemplateLibrary(entries) splits into planning / demo-output / 
   expect(grouped.projectScaffoldCount).toBe(grouped.projectScaffold.length);
   expect(grouped.total).toBe(4);
   expect(grouped.total).toBe(grouped.planning.length + grouped.demoOutput.length + grouped.projectScaffold.length);
-});
-
-// AT-49 -------------------------------------------------------------------
-
-test('AT-49: filterTemplates(entries, q) matches on name + description, case-insensitive; empty query returns all (new array, input untouched)', () => {
-  const entries = [
-    entry({ id: 'plan', category: 'planning', name: 'Plan', description: 'Approved plan and decomposition.' }),
-    entry({ id: 'narrative', category: 'demo-output', name: 'Narrative essence', description: 'A tight prose lead.' }),
-    entry({ id: 'cli', category: 'project-scaffold', name: 'TypeScript CLI', description: 'A CLI starter.' }),
-  ];
-
-  expect(filterTemplates(entries, 'prose').map((e) => e.id)).toEqual(['narrative']);
-  expect(filterTemplates(entries, 'CLI').map((e) => e.id), 'case-insensitive on name').toEqual(['cli']);
-  expect(filterTemplates(entries, 'decomposition').map((e) => e.id), 'matches on description too').toEqual(['plan']);
-
-  const all = filterTemplates(entries, '');
-  expect(all).toEqual(entries);
-  expect(all).not.toBe(entries); // new array
-
-  const snapshot = [...entries];
-  filterTemplates(entries, 'plan');
-  expect(entries).toEqual(snapshot); // input array untouched
 });
 
 // AT-50 -------------------------------------------------------------------

@@ -125,7 +125,6 @@ export {
   writeReviewComments,
   appendReviewComment,
   resolveComment,
-  editComment,
   deleteComment,
   deriveVerdictFromComments,
 } from './review-comments.ts';

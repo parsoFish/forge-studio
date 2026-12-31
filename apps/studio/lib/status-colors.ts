@@ -34,8 +34,3 @@ export const WI_STATUS_GLOW: Record<WiStatus, string> = {
   retrying: STATUS_COLOR.attention,
   failed: STATUS_COLOR.failed,
 };
-
-/** Map any status string to its glow, defaulting to the idle tone. */
-export function statusGlow(status: string): string {
-  return (WI_STATUS_GLOW as Record<string, string>)[status] ?? STATUS_COLOR.idle;
-}

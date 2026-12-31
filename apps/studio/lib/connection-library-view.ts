@@ -9,7 +9,7 @@
  * ever reshapes it for rendering. Every function returns a NEW value; none
  * mutates its input (house immutability rule).
  *
- * `filterConnections`/`readinessCounts`/`connectionBadges`/
+ * `readinessCounts`/`connectionBadges`/
  * `blockedRunMessage`/`describeInstallOutcome` are the AT-pinned exports
  * (see apps/studio/tests/unit/connection-library-view.test.ts). `unreadyBoundConnections`
  * and `configVarStatus` are additional pure helpers this module adds so the
@@ -24,27 +24,6 @@ import type {
   ConnectionProbeState,
   ConnectionConfigVar,
 } from './connection-client.ts';
-
-// ---------------------------------------------------------------------------
-// filterConnections — matches on name or description (case-insensitive).
-// Empty query returns a NEW array of every entry, unfiltered.
-// ---------------------------------------------------------------------------
-
-export function filterConnections(entries: readonly ConnectionWire[], query: string): ConnectionWire[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...entries];
-  return entries.filter((e) => {
-    const name = e.name.toLowerCase();
-    // `desc` is a legitimately-OPTIONAL field on ConnectionWire (a curated
-    // entry may declare none) — `?? ''` here matches an absent optional
-    // field for search purposes. It is not the "malformed payload coerced to
-    // a default" fabrication the house rule forbids — that refusal
-    // discipline already lives in connection-client.ts's parser, which
-    // throws on a REQUIRED field, not this one.
-    const desc = (e.desc ?? '').toLowerCase();
-    return name.includes(q) || desc.includes(q);
-  });
-}
 
 // ---------------------------------------------------------------------------
 // readinessCounts — tallies REAL probe.state across a set of connections

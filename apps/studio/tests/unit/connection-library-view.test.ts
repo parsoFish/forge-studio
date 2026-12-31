@@ -24,7 +24,7 @@
  * campaign exists to prevent.
  */
 import { test, expect } from 'vitest';
-import { filterConnections, readinessCounts, connectionBadges, blockedRunMessage, describeInstallOutcome } from '../../lib/connection-library-view.ts';
+import { readinessCounts, connectionBadges, blockedRunMessage, describeInstallOutcome } from '../../lib/connection-library-view.ts';
 import type { ConnectionWire } from '../../lib/connection-client.ts';
 
 function mk(overrides: Partial<ConnectionWire> = {}): ConnectionWire {
@@ -43,27 +43,6 @@ function mk(overrides: Partial<ConnectionWire> = {}): ConnectionWire {
     ...overrides,
   } as ConnectionWire;
 }
-
-// ---------------------------------------------------------------------------
-// filterConnections
-// ---------------------------------------------------------------------------
-
-test('filterConnections: empty query returns a NEW array of every entry, unfiltered', () => {
-  const entries = [mk({ id: 'git' }), mk({ id: 'sqlite', kind: 'mcp' })];
-  const result = filterConnections(entries, '');
-  expect(result).toEqual(entries);
-  expect(result).not.toBe(entries);
-});
-
-test('filterConnections: matches on name (case-insensitive) or description', () => {
-  const entries = [
-    mk({ id: 'git', name: 'git', desc: 'Worktrees, branches, commits.' }),
-    mk({ id: 'sqlite', kind: 'mcp', name: 'SQLite', desc: 'Query a local database.' }),
-  ];
-  expect(filterConnections(entries, 'SQL').map((e) => e.id)).toEqual(['sqlite']);
-  expect(filterConnections(entries, 'worktrees').map((e) => e.id)).toEqual(['git']);
-  expect(filterConnections(entries, 'no-match-anywhere')).toEqual([]);
-});
 
 // ---------------------------------------------------------------------------
 // readinessCounts — feeds [data-ready-count] (F3 AC)

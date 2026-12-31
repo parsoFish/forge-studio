@@ -77,7 +77,6 @@ import {
   roadmapDraftView,
   markdownDraftView,
   brainStructureView,
-  selectBrainStructureFile,
   sessionArtifactView,
   // R4-16: does not exist yet — module-not-found is the expected red for
   // this whole file until generationGalleryView lands.
@@ -101,13 +100,8 @@ import {
   // producer): does not exist yet — same esbuild-named-export note as
   // preferredGenerationFor/contractBuildoutView above: an unresolved named
   // import resolves to `undefined`, so only the tests that actually CALL
-  // these two go red. `selectFilePackageFile` is a T3 DESIGN DECISION
-  // (flagged for T1/T2 to ratify or redirect — see the T3 report): the task
-  // brief names `filePackageTabs`/`selectFile` reuse but not a companion
-  // selector's export name, so this mirrors `selectBrainStructureFile`'s
-  // exact precedent (AT-82/83, below) for the sibling `brain-structure` kind.
+  // it go red.
   filePackageArtifactView,
-  selectFilePackageFile,
   // R4-19-F2 (kb-cleanup's cleanup-plan artifact): does not exist yet — same
   // esbuild-named-export note as contractBuildoutView/generationGalleryView/
   // preferredGenerationFor above: an unresolved named import resolves to
@@ -116,7 +110,7 @@ import {
   // block near the end of this file for the fixtures and the full rationale.
   cleanupPlanView,
 } from '../../lib/session-artifact-view.ts';
-import { filePackageTabs, selectFile } from '../../lib/file-package.ts';
+import { filePackageTabs } from '../../lib/file-package.ts';
 import type { RoadmapDraftArtifact, MarkdownDraftArtifact, BrainStructureArtifact, GenerationGalleryArtifact, ContractBuildoutArtifact, CleanupPlanArtifact } from '../../lib/session-client.ts';
 import { sessionShellState, selectStage } from '../../lib/session-shell-view.ts';
 import type { SessionShellPayload } from '../../lib/session-client.ts';
@@ -260,8 +254,8 @@ test('AT-77: markdownDraftView: the three states (no-draft, empty-draft, has-con
 });
 
 // ===========================================================================
-// brainStructureView / selectBrainStructureFile — REUSE pin (the SHARED
-// FilePackage machinery, apps/studio/lib/file-package.ts) — AT-78..AT-83
+// brainStructureView — REUSE pin (the SHARED
+// FilePackage machinery, apps/studio/lib/file-package.ts) — AT-78..AT-80
 // ===========================================================================
 
 test('AT-78: brainStructureView: themeCount passes through VERBATIM from the artifact — never re-derived from files.length (a legitimately divergent count, e.g. some theme files failed server-side parsing, must not be "corrected")', () => {
@@ -282,27 +276,6 @@ test('AT-80: brainStructureView: an empty files:[] artifact produces the SAME em
   expect(view.filePackage).toEqual(filePackageTabs([]));
   expect(view.filePackage.tabs).toEqual([]);
   expect(view.filePackage.activeIndex).toBe(-1);
-});
-
-test('AT-81: selectBrainStructureFile: selecting a file index delegates to the REAL, imported selectFile — result matches calling selectFile directly on the same filePackageTabs output', () => {
-  const view = brainStructureView(BRAIN_ARTIFACT);
-  const next = selectBrainStructureFile(view, 1);
-  const expectedFilePackage = selectFile(filePackageTabs(BRAIN_ARTIFACT.files), 1);
-  expect(next.filePackage).toEqual(expectedFilePackage);
-});
-
-test('AT-82: selectBrainStructureFile: an out-of-range index is clamped (never throws) — the SAME clamping behaviour file-package.ts itself defines, not a bespoke reimplementation', () => {
-  const view = brainStructureView(BRAIN_ARTIFACT);
-  expect(() => selectBrainStructureFile(view, 999)).not.toThrow();
-  const clamped = selectBrainStructureFile(view, 999);
-  expect(clamped.filePackage.activeIndex).toBe(selectFile(filePackageTabs(BRAIN_ARTIFACT.files), 999).activeIndex);
-});
-
-test('AT-83: selectBrainStructureFile: returns a NEW view object (immutability) and preserves themeCount unchanged', () => {
-  const view = brainStructureView(BRAIN_ARTIFACT);
-  const next = selectBrainStructureFile(view, 1);
-  expect(next).not.toBe(view);
-  expect(next.themeCount).toBe(view.themeCount);
 });
 
 // ===========================================================================
@@ -375,20 +348,12 @@ test('RED-3a (R4-21): sessionArtifactView dispatches "file-package" to filePacka
   expect(withStage).toEqual(dispatched);
 });
 
-test('RED-3b (R4-21): filePackageArtifactView reuses filePackageTabs/selectFile from file-package.ts — no bespoke tab-strip state machine', () => {
+test('RED-3b (R4-21): filePackageArtifactView reuses filePackageTabs from file-package.ts — no bespoke tab-strip state machine', () => {
   const view = filePackageArtifactView(FILE_PACKAGE_ARTIFACT) as { kind: string; filePackage: unknown };
   expect(view.kind).toBe('file-package');
   // Reuse of filePackageTabs: the SAME output the shared helper itself
   // produces for these files, not a parallel reimplementation.
   expect(view.filePackage).toEqual(filePackageTabs(FILE_PACKAGE_ARTIFACT.files));
-
-  // Reuse of selectFile: selectFilePackageFile delegates to the REAL, shared
-  // selectFile — mirrors selectBrainStructureFile's AT-82/83 precedent
-  // exactly (immutability: a NEW object; delegated clamping behaviour, never
-  // a bespoke reimplementation).
-  const next = selectFilePackageFile(view as unknown as { kind: 'file-package'; filePackage: ReturnType<typeof filePackageTabs> }, 1);
-  expect(next).not.toBe(view);
-  expect(next.filePackage).toEqual(selectFile(view.filePackage as ReturnType<typeof filePackageTabs>, 1));
 });
 
 // ===========================================================================

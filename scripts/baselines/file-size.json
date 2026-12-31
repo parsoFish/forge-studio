@@ -29,7 +29,7 @@
   "apps/studio/tests/contract/session-shell-view.test.ts": 802,
   "apps/studio/tests/contract/studio-client.test.ts": 1350,
   "apps/studio/tests/integration/agent-ledger.test.ts": 1205,
-  "apps/studio/tests/integration/session-artifact-view.test.ts": 1270,
+  "apps/studio/tests/integration/session-artifact-view.test.ts": 1235,
   "apps/studio/tests/unit/community-view.test.ts": 867,
   "apps/studio/tests/unit/history-ledger.test.ts": 891,
   "apps/studio/tests/unit/home-view.test.ts": 1071,

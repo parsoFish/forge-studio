@@ -26,11 +26,9 @@ import { ProvenanceBadge } from '@/components/ProvenanceBadge';
 //     reproducing that exact tsc error when it briefly lived in page.tsx.
 //
 // W8-B4 (library-38, S2 regression): the empty state is gated on BOTH lists
-// being empty (`filtered.length === 0 && communityHooks.length === 0`) —
-// the pre-fix code checked `filtered.length` alone, so a query matching
-// only a community hook rendered "No hooks match your search." directly
-// above the matching card. `communityHooks` here is ALREADY query-filtered
-// by the caller (app/hooks/page.tsx) — this component never re-filters.
+// being empty (`entries.length === 0 && communityHooks.length === 0`) — a
+// check on `entries` alone would claim "No hooks yet" directly above a
+// community card.
 //
 // W8-B4 (library-09, S2 PARTIAL): `hookBadges()` now has a positive
 // 'approved' arm (lib/hook-library-view.ts) — HookCard below renders
@@ -56,12 +54,11 @@ const BADGE_STYLE: Record<string, React.CSSProperties> = {
 export type HookLibraryResultsProps = {
   status: 'loading' | 'error' | 'ready';
   error: string | null;
-  query: string;
-  filtered: HookLibraryEntry[];
+  entries: HookLibraryEntry[];
   communityHooks: readonly CommunityItem[];
 };
 
-export function HookLibraryResults({ status, error, query, filtered, communityHooks }: HookLibraryResultsProps) {
+export function HookLibraryResults({ status, error, entries, communityHooks }: HookLibraryResultsProps) {
   return (
     <>
       {status === 'loading' && (
@@ -78,15 +75,15 @@ export function HookLibraryResults({ status, error, query, filtered, communityHo
         </div>
       )}
 
-      {status === 'ready' && filtered.length === 0 && communityHooks.length === 0 && (
+      {status === 'ready' && entries.length === 0 && communityHooks.length === 0 && (
         <div style={{ color: 'var(--faint)', fontSize: 13, fontStyle: 'italic', padding: '24px 0' }}>
-          {query ? 'No hooks match your search.' : 'No hooks yet — author one to get started.'}
+          No hooks yet — author one to get started.
         </div>
       )}
 
-      {status === 'ready' && filtered.length > 0 && (
+      {status === 'ready' && entries.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
-          {filtered.map((entry) => (
+          {entries.map((entry) => (
             <HookCard key={entry.id} entry={entry} />
           ))}
         </div>

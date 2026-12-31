@@ -54,7 +54,6 @@ import { ARTIFACTS } from '@/lib/flow-artifact-catalog';
 import { NodeMiniPanel } from './NodeMiniPanel';
 import { decodeDragPayload } from './AgentPalette';
 import {
-  stationIdForRef,
   nextStationPosition,
   canConnect,
   pickerAnchorFor,
@@ -576,37 +575,6 @@ export function FlowBuilderCanvas({
   );
 
   // ---------------------------------------------------------------------------
-  // Autolayout (Kahn)
-  // ---------------------------------------------------------------------------
-  const handleAutoLayout = useCallback(() => {
-    const positions = kahnLayout(
-      rfNodes.map((n) => ({ id: n.id })),
-      rfEdges.map((e) => ({ from: e.source, to: e.target })),
-    );
-    setRfNodes((nds) =>
-      nds.map((n) => {
-        const pos = positions.get(n.id);
-        return pos ? { ...n, position: pos } : n;
-      }),
-    );
-    // fitView will be triggered by FitOnChange via node count (stable count, same nodes)
-    // trigger a forced refit by temporarily bumping
-    setTimeout(() => {
-      rfInstance?.fitView({ padding: 0.2, duration: 400 });
-    }, 100);
-  }, [rfNodes, rfEdges, rfInstance]);
-
-  // ---------------------------------------------------------------------------
-  // Clear
-  // ---------------------------------------------------------------------------
-  const handleClear = useCallback(() => {
-    if (!window.confirm('Remove all nodes and edges from this flow?')) return;
-    setRfNodes([]);
-    setRfEdges([]);
-    setMiniPanel(null);
-  }, []);
-
-  // ---------------------------------------------------------------------------
   // Mini-panel agent lookup
   // ---------------------------------------------------------------------------
   const miniPanelAgent = useMemo(() => {
@@ -635,37 +603,6 @@ export function FlowBuilderCanvas({
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
-      {/* Canvas toolbar */}
-      <div style={{
-        position: 'absolute',
-        top: 12,
-        right: 14,
-        display: 'flex',
-        gap: 6,
-        zIndex: 20,
-      }}>
-        <button
-          onClick={handleClear}
-          title="Clear all nodes and edges"
-          data-action="clear-canvas"
-          style={toolbarBtnStyle}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--panel-2)'; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
-        >
-          ✕ Clear
-        </button>
-        <button
-          onClick={handleAutoLayout}
-          title="Auto-arrange nodes (Kahn topological)"
-          data-action="auto-layout"
-          style={toolbarBtnStyle}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--panel-2)'; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
-        >
-          ⊞ Layout
-        </button>
-      </div>
-
       {/* R2-02-F3: drop-rejected banner (belt-and-suspenders — the palette
           chip is the primary gate) */}
       {dropReject && (
@@ -784,16 +721,3 @@ export function FlowBuilderCanvas({
     </ConnectActsContext.Provider>
   );
 }
-
-const toolbarBtnStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-display)',
-  fontSize: 11,
-  fontWeight: 600,
-  color: 'var(--dim)',
-  background: 'transparent',
-  border: '1px solid transparent',
-  borderRadius: 'var(--radius-sm)',
-  cursor: 'pointer',
-  padding: '5px 10px',
-  transition: 'background 0.12s',
-};

@@ -26,7 +26,7 @@
  *     consumer cannot introduce a disagreement, because there is no value for
  *     it to pass.
  *
- * PURE on purpose (mirrors `./sessions-index-filter.ts` and `./home-view.ts`):
+ * PURE on purpose (mirrors `./home-view.ts`):
  * no fetch, no DOM, no React — unit-testable without a mount.
  *
  * See `./projects-index-health.test.ts` for the acceptance contract.
