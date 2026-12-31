@@ -58,9 +58,9 @@ operator-ratified new cap — never a silent raise.
 | `kernel` | 42 | 6,868 | **5,896** | ratified 5,896 — forge-nk1y.42: `run-prefix.ts` (`demoMeans.run` validation + the tree's own pyproject commands) and the in-tree-first checkpoint head resolver; +98 measured on main 5,798 after trimming its comments 122 → 98, lane-ratified (≤100, ruling 666). |
 | `library` | 60 | 16,326 | **16,992** | ratified 16,992 — +65: installCommunityHookPackage/installSkillPackage adopt stage-then-rename, G2 staged community install (forge-8vfn.8.5.2); see git history for prior raises. |
 | `projects` | 54 | 11,665 | **10,337** | ratified 10,337 — forge-8vfn.31: `demoMeans.portal` (`demo-portal.ts`) and the `portal-before-after` plan form; +94 measured on this PR's tree after a read for slack (−8), lane-ratified (≤100, ruling 666). |
-| `knowledge` | 44 | 13,547 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
+| `knowledge` | 44 | 12,839 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
 | `agents` | 43 | 11,480 | **11,480** | ratified 11,480 — the gemini and aider adapters are deleted and the example adapter is a test fixture; the cap ratchets down to the measured tree. |
-| `sessions` | 65 | 20,944 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
+| `sessions` | 65 | 20,943 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
 | `flows` | 93 | 25,342 | **26,657** | ratified 26,657 — forge-mfv5.1.62: Requeue re-classifies a failure from its log, a superseded fix WI is resolved, a failed drain round with nothing pending lands in failed/; +31 measured after a read for slack, lane-ratified (≤100, ruling 666). |
 | `factory` | 18 | 3,437 | **2,297** | ratified 2,297 — F3 re-attribution of the station executor to `stations` (operator ruling items 81/83); see git history for prior raises. |
 | `stations` | 56 | 13,207 | **13,771** | ratified 13,771 — forge-mfv5.1.61: a turn-capped review chunk is partial, never a failed review (`review-partial.ts`); the reviewer is told its bound; integrate skips on a review resume; +69 measured on this PR's tree, lane-ratified (≤100, ruling 666). |
@@ -68,7 +68,7 @@ operator-ratified new cap — never a silent raise.
 | `apps/forge` | 39 | 8,884 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
 | `apps/studio` | 0 | 0 | — | the `git mv` of `forge-ui`; it quarries nothing from these four trees. |
 | `apps/docs` | 0 | 0 | — | the published docs site (R20), owner `apps/docs`; it quarries nothing and imports nothing from the product (`check-boundaries.mjs` rule `docs-app-imports-product`). Its content is pages, not production code: word ceilings (`check-docs-budget.mjs --strict`) bound it, not a LOC cap. |
-| **total** | **527** | **133,920** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
+| **total** | **527** | **133,211** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
 
 ## Three numbers that are findings, not targets
 
@@ -125,7 +125,7 @@ operator-ratified new cap — never a silent raise.
 | packages/sessions/kinds/architect-plan.ts | sessions | verbatim | 405 |
 | packages/sessions/kinds/architect-plan-html.ts | sessions | rewritten | 375 |
 | packages/knowledge/brain-fix-auto.ts | knowledge | verbatim | 275 |
-| packages/knowledge/brain-index.ts | knowledge | verbatim | 369 |
+| packages/knowledge/brain-index.ts | knowledge | verbatim | 365 |
 | packages/knowledge/brain-lint-checks-filing.ts | knowledge | verbatim | 305 |
 | packages/knowledge/brain-lint-checks-graph.ts | knowledge | verbatim | 247 |
 | packages/knowledge/brain-lint-checks-integrity.ts | knowledge | verbatim | 502 |
@@ -162,12 +162,12 @@ operator-ratified new cap — never a silent raise.
 | packages/library/bridge-studio-hooks-test-fire.ts | library | rewritten | 81 |
 | packages/library/bridge-studio-hooks.ts | library | verbatim | 491 |
 | packages/library/bridge-studio-instructions.ts | library | verbatim | 144 |
-| packages/knowledge/bridge-studio-kb-consolidate.ts | knowledge | verbatim | 465 |
+| packages/knowledge/bridge-studio-kb-consolidate.ts | knowledge | verbatim | 445 |
 | packages/knowledge/bridge-studio-kb-drain.ts | knowledge | verbatim | 796 |
-| packages/knowledge/bridge-studio-kb-routes-lifecycle.ts | knowledge | verbatim | 570 |
-| packages/knowledge/bridge-studio-kb-routes-maintenance.ts | knowledge | verbatim | 632 |
-| packages/knowledge/bridge-studio-kb-routes-read.ts | knowledge | verbatim | 290 |
-| packages/knowledge/bridge-studio-kbs.ts | knowledge | verbatim | 773 |
+| packages/knowledge/bridge-studio-kb-routes-lifecycle.ts | knowledge | verbatim | 278 |
+| packages/knowledge/bridge-studio-kb-routes-maintenance.ts | knowledge | verbatim | 345 |
+| packages/knowledge/bridge-studio-kb-routes-read.ts | knowledge | verbatim | 268 |
+| packages/knowledge/bridge-studio-kbs.ts | knowledge | verbatim | 767 |
 | packages/sessions/bridge-studio-lifecycle.ts | sessions | verbatim | 422 |
 | packages/flows/bridge-studio-runs.ts | flows | verbatim | 481 |
 | packages/flows/bridge-studio-runs-review.ts | flows | verbatim | 556 |
@@ -212,8 +212,8 @@ operator-ratified new cap — never a silent raise.
 | packages/knowledge/kb-job-state.ts | knowledge | verbatim | 224 |
 | packages/knowledge/kb-drain-routes.ts | knowledge | verbatim | 409 |
 | packages/knowledge/kb-drain-model.ts | knowledge | verbatim | 553 |
-| packages/knowledge/kb-drain-store.ts | knowledge | verbatim | 483 |
-| packages/knowledge/routes.ts | knowledge | verbatim | 337 |
+| packages/knowledge/kb-drain-store.ts | knowledge | verbatim | 482 |
+| packages/knowledge/routes.ts | knowledge | verbatim | 261 |
 | packages/library/routes.ts | library | verbatim | 451 |
 | packages/knowledge/kb-lint-summary.ts | knowledge | verbatim | 548 |
 | packages/knowledge/kb-read-policy.ts | knowledge | verbatim | 91 |
@@ -243,7 +243,7 @@ operator-ratified new cap — never a silent raise.
 | packages/sessions/bridge-studio-instructions.ts | sessions | verbatim | 216 |
 | packages/sessions/session-answer-limits.ts | sessions | verbatim | 14 |
 | packages/sessions/bridge-studio-project-brain.ts | sessions | verbatim | 423 |
-| packages/sessions/bridge-studio-kickoff.ts | sessions | verbatim | 788 |
+| packages/sessions/bridge-studio-kickoff.ts | sessions | verbatim | 787 |
 | packages/sessions/bridge-studio-demo.ts | sessions | verbatim | 370 |
 | packages/sessions/bridge-studio-session-index.ts | sessions | verbatim | 355 |
 | packages/sessions/bridge-studio-architect.ts | sessions | verbatim | 489 |

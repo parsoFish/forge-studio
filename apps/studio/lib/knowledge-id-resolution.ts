@@ -28,7 +28,7 @@ export type ActiveKbIdResolution = { id: string; source: ActiveKbIdSource };
  * Given the current `?id=` URL param, the kbs roster, and whether that
  * roster has settled, decide which KB id should be active RIGHT NOW.
  *
- * Scope: this covers ONLY the plain `?id=` case (no `?node=`/`?theme=`
+ * Scope: this covers ONLY the plain `?id=` case (no `?node=`
  * present) — that pairing has its own pre-existing, unconditionally-trusted
  * resolution in page.tsx (via `resolveKbNode`), untouched by W6-P4.
  */

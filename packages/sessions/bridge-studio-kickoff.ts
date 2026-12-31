@@ -220,8 +220,7 @@ export async function handleKickoffRoutes(
   // `newArchitectSessionId()` timestamp, above — a plain string sort picks
   // the latest) and report its own `runId`/`phase` — `sessionId: null` if
   // this project has never run onboarding. Read-only; no dispatch branch on
-  // this URL, so nothing here can trigger a run (mirrors the ingest-activity
-  // route's own GET-only contract, packages/knowledge/bridge-studio-kbs.ts).
+  // this URL, so nothing here can trigger a run.
   if (method === 'GET' && url.startsWith('/api/studio/projects/') && url.endsWith('/onboarding/active')) {
     const project = decodeUrlPart(url.slice('/api/studio/projects/'.length, url.length - '/onboarding/active'.length));
     try {

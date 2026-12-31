@@ -1,11 +1,8 @@
 'use client';
 
 /**
- * KbActionGroup (W7-B2, knowledge-05/06/09/19/24/32/33) — the ONE action
- * group on the KB health tab: Drain to green (primary) · Consolidate ·
- * Cleanup plan · Refresh this KB's index · Delete (danger). Replaces the
- * header-strip `KbMaintenancePanel` (deleted) and the drain panel's own
- * dispatch button.
+ * KbActionGroup (W7-B2, knowledge-05/06/32) — the ONE action group on the KB
+ * health tab: Drain to green (primary) · Refresh this KB's index.
  *
  * Mutual gate: every action is disabled while ANY KB job runs, with the
  * server's own reason shown — the same `deriveKbActiveJob` fact the bridge
@@ -14,16 +11,7 @@
  * flight. The UI gate is convenience; the SERVER 409s are the enforcement
  * (declared-data-fails-open discipline).
  *
- * Three brain-fix entry points, now explained side by side (knowledge-32):
- * drain loops lint→fix rounds to green; consolidate is one deterministic +
- * agent pass over the current agent-tier findings; cleanup plan drafts a
- * REVIEWED plan first (its kickoff now goes through the one form —
- * /sessions/kb-cleanup/new?kb=…, knowledge-33). Consolidate's outcome stays
- * on screen until the next action (knowledge-19 — no more 6-second pill);
- * run history lives in the RecentRuns ledger below the panel.
- *
- * Delete requires TYPING the kb id (knowledge-24) — a mis-click plus Enter
- * can no longer erase a brain.
+ * Run history lives in the RecentRuns ledger below the panel.
  *
  * CONTAINER/VIEW split as everywhere else on this screen:
  * `KbActionGroupView` is pure and render-pin-tested
@@ -31,15 +19,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  dispatchKbDrain, runKbMaintenance, deleteKb,
-  fetchActiveOrLatestConsolidate, fetchKbActiveJob,
-  type KbActiveJob,
-} from '@/lib/studio-client';
-import { pollAgentFix, pollDisplayState, type PolledAgentFixStatus, type PollDisplayState } from '@/lib/agent-dispatch';
-import { consolidateResultLabel, consolidateSpendToken } from '@/lib/kb-consolidate';
+import { dispatchKbDrain, runKbMaintenance, fetchKbActiveJob, type KbActiveJob } from '@/lib/studio-client';
 import type { KbDrainDisplayState } from '@/lib/kb-drain-view';
 import { disabledAttrs } from '@/lib/disabled-reason';
 
@@ -50,7 +31,6 @@ export function KbActionGroup({
   drainState,
   onDrainDispatched,
   onMaintained,
-  onDeleted,
 }: {
   kbId: string;
   /** The drain panel's live display state (reported up by KbDrainPanel) —
@@ -61,22 +41,13 @@ export function KbActionGroup({
    *  panel's attachNonce so it re-attaches to the new run. */
   onDrainDispatched?: () => void;
   onMaintained?: () => void;
-  onDeleted?: () => void;
 }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState<'drain' | 'consolidate' | 'index' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<'drain' | 'index' | null>(null);
   const [actionResult, setActionResult] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [activeJob, setActiveJob] = useState<KbActiveJob>(null);
   const [activeJobReason, setActiveJobReason] = useState<string | null>(null);
-
-  const [consolidateRunId, setConsolidateRunId] = useState<string | null>(null);
-  const [consolidateStatus, setConsolidateStatus] = useState<PolledAgentFixStatus | null>(null);
-  const [consolidatePollNonce, setConsolidatePollNonce] = useState(0);
-
-  const [deleteArmed, setDeleteArmed] = useState(false);
-  const [deleteText, setDeleteText] = useState('');
 
   const mountedRef = useRef(true);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
@@ -98,8 +69,6 @@ export function KbActionGroup({
     setActiveJobReason(null);
     setActionResult(null);
     setActionError(null);
-    setDeleteArmed(false);
-    setDeleteText('');
     void refreshActiveJob();
   }, [kbId, refreshActiveJob]);
   const somethingRuns = activeJob !== null || busy !== null || drainState === 'running';
@@ -108,38 +77,6 @@ export function KbActionGroup({
     const t = setInterval(() => { void refreshActiveJob(); }, ACTIVE_JOB_POLL_MS);
     return () => clearInterval(t);
   }, [somethingRuns, refreshActiveJob]);
-
-  // Consolidate reattach (unchanged shape from the deleted KbMaintenance).
-  useEffect(() => {
-    let cancelled = false;
-    setConsolidateRunId(null);
-    setConsolidateStatus(null);
-    fetchActiveOrLatestConsolidate(kbId).then((r) => {
-      if (cancelled) return;
-      if (r.runId && r.state) {
-        setConsolidateRunId(r.runId);
-        setConsolidateStatus({ ok: r.ok, state: r.state, cleared: r.cleared });
-      }
-    }).catch(() => { /* reattach is best-effort; dispatch errors surface on action */ });
-    return () => { cancelled = true; };
-  }, [kbId]);
-
-  useEffect(() => {
-    if (!consolidateRunId) return;
-    return pollAgentFix(kbId, consolidateRunId, {
-      onUpdate: (s) => {
-        if (!mountedRef.current) return;
-        setConsolidateStatus(s);
-        const display = pollDisplayState(s);
-        if (display !== 'watching') {
-          setActionResult(consolidateResultLabel(s) ?? null);
-          void refreshActiveJob();
-        }
-        if (display === 'terminal') onMaintained?.();
-      },
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kbId, consolidateRunId, consolidatePollNonce]);
 
   const handleDrain = useCallback(async () => {
     setBusy('drain');
@@ -156,24 +93,6 @@ export function KbActionGroup({
     onDrainDispatched?.();
     void refreshActiveJob();
   }, [kbId, onDrainDispatched, refreshActiveJob]);
-
-  const handleConsolidate = useCallback(async () => {
-    setBusy('consolidate');
-    setActionError(null);
-    setActionResult(null);
-    setConsolidateStatus(null);
-    const r = await runKbMaintenance(kbId, 'consolidate');
-    if (!mountedRef.current) return;
-    setBusy(null);
-    const runId = typeof r.data?.runId === 'string' ? r.data.runId : '';
-    if (!r.ok || !runId) {
-      setActionError(r.error ?? 'consolidate dispatch failed');
-      void refreshActiveJob();
-      return;
-    }
-    setConsolidateRunId(runId);
-    void refreshActiveJob();
-  }, [kbId, refreshActiveJob]);
 
   const handleIndex = useCallback(async () => {
     setBusy('index');
@@ -193,25 +112,6 @@ export function KbActionGroup({
     onMaintained?.();
   }, [kbId, onMaintained]);
 
-  const handleDeleteConfirm = useCallback(async () => {
-    if (deleteText !== kbId) return;
-    setBusy('delete');
-    setActionError(null);
-    const r = await deleteKb(kbId);
-    if (!mountedRef.current) return;
-    setBusy(null);
-    setDeleteArmed(false);
-    setDeleteText('');
-    if (!r.ok) {
-      setActionError(r.error ?? 'delete failed');
-      void refreshActiveJob();
-      return;
-    }
-    onDeleted?.();
-  }, [kbId, deleteText, onDeleted, refreshActiveJob]);
-
-  const consolidatePollState = pollDisplayState(consolidateStatus);
-
   return (
     <KbActionGroupView
       kbId={kbId}
@@ -219,22 +119,10 @@ export function KbActionGroup({
       activeJobReason={activeJobReason}
       drainState={drainState}
       busy={busy}
-      consolidatePollState={consolidatePollState}
-      consolidateState={consolidateStatus?.state ?? null}
-      consolidateSpend={consolidateSpendToken(consolidateStatus)}
       actionResult={actionResult}
       actionError={actionError}
-      deleteArmed={deleteArmed}
-      deleteText={deleteText}
       onDrain={() => void handleDrain()}
-      onConsolidate={() => void handleConsolidate()}
-      onRecheckConsolidate={() => setConsolidatePollNonce((n) => n + 1)}
-      onCleanupPlan={() => router.push(`/sessions/kb-cleanup/new?kb=${encodeURIComponent(kbId)}`)}
       onRefreshIndex={() => void handleIndex()}
-      onDeleteArm={() => { setDeleteArmed(true); setDeleteText(''); }}
-      onDeleteCancel={() => { setDeleteArmed(false); setDeleteText(''); }}
-      onDeleteTextChange={setDeleteText}
-      onDeleteConfirm={() => void handleDeleteConfirm()}
     />
   );
 }
@@ -248,24 +136,11 @@ export type KbActionGroupViewProps = {
   activeJob: KbActiveJob;
   activeJobReason: string | null;
   drainState: KbDrainDisplayState;
-  busy: 'drain' | 'consolidate' | 'index' | 'delete' | null;
-  consolidatePollState: PollDisplayState | null;
-  consolidateState: string | null;
-  /** Row 201: why a consolidate batch stopped on its spend — absent otherwise. */
-  consolidateSpend?: 'unknown' | 'ceiling-hit' | null;
+  busy: 'drain' | 'index' | null;
   actionResult: string | null;
   actionError: string | null;
-  deleteArmed: boolean;
-  deleteText: string;
   onDrain: () => void;
-  onConsolidate: () => void;
-  onRecheckConsolidate: () => void;
-  onCleanupPlan: () => void;
   onRefreshIndex: () => void;
-  onDeleteArm: () => void;
-  onDeleteCancel: () => void;
-  onDeleteTextChange: (text: string) => void;
-  onDeleteConfirm: () => void;
 };
 
 const groupBtn: CSSProperties = {
@@ -277,20 +152,14 @@ const primaryBtn: CSSProperties = {
 };
 
 /** The reason shown when only LOCAL state (not yet the server fact) gates. */
-function localGateReason(drainState: KbDrainDisplayState, consolidatePollState: PollDisplayState | null): string | null {
-  if (drainState === 'running') return 'a drain-to-green run is active for this kb — wait for it to finish or stop it';
-  if (consolidatePollState === 'watching') return 'a consolidate run is active for this kb — wait for it to finish';
-  return null;
+function localGateReason(drainState: KbDrainDisplayState): string | null {
+  return drainState === 'running' ? 'a drain-to-green run is active for this kb — wait for it to finish or stop it' : null;
 }
 
 export function KbActionGroupView({
-  kbId, activeJob, activeJobReason, drainState, busy,
-  consolidatePollState, consolidateState, consolidateSpend = null, actionResult, actionError,
-  deleteArmed, deleteText,
-  onDrain, onConsolidate, onRecheckConsolidate, onCleanupPlan, onRefreshIndex,
-  onDeleteArm, onDeleteCancel, onDeleteTextChange, onDeleteConfirm,
+  kbId, activeJob, activeJobReason, drainState, busy, actionResult, actionError, onDrain, onRefreshIndex,
 }: KbActionGroupViewProps) {
-  const gateReason = activeJob ? (activeJobReason ?? 'a job is active for this kb') : localGateReason(drainState, consolidatePollState);
+  const gateReason = activeJob ? (activeJobReason ?? 'a job is active for this kb') : localGateReason(drainState);
   const gated = gateReason !== null || busy !== null || drainState === 'attaching';
 
   const explain: CSSProperties = { fontSize: 11, color: 'var(--faint)', lineHeight: 1.45 };
@@ -299,7 +168,7 @@ export function KbActionGroupView({
   return (
     <div
       data-component="kb-action-group"
-      data-active-job={activeJob?.kind ?? (drainState === 'running' ? 'drain' : consolidatePollState === 'watching' ? 'consolidate' : 'none')}
+      data-active-job={activeJob?.kind ?? (drainState === 'running' ? 'drain' : 'none')}
       style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '12px 16px', background: 'var(--bg-2)' }}
     >
       <div className="panel-head" style={{ padding: 0, marginBottom: 4 }}>KB ACTIONS</div>
@@ -324,35 +193,6 @@ export function KbActionGroupView({
       </div>
 
       <div style={row}>
-        <button
-          data-action="kb-maintain-session"
-          style={{ ...groupBtn, opacity: gated ? 0.55 : 1 }}
-          disabled={gated}
-          onClick={onConsolidate}
-          title={gateReason ?? undefined}
-        >
-          {busy === 'consolidate' ? 'Starting…' : consolidatePollState === 'watching' ? 'Consolidating…' : 'Consolidate'}
-        </button>
-        {consolidatePollState === 'timed-out' && (
-          <button data-action="re-check" style={groupBtn} onClick={onRecheckConsolidate}>Re-check</button>
-        )}
-        <span style={explain}>
-          ONE pass over the current agent-tier findings (deterministic index repairs first) — drain runs this same
-          pass inside its rounds.
-        </span>
-      </div>
-
-      <div style={row}>
-        <button data-action="start-kb-cleanup" style={{ ...groupBtn, opacity: gated ? 0.55 : 1 }} disabled={gated} onClick={onCleanupPlan} title={gateReason ?? undefined}>
-          Cleanup plan
-        </button>
-        <span style={explain}>
-          Review-first: an agent drafts a cleanup plan as a session you approve before anything is applied.
-          Opens the one kickoff form (model choice included).
-        </span>
-      </div>
-
-      <div style={row}>
         <button data-action="kb-index" style={{ ...groupBtn, opacity: gated ? 0.55 : 1 }} disabled={gated} onClick={onRefreshIndex} title={gateReason ?? undefined}>
           {busy === 'index' ? 'Refreshing…' : 'Refresh this KB’s index'}
         </button>
@@ -364,61 +204,11 @@ export function KbActionGroupView({
       {(actionResult || actionError) && (
         <div
           data-component="kb-action-result"
-          {...(consolidateState ? { 'data-consolidate-state': consolidateState } : {})}
-          {...(consolidateSpend ? { 'data-consolidate-spend': consolidateSpend } : {})}
-          {...(consolidatePollState ? { 'data-poll-state': consolidatePollState } : {})}
           style={{ fontSize: 11.5, color: actionError ? 'var(--error, #f87171)' : 'var(--dim)', fontFamily: 'var(--font-mono)', padding: '8px 0 2px' }}
         >
           {actionError ?? actionResult}
         </div>
       )}
-      {!actionResult && !actionError && (consolidateState || consolidatePollState) && (
-        <div
-          data-component="kb-action-consolidate-state"
-          {...(consolidateState ? { 'data-consolidate-state': consolidateState } : {})}
-          {...(consolidateSpend ? { 'data-consolidate-spend': consolidateSpend } : {})}
-          {...(consolidatePollState ? { 'data-poll-state': consolidatePollState } : {})}
-          style={{ fontSize: 0, height: 0, overflow: 'hidden' }}
-        />
-      )}
-
-      {/* Danger zone — typed-id confirm (knowledge-24), OUT of the header. */}
-      <div data-section="kb-danger-zone" style={{ ...row, borderTop: '1px dashed var(--line-2)', marginTop: 8 }}>
-        {!deleteArmed ? (
-          <button
-            data-action="kb-delete"
-            style={{ ...groupBtn, color: 'var(--error, #f87171)', borderColor: 'var(--error, #f87171)', opacity: gated ? 0.55 : 1 }}
-            disabled={gated}
-            onClick={onDeleteArm}
-            title={gateReason ?? undefined}
-          >
-            Delete…
-          </button>
-        ) : (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <input
-              data-field="kb-delete-confirm"
-              value={deleteText}
-              onChange={(e) => onDeleteTextChange(e.target.value)}
-              placeholder={`type "${kbId}" to confirm`}
-              style={{ fontSize: 11.5, padding: '4px 8px', background: 'var(--panel-2)', color: 'var(--text)', border: '1px solid var(--error, #f87171)', borderRadius: 5, fontFamily: 'var(--font-mono)' }}
-            />
-            <button
-              data-action="kb-delete-confirm"
-              style={{ ...groupBtn, color: 'var(--error, #f87171)', borderColor: 'var(--error, #f87171)' }}
-              disabled={deleteText !== kbId || busy === 'delete'}
-              onClick={onDeleteConfirm}
-            >
-              {busy === 'delete' ? 'Deleting…' : 'Delete this KB'}
-            </button>
-            <button data-action="kb-delete-cancel" style={groupBtn} onClick={onDeleteCancel}>Cancel</button>
-          </span>
-        )}
-        <span style={explain}>
-          Permanently removes the KB&apos;s brain directory and its anchored sessions. Cannot be undone —
-          type the KB id to confirm.
-        </span>
-      </div>
 
       {/* Cross-link so history is one glance away (knowledge-19/20). */}
       <div style={{ paddingTop: 8 }}>

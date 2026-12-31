@@ -1,10 +1,12 @@
 /**
- * Integration tests for `POST /api/studio/kbs/:id/maintenance` and the consolidate run.
+ * Integration tests for `POST /api/studio/kbs/:id/maintenance` (fix-agent ·
+ * index), the agent-fix run-state GET, and the consolidate ENGINE's own
+ * properties (write/count isolation, an honest terminal). The engine has no
+ * route: a kb-cleanup approval dispatches it, and `consolidateAt` below
+ * dispatches it the same way.
  *
- * lint · fix-auto · fix-agent · index · consolidate, the reattach GET, and the write/count isolation a consolidate must hold. `drainConsolidate` lives here because only this file dispatches a run: it queues a no-op behind the run on `enqueueConsolidate`'s per-kbId chain, so the run's own completion is the signal and no assertion in this file depends on wall-clock time (known-flakes entry 2).
- *
- * Split out of `bridge-studio-kbs.test.ts` (1,306 lines) in M4: 19 of its 35
- * cases. Shared support lives in `./test-fixtures/bridge-studio-kbs.ts`.
+ * Split out of `bridge-studio-kbs.test.ts` in M4. Shared support lives in
+ * `./test-fixtures/bridge-studio-kbs.ts`.
  */
 
 import { refusingSessionStatusIo } from '../test-fixtures/session-status-io.ts';
@@ -18,15 +20,15 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dispatchRoute } from '@forge/kernel';
 import { knowledgeRoutes, type KnowledgeRouteContext } from '../../routes.ts';
 
-import { enqueueConsolidate } from '../../bridge-studio-kb-consolidate.ts';
 import { writeKbDrainStatus } from '../../kb-drain-store.ts';
 
+import { enqueueConsolidate, runBrainConsolidateNow } from '../../bridge-studio-kb-consolidate.ts';
+import { resolutionCounts } from '../../brain-lint.ts';
+import { collectKbFindings, runBrainLintFullMemoized } from '../../kb-lint-summary.ts';
 import {
   CONSOLIDATE_KB_ID,
-  HEALTH_KB_ID,
   setupSharedForge,
   makeIsolatedForge,
-  postAt,
   seedProjectBrain,
 } from './test-fixtures/bridge-studio-kbs.ts';
 
@@ -98,15 +100,25 @@ async function get(path: string): Promise<{ status: number; json: Record<string,
   return drive(forgeRoot, path, 'GET');
 }
 
-/** Wait for a dispatched consolidate to finish — deterministically.
- *
- *  The maintenance route enqueues the run on `enqueueConsolidate`'s per-kbId
- *  promise chain SYNCHRONOUSLY, before it sends its 200. Queuing a no-op behind
- *  it therefore resolves exactly when the dispatched run has finished. That
- *  replaces the two 60 s attempt-budget pollers this file used to carry, which
- *  asserted `state !== 'running'` against wall-clock time and went red under
- *  three-lane host load while the code under test was correct (known-flakes
- *  entry 2, sites :451 and :658). A budget is not a signal. */
+/** Dispatch a consolidate the way `approveKbCleanup` does: mint a run id and
+ *  queue `runBrainConsolidateNow` on the per-kb chain. Answers in the shape the
+ *  retired `op=consolidate` door answered in, so the engine assertions below
+ *  read as they always did. No fix turn is supplied: every case here runs the
+ *  deterministic tier only. */
+function consolidateAt(root: string, kbId: string): { status: number; json: Record<string, unknown> } {
+  const runId = `${kbId}-consolidate-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  void enqueueConsolidate(kbId, () => runBrainConsolidateNow(root, kbId, runId, undefined));
+  return { status: 200, json: { ok: true, runId } };
+}
+
+/** The KB-scoped lint read — the oracle the engine assertions count with. */
+function lintAt(root: string, kbId: string): { status: number; json: Record<string, unknown> } {
+  const scoped = collectKbFindings(root, kbId, runBrainLintFullMemoized(root).findings);
+  return { status: 200, json: { ok: true, findings: scoped, total: scoped.length, counts: resolutionCounts(scoped) } };
+}
+
+/** Wait for a dispatched consolidate to finish — deterministically: a no-op
+ *  queued behind it on the same per-kb chain resolves exactly when it has. */
 async function drainConsolidate(kbId: string): Promise<void> {
   await enqueueConsolidate(kbId, async () => {});
 }
@@ -117,18 +129,6 @@ async function terminalState(root: string, kbId: string, runId: string): Promise
   return json;
 }
 
-// The Knowledge "Lint" button POSTs op=lint; the response MUST carry ok:true so
-// the UI's studioPost (which gated success on data.ok) renders findings instead of
-// "failed" (the reported bug — lint always showed failed despite running).
-test('POST /api/studio/kbs/:id/maintenance op=lint → 200 ok:true with findings array', async () => {
-  const { status, json } = await post('/api/studio/kbs/cycles/maintenance', { op: 'lint' });
-  assert.equal(status, 200, JSON.stringify(json));
-  assert.equal(json['ok'], true, 'lint response must carry ok:true');
-  assert.equal(json['op'], 'lint');
-  assert.ok(Array.isArray(json['findings']), 'findings must be an array');
-  assert.equal(typeof json['total'], 'number');
-});
-
 test('POST /api/studio/kbs/:id/maintenance op=index → 200 ok:true', async () => {
   const { status, json } = await post('/api/studio/kbs/cycles/maintenance', { op: 'index' });
   assert.equal(status, 200, JSON.stringify(json));
@@ -138,24 +138,6 @@ test('POST /api/studio/kbs/:id/maintenance op=index → 200 ok:true', async () =
 test('POST /api/studio/kbs/:id/maintenance op=bogus → 400', async () => {
   const { status } = await post('/api/studio/kbs/cycles/maintenance', { op: 'bogus' });
   assert.equal(status, 400);
-});
-
-// Guided lint-resolution ops (Phase 2/3/4 bridge surface).
-test('op=lint returns resolution counts', async () => {
-  const { status, json } = await post('/api/studio/kbs/cycles/maintenance', { op: 'lint' });
-  assert.equal(status, 200, JSON.stringify(json));
-  const counts = json['counts'] as Record<string, number>;
-  assert.ok(counts && typeof counts.auto === 'number' && typeof counts.agent === 'number' && typeof counts.user === 'number', 'counts present');
-});
-
-test('op=fix-auto returns the applied/skipped/remaining/counts shape', async () => {
-  const { status, json } = await post('/api/studio/kbs/cycles/maintenance', { op: 'fix-auto' });
-  assert.equal(status, 200, JSON.stringify(json));
-  assert.equal(json['ok'], true);
-  assert.ok(Array.isArray(json['applied']), 'applied[]');
-  assert.ok(Array.isArray(json['skipped']), 'skipped[]');
-  assert.ok(Array.isArray(json['remaining']), 'remaining[]');
-  assert.ok(json['counts'], 'counts');
 });
 
 test('op=fix-agent rejects a missing file (400)', async () => {
@@ -217,29 +199,10 @@ test('GET fix-agent/:runId for an unknown run → running', async () => {
   assert.equal(json['state'], 'running');
 });
 
-test('R1-06 WI-3 group A red-pin: POST maintenance op=consolidate is accepted (200 ok:true + runId) — RED today (op not in the allow-list)', async () => {
-  // W7-B2: its OWN seeded KB — the mutating routes are mutually gated on the
-  // per-KB active job now, and a completed consolidate here would clear
-  // CONSOLIDATE_KB_ID's seeded findings before the ratchet test measures them.
-  seedProjectBrain(forgeRoot, 'r1-06-redpin', ['rp-one']);
-  const { status, json } = await post('/api/studio/kbs/r1-06-redpin/maintenance', { op: 'consolidate' });
-  assert.equal(status, 200, `expected 200, got ${status}: ${JSON.stringify(json)}`);
-  assert.equal(json['ok'], true, JSON.stringify(json));
-  assert.equal(typeof json['runId'], 'string', `expected a string runId, got ${JSON.stringify(json)}`);
-  assert.ok((json['runId'] as string).length > 0, 'runId must be non-empty');
-  // A BARRIER, not a check. This test's subject is that the route ACCEPTS the
-  // op (200 / ok / runId); that the run reaches a terminal state is the NEXT
-  // test's verdict, and asserting it twice is what put a 60 s wall-clock budget
-  // on a test about a status code. The dispatched run must still finish before
-  // `after()` removes the forge root under it, so it is drained and nothing is
-  // asserted about it.
-  await drainConsolidate('r1-06-redpin');
-});
-
 test('R1-06 WI-3 group A ratchet: op=consolidate drains the FULL scoped finding set to a terminal state — RED today', async () => {
   // Fixture precondition, asserted BEFORE any verdict: the 3 seeded themes
   // really do produce 3 independent checkProjectBrainIndexes findings.
-  const baseline = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'lint' });
+  const baseline = lintAt(forgeRoot, CONSOLIDATE_KB_ID);
   assert.equal(baseline.status, 200, JSON.stringify(baseline.json));
   const baselineFindings = (baseline.json['findings'] as Array<{ check?: string }>).filter(
     (f) => f.check === 'checkProjectBrainIndexes',
@@ -252,7 +215,7 @@ test('R1-06 WI-3 group A ratchet: op=consolidate drains the FULL scoped finding 
 
   // Dispatch consolidate — must accept the op and hand back an async run
   // handle (the fix-agent shape), not the synchronous fix-auto shape.
-  const dispatch = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'consolidate' });
+  const dispatch = consolidateAt(forgeRoot, CONSOLIDATE_KB_ID);
   assert.equal(dispatch.status, 200, JSON.stringify(dispatch.json));
   assert.equal(dispatch.json['ok'], true, JSON.stringify(dispatch.json));
   const runId = dispatch.json['runId'];
@@ -267,7 +230,7 @@ test('R1-06 WI-3 group A ratchet: op=consolidate drains the FULL scoped finding 
   // The obligation ran over the FULL scoped finding set, not a single
   // finding: a follow-up lint must show every seeded finding cleared, not
   // just one (a shallow single-finding "consolidate" would leave some behind).
-  const after = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'lint' });
+  const after = lintAt(forgeRoot, CONSOLIDATE_KB_ID);
   assert.equal(after.status, 200, JSON.stringify(after.json));
   const afterFindings = (after.json['findings'] as Array<{ check?: string }>).filter(
     (f) => f.check === 'checkProjectBrainIndexes',
@@ -277,135 +240,6 @@ test('R1-06 WI-3 group A ratchet: op=consolidate drains the FULL scoped finding 
     0,
     `expected consolidate to clear the FULL scoped finding set (3 seeded), but ${afterFindings.length} remain — ${JSON.stringify(afterFindings)}`,
   );
-});
-
-test('R1-06 WI-3 group A companion: pre-existing single-finding lint-resolution tiers (lint/fix-auto/fix-agent) stay intact on the consolidate fixture KB', async () => {
-  // op=lint — response shape unchanged.
-  const lint = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'lint' });
-  assert.equal(lint.status, 200, JSON.stringify(lint.json));
-  assert.equal(lint.json['ok'], true, JSON.stringify(lint.json));
-  assert.equal(lint.json['op'], 'lint');
-  assert.ok(Array.isArray(lint.json['findings']), 'findings must be an array');
-  const counts = lint.json['counts'] as Record<string, number>;
-  assert.ok(
-    counts && typeof counts.auto === 'number' && typeof counts.agent === 'number' && typeof counts.user === 'number',
-    `counts must carry auto/agent/user tallies, got ${JSON.stringify(lint.json['counts'])}`,
-  );
-
-  // op=fix-auto — response shape unchanged (synchronous applied/skipped/remaining/counts).
-  const fixAuto = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'fix-auto' });
-  assert.equal(fixAuto.status, 200, JSON.stringify(fixAuto.json));
-  assert.equal(fixAuto.json['ok'], true, JSON.stringify(fixAuto.json));
-  assert.ok(Array.isArray(fixAuto.json['applied']), 'applied[]');
-  assert.ok(Array.isArray(fixAuto.json['skipped']), 'skipped[]');
-  assert.ok(Array.isArray(fixAuto.json['remaining']), 'remaining[]');
-  assert.ok(fixAuto.json['counts'], 'counts');
-
-  // op=fix-agent — still a single-finding dispatch: missing file/check/kind → 400.
-  const missing = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, {
-    op: 'fix-agent', check: 'checkProjectBrainIndexes', kind: 'index.project',
-  });
-  assert.equal(missing.status, 400, JSON.stringify(missing.json));
-
-  // op=fix-agent — dry-bridge still refuses the single-finding dispatch with
-  // the typed 409, no run dispatched (unaffected by consolidate's addition).
-  const prior = process.env.FORGE_DRY_BRIDGE;
-  process.env.FORGE_DRY_BRIDGE = '1';
-  try {
-    const themeFile = join(forgeRoot, 'brain', 'projects', CONSOLIDATE_KB_ID, 'themes', 'theme-a.md');
-    const dry = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, {
-      op: 'fix-agent', file: themeFile, check: 'checkProjectBrainIndexes', kind: 'index.project',
-    });
-    assert.equal(dry.status, 409, JSON.stringify(dry.json));
-    assert.equal(dry.json['error'], 'dry-bridge');
-    assert.equal(dry.json['action'], 'spawn-agent');
-  } finally {
-    if (prior === undefined) delete process.env.FORGE_DRY_BRIDGE;
-    else process.env.FORGE_DRY_BRIDGE = prior;
-  }
-});
-
-test('W6-B14: GET .../consolidate/active on a kb that has never consolidated -> {ok:true, runId:null}, never a guess', async () => {
-  // HEALTH_KB_ID (unlike CONSOLIDATE_KB_ID) is never dispatched through
-  // op=consolidate anywhere else in this file — genuinely untouched.
-  const { status, json } = await get(`/api/studio/kbs/${HEALTH_KB_ID}/consolidate/active`);
-  assert.equal(status, 200, JSON.stringify(json));
-  assert.equal(json['ok'], true);
-  assert.equal(json['runId'], null);
-});
-
-test('W6-B14: GET .../consolidate/active rediscovers the runId of a just-dispatched consolidate run, and its state matches the SAME fix-agent GET the runId itself is pollable through', async () => {
-  const dispatch = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'consolidate' });
-  assert.equal(dispatch.status, 200, JSON.stringify(dispatch.json));
-  const runId = dispatch.json['runId'] as string;
-  assert.equal(typeof runId, 'string');
-
-  const active = await get(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/consolidate/active`);
-  assert.equal(active.status, 200, JSON.stringify(active.json));
-  assert.equal(active.json['ok'], true);
-  assert.equal(active.json['runId'], runId, 'active discovery must rediscover the SAME runId the dispatch minted');
-
-  // The rediscovered runId polls to a terminal state through the byte-
-  // identical fix-agent route the consolidate ratchet test above already
-  // proves — never a dead end.
-  await drainConsolidate(CONSOLIDATE_KB_ID);
-  const terminal = await terminalState(forgeRoot, CONSOLIDATE_KB_ID, runId);
-  assert.notEqual(terminal['state'], 'running');
-});
-
-test('forge-6esp: GET .../consolidate/active rediscovers the LATEST dispatch even when the host wall clock steps backward between two mints', async () => {
-  // Reproduces bead forge-6esp with an INJECTED interleaving instead of
-  // waiting on this host's real backward step (measured ~2.9s roughly every
-  // 30s, `_1.0/reports/m7-c-clockprobe-1.log`) to land between two real
-  // dispatches under load — a deterministic red, not a hope for load.
-  //
-  // First dispatch: an ordinary run, minted and drained to terminal — exactly
-  // the kind of already-completed run the ratchet test above leaves behind
-  // in `_logs/` for the rest of this file's run.
-  const first = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'consolidate' });
-  assert.equal(first.status, 200, JSON.stringify(first.json));
-  const staleRunId = first.json['runId'] as string;
-  assert.equal(typeof staleRunId, 'string');
-  await drainConsolidate(CONSOLIDATE_KB_ID);
-
-  // Second dispatch: the runId mint (`Date.now().toString(36)`, the
-  // maintenance route's op==='consolidate' branch) happens synchronously
-  // inside this ONE `post()` call, so patching global `Date.now` around it
-  // alone is enough to control exactly what stamp it mints — 3000ms EARLIER
-  // than real now, reproducing this host's own backward step.
-  const realNow = Date.now;
-  let freshRunId: string;
-  try {
-    Date.now = () => realNow() - 3000;
-    const second = await post(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/maintenance`, { op: 'consolidate' });
-    assert.equal(second.status, 200, JSON.stringify(second.json));
-    freshRunId = second.json['runId'] as string;
-  } finally {
-    Date.now = realNow;
-  }
-  assert.equal(typeof freshRunId, 'string');
-  // Fixture precondition: the injected step must actually have produced a
-  // stamp that SORTS BEFORE the stale one — otherwise this test exercises
-  // nothing.
-  assert.ok(
-    freshRunId < staleRunId,
-    `fixture precondition failed: expected the clock-stepped runId "${freshRunId}" to sort before the stale "${staleRunId}"`,
-  );
-
-  const active = await get(`/api/studio/kbs/${CONSOLIDATE_KB_ID}/consolidate/active`);
-  assert.equal(active.status, 200, JSON.stringify(active.json));
-  assert.equal(
-    active.json['runId'],
-    freshRunId,
-    `active discovery must rediscover the run just dispatched (${freshRunId}), not a stale run whose timestamp merely sorts higher (${staleRunId})`,
-  );
-
-  await drainConsolidate(CONSOLIDATE_KB_ID);
-});
-
-test('W6-B14: GET .../consolidate/active with an invalid (non-slug) kb id -> 400', async () => {
-  const { status, json } = await get(`/api/studio/kbs/${encodeURIComponent('Not A Slug!')}/consolidate/active`);
-  assert.equal(status, 400, JSON.stringify(json));
 });
 
 // ---------------------------------------------------------------------------
@@ -431,14 +265,14 @@ test('R1-06 WI-3 MAJOR 2 red-pin: consolidating "alpha" leaves sibling "alpha-tw
     // has its own unlisted-theme finding to be (wrongly) swept in.
     const before = readFileSync(alphaTwoIndex, 'utf8');
     assert.ok(!before.includes('b-one'), 'precondition: alpha-two index must not already link b-one');
-    const lintTwoBefore = await postAt(iso.root, `/api/studio/kbs/alpha-two/maintenance`, { op: 'lint' });
+    const lintTwoBefore = lintAt(iso.root, 'alpha-two');
     const twoFindingsBefore = (lintTwoBefore.json['findings'] as Array<{ check?: string }>).filter(
       (f) => f.check === 'checkProjectBrainIndexes',
     );
     assert.equal(twoFindingsBefore.length, 1, `precondition: alpha-two must have exactly 1 project-index finding, got ${twoFindingsBefore.length}`);
 
     // Dispatch consolidate for ALPHA only, drain to terminal.
-    const dispatch = await postAt(iso.root, `/api/studio/kbs/alpha/maintenance`, { op: 'consolidate' });
+    const dispatch = consolidateAt(iso.root, 'alpha');
     assert.equal(dispatch.status, 200, JSON.stringify(dispatch.json));
     const runId = dispatch.json['runId'] as string;
     assert.equal(typeof runId, 'string', `expected runId, got ${JSON.stringify(dispatch.json)}`);
@@ -452,14 +286,14 @@ test('R1-06 WI-3 MAJOR 2 red-pin: consolidating "alpha" leaves sibling "alpha-tw
 
     // Verdict 2 (count-isolation): alpha-two still reports its own unlisted
     // finding — alpha's run must not have cleared it.
-    const lintTwoAfter = await postAt(iso.root, `/api/studio/kbs/alpha-two/maintenance`, { op: 'lint' });
+    const lintTwoAfter = lintAt(iso.root, 'alpha-two');
     const twoFindingsAfter = (lintTwoAfter.json['findings'] as Array<{ check?: string }>).filter(
       (f) => f.check === 'checkProjectBrainIndexes',
     );
     assert.equal(twoFindingsAfter.length, 1, `alpha's consolidate cleared alpha-two's finding (cross-KB), ${twoFindingsAfter.length} remain`);
 
     // Sanity: alpha's OWN findings did drain (the fix scopes, it does not disable).
-    const lintAlphaAfter = await postAt(iso.root, `/api/studio/kbs/alpha/maintenance`, { op: 'lint' });
+    const lintAlphaAfter = lintAt(iso.root, 'alpha');
     const alphaFindingsAfter = (lintAlphaAfter.json['findings'] as Array<{ check?: string }>).filter(
       (f) => f.check === 'checkProjectBrainIndexes',
     );
@@ -491,7 +325,7 @@ test('R1-06 WI-3 MINOR 1 red-pin: a consolidate whose repair phase throws still 
       'precondition: throwkb patterns.md (as a directory) must exist',
     );
 
-    const dispatch = await postAt(iso.root, `/api/studio/kbs/throwkb/maintenance`, { op: 'consolidate' });
+    const dispatch = consolidateAt(iso.root, 'throwkb');
     assert.equal(dispatch.status, 200, `dispatch must be accepted async, got ${JSON.stringify(dispatch.json)}`);
     const runId = dispatch.json['runId'] as string;
     assert.equal(typeof runId, 'string', `expected runId, got ${JSON.stringify(dispatch.json)}`);
@@ -563,7 +397,7 @@ test('R1-06 WI-4 kb-maintain pin: under FORGE_DRY_BRIDGE=1, consolidate still dr
       'precondition: health.lintFlags must be 2 for the seeded flagged KB (checkProjectBrainIndexes + checkIndexSync, R6-08 4on — under dry-bridge)',
     );
     // And op=lint (already dry-bridge-allowed) agrees the finding is real.
-    const baseline = await postAt(iso.root, `/api/studio/kbs/drybridge-consolidate/maintenance`, { op: 'lint' });
+    const baseline = lintAt(iso.root, 'drybridge-consolidate');
     const baselineFindings = (baseline.json['findings'] as Array<{ check?: string }>).filter(
       (f) => f.check === 'checkProjectBrainIndexes',
     );
@@ -571,7 +405,7 @@ test('R1-06 WI-4 kb-maintain pin: under FORGE_DRY_BRIDGE=1, consolidate still dr
 
     // Verdict 1: consolidate is DISPATCHED under dry-bridge (RED: 409), handing
     // back the async run handle rather than refusing.
-    const dispatch = await postAt(iso.root, `/api/studio/kbs/drybridge-consolidate/maintenance`, { op: 'consolidate' });
+    const dispatch = consolidateAt(iso.root, 'drybridge-consolidate');
     assert.equal(
       dispatch.status,
       200,
@@ -593,7 +427,7 @@ test('R1-06 WI-4 kb-maintain pin: under FORGE_DRY_BRIDGE=1, consolidate still dr
 
     // Verdict 3: the seeded finding is actually gone — follow-up lint 0 AND
     // health lintFlags back to 0 (the reduction the beat observes).
-    const after = await postAt(iso.root, `/api/studio/kbs/drybridge-consolidate/maintenance`, { op: 'lint' });
+    const after = lintAt(iso.root, 'drybridge-consolidate');
     const afterFindings = (after.json['findings'] as Array<{ check?: string }>).filter(
       (f) => f.check === 'checkProjectBrainIndexes',
     );
@@ -609,7 +443,7 @@ test('R1-06 WI-4 kb-maintain pin: under FORGE_DRY_BRIDGE=1, consolidate still dr
 test('W8-F1 (knowledge-42): a consolidate over ZERO findings does not report "cleared" — and its counters reach the wire', async () => {
   // No themes ⇒ no findings at all ⇒ the run has nothing to clear.
   seedProjectBrain(forgeRoot, 'w8f1-noop-kb', []);
-  const dispatch = await post('/api/studio/kbs/w8f1-noop-kb/maintenance', { op: 'consolidate' });
+  const dispatch = consolidateAt(forgeRoot, 'w8f1-noop-kb');
   assert.equal(dispatch.status, 200, JSON.stringify(dispatch.json));
   const runId = dispatch.json['runId'] as string;
 
