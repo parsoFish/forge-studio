@@ -1340,12 +1340,6 @@
   {
     "file": "CHANGELOG.md",
     "kind": "path",
-    "cited": "loops/_adapters/registry.ts",
-    "count": 1
-  },
-  {
-    "file": "CHANGELOG.md",
-    "kind": "path",
     "cited": "orchestrator/kb-backend.ts",
     "count": 1
   },
@@ -1654,18 +1648,6 @@
     "kind": "path",
     "cited": "tests/README.md",
     "count": 1
-  },
-  {
-    "file": "packages/agents/tests/contract/hook-dispatch-coverage.test.ts",
-    "kind": "path",
-    "cited": "loops/_adapters/claude/index.ts",
-    "count": 2
-  },
-  {
-    "file": "packages/agents/tests/contract/hook-dispatch-coverage.test.ts",
-    "kind": "path",
-    "cited": "loops/_adapters/registry.ts",
-    "count": 2
   },
   {
     "file": "packages/agents/tests/contract/hook-dispatch-coverage.test.ts",
