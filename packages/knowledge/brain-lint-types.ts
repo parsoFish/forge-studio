@@ -36,8 +36,7 @@ export type Scope =
   | 'forge-only'
   | 'project-only'
   | 'single-file'
-  | 'cycle-touched-themes'
-  | 'cleanup-dry-run';
+  | 'cycle-touched-themes';
 
 export type RunBrainLintOptions = {
   cwd: string;

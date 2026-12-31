@@ -100,7 +100,7 @@ export function resolveDispatchableAgent(slug: string, defs: AgentDefinition[]):
   if (band !== undefined) {
     throw new BandGuardDispatchRefusedError(
       `dispatchAgentRun: agent "${slug}" declares band guard "${band}" — band-guard agents run through their ` +
-        `flow band's pipeline (WI validation / checkpointing / retention), never as a bare standalone dispatch. ` +
+        `flow band's pipeline (WI validation / checkpointing / brain lint), never as a bare standalone dispatch. ` +
         `Dispatch it through the flow that carries that band instead.`,
     );
   }

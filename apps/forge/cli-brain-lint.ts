@@ -41,7 +41,6 @@ export function cmdBrainLint(rest: string[]): void {
         'project-only',
         'single-file',
         'cycle-touched-themes',
-        'cleanup-dry-run',
       ];
       if (!allowed.includes(v as BrainLintScope)) {
         console.error(`forge brain lint: unknown --scope: ${v}`);

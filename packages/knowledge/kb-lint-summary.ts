@@ -247,11 +247,6 @@ export function computeKbLintChecks(
  *                              (packages/knowledge/brain-lint.ts:970), never resolved to a path → confined to brain/
  *   checkDuplicateThemes       pure — operates on readThemeFiles' already-parsed
  *                              results, no fs read of its own                    → confined to brain/
- *   checkCleanupCandidates     brain/cycles/_raw                                 → EXCLUDED: only runs
- *                              under `scope:'cleanup-dry-run'` (runBrainLint's
- *                              conditional spread), never reached by
- *                              `runBrainLintFullMemoized`/`FullFresh`'s fixed
- *                              `scope:'full'` — not part of this derivation.
  *
  * Net: every check's domain is brain/, except checkReflectorLoss (_queue/done,
  * bounded) and checkSourceLinks (forgeRoot-wide, unbounded). Given that, the

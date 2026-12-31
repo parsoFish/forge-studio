@@ -14,7 +14,7 @@ the legacy `"./*"` door; every importer now goes through `@forge/knowledge`.
 `contract.test.ts` asserts this list against what the index actually
 exports, in both directions, and is required to FAIL against an empty index.
 
-### Values (50)
+### Values (48)
 
 | area | exports |
 |---|---|
@@ -26,13 +26,12 @@ exports, in both directions, and is required to FAIL against an empty index.
 | project brain seeding | `checkProjectBrainSeedContainment` · `seedProjectBrain` · `isUntouchedBrainSeedStub` · `PROJECT_BRAIN_KIND_DIR` · `buildAnalyzePlan` · `commitProjectBrain` · `listStagedThemes` · `projectBrainTurnPlan` |
 | brain write lease | `acquireBrainWriteLease` · `BrainWriteLeaseContentionError` · `releaseHeldBrainWriteLeases` · `reapDeadBrainWriteLease` |
 | KB validation | `validateKb` |
-| cycle retention | `assignRetention` · `collectCitedBy` · `patchArchiveFrontmatter` |
 | HTTP routes | `knowledgeRoutes` |
 
-### Types (9)
+### Types (7)
 
 `Finding` · `RunBrainLintResult` · `Scope` · `UnroutableKb` · `KbEditGateResult` ·
-`RetentionTag` · `ThemeMeta` · `KbBackend` · `SessionStatusIoPort`
+`KbBackend` · `SessionStatusIoPort`
 
 ### The one test-only subpath
 

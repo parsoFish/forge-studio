@@ -125,7 +125,7 @@ const RALPH_LOOP_BLOCKED_REASON =
   'This agent is a multi-iteration (ralph) loop — it runs inside the develop flow, never as a standalone dispatch. Start it through its flow instead.';
 
 const BAND_GUARD_BLOCKED_REASON =
-  "This agent declares a band guard — it is a declaration-only / executor-driven def that runs inside its flow band's pipeline (work-item validation, checkpointing, retention), never as a bare standalone dispatch. Start it through the flow that carries that band instead.";
+  "This agent declares a band guard — it is a declaration-only / executor-driven def that runs inside its flow band's pipeline (work-item validation, checkpointing, brain lint), never as a bare standalone dispatch. Start it through the flow that carries that band instead.";
 
 /**
  * Why a Run dispatched through the generic standalone host would always be

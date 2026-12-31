@@ -174,7 +174,7 @@ test('R6-08 WI-1 RED-A: GET health.checks itemizes EXACTLY the full-scope checks
   assert.deepEqual(
     names,
     expected,
-    `health.checks must itemize exactly the full-scope checks (checkCleanupCandidates excluded — cleanup-dry-run only). Expected ${JSON.stringify(expected)}, got ${JSON.stringify(names)}`,
+    `health.checks must itemize exactly the full-scope checks. Expected ${JSON.stringify(expected)}, got ${JSON.stringify(names)}`,
   );
 });
 

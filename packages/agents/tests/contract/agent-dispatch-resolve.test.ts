@@ -78,7 +78,7 @@ test('resolveDispatchableAgent: a non-interactive runnable agent resolves', () =
 // `POST /api/agents/contract-check/run` reached `runAgent` and bare-spawned a
 // band-guard def, bypassing the band pipeline its own SKILL.md declares
 // (composition.guards: onboard-preflight/wi-contract/reflection-close) — the
-// WI validation / decompose checkpointing / retention that pipeline provides
+// WI validation / decompose checkpointing / brain lint that pipeline provides
 // never runs. Driven over the REAL roster, like the file's other pins.
 // ---------------------------------------------------------------------------
 

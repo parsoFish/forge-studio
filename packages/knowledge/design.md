@@ -158,9 +158,9 @@ stale-mtime constants mirror `community-registry-lock.ts`'s exactly, for the
 same reasons stated there.
 
 **Scope.** The lease wraps ONE brain-writing turn at a time: the reflector's
-own SDK spawn plus its post-exit brain writes (retention frontmatter patch,
-per-KB health), and — the shared choke point for the drain's round loop,
-the per-finding fix route and `forge brain fix` alike — `runBrainFixTurn`
+own SDK spawn plus its post-exit brain write (per-KB health), and — the
+shared choke point for the drain's round loop, the per-finding fix route and
+`forge brain fix` alike — `runBrainFixTurn`
 (`packages/sessions/kinds/brain-fix.ts`). W8-F1's own precedent: "guarding a
 call site closes a door; guarding the turn closes the class." It does NOT
 additionally wrap the drain's own extra re-audit around its injectable
