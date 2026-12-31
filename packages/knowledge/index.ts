@@ -27,8 +27,6 @@
 
 // --- brain paths: where a brain, a KB and a cycle archive live --------------
 export {
-  cycleArchivePath,
-  cycleArchiveRelPath,
   cyclesRawDir,
   cyclesThemesDir,
   deriveKbIdFromBrainPath,

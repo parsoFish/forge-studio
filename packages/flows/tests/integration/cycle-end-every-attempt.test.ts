@@ -22,7 +22,6 @@ import { OperatorStopError } from '../../operator-stop.ts';
 import { serializeManifest } from '../../manifest.ts';
 import { endMetaIndicatesFailure } from '../../run-model-derive-status.ts';
 import { aggregateRun } from '../../run-model.ts';
-import { buildCycleReport } from '../../cycle-report.ts';
 import { UNREACHED_PHASE_WIRING } from '../test-fixtures/phase-wiring.ts';
 
 const INIT = 'INIT-2026-10-04-coupling-sort-flag';
@@ -91,18 +90,6 @@ function stopThenResumeLog(root: string, cycleId: string): void {
     row('EV_e', '2026-10-04T17:30:00.000Z', 'end', 'cycle.end', { status: 'ready-for-review', reflection_status: 'skipped' }),
   ].map((r) => JSON.stringify(r)).join('\n') + '\n');
 }
-
-test('cycle report: a stopped-then-resumed cycle reports the LAST attempt\'s status, never the stop', () => {
-  const root = mkdtempSync(join(tmpdir(), 'cycle-end-report-'));
-  try {
-    const cycleId = `2026-10-04T17-05-02_${INIT}`;
-    stopThenResumeLog(root, cycleId);
-    const md = buildCycleReport({ cycleId, forgeRoot: root, logsRoot: join(root, '_logs') });
-    assert.match(md, /\*\*Status:\*\* `ready-for-review`/);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
 
 test('run model: a stopped attempt\'s cycle.end is never the run\'s completion instant', () => {
   const root = mkdtempSync(join(tmpdir(), 'cycle-end-runmodel-'));
