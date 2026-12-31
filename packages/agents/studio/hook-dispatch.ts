@@ -139,8 +139,8 @@
  * literally typed is the safe direction, and `Bash(gh pr create)` obviously
  * means "a gh-pr-create command", not "that exact string and no flags".
  *
- * **4. Dispatch is claude-side.** `packages/agents/_adapters/gemini/index.ts` has no
- * equivalent hook mechanism, so a hook bound to an agent whose `runtime.sdk` is
+ * **4. Dispatch is claude-side.** The bag is an option of the Claude Agent SDK;
+ * a hook bound to an agent whose `runtime.sdk` is
  * non-claude does not fire. Nothing pretends otherwise: the bag is only ever
  * built into a claude options record.
  */

@@ -73,7 +73,7 @@ flowchart TB
 
     subgraph SEAMS["Swappable seams"]
         direction LR
-        RA["Runtime adapter registry<br/>claude (live) · gemini · aider<br/>packages/agents/_adapters/registry.ts"]
+        RA["Runtime adapter registry<br/>claude (the only runtime)<br/>packages/agents/_adapters/registry.ts"]
         KB["KbBackend seam<br/>FilesystemKbBackend (live, only impl)<br/>packages/knowledge/kb-backend.ts"]
         FE["Flow engine node executors<br/>DEFAULT_NODE_EXECUTORS map<br/>inject overrides via createPhaseExecutor({overrides})"]
     end
@@ -219,7 +219,7 @@ loop:
 ```
 
 Key properties:
-- **Runtime adapter seam (SPEC §1)** — agents are created via `getAdapter(sdkId).createAgent`, not `createClaudeAgent` directly. The registry (`packages/agents/_adapters/registry.ts`) holds `claudeAdapter` (live), `geminiAdapter`, and `aiderAdapter` (both DEP+CREDS-GATED; `available:false` until provisioned). A second adapter is a one-file drop-in that passes the conformance suite.
+- **Runtime adapter seam (SPEC §1)** — agents are created via `getAdapter(sdkId).createAgent`, not `createClaudeAgent` directly. The registry (`packages/agents/_adapters/registry.ts`) holds one runtime, `claudeAdapter`. A second adapter is a one-file drop-in that passes the conformance suite.
 - **Parallel work** = N git worktrees × N Ralph instances, coordinated by the orchestrator's scheduler.
 - **The developer loop is *complete* for an initiative** when all work items have landed in the initiative branch with all checks passing.
 - **Merge conflict handling** is part of the loop, not the orchestrator.
@@ -326,11 +326,11 @@ engine** is registry-driven (any node type is a data-table entry).
 
 | Seam | Interface / registry | 1st impl (live) | 2nd impl |
 |---|---|---|---|
-| **Runtime adapter** (SPEC §1) | `RuntimeAdapter` · `packages/agents/_adapters/registry.ts` | `claudeAdapter` — Claude Agent SDK | `geminiAdapter` (`@google/genai`), `aiderAdapter` (Aider CLI) — DEP-gated |
+| **Runtime adapter** (SPEC §1) | `RuntimeAdapter` · `packages/agents/_adapters/registry.ts` | `claudeAdapter` — Claude Agent SDK | none in production — the example adapter is a test fixture that holds the seam to a second implementation |
 | **KbBackend** (D-09) | `KbBackend` · `packages/knowledge/kb-backend.ts` | `FilesystemKbBackend` (reads `brain/<kbId>/`) | none today — seam present, filesystem-only |
-| **Dev-loop runtime** | via RuntimeAdapter seam | Ralph + Claude Agent SDK | Aider CLI via `aiderAdapter` — DEP-gated |
+| **Dev-loop runtime** | via RuntimeAdapter seam | Ralph + Claude Agent SDK | none today |
 
-The closure is `packages/agents/tests/contract/conformance.test.ts`: it runs every registered runtime adapter, the Gemini and Aider second implementations included, through one contract.
+The closure is `packages/agents/tests/contract/conformance.test.ts`: it runs the registered runtime adapter and the example fixture through one contract.
 
 Cycle helpers extracted to `packages/flows/cycle-helpers.ts` to break the `flow-runner ↔ cycle` circular dependency: `openPrInline`, `commitDevLoopBoundary`, `enforceDevLoopCloseInvariant`, `assertNonEmptyDelivery`, `enforceFinalCiGate`, `preservingForgeScratch`. That extraction left a three-module cycle behind it — `cycle → flow-runner → cycle-helpers → cycle` — which M2-B closed: the runner no longer imports `cycle-helpers.ts` at all (the phases reach it through the port's deps), and the CI-gate decision core the helpers reached back into `cycle.ts` for now sits below both, in `packages/flows/ci-gate.ts`.
 
