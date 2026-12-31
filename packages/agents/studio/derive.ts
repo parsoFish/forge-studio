@@ -160,7 +160,7 @@ export type AgentCapabilityDescriptor = {
    * R2-03-F2 — true iff the agent declares a `fanout:` block (dispatches one
    * instance per driving-artifact item). A surfaced FACT: lint rejects a node
    * whose `fanOut` targets a non-fanout-capable agent, and the builder gates
-   * the fanout toggle on it. The full fanout block (driving artifact, isolation,
+   * the fanout toggle on it. The full fanout block (driving artifact,
    * cap) rides on the AgentDefinition itself, already spread onto the wire.
    */
   fanoutCapable: boolean;
