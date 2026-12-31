@@ -299,7 +299,7 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     path: '/api/studio/templates',
     matches: (url) => pathOf(url) === '/api/studio/templates',
     dryClassification: 'exempt-local', // cli/dry-bridge.ts:257, verbatim
-    handler: (req, res, ctx, url, method) => handleTemplateCreate(req, res, ctx, url, method, flowSource),
+    handler: (req, res, ctx, url, method) => handleTemplateCreate(req, res, ctx, url, method),
   },
   {
     method: 'PUT',

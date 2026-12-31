@@ -149,20 +149,6 @@ test('AT-48: POST /api/studio/templates stamps origin:"operator" server-side, ig
   assert.equal(detailBody['origin'], 'operator');
 });
 
-test('AT-49: duplicateOf also stamps origin:"operator" on the new copy, independent of the source template\'s own origin', async () => {
-  const res = await fetch(`${bridgeUrl}/api/studio/templates`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
-    body: JSON.stringify({ category: 'planning', id: 'duplicated-origin-template', duplicateOf: 'plan' }),
-  });
-  const text = await res.text();
-  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
-
-  const detailRes = await fetch(`${bridgeUrl}/api/studio/templates/duplicated-origin-template`);
-  const detailBody = (await detailRes.json()) as Record<string, unknown>;
-  assert.equal(detailBody['origin'], 'operator', `a duplicate must read origin:"operator" even though its source ("plan") is ootb, got ${JSON.stringify(detailBody['origin'])}`);
-});
-
 // ---------------------------------------------------------------------------
 // GET /api/studio/templates/:id — AT-42, AT-43, AT-44
 // ---------------------------------------------------------------------------

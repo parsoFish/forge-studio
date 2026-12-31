@@ -556,20 +556,6 @@ test('POST /api/studio/templates — duplicate 409, bad category 400, id mismatc
   );
 });
 
-test('POST /api/studio/templates duplicates an existing template (duplicateOf)', async () => {
-  const res = await send('POST', '/api/studio/templates', {
-    category: 'planning',
-    id: 'editable-tpl-copy',
-    duplicateOf: 'editable-tpl',
-  });
-  assert.equal(res.status, 200);
-  const { data, content } = matter(
-    readFileSync(join(forgeRoot, 'studio', 'artifact-templates', 'editable-tpl-copy.md'), 'utf8'),
-  );
-  assert.equal(data['id'], 'editable-tpl-copy'); // id rewritten
-  assert.match(content, /Template body\./); // body carried over
-});
-
 test('PUT /api/studio/templates/:id updates content; invalid content 400 leaves the file untouched', async () => {
   const updated = matter.stringify('\nUpdated body.\n', { id: 'editable-tpl', name: 'Editable v2', kind: 'file' });
   const ok = await send('PUT', '/api/studio/templates/editable-tpl', { content: updated });
