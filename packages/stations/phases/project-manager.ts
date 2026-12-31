@@ -13,7 +13,6 @@ import type { EventLogger } from '@forge/kernel';
 import { parseManifest, persistManifestPmValidationErrors, persistManifestSpecs } from '@forge/flows';
 import type { InitiativeManifest, AgentDefinition } from '@forge/contracts';
 import {
-  PM_BRAIN_ACCESS,
   DECOMPOSITION_STATE_FILENAME,
   buildPmSystemPrompt,
   parseDecompositionState,
@@ -386,14 +385,11 @@ async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
     });
   }
 
-  // F-13 / F-19: enforce the brain-first mandate at the orchestrator when the
-  // agent's brainAccess is 'mandatory'. If the PM agent skipped brain-query
+  // F-13 / F-19: enforce the brain-first mandate (SPEC §4) at the orchestrator;
+  // no agent definition can switch it off. If the PM agent skipped brain-query
   // entirely, fail fast with a distinct error (rather than continuing into
   // validateWorkItemSet, where the brain-skip's downstream effect — incomplete
   // frontmatter — surfaces instead, masking the real cause).
-  // M2-3: gate is conditional on PM_BRAIN_ACCESS so a hypothetical advisory
-  // agent would not abort on 0 reads. PM IS mandatory, so behaviour is
-  // identical in production.
   // Plan 2.11 (G8 rescoped): brain files the orchestrator INJECTED into the
   // prompt count toward the mandate — the knowledge is structurally in
   // context, so 0 agent-side Read turns is the intended fast path, not a
@@ -402,7 +398,6 @@ async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
   // nothing.
   if (
     !repairMode &&
-    PM_BRAIN_ACCESS === 'mandatory' &&
     !recordBrainGateResult(
       'project-manager',
       'project-manager',
