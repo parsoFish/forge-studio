@@ -9,5 +9,4 @@
  */
 export { MATERIAL_KINDS, MAX_MATERIALS_COUNT, MAX_MATERIAL_BYTES, MAX_MATERIALS_TOTAL_BYTES } from './studio/materials.ts';
 export { DEFAULT_IDLE_DEADLINE_MS } from './stream-deadline.ts';
-export { registeredSdkIds } from './_adapters/registry.ts';
 export type { DispatchAgentRunOpts, DispatchAgentRunResult } from './agent-dispatch.ts';

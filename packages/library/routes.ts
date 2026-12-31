@@ -62,7 +62,7 @@
  * `FORGE_DRY_BRIDGE=1`; the contract test asserts every entry carries one.
  */
 import type { AgentFacts } from './studio/agent-facts.ts';
-import { createCatalogHandler, CATALOG_URL, type SdkAvailabilityFn } from './bridge-studio-catalog.ts';
+import { createCatalogHandler, CATALOG_URL } from './bridge-studio-catalog.ts';
 import type { FlowSource } from './studio/template-library.ts';
 import { pathOnly, type RouteContext, type RouteTable } from '@forge/kernel';
 
@@ -156,8 +156,6 @@ const pathOf = pathOnly;
 export type LibraryRouteDeps = {
   /** Agent facts, bound at `apps/forge` — library is rank 2 and agents rank 3. */
   readonly agentFacts: AgentFacts;
-  /** Live SDK availability, same reason: the adapter registry is agents'. */
-  readonly isSdkAvailable: SdkAvailabilityFn;
   /** The Flow kind's loaders — `@forge/flows` is rank 5 (ruling 113). */
   readonly flowSource: FlowSource;
 };

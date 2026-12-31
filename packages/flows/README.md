@@ -47,10 +47,10 @@ production consumer outside this package (`CostTracker`,
 `mergeGateConfigErrorPath`), moved behind `@forge/flows/testing` instead.
 `"./work-item.ts"` is the one forced exception: `packages/agents/ralph/
 runner.ts` needs `DEV_WORK_ITEM_ID_PATTERN`, but that file is also reached
-from `@forge/agents/_adapters/claude/index.ts` — going through this door
-there would load `flow-runner.ts`, which imports `@forge/agents` back,
-closing a live cross-package cycle (`ReferenceError: Cannot access
-'claudeAdapter' before initialization`, a real TDZ, not a bundler quirk).
+from `@forge/agents`' own door (`run-agent.ts` loads `ralph/claude-agent.ts`)
+— going through this door there would load `flow-runner.ts`, which imports
+`@forge/agents` back, closing a live cross-package cycle (a `ReferenceError:
+Cannot access … before initialization`, a real TDZ, not a bundler quirk).
 `work-item.ts` itself only reaches `@forge/contracts`, so the deep path
 breaks the cycle; same shape as `@forge/sessions`'s two forced literal paths.
 

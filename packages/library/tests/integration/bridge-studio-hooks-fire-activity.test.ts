@@ -54,7 +54,6 @@ before(() => {
   // unassigned root forever.
   routes = libraryRoutes({
     agentFacts: fixtureAgentFacts(forgeRoot),
-    isSdkAvailable: () => false,
     flowSource: fixtureFlowSource,
   });
 });

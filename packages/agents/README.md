@@ -10,17 +10,16 @@ Rank 3 in the allow-graph. It may import `contracts`, `kernel`, `library`,
 import. That is why the route table takes a deps object
 rather than importing what it needs.
 
-## API (65 values)
+## API (63 values)
 
 | seam | exports |
 |---|---|
 | run one agent | `runAgent` · `isSafeRunId` · `resolveOneShotBudgetUsd` · `dispatchAgentRun` · `findSessionProject` |
 | dispatch terminus recording | `installDispatchSignalGuard` · `recordDispatchTerminal` |
 | bands | `resolveBandGuard` · `BAND_GUARD_IDS` · `PLATFORM_GUARD_IDS` · `BAND_CANONICAL_SLUG` |
-| the Ralph loop | `runRalphLoop` · `makeQualityGateFromCmd` · `parseGateTestSummary` · `resolveGateTimeoutMs` |
+| the Ralph loop | `runRalphLoop` · `createClaudeAgent` · `makeQualityGateFromCmd` · `parseGateTestSummary` · `resolveGateTimeoutMs` |
 | the Agent kind | `loadAgentDefinition` · `listAgentDefinitions` · `listStarterAgents` · `isStudioAgent` · `isUnfilteredStudioAgent` · `deriveAgentSpec` · `agentCapabilityDescriptor` · `serializeAgentDefinition` |
 | the reverse index | `agentUsageIndex` · `agentsUsing` |
-| adapters | `getAdapter` · `resolveSdkId` · `isSdkAvailable` |
 | the pinned SDK seam | `pinnedSdkQuery` · `pinnedStreamQuery` · `withRunMarker` · `withIdleDeadline` · `StreamDeadlineError` |
 | spawn containment | `processesCarryingMarker` · `readRunMarkers` · `tokenBelongsToRunDir` · `AGENT_RUN_MARKER_FILE` |
 | skill packages | `skillPath` · `skillsDir` · `skillPathRelative` · `assertSkillSlug` · `listSkillMdDirs` · `listSkillDirs` · `loadSkillTurnPrompt` · `splitSkillTurnSections` · `SLUG_RE` (kernel's own object, re-exported — AT-89) |
@@ -70,7 +69,7 @@ separate, unstarted effort.
 
 `@forge/agents/testing` exports `packages/agents/studio/materials.ts`'s vocabulary
 (`MATERIAL_KINDS`, `MAX_MATERIALS_COUNT`, `MAX_MATERIAL_BYTES`,
-`MAX_MATERIALS_TOTAL_BYTES`), `DEFAULT_IDLE_DEADLINE_MS`, `registeredSdkIds`,
+`MAX_MATERIALS_TOTAL_BYTES`), `DEFAULT_IDLE_DEADLINE_MS`,
 and `DispatchAgentRunOpts`/`DispatchAgentRunResult` — each has no production
 consumer outside this package, only test files reach for them, so they stay
 off the main door (bead `forge-8vfn.5.31`).
@@ -156,7 +155,7 @@ triggers itself — `cmdAgentDispatch` does that immediately after
 above this package's rank. A band-guard agent runs only through the flow that
 carries its band. `ralph/` is the multi-iteration
 loop. `studio/` is the Agent kind — loader, derivation, usage index, hook
-dispatch. `_adapters/` is the SDK registry. `routes.ts` plus
+dispatch. `routes.ts` plus
 `bridge-agents-*.ts` are the HTTP surface, assembled at `apps/forge/routes.ts`.
 Design notes: `design.md`.
 

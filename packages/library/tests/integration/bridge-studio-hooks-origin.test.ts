@@ -75,7 +75,7 @@ function mockResponse(): { res: ServerResponse; result: () => { status: number; 
 }
 
 async function callRoute(method: string, url: string, body?: unknown): Promise<{ status: number; body: unknown }> {
-  const deps = { agentFacts: fixtureAgentFacts(forgeRoot), isSdkAvailable: () => false, flowSource: fixtureFlowSource };
+  const deps = { agentFacts: fixtureAgentFacts(forgeRoot), flowSource: fixtureFlowSource };
   const ctx: LibraryRouteContext = { forgeRoot, logsRoot: join(forgeRoot, '_logs'), readBody: async () => body ?? {} };
   const { res, result } = mockResponse();
   const mockReq = {} as IncomingMessage;

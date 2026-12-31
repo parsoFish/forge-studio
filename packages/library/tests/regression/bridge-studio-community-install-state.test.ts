@@ -104,7 +104,6 @@ async function callRoute(
   const handled = await dispatchRoute(
     libraryRoutes({
       agentFacts: fixtureAgentFacts(forgeRoot),
-      isSdkAvailable: () => false,
       flowSource: fixtureFlowSource,
     }),
     {} as IncomingMessage,

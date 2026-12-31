@@ -63,9 +63,9 @@ Two things follow from the boundary rather than from taste. Library's own tests 
 
 ### The palette is scanned, not declared
 
-`GET /api/studio/catalog` was the last library route left in the bridge, and the reason is worth keeping: it reconciles each catalog SDK against the LIVE adapter registry, and `isSdkAvailable` belongs to `@forge/agents` (rank 3). That was a real rank violation — proven at the time by planting a probe and watching `check-boundaries` fail, not assumed — so the route could not move until the route table became a factory that takes the answer injected. It now does, from `apps/forge`, exactly as the agent facts do.
+`GET /api/studio/catalog` was the last library route left in the bridge: it needs the agent facts, which belong to `@forge/agents` (rank 3), so it could not move until the route table became a factory that takes them injected from `apps/forge`.
 
-What the palette unions, and why each half is real rather than declared: community skills come from `studio/community/registry.yaml`, not `catalog.yaml` (W6-CR-1); local plain skills are filesystem-scanned, so one authored through `/skills/new` appears on the next fetch with no bridge restart (R3-01-F2); and library hooks are scanned from `studio/hooks/<id>/` rather than read from a catalog list (R3-03-F4). Community entries win an id collision because they carry the provenance and stars metadata. Only well-formed (`ok: true`) hooks are offered — a malformed one has nothing safe to bind. An SDK's availability is the one field in the response that is not on disk, which is precisely why it is the one field that has to be injected.
+What the palette unions, and why each half is real rather than declared: community skills come from `studio/community/registry.yaml`, not `catalog.yaml` (W6-CR-1); local plain skills are filesystem-scanned, so one authored through `/skills/new` appears on the next fetch with no bridge restart (R3-01-F2); and library hooks are scanned from `studio/hooks/<id>/` rather than read from a catalog list (R3-03-F4). Community entries win an id collision because they carry the provenance and stars metadata. Only well-formed (`ok: true`) hooks are offered — a malformed one has nothing safe to bind.
 
 ### The template library's seven decisions
 

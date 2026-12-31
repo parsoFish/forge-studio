@@ -68,12 +68,10 @@ export { serializeAgentDefinition } from './studio/skill-md-fidelity.ts';
  */
 export { agentUsageIndex, agentsUsing } from './studio/agent-usage.ts';
 
-// ---- The adapter registry ------------------------------------------------
-export { getAdapter, resolveSdkId, isSdkAvailable } from './_adapters/registry.ts';
-export type { AgentInvocation } from './_adapters/types.ts';
-
-// ---- The ralph dev-loop runtime: options, live tool detail -----------------
+// ---- The ralph dev-loop runtime: one iteration, options, live tool detail ----
+export { createClaudeAgent } from './ralph/claude-agent.ts';
 export type { QueryFn, ClaudeAgentOptions, ToolUseLiveDetail } from './ralph/claude-agent.ts';
+export type { AgentInvocation } from './ralph/runner.ts';
 
 // ---- Declared-skill composition into an agent's system prompt --------------
 export { makeProjectSkillsLoadedSink } from './project-skills.ts';

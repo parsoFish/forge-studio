@@ -60,7 +60,7 @@ import { fixtureFlowSource } from '../test-fixtures/flow-fixture.ts';
 
 // The table's SHAPE is what this file pins, and no entry's shape depends on
 // what the deps carry — one built table serves every case here.
-const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-root'), isSdkAvailable: () => false, flowSource: fixtureFlowSource });
+const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-root'), flowSource: fixtureFlowSource });
 
 /**
  * The 29 surviving routes of those the seven dispatchers matched at `c323dc04`, in the order
@@ -84,10 +84,8 @@ const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-
  */
 const PINNED: ReadonlyArray<readonly [string, string]> = [
   // ---- bridge-studio-catalog.ts (1) ----
-  // The LAST library route to leave the bridge (M4 6d, ruling 49). It stayed
-  // behind because it reconciles catalog SDKs against the live adapter
-  // registry, and `isSdkAvailable` is `@forge/agents`' — a real rank
-  // violation until the table became a factory that can take it injected.
+  // The LAST library route to leave the bridge (M4 6d, ruling 49): it needs
+  // the agent facts, which the table takes injected.
   ['GET', '/api/studio/catalog'],
   // ---- bridge-studio-skills.ts (6) ----
   ['GET', '/api/studio/skills'],
