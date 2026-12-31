@@ -750,12 +750,6 @@
     "count": 2
   },
   {
-    "file": "apps/studio/components/studio/UnresolvedHistoriesNotice.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
     "file": "apps/studio/lib/agent-builder-view.ts",
     "kind": "stem",
     "cited": "skill-library",
@@ -891,7 +885,7 @@
     "file": "apps/studio/lib/status-colors.ts",
     "kind": "stem",
     "cited": "wi-status",
-    "count": 2
+    "count": 1
   },
   {
     "file": "apps/studio/lib/studio-client.ts",
@@ -943,12 +937,6 @@
   },
   {
     "file": "apps/studio/tests/contract/page-load-error-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/recent-runs-unresolved-render.test.ts",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
