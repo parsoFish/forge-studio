@@ -104,11 +104,8 @@ for (const c of CONFORMANCE_CASES) {
     const procs = resolveKbProcesses(kb);
     for (const key of ['lint', 'ingest', 'consolidate'] as const) {
       const impl = procs[key];
-      const hasBuiltin = 'builtin' in impl && typeof impl.builtin === 'string' && impl.builtin.length > 0;
-      const hasCmd = 'cmd' in impl && typeof impl.cmd === 'string' && impl.cmd.length > 0;
-      assert.ok(hasBuiltin !== hasCmd, `${c.id}.processes.${key} resolves to exactly one of {builtin}|{cmd}`);
+      assert.ok(typeof impl.builtin === 'string' && impl.builtin.length > 0, `${c.id}.processes.${key} resolves to a named {builtin}`);
     }
-    assert.ok(['navigation-index', 'search'].includes(procs.usage.readSurface), 'usage.readSurface is a valid surface');
     assert.ok(procs.usage.readers.length > 0, 'usage.readers is non-empty');
 
     // deriveKbUsageDefaults: a project (Brain-3) KB additionally grants advisory

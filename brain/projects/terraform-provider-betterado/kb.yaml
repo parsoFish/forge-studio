@@ -4,4 +4,3 @@ binding:
   kind: project
   ref: terraform-provider-betterado
 desc: Per-project brain for the betterado Terraform provider — themes the reflector distils from each cycle (SPEC §4, central forge-owned).
-backend: filesystem

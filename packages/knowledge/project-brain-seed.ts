@@ -60,7 +60,6 @@ function buildKbYaml(projectId: string): string {
     name: `${projectId} (project)`,
     binding: { kind: 'project', ref: projectId },
     desc: `Per-project brain for ${projectId} — themes the reflector distils from each ${projectId} cycle (SPEC §4, central forge-owned).`,
-    backend: 'filesystem',
     path: '',
   });
 }

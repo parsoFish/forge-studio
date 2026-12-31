@@ -1070,7 +1070,6 @@ processes:
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
   usage:
-    readSurface: navigation-index
     readers: [reviewer]
 `,
   );

@@ -361,13 +361,6 @@ export type InstructionSeed = {
 };
 
 /**
- * Valid KB storage backends (SPEC §4 amendment — backend-selection seam).
- * Filesystem is the only implementation today; the seam is preserved for a
- * future graph-memory backend (an earlier Zep attempt was removed).
- */
-export const KB_BACKENDS = ['filesystem'] as const;
-
-/**
  * KB binding (R1-01 amendment) — replaces the old loose `scope` enum. A KB
  * binds to exactly one owning identity: a specific flow, a specific project,
  * or the single forge-dev "unique" KB (Brain 1). `flow`/`project` bindings
@@ -391,14 +384,12 @@ export type KbBinding =
   | { kind: 'project'; ref: string }
   | { kind: 'unique' };
 
-/** A KB process obligation is either a named forge builtin or a shell command. */
-export type KbProcessImpl = { builtin: string } | { cmd: string };
+/** A KB process obligation names a forge builtin. */
+export type KbProcessImpl = { builtin: string };
 
-export const KB_READ_SURFACES = ['navigation-index', 'search'] as const;
-export type KbReadSurface = (typeof KB_READ_SURFACES)[number];
 export const KB_READER_ROLES = ['planner', 'reflector', 'dev-loop', 'reviewer'] as const;
 export type KbReaderRole = (typeof KB_READER_ROLES)[number];
-export type KbUsagePolicy = { readSurface: KbReadSurface; readers: KbReaderRole[] };
+export type KbUsagePolicy = { readers: KbReaderRole[] };
 
 /**
  * The four-obligation KB process contract (R1-01): how the KB is linted,
@@ -419,8 +410,6 @@ export type KbDescriptor = {
   binding: KbBinding;
   desc: string;
   processes?: KbProcesses;
-  /** Storage backend; absent ⇒ filesystem (the historical default). */
-  backend?: string;
   /**
    * Provenance stamp (forge-3oq disclose-not-park additive-optional
    * field): `'seed'` on the two shipped OOTB brains, `'studio'` on a KB

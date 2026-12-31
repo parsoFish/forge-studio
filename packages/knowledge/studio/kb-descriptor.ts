@@ -8,7 +8,7 @@
 
 import yaml from 'js-yaml';
 
-import { KB_BINDING_KINDS, KB_READ_SURFACES, KB_READER_ROLES } from '@forge/contracts';
+import { KB_BINDING_KINDS, KB_READER_ROLES } from '@forge/contracts';
 import type {
   KbBinding,
   KbDescriptor,
@@ -81,18 +81,17 @@ function parseKbBinding(raw: Record<string, unknown>, file: string): KbBinding {
 
 const KB_PROCESS_KEYS = ['lint', 'ingest', 'consolidate', 'usage'] as const;
 
-/** Strict `{builtin: string} | {cmd: string}` parse for one process obligation. */
+/** Strict `{builtin: string}` parse for one process obligation. */
 function parseKbProcessImpl(raw: unknown, file: string, key: string): KbProcessImpl {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error(`${file}: processes.${key} must be a mapping of {builtin} or {cmd}`);
+    throw new Error(`${file}: processes.${key} must be a mapping of {builtin}`);
   }
   const obj = raw as Record<string, unknown>;
-  const hasBuiltin = typeof obj['builtin'] === 'string' && obj['builtin'].length > 0;
-  const hasCmd = typeof obj['cmd'] === 'string' && obj['cmd'].length > 0;
-  if (hasBuiltin === hasCmd) {
-    throw new Error(`${file}: processes.${key} must be exactly one of {builtin} or {cmd}`);
+  const builtin = obj['builtin'];
+  if (typeof builtin !== 'string' || builtin.length === 0 || Object.keys(obj).length !== 1) {
+    throw new Error(`${file}: processes.${key} must be exactly {builtin}`);
   }
-  return hasBuiltin ? { builtin: obj['builtin'] as string } : { cmd: obj['cmd'] as string };
+  return { builtin };
 }
 
 function parseKbUsagePolicy(raw: unknown, file: string): KbUsagePolicy {
@@ -100,7 +99,6 @@ function parseKbUsagePolicy(raw: unknown, file: string): KbUsagePolicy {
     throw new Error(`${file}: processes.usage must be a mapping`);
   }
   const obj = raw as Record<string, unknown>;
-  const readSurface = oneOf(reqString(obj, 'readSurface', file), KB_READ_SURFACES, file, 'processes.usage.readSurface');
   const readersRaw = obj['readers'];
   if (!Array.isArray(readersRaw) || readersRaw.length === 0) {
     throw new Error(`${file}: processes.usage.readers must be a non-empty array`);
@@ -111,7 +109,7 @@ function parseKbUsagePolicy(raw: unknown, file: string): KbUsagePolicy {
     }
     return oneOf(r, KB_READER_ROLES, file, `processes.usage.readers[${i}]`);
   });
-  return { readSurface, readers };
+  return { readers };
 }
 
 /** Strict `processes` parse — present only if declared; when present, all four
@@ -139,7 +137,7 @@ export const DEFAULT_KB_CONSOLIDATE: KbProcessImpl = { builtin: 'brain-fix' };
 
 export function deriveKbUsageDefaults(binding: KbBinding): KbUsagePolicy {
   if (binding.kind === 'project') {
-    return { readSurface: 'navigation-index', readers: ['planner', 'reflector', 'dev-loop', 'reviewer'] };
+    return { readers: ['planner', 'reflector', 'dev-loop', 'reviewer'] };
   }
   // R1-06, T1 ruling Q2: review-band is the ONLY band the band-role map
   // grants an extra reader to (SPEC §4 amendment "R1-06 band-scoped reviewer
@@ -147,9 +145,9 @@ export function deriveKbUsageDefaults(binding: KbBinding): KbUsagePolicy {
   // the reviewer, on top of the planner+reflector default every other
   // binding (including every other band) gets.
   if (binding.kind === 'flow' && binding.band === 'review-band') {
-    return { readSurface: 'navigation-index', readers: ['planner', 'reflector', 'reviewer'] };
+    return { readers: ['planner', 'reflector', 'reviewer'] };
   }
-  return { readSurface: 'navigation-index', readers: ['planner', 'reflector'] };
+  return { readers: ['planner', 'reflector'] };
 }
 
 export function resolveKbProcesses(kb: KbDescriptor): Required<KbProcesses> {
@@ -179,7 +177,6 @@ export function serializeKbDescriptor(kb: KbDescriptor): string {
       : { kind: kb.binding.kind, ref: kb.binding.ref };
   out['desc'] = kb.desc;
   if (kb.processes !== undefined) out['processes'] = kb.processes;
-  if (kb.backend !== undefined) out['backend'] = kb.backend;
   // forge-3oq: preserve a present origin verbatim; never invent one when
   // the descriptor doesn't carry it (an absent origin is an honest gap the
   // server reports as 'unknown' — see cli/studio-provenance.ts).
@@ -201,7 +198,6 @@ export function loadKbDescriptor(kbYamlPath: string): KbDescriptor {
     binding,
     desc: reqString(d, 'desc', kbYamlPath),
     processes,
-    backend: optString(d, 'backend'),
     // forge-3oq: read a present origin: key verbatim; absent stays absent
     // (optString already returns undefined for a missing/empty key).
     origin: optString(d, 'origin'),

@@ -1232,17 +1232,17 @@ binding: { kind: flow, ref: forge-develop }
 desc: Accumulated cross-cycle patterns and retros.
 processes:
   lint: { builtin: forge-brain-lint }
-  ingest: { cmd: "./scripts/custom-ingest.sh" }
+  ingest: { builtin: custom-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: search, readers: [planner, reflector] }
+  usage: { readers: [planner, reflector] }
 `;
     const p = writeFixture('kb-full-processes.yaml', full);
     const kb = loadKbDescriptor(p);
     assert.deepEqual(kb.processes, {
       lint: { builtin: 'forge-brain-lint' },
-      ingest: { cmd: './scripts/custom-ingest.sh' },
+      ingest: { builtin: 'custom-ingest' },
       consolidate: { builtin: 'brain-fix' },
-      usage: { readSurface: 'search', readers: ['planner', 'reflector'] },
+      usage: { readers: ['planner', 'reflector'] },
     });
   });
 
@@ -1255,7 +1255,7 @@ processes:
   lint: { builtin: forge-brain-lint }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: navigation-index, readers: [planner] }
+  usage: { readers: [planner] }
   extra: { builtin: bogus }
 `;
     const p = writeFixture('kb-unknown-process-key.yaml', bad);
@@ -1269,7 +1269,7 @@ processes:
     );
   });
 
-  it('throws when a process obligation is neither {builtin} nor {cmd}', () => {
+  it('throws when a process obligation is not exactly {builtin} (a `cmd` beside it, or alone)', () => {
     const bad = `id: cycles
 name: Cycle Patterns
 binding: { kind: flow, ref: forge-develop }
@@ -1278,25 +1278,12 @@ processes:
   lint: { builtin: forge-brain-lint, cmd: also-here }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: navigation-index, readers: [planner] }
+  usage: { readers: [planner] }
 `;
     const p = writeFixture('kb-bad-process-shape.yaml', bad);
-    assert.throws(() => loadKbDescriptor(p));
-  });
-
-  it('throws when processes.usage.readSurface is invalid', () => {
-    const bad = `id: cycles
-name: Cycle Patterns
-binding: { kind: flow, ref: forge-develop }
-desc: Accumulated cross-cycle patterns and retros.
-processes:
-  lint: { builtin: forge-brain-lint }
-  ingest: { builtin: reflector-ingest }
-  consolidate: { builtin: brain-fix }
-  usage: { readSurface: bogus-surface, readers: [planner] }
-`;
-    const p = writeFixture('kb-bad-read-surface.yaml', bad);
-    assert.throws(() => loadKbDescriptor(p));
+    assert.throws(() => loadKbDescriptor(p), /processes\.lint must be exactly \{builtin\}/);
+    const cmdOnly = writeFixture('kb-cmd-process.yaml', bad.replace('{ builtin: forge-brain-lint, cmd: also-here }', '{ cmd: ./lint.sh }'));
+    assert.throws(() => loadKbDescriptor(cmdOnly), /processes\.lint must be exactly \{builtin\}/);
   });
 
   it('throws when processes.usage.readers contains an invalid role', () => {
@@ -1308,7 +1295,7 @@ processes:
   lint: { builtin: forge-brain-lint }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: navigation-index, readers: [planner, bogus-role] }
+  usage: { readers: [planner, bogus-role] }
 `;
     const p = writeFixture('kb-bad-reader-role.yaml', bad);
     assert.throws(() => loadKbDescriptor(p));
@@ -1327,7 +1314,7 @@ describe('resolveKbProcesses', () => {
       lint: { builtin: 'forge-brain-lint' },
       ingest: { builtin: 'reflector-ingest' },
       consolidate: { builtin: 'brain-fix' },
-      usage: { readSurface: 'navigation-index', readers: ['planner', 'reflector'] },
+      usage: { readers: ['planner', 'reflector'] },
     });
   });
 
@@ -1344,7 +1331,6 @@ desc: Project-scoped patterns.
     );
     const resolved = resolveKbProcesses(kb);
     assert.deepEqual(resolved.usage, {
-      readSurface: 'navigation-index',
       readers: ['planner', 'reflector', 'dev-loop', 'reviewer'],
     });
   });
@@ -1361,7 +1347,7 @@ desc: Forge engineering knowledge.
       ),
     );
     const resolved = resolveKbProcesses(kb);
-    assert.deepEqual(resolved.usage, { readSurface: 'navigation-index', readers: ['planner', 'reflector'] });
+    assert.deepEqual(resolved.usage, { readers: ['planner', 'reflector'] });
   });
 
   it('descriptor with explicit processes resolves to its own declared values, not defaults', () => {
@@ -1370,15 +1356,15 @@ name: Cycle Patterns
 binding: { kind: flow, ref: forge-develop }
 desc: Accumulated cross-cycle patterns and retros.
 processes:
-  lint: { cmd: ./custom-lint.sh }
+  lint: { builtin: custom-lint }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: search, readers: [reflector] }
+  usage: { readers: [reflector] }
 `;
     const kb = loadKbDescriptor(writeFixture('kb-resolve-full.yaml', full));
     const resolved = resolveKbProcesses(kb);
-    assert.deepEqual(resolved.lint, { cmd: './custom-lint.sh' });
-    assert.deepEqual(resolved.usage, { readSurface: 'search', readers: ['reflector'] });
+    assert.deepEqual(resolved.lint, { builtin: 'custom-lint' });
+    assert.deepEqual(resolved.usage, { readers: ['reflector'] });
   });
 });
 
@@ -1420,9 +1406,9 @@ describe('serializeKbDescriptor round-trip', () => {
         desc: 'A test KB with explicit processes.',
         processes: {
           lint: { builtin: 'forge-brain-lint' },
-          ingest: { cmd: './custom-ingest.sh' },
+          ingest: { builtin: 'custom-ingest' },
           consolidate: { builtin: 'brain-fix' },
-          usage: { readSurface: 'search', readers: ['planner', 'dev-loop'] },
+          usage: { readers: ['planner', 'dev-loop'] },
         },
         path: '/unused',
       };
@@ -1434,20 +1420,6 @@ describe('serializeKbDescriptor round-trip', () => {
     });
   }
 
-  it('omits backend when undefined, includes it when present', () => {
-    const kb: KbDescriptor = {
-      id: 'test-backend',
-      name: 'Test Backend',
-      binding: { kind: 'unique' },
-      desc: 'A test KB.',
-      backend: 'filesystem',
-      path: '/unused',
-    };
-    const yamlStr = serializeKbDescriptor(kb);
-    assert.ok(yamlStr.includes('backend'));
-    const reloaded = loadKbDescriptor(writeFixture('kb-rt-backend.yaml', yamlStr));
-    assert.equal(reloaded.backend, 'filesystem');
-  });
 });
 
 // ---------------------------------------------------------------------------

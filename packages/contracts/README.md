@@ -17,7 +17,7 @@ be reachable from here or it cannot reach the browser at all.
 | flow trigger & kickoff vocabulary | `TRIGGER_MODES` · `FLOW_KICKOFF_KINDS` |
 | artifact-template vocabulary | `ARTIFACT_KINDS` |
 | instruction-seed vocabulary | `INSTRUCTION_SEED_KINDS` · `INSTRUCTION_SEED_SCOPES` |
-| KB descriptor vocabulary | `KB_BACKENDS` · `KB_BINDING_KINDS` · `KB_READ_SURFACES` · `KB_READER_ROLES` |
+| KB descriptor vocabulary | `KB_BINDING_KINDS` · `KB_READER_ROLES` |
 | community registry vocabulary | `COMMUNITY_REGISTRY_KINDS` |
 | demo & release-process vocabulary | `DEMO_STEP_KINDS` · `RELEASE_STEP_KINDS` · `RELEASE_STEP_PHASES` |
 | the runnable-source rule — whether enqueueFlowRun may claim a manifest | `DEVELOP_FLOW_ID` · `isRunnableSource` |
@@ -56,7 +56,7 @@ be reachable from here or it cannot reach the browser at all.
 `InitiativeManifest` · `InitiativeOrigin` · `InstructionSeed` ·
 `InstructionSeedKind` · `InstructionSeedScope` · `KbBinding` ·
 `KbBindingKind` · `KbDescriptor` · `KbProcessImpl` · `KbProcesses` ·
-`KbReadSurface` · `KbReaderRole` · `KbUsagePolicy` · `ManifestClass` ·
+`KbReaderRole` · `KbUsagePolicy` · `ManifestClass` ·
 `ManifestPhase` · `MaterialKind` · `ModelStrategy` · `PresentationOnlySkillId` ·
 `ProjectDefinition` · `ProjectReadiness` · `ProjectReadinessInput` · `ProjectRef` ·
 `ReadinessCheck` · `ReadinessCheckId` · `ReadinessClause` · `ReleaseConfig` · `ReleaseStep` ·
