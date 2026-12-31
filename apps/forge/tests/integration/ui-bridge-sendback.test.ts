@@ -252,8 +252,7 @@ test('send-back onto a queue holding a failed fix WI names it: supersedes in the
 test('send-back cap exhaustion: round cap reached → 409 parked needs-operator, marker written, no new WI', async () => {
   const { forgeRoot, worktreePath, initiativeId } = setup('cap');
   const ac = { given: 'a user', when: 'clicking submit', then: 'data is saved' };
-  const prevCap = process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-  process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS = '1';
+  writeFileSync(join(forgeRoot, 'forge.config.json'), JSON.stringify({ review: { maxSendBackRounds: 1 } }));
 
   const { url, close } = await startBridge({
     forgeRoot,
@@ -287,8 +286,6 @@ test('send-back cap exhaustion: round cap reached → 409 parked needs-operator,
     const wi2Path = join(worktreePath, '.forge', 'work-items', 'WI-2.md');
     assert.ok(!existsSync(wi2Path), 'no new WI written when the cap rejects the send-back');
   } finally {
-    if (prevCap === undefined) delete process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-    else process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS = prevCap;
     await close();
     rmSync(forgeRoot, { recursive: true, force: true });
   }
