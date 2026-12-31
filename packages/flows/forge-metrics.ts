@@ -2,9 +2,8 @@
  * Cycle report builder — produces a human-facing markdown narrative of one
  * cycle's run, written to `_logs/<cycleId>/report.md`.
  *
- * Generated automatically as the last step of every cycle (from cycle.ts),
- * and re-generatable on demand via `forge report <cycle-id>`. Reads only
- * durable artefacts (events.jsonl + queue manifests + brain themes + git
+ * Generated automatically as the last step of every cycle (from cycle.ts).
+ * Reads only durable artefacts (events.jsonl + queue manifests + brain themes + git
  * refs + the work-items / demo snapshots), so it works after the worktree
  * has been cleaned up.
  *

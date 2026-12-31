@@ -50,23 +50,6 @@ export function formatReadySignal(info: ReadyInfo): string {
   return `${READY_SIGNAL_PREFIX} ${JSON.stringify(info)}`;
 }
 
-/** Parse a stdout line into the ready info, or null if it is not the signal.
- *  Pure — unit-tested. Tolerant of leading/trailing whitespace so a line
- *  arriving mid-chunk still matches once isolated. */
-export function parseReadySignal(line: string): ReadyInfo | null {
-  const m = line.trim().match(new RegExp(`^${READY_SIGNAL_PREFIX} (.+)$`));
-  if (!m) return null;
-  try {
-    const parsed = JSON.parse(m[1]) as Partial<ReadyInfo>;
-    if (typeof parsed.bridgeUrl === 'string' && typeof parsed.uiUrl === 'string') {
-      return { bridgeUrl: parsed.bridgeUrl, uiUrl: parsed.uiUrl };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 /** Atomically write the ready info to a file (write to `.tmp`, then rename) so
  *  a file-watching consumer never observes partial JSON. */
 export function writeReadyFile(path: string, info: ReadyInfo): void {
@@ -369,7 +352,7 @@ export type PortStrategy = 'attach' | 'takeover' | 'attach-unavailable';
  * Default is attach-if-healthy: a live forge bridge is reused (never killed);
  * anything else (free port, stale/old non-identifying bridge, foreign server)
  * is taken over so a fresh studio can bind. `forceTakeover` is the escape
- * hatch that always rebinds; `requireAttach` (`--attach`/`--no-takeover`)
+ * hatch that always rebinds; `requireAttach` (`--attach`)
  * forbids takeover entirely, returning `attach-unavailable` when there is no
  * healthy bridge rather than silently starting a competing one.
  */
@@ -449,9 +432,9 @@ export type WatchOptions = {
    *  the file appearing instead of parsing stdout. */
   readyFile?: string;
   /** F1 — refuse to take a running forge bridge over: attach read-only if one
-   *  is healthy, else error (do not start a competing bridge). `--attach` /
-   *  `--no-takeover`. Default behaviour is already attach-if-healthy. */
-  noTakeover?: boolean;
+   *  is healthy, else error (do not start a competing bridge). `--attach`.
+   *  Default behaviour is already attach-if-healthy. */
+  attachOnly?: boolean;
   /** F1 — escape hatch: always take the port over even if a healthy forge
    *  bridge is already there. `--force-takeover`. */
   forceTakeover?: boolean;
@@ -476,20 +459,20 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
   //    attach-if-healthy: a second `forge studio` that finds a live forge
   //    bridge reuses it read-only instead of killing the agent's in-flight
   //    session; only a free/stale/foreign port is taken over. `--force-takeover`
-  //    always rebinds; `--attach`/`--no-takeover` refuse to start a competing
-  //    bridge when none is there.
+  //    always rebinds; `--attach` refuses to start a competing bridge when
+  //    none is there.
   const bridgeBase = `http://localhost:${bridgePort}`;
   const identity = opts.forceTakeover
     ? null
     : await probeBridgeIdentity(`${bridgeBase}/api/health`);
   const strategy = decidePortStrategy(identity, {
     forceTakeover: opts.forceTakeover,
-    requireAttach: opts.noTakeover,
+    requireAttach: opts.attachOnly,
   });
 
   if (strategy === 'attach-unavailable') {
     console.error(
-      `${label} --attach/--no-takeover given but no healthy forge bridge is listening on :${bridgePort}. ` +
+      `${label} --attach given but no healthy forge bridge is listening on :${bridgePort}. ` +
         `Start one with \`forge studio\`, or use \`--force-takeover\` to rebind.`,
     );
     process.exit(1);

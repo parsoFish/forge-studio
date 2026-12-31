@@ -17,8 +17,7 @@ The help output of the `forge` command and of `forge studio`.
 forge — construction platform for agentic software factories
 
 Usage:
-  forge init                              Scaffold a runnable install (forge.config.json + _queue/ layout) and check the environment
-  forge studio [--bridge-only] [--no-open] [--dev] [--attach|--no-takeover] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
+  forge studio [--bridge-only] [--no-open] [--dev] [--attach] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
                                           Bring up Studio, the operator UI: run a cycle, review and approve, recover a
                                           stuck initiative, inspect cost, events and artifacts. Foreground (Ctrl-C quits).
                                           Defaults: bridge=4123, ui=4124. A second `forge studio` attaches to a healthy
@@ -35,7 +34,7 @@ For how a factory works, see the How forge works page of the docs site.
 ## forge studio
 
 ```text
-forge studio [--bridge-only] [--no-open] [--dev] [--attach|--no-takeover] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
+forge studio [--bridge-only] [--no-open] [--dev] [--attach] [--force-takeover] [--bridge-port <n>] [--ui-port <n>] [--ready-file <path>]
   Bring up the forge operator UI at http://localhost:4124 (foreground; Ctrl-C quits).
   Awaits a health probe on the bridge then the UI before opening the browser,
   then emits a deterministic 'forge-studio-ready {json}' line on stdout.
@@ -47,8 +46,8 @@ forge studio [--bridge-only] [--no-open] [--dev] [--attach|--no-takeover] [--for
     --dev            Serve via `next dev` instead of a production build (default:
                      `next build` — skipped when the existing build is already
                      fresh — then `next start`). Use for iterating on forge-ui code.
-    --attach         Attach read-only to a running bridge; never take it over
-    --no-takeover    (alias of --attach) — error if none is healthy.
+    --attach         Attach read-only to a running bridge; never take it over.
+                     Error if none is healthy.
     --force-takeover Replace a running bridge even if it is healthy (escape hatch).
     --bridge-port    HTTP/WS port for the bridge (default: 4123).
     --ui-port        Port for the UI server (default: 4124).

@@ -7,7 +7,6 @@ import test from 'node:test';
 import {
   READY_SIGNAL_PREFIX,
   formatReadySignal,
-  parseReadySignal,
   writeReadyFile,
   pollUntilReady,
   isValidPort,
@@ -16,7 +15,7 @@ import {
 /**
  * M7-6: the deterministic ready signal + health-poll loop are the pure,
  * machine-readable contract both harnesses depend on (M7-7). These tests pin
- * the format/parse round-trip, file atomicity, and the poll control-flow with
+ * the format, file atomicity, and the poll control-flow with
  * an injected probe + clock — no real server required.
  */
 
@@ -27,23 +26,6 @@ test('formatReadySignal: single greppable line with the fixed prefix + JSON', ()
   assert.equal(line, `${READY_SIGNAL_PREFIX} {"bridgeUrl":"http://127.0.0.1:4123","uiUrl":"http://localhost:4124"}`);
   assert.ok(line.startsWith('forge-studio-ready '), 'prefix must be greppable');
   assert.ok(!line.includes('\n'), 'must be a single line');
-});
-
-test('parseReadySignal: round-trips a formatted signal', () => {
-  assert.deepEqual(parseReadySignal(formatReadySignal(INFO)), INFO);
-});
-
-test('parseReadySignal: tolerates surrounding whitespace (mid-chunk lines)', () => {
-  assert.deepEqual(parseReadySignal(`  ${formatReadySignal(INFO)}  `), INFO);
-});
-
-test('parseReadySignal: rejects non-signal lines and malformed payloads', () => {
-  assert.equal(parseReadySignal('Ready in 1200ms'), null);
-  assert.equal(parseReadySignal('[forge studio] bridge at http://127.0.0.1:4123'), null);
-  assert.equal(parseReadySignal('forge-studio-ready not-json'), null);
-  // Valid JSON but missing required keys → null (fail-closed).
-  assert.equal(parseReadySignal('forge-studio-ready {"bridgeUrl":"x"}'), null);
-  assert.equal(parseReadySignal('forge-studio-ready {"uiUrl":1,"bridgeUrl":"x"}'), null);
 });
 
 test('writeReadyFile: writes atomically and the final file is complete JSON', () => {

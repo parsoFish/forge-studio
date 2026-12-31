@@ -168,7 +168,7 @@ async function reflectFromStart(
     projectName = manifest.project;
     // G6: carry the cohort tag onto reflector.end so a reflection-cohort
     // reader (autonomous vs hand-directed) can split retros the same way
-    // `forge metrics` splits cycles.
+    // the cycle metrics split cycles.
     origin = manifest.origin;
     disposable = manifest.disposable ?? false;
   } catch (err) {

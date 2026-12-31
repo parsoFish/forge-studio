@@ -1,7 +1,6 @@
 /**
  * Aggregate metrics from cycle event logs. Read-only; consumes the JSONL log
- * written by `logging.ts` and produces summaries for `forge metrics` and the
- * monitor.
+ * written by `logging.ts` and produces per-cycle summaries.
  */
 
 import type { EventLogEntry, Phase } from '@forge/kernel';

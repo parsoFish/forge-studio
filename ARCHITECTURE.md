@@ -178,7 +178,7 @@ The brain is itself a small set of agents (Claude Code skills):
 ### 2. Architect *(human-in-the-loop)*
 
 The architect runs **natively inside Forge Studio** on the dedicated
-`/architect/<sid>` screen
+`/sessions/architect/<sid>` screen
 ([D-12](./DECISIONS.md)).
 
 Responsibility: turn ideas + existing roadmap + brain knowledge into **initiatives** — coherent units of work, each carrying Given/When/Then acceptance criteria in its body, that move a project to a desired state.
@@ -273,7 +273,7 @@ The Studio bridge writes the handoff files the phases already consume:
 
 | Moment | Studio screen | File handoff (written by the bridge) |
 |---|---|---|
-| Architect *(out-of-cycle — file-checkpointed runner; [D-12](./DECISIONS.md))* | `/architect/<sid>` | writes `_queue/pending/INIT-*.md` + roadmap rows |
+| Architect *(out-of-cycle — file-checkpointed runner; [D-12](./DECISIONS.md))* | `/sessions/architect/<sid>` | writes `_queue/pending/INIT-*.md` + roadmap rows |
 | Review + Reflect *(structured demo, approve/send-back; [D-07](./DECISIONS.md), [D-12](./DECISIONS.md))* | `/artifact/<cycleId>` | `verdict-response.md`; approve → closure merges the PR; free-form feedback → `_logs/<id>/user-feedback.md` |
 
 Everything else runs unattended for arbitrary durations via:

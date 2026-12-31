@@ -310,7 +310,6 @@ packages/kernel/halt.ts readFileSync 1
 packages/kernel/halt.ts renameSync 1
 packages/kernel/halt.ts unlinkSync 1
 packages/kernel/halt.ts writeFileSync 1
-packages/kernel/init.ts execSync 1
 packages/kernel/init.ts existsSync 2
 packages/kernel/init.ts mkdirSync 1
 packages/kernel/init.ts writeFileSync 1
