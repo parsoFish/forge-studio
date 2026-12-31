@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-244 files, 1369 sink calls; 184 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 76, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+243 files, 1355 sink calls; 184 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 76, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -116,7 +116,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/knowledge/brain-index.ts` | 19 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-checks-filing.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-checks-graph.ts` | 2 | unclassified |  |  |  |
-| `packages/knowledge/brain-lint-checks-integrity.ts` | 13 | unclassified |  |  |  |
+| `packages/knowledge/brain-lint-checks-integrity.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-checks-truth.ts` | 5 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-theme-paths.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint.ts` | 3 | accidentally-safe |  | read | no request field |
@@ -125,7 +125,6 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/knowledge/bridge-studio-kb-routes-lifecycle.ts` | 3 | unclassified |  |  |  |
 | `packages/knowledge/bridge-studio-kb-routes-maintenance.ts` | 4 | unclassified |  |  |  |
 | `packages/knowledge/bridge-studio-kbs.ts` | 7 | unguarded |  | exec | `POST /api/studio/kbs/:id/guidance` |
-| `packages/knowledge/cycle-retention.ts` | 7 | unclassified |  |  |  |
 | `packages/knowledge/kb-backend.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/knowledge/kb-drain-edit-soundness.ts` | 4 | accidentally-safe |  | read | no request field |
 | `packages/knowledge/kb-drain-store.ts` | 9 | unclassified |  |  |  |
@@ -243,7 +242,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/stations/phases/pm-rejected-set.ts` | 6 | not-request-derived | `isContainedWorktreePath` | exec | Not a route: the project-manager PHASE's failure path (`packages/stations/phases/project-manager.ts`) |
 | `packages/stations/phases/pm-set-repair.ts` | 4 | not-request-derived |  | read | Not a route: the project-manager phase's repair turns read `.forge/work-items` and `_needs-replan.md` under `input.worktreePath` (D-49) |
 | `packages/stations/phases/project-manager.ts` | 7 | not-request-derived |  | read | Not a route: the project-manager phase; every path is under `input.worktreePath/.forge` (D-49 repair mode restores the newest `work-items-rejected-*` set by rename) |
-| `packages/stations/phases/reflector-brain-writes.ts` | 6 | unclassified |  |  |  |
+| `packages/stations/phases/reflector-brain-writes.ts` | 3 | unclassified |  |  |  |
 | `packages/stations/phases/reflector-fold.ts` | 5 | not-request-derived |  | read | reads theme files under the forge root's own brain theme dirs (project from the closed manifest, `brain/cycles/themes`); the cycleId it matches on is the one `bridge-reflect.ts` already resolved with resolveGuardedPath, and it is matched as text, never joined into a path (forge-nk1y.27) |
 | `packages/stations/phases/reflector-questions.ts` | 3 | not-request-derived |  | read | `user-questions.md`/`.json` under the reflector's own `cycleLogDir`, resolved by runReflector from the cycle id it was dispatched with (moved out of reflector.ts, forge-nk1y.3) |
 | `packages/stations/phases/reflector.ts` | 18 | guarded | `resolveGuardedPath` | read | the reflector rerun fired by `POST /api/reflect/<id>/answer` (`apps/forge/bridge-reflect.ts`), and the post-merge reflector |

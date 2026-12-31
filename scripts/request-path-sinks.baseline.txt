@@ -337,10 +337,9 @@ packages/knowledge/brain-lint-checks-filing.ts readdirSync 2
 packages/knowledge/brain-lint-checks-filing.ts readFileSync 1
 packages/knowledge/brain-lint-checks-graph.ts existsSync 1
 packages/knowledge/brain-lint-checks-graph.ts readdirSync 1
-packages/knowledge/brain-lint-checks-integrity.ts existsSync 6
-packages/knowledge/brain-lint-checks-integrity.ts readdirSync 4
-packages/knowledge/brain-lint-checks-integrity.ts readFileSync 2
-packages/knowledge/brain-lint-checks-integrity.ts statSync 1
+packages/knowledge/brain-lint-checks-integrity.ts existsSync 5
+packages/knowledge/brain-lint-checks-integrity.ts readdirSync 3
+packages/knowledge/brain-lint-checks-integrity.ts readFileSync 1
 packages/knowledge/brain-lint-checks-truth.ts existsSync 2
 packages/knowledge/brain-lint-checks-truth.ts readdirSync 1
 packages/knowledge/brain-lint-checks-truth.ts spawnSync 2
@@ -368,11 +367,6 @@ packages/knowledge/bridge-studio-kbs.ts mkdirSync 3
 packages/knowledge/bridge-studio-kbs.ts readdirSync 1
 packages/knowledge/bridge-studio-kbs.ts readFileSync 1
 packages/knowledge/bridge-studio-kbs.ts writeFileSync 1
-packages/knowledge/cycle-retention.ts existsSync 2
-packages/knowledge/cycle-retention.ts readdirSync 1
-packages/knowledge/cycle-retention.ts readFileSync 2
-packages/knowledge/cycle-retention.ts statSync 1
-packages/knowledge/cycle-retention.ts writeFileSync 1
 packages/knowledge/kb-backend.ts existsSync 2
 packages/knowledge/kb-backend.ts readdirSync 1
 packages/knowledge/kb-backend.ts statSync 1
@@ -713,9 +707,8 @@ packages/stations/phases/project-manager.ts readdirSync 1
 packages/stations/phases/project-manager.ts readFileSync 2
 packages/stations/phases/project-manager.ts renameSync 1
 packages/stations/phases/project-manager.ts rmSync 1
-packages/stations/phases/reflector-brain-writes.ts existsSync 2
+packages/stations/phases/reflector-brain-writes.ts existsSync 1
 packages/stations/phases/reflector-brain-writes.ts readdirSync 1
-packages/stations/phases/reflector-brain-writes.ts readFileSync 2
 packages/stations/phases/reflector-brain-writes.ts statSync 1
 packages/stations/phases/reflector-fold.ts existsSync 2
 packages/stations/phases/reflector-fold.ts readdirSync 1

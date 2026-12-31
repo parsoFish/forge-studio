@@ -2244,12 +2244,6 @@
     "count": 1
   },
   {
-    "file": "packages/knowledge/cycle-retention.ts",
-    "kind": "path",
-    "cited": "docs/planning/2026-05-20-refinement/06-reflect.md",
-    "count": 1
-  },
-  {
     "file": "packages/knowledge/design.md",
     "kind": "path",
     "cited": "cli/dry-bridge.ts",

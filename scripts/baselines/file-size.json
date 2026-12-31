@@ -33,7 +33,6 @@
   "apps/studio/tests/unit/home-view.test.ts": 1071,
   "apps/studio/tests/unit/session-client.test.ts": 1259,
   "packages/stations/phases/developer-loop.ts": 1458,
-  "packages/stations/tests/unit/reflector.test.ts": 821,
   "packages/flows/tests/integration/run-model.test.ts": 1460,
   "packages/flows/tests/integration/wi-spec-compile.test.ts": 1059,
   "packages/flows/tests/regression/manifest-path-fields.test.ts": 977,
