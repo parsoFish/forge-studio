@@ -368,14 +368,14 @@ test('AT-20: parseSessionArtifact: brain-structure "themeCount" missing or non-n
   expect((parseSessionArtifact(divergent) as { themeCount: number }).themeCount).toBe(5);
 });
 
-test('AT-21: parseSessionArtifact: an unrecognised OR (still-)reserved artifact kind THROWS naming it; not a plain object THROWS', () => {
+test('AT-21: parseSessionArtifact: an unrecognised artifact kind THROWS naming it; not a plain object THROWS', () => {
   expect(() => parseSessionArtifact({ kind: 'totally-bogus' })).toThrow(/totally-bogus/);
   expect(() => parseSessionArtifact({ kind: 'file-package' })).toThrow(/file-package/);
   expect(() => parseSessionArtifact({ kind: 'contract-buildout' })).toThrow(/contract-buildout/);
   // R4-16: "generation-gallery" is NO LONGER in this bucket — it is a real,
   // live kind now (see AT-102..109 below for its own full parse contract).
   // The bare `{kind:'generation-gallery'}` shape used to hit the generic
-  // "unrecognised/reserved" branch (whose message always echoes the kind);
+  // "unrecognised" branch (whose message always echoes the kind);
   // once it has a REAL per-field parser, the same bare object still throws
   // (missing "label"/"generations"/"sourcesScanned"), but for a DIFFERENT
   // reason whose message does not necessarily contain the kind string
@@ -797,7 +797,7 @@ test('AT-101: parseSessionArtifact: roadmap-draft row "dependsOn" containing a n
 // (packages/sessions/studio/session-transcript.ts's `deriveGenerationGallery`).
 // TEST-FIRST PIN: `parseSessionArtifact` does not have a case for this kind
 // yet — every well-formed fixture below currently falls into the generic
-// "unrecognised/reserved" default branch, which is the correct RED (this is
+// "unrecognised" default branch, which is the correct RED (this is
 // exactly the same shape of pin AT-21 above used to encode before this
 // round). Field-hardening ATs follow this file's established convention
 // (requireString/requireNumber/requireStringArray, never a silent default).

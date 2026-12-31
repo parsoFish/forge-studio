@@ -165,14 +165,8 @@ export function parseSessionTurn(raw: unknown): SessionTurn {
 }
 
 // ---------------------------------------------------------------------------
-// SessionArtifactPayload — mirrors session-transcript.ts's four LIVE
-// artifact shapes (RoadmapDraftArtifact / MarkdownDraftArtifact /
-// BrainStructureArtifact / GenerationGalleryArtifact — R4-16 flips
-// generation-gallery from reserved to live). The two STILL-reserved kinds
-// (file-package, contract-buildout) have zero shape here — a session
-// carrying one is a malformed/unsupported response at THIS layer (the
-// reserved-vs-unrecognised DISTINCTION is a view-layer concern, drawn in
-// session-artifact-view.ts's `sessionArtifactView`, not here).
+// SessionArtifactPayload — mirrors session-transcript.ts's artifact shapes,
+// one parser per kind. Any other kind throws in `parseSessionArtifact`.
 // ---------------------------------------------------------------------------
 
 export type RoadmapDraftRow = {
@@ -304,8 +298,7 @@ export type FilePackageArtifact = {
 // brain-maintenance`). Mirrors packages/sessions/studio/session-transcript.ts's
 // CleanupPlanAction/CleanupPlanArtifact exactly (hand-mirrored, per this
 // file's convention — never a cross-boundary import of the orchestrator
-// type). Live from birth (never reserved), unlike generation-gallery/
-// contract-buildout/file-package's reserved→live histories above.
+// type).
 //
 // Three action states, not two: `state` is DERIVED server-side, fresh on
 // every read, by joining the drafted plan against a live brain-lint scan —
@@ -577,11 +570,7 @@ function parseCleanupPlanArtifact(r: Record<string, unknown>): CleanupPlanArtifa
   };
 }
 
-/** An unrecognised OR still-reserved artifact kind throws, naming it — a
- *  reserved kind has no shape here to parse (that would fabricate a shape
- *  the server never sends for it today); distinguishing "reserved" from
- *  "genuinely unknown" is a view-layer concern (session-artifact-view.ts),
- *  not this parse layer's. */
+/** An unrecognised artifact kind throws, naming it. */
 export function parseSessionArtifact(raw: unknown): SessionArtifactPayload {
   if (!isPlainObject(raw)) {
     throw new Error(`malformed session artifact: expected an object, got ${JSON.stringify(raw)}`);

@@ -28,7 +28,7 @@
  * Correction 2 — `sessionArtifactView` gains an OPTIONAL second parameter,
  * `stage?: string`: the currently-selected stage (`session-shell-view.ts`'s
  * `state.selectedStage`), threaded to the dispatch boundary so a future
- * stage-aware renderer (R4-17's reserved `contract-buildout` row) can be a
+ * stage-aware renderer (R4-17's `contract-buildout`) can be a
  * drop-in without changing the wire, the client, or this dispatcher's
  * signature again. Made OPTIONAL specifically so every existing AT-70..89
  * call site is untouched (T2: "do not renumber existing ATs... do not weaken
@@ -38,11 +38,9 @@
  * is stage-UNAWARE by nature — a roadmap draft or an AGENTS.md draft has no
  * notion of "which stage" — so `stage` reaching them is a no-op (AT-91 pins
  * this invariance explicitly, so nobody later makes them accidentally
- * stage-sensitive). Every kind that WOULD be stage-aware (contract-buildout)
- * is still a RESERVED row with zero renderer implementation anywhere — per
- * the brief's "zero stubs" rule, this file does not invent one. Instead the
- * dispatch-boundary proof rides the RESERVED/unknown-kind error paths that
- * already exist (AT-85..89): the thrown message now names the REQUESTED
+ * stage-sensitive). `contract-buildout` is the one stage-aware kind. The
+ * dispatch-boundary proof rides the error paths that
+ * already exist (AT-87): the thrown message now names the REQUESTED
  * stage when one was passed, which is only possible if the dispatcher
  * genuinely received and threaded the argument through to where it builds
  * that error (AT-92/93). AT-94 closes the loop end-to-end against
@@ -279,7 +277,7 @@ test('AT-80: brainStructureView: an empty files:[] artifact produces the SAME em
 });
 
 // ===========================================================================
-// sessionArtifactView — dispatcher + reserved/unknown kind guards — AT-84..AT-89
+// sessionArtifactView — dispatcher + unknown kind guard — AT-84, AT-87
 // ===========================================================================
 
 test('AT-84: sessionArtifactView: dispatches each of the 3 live kinds to its matching renderer', () => {
@@ -288,55 +286,20 @@ test('AT-84: sessionArtifactView: dispatches each of the 3 live kinds to its mat
   expect(sessionArtifactView(BRAIN_ARTIFACT)).toEqual(brainStructureView(BRAIN_ARTIFACT));
 });
 
-// R4-16: the reserved-kind roster SHRINKS to 2 — "generation-gallery" now has
-// a real renderer (generationGalleryView, below) and must no longer throw
-// "reserved". This is the required correction to a PRE-EXISTING assertion,
-// not a weakening: leaving it looping over 3 kinds would make this test
-// permanently, wrongly RED once generation-gallery correctly dispatches (a
-// live kind is precisely NOT reserved) — see AT-106/107 below for the
-// positive proof that generation-gallery dispatches instead of throwing.
-// R4-17: the reserved-kind roster SHRINKS AGAIN, to 1 — "contract-buildout"
-// now has a real renderer (contractBuildoutView, below) and must no longer
-// throw "reserved" either. Same correction shape as R4-16's; see AT-117/118
-// below for the positive proof that contract-buildout dispatches instead of
-// throwing.
-//
-// AT-85/AT-86/AT-88 DELETED here, not kept green (R4-21, documented edit —
-// T3; mirrors the R4-17 AT-89 deletion precedent immediately above, and the
-// R4-16 AT-103/104/105 deletion precedent for selectGeneration): all three
-// used 'file-package' as their "the STILL-RESERVED kind" fixture — but
-// file-package is THE row R4-21 flips reserved→live (this file's RED-3a/b,
-// below), and it was already the LAST reserved row in the whole vocabulary
-// (see AT-2 in session-kinds.test.ts), so after this round
-// RESERVED_ARTIFACT_KINDS is EMPTY — there is no reserved kind left anywhere
-// to build a "still throws reserved" fixture from. Their premise is not
-// weakened, it is now FALSE: keeping them green would require either (a)
-// leaving file-package reserved forever (defeats this whole initiative) or
-// (b) an implementation quietly leaving SOME other kind reserved just to
-// keep these tests passing, which is exactly the "tests keeping a stale
-// premise alive" shape the campaign already refused twice above. AT-87
-// (totally unknown kind, unrelated to file-package) is UNCHANGED below — the
-// "unknown kind throws, message does not claim reserved" contract still
-// holds and is still exercised. RED-3a/b (below) are this round's positive
-// replacement pins, proving file-package now dispatches to a real renderer
-// instead of throwing.
-
-test('AT-87: sessionArtifactView: a totally UNKNOWN artifact kind also throws, naming it — but its message does NOT claim "reserved" (the two failure modes are distinguishable)', () => {
+test('AT-87: sessionArtifactView: a totally UNKNOWN artifact kind throws, naming it', () => {
   try {
     sessionArtifactView({ kind: 'totally-bogus-kind' });
     throw new Error('expected sessionArtifactView to throw');
   } catch (err) {
-    const message = String(err);
-    expect(message).toContain('totally-bogus-kind');
-    expect(message).not.toMatch(/reserved/i);
+    expect(String(err)).toContain('totally-bogus-kind');
   }
 });
 
-// R4-21 — RED-3a/b: file-package flips reserved→live, dispatching to a real
+// R4-21 — RED-3a/b: file-package dispatches to a real
 // filePackageArtifactView renderer (reusing filePackageTabs from
 // file-package.ts, mirroring brainStructureView's own reuse pin exactly).
-test('RED-3a (R4-21): sessionArtifactView dispatches "file-package" to filePackageArtifactView, never the reserved-kind throw — file-package is REMOVED from RESERVED_ARTIFACT_KINDS', () => {
-  expect(() => sessionArtifactView(FILE_PACKAGE_ARTIFACT), 'file-package must no longer throw "reserved" once it is live').not.toThrow();
+test('RED-3a (R4-21): sessionArtifactView dispatches "file-package" to filePackageArtifactView', () => {
+  expect(() => sessionArtifactView(FILE_PACKAGE_ARTIFACT)).not.toThrow();
   const dispatched = sessionArtifactView(FILE_PACKAGE_ARTIFACT);
   expect(dispatched).toEqual(filePackageArtifactView(FILE_PACKAGE_ARTIFACT));
 
@@ -361,8 +324,7 @@ test('RED-3b (R4-21): filePackageArtifactView reuses filePackageTabs from file-p
 // `sessionArtifactView(artifact, stage?)` threads the currently-selected
 // stage to the dispatch boundary. Today's 3 live renderers are stage-
 // UNAWARE (invariant); the seam itself — the argument reaching dispatch — is
-// pinned via the RESERVED/unknown-kind error paths (no stub renderer
-// invented) and via an end-to-end check against session-shell-view.ts's real
+// pinned via the malformed-contract-buildout and unknown-kind error paths and via an end-to-end check against session-shell-view.ts's real
 // `selectStage`. — AT-91..94
 // ===========================================================================
 
@@ -386,7 +348,7 @@ test('AT-91: sessionArtifactView: for each of the 3 LIVE (stage-unaware) kinds, 
   expect(brainStageB).toEqual(brainNoStage);
 });
 
-test('AT-92: sessionArtifactView: a RESERVED kind\'s thrown message NAMES the requested stage when one is passed — proof the stage argument genuinely reaches the dispatch boundary, not a fake/unused parameter', () => {
+test('AT-92: sessionArtifactView: a malformed contract-buildout\'s thrown message NAMES the requested stage when one is passed — proof the stage argument genuinely reaches the dispatch boundary, not a fake/unused parameter', () => {
   let noStageMessage = '';
   let withStageMessage = '';
   try {
@@ -401,7 +363,7 @@ test('AT-92: sessionArtifactView: a RESERVED kind\'s thrown message NAMES the re
   }
   expect(withStageMessage).toContain('demo');
   expect(withStageMessage).not.toBe(noStageMessage); // the two call shapes are observably different
-  expect(withStageMessage).toContain('contract-buildout'); // still names the reserved kind too
+  expect(withStageMessage).toContain('contract-buildout'); // still names the kind too
 });
 
 test('AT-93: sessionArtifactView: an UNKNOWN kind\'s thrown message also names the requested stage when one is passed, and differs per stage value (not a hardcoded suffix)', () => {
@@ -582,7 +544,7 @@ test('AT-99 (regression guard, green today): roadmapDraftView: two rows sharing 
 // ===========================================================================
 // R4-16 (2026-08-06) — generationGalleryView, the NEW renderer for the
 // "generation-gallery" artifact kind, plus sessionArtifactView's dispatch
-// flip (generation-gallery: reserved → live). TEST-FIRST PIN (at the time):
+// (generation-gallery). TEST-FIRST PIN (at the time):
 // the export did not exist yet at branch base (module-not-found on that
 // named import specifically — this file's esbuild-based transform resolves a
 // missing named export to `undefined` rather than a hard import error, so
@@ -663,23 +625,11 @@ test('AT-106: sessionArtifactView: dispatches "generation-gallery" to generation
   expect(dispatched).toEqual(generationGalleryView(GALLERY_TWO_GENERATIONS));
 });
 
-test('AT-107: sessionArtifactView: "generation-gallery" no longer throws "reserved" — the flip this whole round exists to make (mirrors AT-85\'s shrunk 2-kind roster from the OTHER direction: proving the removed kind genuinely dispatches, not merely that the test loop got smaller)', () => {
+test('AT-107: sessionArtifactView: "generation-gallery" does not throw, and its view names the kind', () => {
   expect(() => sessionArtifactView(GALLERY_TWO_GENERATIONS)).not.toThrow();
   const view = sessionArtifactView(GALLERY_TWO_GENERATIONS) as { kind: string };
   expect(view.kind).toBe('generation-gallery');
 });
-
-// AT-108 DELETED here, not kept green (R4-21, documented edit — T3; same
-// deletion shape as AT-85/86/88 above). This test was a regression guard
-// proving the R4-16 generation-gallery flip did NOT also, accidentally,
-// touch file-package — it was GREEN both before and after that round's
-// implementation landed, by design. R4-21 is the round that intentionally
-// flips file-package itself (RED-3a/b, above), so "the surviving reserved
-// kind (file-package) still throws reserved" is no longer a true statement
-// to guard — keeping it green would mean file-package never actually
-// flipped. Its job (catching an implementation that widens a flip's blast
-// radius beyond its intended kind) is superseded here by RED-3a's own
-// positive assertion that file-package now dispatches cleanly.
 
 test('AT-109: sessionArtifactView: generation-gallery is stage-UNAWARE like every other live kind today — passing a stage argument produces byte-identical output (mirrors AT-91\'s invariance pin for the 3 pre-existing live kinds)', () => {
   const noStage = sessionArtifactView(GALLERY_TWO_GENERATIONS);
@@ -843,11 +793,7 @@ test('AT-116: an empty gallery combined with a stored SAME-session selection res
 // ===========================================================================
 // R4-17 — contractBuildoutView + the contract-buildout flip. TEST-FIRST PIN:
 // `contractBuildoutView` does not exist yet (esbuild-named-export: an
-// unresolved import is `undefined`, so only tests that CALL it go red), and
-// `contract-buildout` is still in `RESERVED_ARTIFACT_KINDS` in the real,
-// unmodified session-artifact-view.ts today — every `sessionArtifactView`
-// dispatch test below currently throws "reserved" instead of dispatching,
-// mirroring AT-107's own precedent for generation-gallery at ITS branch base.
+// unresolved import is `undefined`, so only tests that CALL it go red).
 //
 // DESIGN CHOICE THIS FILE PINS (flagged for T2 — the spec names the
 // STAGE-AWARE requirement but not an exact return shape): `contractBuildoutView`
@@ -874,7 +820,7 @@ const WELL_FORMED_CONTRACT_BUILDOUT_ARTIFACT: ContractBuildoutArtifact = {
   sourcesScanned: ['.forge/project.json', 'AGENTS.md', 'roadmap.md'],
 };
 
-test('R4-17 AT-117: sessionArtifactView: "contract-buildout" no longer throws "reserved" — dispatches to contractBuildoutView, the flip this round exists to make', () => {
+test('R4-17 AT-117: sessionArtifactView: "contract-buildout" dispatches to contractBuildoutView', () => {
   expect(() => sessionArtifactView(WELL_FORMED_CONTRACT_BUILDOUT_ARTIFACT, 'contract')).not.toThrow();
   const dispatched = sessionArtifactView(WELL_FORMED_CONTRACT_BUILDOUT_ARTIFACT, 'contract') as { kind: string };
   expect(dispatched.kind).toBe('contract-buildout');
@@ -901,17 +847,6 @@ test('R4-17 AT-120: contractBuildoutView: EVERY non-contract stage (instructions
   }
 });
 
-// R4-17 AT-121 DELETED here, not kept green (R4-21, documented edit — T3;
-// same deletion shape as AT-85/86/88/108 above). Was a regression guard
-// proving the R4-17 contract-buildout flip did not also touch file-package —
-// superseded now that R4-21 is the round that intentionally flips
-// file-package itself. RED-3a's positive dispatch assertion (with a `stage`
-// argument passed through `sessionArtifactView`'s existing optional second
-// parameter — AT-91's stage-unaware invariance applies to file-package too,
-// since it is a live kind with no notion of "which stage" any more than
-// roadmap-draft/markdown-draft/brain-structure have) is this round's
-// replacement coverage.
-
 // ===========================================================================
 // R4-17, D10 — SessionArtifactPane.tsx's ternary chain's final `else`
 // unconditionally renders `<GenerationGallery>`, so a kind the pane doesn't
@@ -930,7 +865,7 @@ test('R4-17 AT-120: contractBuildoutView: EVERY non-contract stage (instructions
 // which is what an unconditional-else fallback would functionally do).
 // ===========================================================================
 
-test('R4-17 AT-122 (D10): sessionArtifactView: an UNRECOGNISED artifact kind (neither live nor reserved) THROWS an explicit error naming it — never silently resolves to generation-gallery\'s (or any other kind\'s) view shape', () => {
+test('R4-17 AT-122 (D10): sessionArtifactView: an UNRECOGNISED artifact kind THROWS an explicit error naming it — never silently resolves to generation-gallery\'s (or any other kind\'s) view shape', () => {
   const bogus = { kind: 'totally-unknown-future-kind-9182' };
   expect(() => sessionArtifactView(bogus)).toThrow(/totally-unknown-future-kind-9182/);
   let thrownMessage = '';
@@ -949,10 +884,7 @@ test('R4-17 AT-122 (D10): sessionArtifactView: an UNRECOGNISED artifact kind (ne
 // ===========================================================================
 // R4-19-F2 — cleanupPlanView, the NEW renderer for the "cleanup-plan"
 // artifact kind (kb-cleanup's brain-maintenance session), plus
-// sessionArtifactView's dispatch flip (cleanup-plan is declared LIVE at
-// birth in packages/sessions/studio/session-kinds.ts — id:'cleanup-plan',
-// status:'live' — never reserved, unlike generation-gallery/contract-buildout/
-// file-package's reserved->live histories above). TEST-FIRST PIN: the export
+// sessionArtifactView's dispatch. TEST-FIRST PIN: the export
 // does not exist yet — module-not-found on this one named import resolves to
 // `undefined` per this file's esbuild-named-export convention (see the
 // header note by the import above), so only the tests below, which actually
@@ -1140,7 +1072,7 @@ test('R4-19-F2 AT-123: cleanupPlanView: the view model EXISTS for the "cleanup-p
   expect(view.state).toBe('has-actions');
 });
 
-test('R4-19-F2 AT-124: sessionArtifactView: dispatches "cleanup-plan" to cleanupPlanView -- the kind is LIVE from birth (orchestrator/studio/session-kinds.ts), never reserved, so it must never throw "reserved" OR fall through to the unrecognised-kind throw', () => {
+test('R4-19-F2 AT-124: sessionArtifactView: dispatches "cleanup-plan" to cleanupPlanView, never the unrecognised-kind throw', () => {
   expect(() => sessionArtifactView(CLEANUP_PLAN_ALL_STATES)).not.toThrow();
   const dispatched = sessionArtifactView(CLEANUP_PLAN_ALL_STATES) as { kind: string };
   expect(dispatched.kind).toBe('cleanup-plan');

@@ -36,7 +36,7 @@
  *    RATIFIED by T2 (2026-08-05, Correction 2), verified against the
  *    acceptance reference: a
  *    session has ONE artifact kind, and a future multi-stage renderer (the
- *    reserved `contract-buildout` row, R4-17) is a STAGE-AWARE renderer that
+ *    `contract-buildout` row, R4-17) is a STAGE-AWARE renderer that
  *    switches its own sub-view on the selected stage — not a different
  *    artifact per stage. T2 additionally required the SEAM that makes R4-17
  *    a drop-in: `state.selectedStage` (this module) must be a value a caller
