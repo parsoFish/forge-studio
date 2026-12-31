@@ -86,10 +86,6 @@ async function drive(path: string, method: string, body: unknown = {}): Promise<
   return { status: captured.status ?? 0, json: JSON.parse(captured.body || '{}') as Record<string, unknown> };
 }
 
-async function post(path: string, body?: Record<string, unknown>): Promise<{ status: number; json: Record<string, unknown> }> {
-  return drive(path, 'POST', body ?? {});
-}
-
 async function get(path: string): Promise<{ status: number; json: Record<string, unknown> }> {
   return drive(path, 'GET');
 }

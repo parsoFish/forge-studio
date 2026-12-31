@@ -30,13 +30,11 @@ import assert from 'node:assert/strict';
 import {
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
   symlinkSync,
   linkSync,
-  existsSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
