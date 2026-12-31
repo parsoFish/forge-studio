@@ -320,11 +320,6 @@ describe('deriveSessionArtifact — generation-gallery traversal escapes (R4-16)
 // fs work for this kind, full stop — it just threads the supplied rows +
 // the descriptor's label onto the typed artifact shape, and THROWS when
 // contractStages is absent (never a silently empty/defaulted artifact).
-// TEST-FIRST PIN: `contract-buildout` is still `reserved` in the real,
-// unmodified session-kinds.ts today — every test below currently throws
-// inside deriveSessionArtifact's own `state === 'reserved'` gate before ever
-// reaching the case, exactly like R4-16's generation-gallery block did at
-// ITS branch base (see that block's own header note for the precedent).
 // ===========================================================================
 
 describe('deriveSessionArtifact — contract-buildout (R4-17)', () => {

@@ -38,65 +38,21 @@ describe('SESSION_STAGES + SESSION_ARTIFACT_KINDS — closed vocabularies', () =
     assert.ok(Object.isFrozen(SESSION_STAGES), 'SESSION_STAGES must be frozen — a closed vocabulary is never mutated at runtime');
   });
 
-  it('AT-2: SESSION_ARTIFACT_KINDS carries exactly 7 live + 0 reserved rows, in order, frozen (R4-16: generation-gallery flips reserved→live; R4-17: contract-buildout flips reserved→live, deriveContractBuildout wires the onboarding session\'s renderer; R4-21: file-package flips reserved→live, the creation-agent authoring session\'s renderer; R4-19-F2: cleanup-plan lands as a brand-new LIVE row, the brain-maintenance kb-cleanup session\'s renderer)', () => {
+  it('AT-2: SESSION_ARTIFACT_KINDS carries exactly 7 live rows, in order, frozen', () => {
     const ids = SESSION_ARTIFACT_KINDS.map((k) => k.id);
-    // R4-19-F2 (this edit): cleanup-plan is a NEW row (not a reserved→live
-    // flip like its predecessors) — asserted as a SET, not a bare count, so
-    // an implementation that lands a 7th row under the wrong id, or in the
-    // wrong declared position, is still caught (a count alone cannot
-    // distinguish "cleanup-plan appended last" from "some other row added").
+    // Asserted by id and order, not by count: a count alone cannot tell
+    // "cleanup-plan appended last" from "some other row added".
     assert.deepEqual(ids, ['roadmap-draft', 'markdown-draft', 'brain-structure', 'file-package', 'contract-buildout', 'generation-gallery', 'cleanup-plan']);
     const live = SESSION_ARTIFACT_KINDS.filter((k) => k.status === 'live').map((k) => k.id);
-    const reserved = SESSION_ARTIFACT_KINDS.filter((k) => k.status === 'reserved').map((k) => k.id);
-    // R4-17: contract-buildout now has a real renderer (the onboarding
-    // session's contractStages-consuming case in deriveSessionArtifact,
-    // session-transcript.ts) — the row flips to live. Declaration ORDER is
-    // unchanged (contract-buildout still sits between file-package and
-    // generation-gallery); only its status flips, so the LIVE set gains it
-    // at its DECLARED position (before generation-gallery), not appended at
-    // the end.
-    // R4-21 (this round): file-package — the LAST remaining reserved row —
-    // also flips to live, backing the creation-agent authoring session's
-    // deriveSessionArtifact case. This makes the whole vocabulary 6-live /
-    // 0-reserved. This assertion is RED at branch base — today's real
-    // session-kinds.ts still lists file-package reserved — and is the pin
-    // for that flip (kills an implementation that ships the authoring
-    // session's renderer but forgets to promote the row, leaving the
-    // authoring descriptor a permanent lint error per validateSessionKinds's
-    // reserved-artifact-kind check).
-    // R4-19-F2 (stale-count fix — this edit): with the reserved set already
-    // empty (R4-21 emptied it), cleanup-plan cannot be a reserved→live flip;
-    // it lands as a brand-new row, appended last, straight to 'live'. This
-    // grows the live set to 7 without ever re-opening the reserved set —
-    // kills an implementation that ships cleanup-plan as 'reserved' (the
-    // deriveSessionArtifact renderer already exists, so that would be a
-    // permanent lint error) or that inserts it anywhere but the declared
-    // last position.
     assert.deepEqual(live, ['roadmap-draft', 'markdown-draft', 'brain-structure', 'file-package', 'contract-buildout', 'generation-gallery', 'cleanup-plan']);
-    assert.deepEqual(reserved, [], 'R4-21 empties the reserved set entirely — file-package was the last row; R4-19-F2\'s cleanup-plan never touches it (this edit)');
     assert.ok(Object.isFrozen(SESSION_ARTIFACT_KINDS));
   });
 
-  it('AT-3: sessionArtifactKindState is a total function — live/reserved/unknown, never throws', () => {
+  it('AT-3: sessionArtifactKindState is a total function — live/unknown, never throws', () => {
     assert.equal(sessionArtifactKindState('roadmap-draft'), 'live');
     assert.equal(sessionArtifactKindState('brain-structure'), 'live');
-    // R4-21 (this round): file-package is now LIVE, not reserved — kills a
-    // vocabulary edit that flips SESSION_ARTIFACT_KINDS's declaration
-    // without also flipping this total function's answer (same evidence as
-    // AT-2, checked through the OTHER accessor). RED at branch base — the
-    // real, unmodified session-kinds.ts still answers 'reserved' here.
     assert.equal(sessionArtifactKindState('file-package'), 'live');
-    // R4-16 AT-21: generation-gallery is now LIVE, not reserved — kills a
-    // vocabulary edit that flips SESSION_ARTIFACT_KINDS's declaration
-    // without also flipping this total function's answer (they read the
-    // same frozen array, so a real implementation cannot diverge here — this
-    // is the same evidence as AT-2, checked through the OTHER accessor).
     assert.equal(sessionArtifactKindState('generation-gallery'), 'live');
-    // R4-17: contract-buildout is now LIVE, not reserved — same evidence as
-    // AT-2's flip, checked through this OTHER accessor (kills an
-    // implementation that flips the array row but sessionArtifactKindState
-    // somehow still answers stale — impossible if it genuinely reads the
-    // same frozen array, but that is exactly the invariant this pins).
     assert.equal(sessionArtifactKindState('contract-buildout'), 'live');
     assert.equal(sessionArtifactKindState('no-such-kind-at-all'), undefined, 'an unrecognised kind must resolve to undefined, never a guess and never a throw');
   });
@@ -190,33 +146,13 @@ describe('validateSessionKinds — semantic errors', () => {
     for (const k of SESSION_ARTIFACT_KINDS.map((x) => x.id)) assert.ok(f!.message.includes(k), `message must name the allowed set (missing "${k}")`);
   });
 
-  // AT-10 RETARGETED (R4-21, documented edit — T3): this AT used
-  // 'file-package' as its "IS a reserved row" fixture — but file-package is
-  // THE row R4-21 flips reserved→live, and (per AT-2) it was already the
-  // LAST reserved row in the whole vocabulary, so after this round
-  // SESSION_ARTIFACT_KINDS carries ZERO reserved rows — there is no other
-  // real kind left to build a fresh "still-reserved" fixture from. Deleting
-  // this AT outright would silently drop the "reserved vs unknown are
-  // DISTINCT findings" coverage it also carried; instead it is retargeted
-  // (mirrors the ruling on session-transcript.test.ts's AT-34, same file
-  // pair, same reason) to pin the INVERSE now that the flip has landed: a
-  // descriptor declaring file-package produces ZERO reserved-artifact-kind
-  // findings AND zero unknown-artifact-kind findings — proving the flip
-  // reaches THIS validator (not just the raw SESSION_ARTIFACT_KINDS/
-  // sessionArtifactKindState accessors AT-2/AT-3 already cover). RED at
-  // branch base: today's real, unmodified session-kinds.ts still lists
-  // file-package reserved, so this descriptor DOES trip
-  // reserved-artifact-kind today — the assertion below fails until the flip
-  // lands.
-  it('AT-10 (retargeted, R4-21): file-package, now live, trips NEITHER reserved-artifact-kind NOR unknown-artifact-kind', () => {
+  // AT-10: a row in SESSION_ARTIFACT_KINDS reaches THIS validator, not only
+  // the raw accessors AT-2/AT-3 cover.
+  it('AT-10: file-package, a live kind, does not trip unknown-artifact-kind', () => {
     const root = makeForgeRoot();
     writeAgentSkill(root, 'fixture-agent');
     writeSessionKindsYaml(root, [baseDescriptor({ artifact: { kind: 'file-package', label: 'x' } })]);
     const findings = validateSessionKinds(root);
-    assert.ok(
-      !findings.some((x) => x.check === 'session-kinds/reserved-artifact-kind'),
-      `file-package must no longer trip reserved-artifact-kind once it is live, got: ${JSON.stringify(findings)}`,
-    );
     assert.ok(
       !findings.some((x) => x.check === 'session-kinds/unknown-artifact-kind'),
       `file-package must resolve as a KNOWN (live) kind, never fall through to unknown-artifact-kind, got: ${JSON.stringify(findings)}`,
