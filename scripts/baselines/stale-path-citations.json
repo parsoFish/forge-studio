@@ -372,12 +372,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts",
-    "kind": "path",
-    "cited": "cli/bridge-studio-kbs.test.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/integration/ui-bridge-onboarding-briefing.test.ts",
     "kind": "stem",
     "cited": "bridge-studio-affordances",
@@ -969,12 +963,6 @@
     "file": "apps/studio/tests/contract/studio-client.test.ts",
     "kind": "path",
     "cited": "forge-ui/app/knowledge/new/page.tsx",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/studio-client.test.ts",
-    "kind": "path",
-    "cited": "forge-ui/app/knowledge/page.tsx",
     "count": 1
   },
   {
@@ -2258,12 +2246,6 @@
   {
     "file": "packages/knowledge/bridge-studio-kbs.ts",
     "kind": "path",
-    "cited": "cli/bridge-studio-affordances.ts",
-    "count": 3
-  },
-  {
-    "file": "packages/knowledge/bridge-studio-kbs.ts",
-    "kind": "path",
     "cited": "orchestrator/studio/registry.ts",
     "count": 1
   },
@@ -2307,12 +2289,6 @@
     "file": "packages/knowledge/kb-graph.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/kb-job-state.ts",
-    "kind": "stem",
-    "cited": "brain-fix-runner",
     "count": 1
   },
   {
@@ -2409,12 +2385,6 @@
     "file": "packages/knowledge/tests/integration/bridge-studio-kbs-maintenance.test.ts",
     "kind": "stem",
     "cited": "bridge-studio-kbs.test",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/tests/integration/bridge-studio-kbs-maintenance.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
     "count": 1
   },
   {
@@ -3837,18 +3807,6 @@
     "file": "scripts/stories/story-wait-schema.mjs",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "skills/brain-maintenance/brain-maintenance.test.ts",
-    "kind": "path",
-    "cited": "cli/brain-lint.ts",
-    "count": 3
-  },
-  {
-    "file": "skills/brain-maintenance/brain-maintenance.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/skill-path.ts",
     "count": 1
   },
   {

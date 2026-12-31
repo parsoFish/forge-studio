@@ -45,7 +45,6 @@ export const EXPLICIT_MODULES = [
   // measured 92 residuals before, 88 after, four silently unsuppressed and the
   // check still PASS. A falling count after a carve is a blinded scanner.
   'packages/knowledge/bridge-studio-kbs.ts',
-  'packages/knowledge/bridge-studio-kb-consolidate.ts',
   'packages/knowledge/bridge-studio-kb-routes-read.ts',
   'packages/knowledge/bridge-studio-kb-routes-lifecycle.ts',
   'packages/knowledge/bridge-studio-kb-routes-maintenance.ts',

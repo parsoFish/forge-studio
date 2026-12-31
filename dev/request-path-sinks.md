@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-248 files, 1387 sink calls; 187 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 79, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+246 files, 1375 sink calls; 186 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 78, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -123,18 +123,16 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/knowledge/brain-lint.ts` | 3 | accidentally-safe |  | read | no request field |
 | `packages/knowledge/brain-paths.ts` | 4 | unguarded | `resolveGuardedPath` | exec | `:id` on every `/api/studio/kbs/*` route |
 | `packages/knowledge/brain-write-lease.ts` | 8 | not-request-derived |  | read | Not a route: the brain-write lease every brain writer (reflector, KB drain/consolidate/brain-fix) takes |
-| `packages/knowledge/bridge-studio-kb-consolidate.ts` | 5 | unclassified |  |  |  |
 | `packages/knowledge/bridge-studio-kb-routes-lifecycle.ts` | 3 | unclassified |  |  |  |
 | `packages/knowledge/bridge-studio-kb-routes-maintenance.ts` | 4 | unclassified |  |  |  |
-| `packages/knowledge/bridge-studio-kbs.ts` | 8 | unguarded |  | exec | `POST /api/studio/kbs/:id/guidance` |
+| `packages/knowledge/bridge-studio-kbs.ts` | 7 | unguarded |  | exec | `POST /api/studio/kbs/:id/guidance` |
 | `packages/knowledge/cycle-retention.ts` | 7 | unclassified |  |  |  |
 | `packages/knowledge/kb-backend.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/knowledge/kb-drain-edit-soundness.ts` | 4 | accidentally-safe |  | read | no request field |
-| `packages/knowledge/kb-drain-store.ts` | 11 | unclassified |  |  |  |
+| `packages/knowledge/kb-drain-store.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/kb-drain-structural.ts` | 2 | unclassified |  |  |  |
 | `packages/knowledge/kb-graph.ts` | 15 | unguarded |  | exec | `GET /api/studio/kbs/:id`, `/nodes/:nodeId` |
-| `packages/knowledge/kb-health.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/knowledge/kb-job-state.ts` | 6 | accidentally-safe |  | exec | no request field |
+| `packages/knowledge/kb-job-state.ts` | 4 | accidentally-safe |  | exec | no request field |
 | `packages/knowledge/kb-lint-summary.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/knowledge/kb-sites.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/knowledge/project-brain-seed.ts` | 7 | guarded |  | read | `projectId`/`dirName` |
@@ -196,7 +194,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/sessions/bash-fence.ts` | 1 | guarded |  | exec | the resolved candidate of a `Bash` tool call's OWN command text |
 | `packages/sessions/bridge-studio-architect.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot` |
 | `packages/sessions/bridge-studio-demo.ts` | 1 | unguarded |  | exec | `POST /api/demo-builder/start` mode probe `<repoPath>/.forge/demo/demo.lock.json`: the root is guarded, the tail is not, so a symlinked `.forge` answers for a file outside it (one boolean, no bytes) |
-| `packages/sessions/bridge-studio-kickoff.ts` | 12 | guarded |  | exec | `project` / `sessionId` / `kbId`, each its own `segments[]` element under the fixed `projectsRoot` or `logsRoot` |
+| `packages/sessions/bridge-studio-kickoff.ts` | 11 | guarded |  | exec | `project` / `sessionId` / `kbId`, each its own `segments[]` element under the fixed `projectsRoot` or `logsRoot` |
 | `packages/sessions/bridge-studio-lifecycle.ts` | 4 | guarded | `resolveGuardedPath` | exec | `GET /api/studio/sessions` rows + `GET /api/studio/sessions/:kind/:sessionId` (`project`/`kind`/`sessionId`) |
 | `packages/sessions/bridge-studio-session-index.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` and `sessionId` as directory ENTRY NAMES read by `readdirSync`, never a route parameter |
 | `packages/sessions/heartbeat.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |

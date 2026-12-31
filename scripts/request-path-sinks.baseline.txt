@@ -362,9 +362,6 @@ packages/knowledge/brain-write-lease.ts rmSync 2
 packages/knowledge/brain-write-lease.ts statSync 1
 packages/knowledge/brain-write-lease.ts unlinkSync 1
 packages/knowledge/brain-write-lease.ts writeFileSync 1
-packages/knowledge/bridge-studio-kb-consolidate.ts appendFileSync 2
-packages/knowledge/bridge-studio-kb-consolidate.ts mkdirSync 2
-packages/knowledge/bridge-studio-kb-consolidate.ts readFileSync 1
 packages/knowledge/bridge-studio-kb-routes-lifecycle.ts mkdirSync 2
 packages/knowledge/bridge-studio-kb-routes-lifecycle.ts writeFileSync 1
 packages/knowledge/bridge-studio-kb-routes-maintenance.ts mkdirSync 1
@@ -372,7 +369,7 @@ packages/knowledge/bridge-studio-kb-routes-maintenance.ts openSync 1
 packages/knowledge/bridge-studio-kb-routes-maintenance.ts readFileSync 1
 packages/knowledge/bridge-studio-kb-routes-maintenance.ts spawn 1
 packages/knowledge/bridge-studio-kbs.ts existsSync 1
-packages/knowledge/bridge-studio-kbs.ts mkdirSync 4
+packages/knowledge/bridge-studio-kbs.ts mkdirSync 3
 packages/knowledge/bridge-studio-kbs.ts readdirSync 1
 packages/knowledge/bridge-studio-kbs.ts readFileSync 1
 packages/knowledge/bridge-studio-kbs.ts writeFileSync 1
@@ -388,9 +385,9 @@ packages/knowledge/kb-drain-edit-soundness.ts mkdirSync 1
 packages/knowledge/kb-drain-edit-soundness.ts realpathSync 1
 packages/knowledge/kb-drain-edit-soundness.ts rmSync 1
 packages/knowledge/kb-drain-edit-soundness.ts writeFileSync 1
-packages/knowledge/kb-drain-store.ts existsSync 3
+packages/knowledge/kb-drain-store.ts existsSync 2
 packages/knowledge/kb-drain-store.ts mkdirSync 3
-packages/knowledge/kb-drain-store.ts readFileSync 2
+packages/knowledge/kb-drain-store.ts readFileSync 1
 packages/knowledge/kb-drain-store.ts renameSync 1
 packages/knowledge/kb-drain-store.ts writeFileSync 2
 packages/knowledge/kb-drain-structural.ts readdirSync 1
@@ -401,10 +398,9 @@ packages/knowledge/kb-graph.ts readdirSync 4
 packages/knowledge/kb-graph.ts readFileSync 5
 packages/knowledge/kb-graph.ts rmSync 1
 packages/knowledge/kb-graph.ts statSync 2
-packages/knowledge/kb-health.ts execFileSync 1
-packages/knowledge/kb-job-state.ts existsSync 3
+packages/knowledge/kb-job-state.ts existsSync 2
 packages/knowledge/kb-job-state.ts readdirSync 1
-packages/knowledge/kb-job-state.ts readFileSync 2
+packages/knowledge/kb-job-state.ts readFileSync 1
 packages/knowledge/kb-lint-summary.ts readdirSync 1
 packages/knowledge/kb-lint-summary.ts statSync 1
 packages/knowledge/kb-sites.ts existsSync 2
@@ -574,7 +570,7 @@ packages/projects/reset.ts writeFileSync 2
 packages/sessions/bash-fence.ts realpathSync 1
 packages/sessions/bridge-studio-architect.ts readFileSync 1
 packages/sessions/bridge-studio-demo.ts existsSync 1
-packages/sessions/bridge-studio-kickoff.ts mkdirSync 7
+packages/sessions/bridge-studio-kickoff.ts mkdirSync 6
 packages/sessions/bridge-studio-kickoff.ts writeFileSync 5
 packages/sessions/bridge-studio-lifecycle.ts openSync 1
 packages/sessions/bridge-studio-lifecycle.ts readFileSync 1
