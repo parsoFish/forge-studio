@@ -39,7 +39,6 @@ import { runOne } from '../../scheduler-run-one.ts';
 import { getPaths, type QueuePaths } from '../../queue.ts';
 import type { PhaseWiring } from '../../phase-wiring.ts';
 import type { SchedulerConfig } from '../../scheduler.ts';
-import type { NotifyConfig } from '../../notify.ts';
 import {
   clearAllPendingRefusalLogs,
   validateClaimable,
@@ -104,7 +103,7 @@ function makeCfg(
   queueRoot: string,
   worktreesRoot: string,
   logsRoot: string,
-): Required<Omit<SchedulerConfig, 'notify'>> & { notify: NotifyConfig; logsRoot: string } {
+): Required<SchedulerConfig> {
   return {
     queueRoot,
     worktreesRoot,
@@ -113,7 +112,6 @@ function makeCfg(
     staleHeartbeatMs: 5 * 60_000,
     pollIntervalMs: 5_000,
     recoverIntervalMs: 5 * 60_000,
-    notify: { desktop: false, webhook_url: null },
     logsRoot,
   };
 }

@@ -30,7 +30,6 @@ import type { PhaseWiring } from '../../phase-wiring.ts';
 const ID = 'INIT-2026-10-16-boot-stranded';
 const CYCLE = `2026-10-16T09-00-00_${ID}`;
 const WIRING = {} as unknown as PhaseWiring;
-const QUIET = { desktop: false, webhook_url: null };
 
 function git(cwd: string, args: string[]): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
@@ -115,7 +114,7 @@ async function boot(f: Fixture): Promise<void> {
   console.error = () => {};
   console.warn = () => {};
   try {
-    await serve({ mode: 'once', phaseWiring: WIRING, queueRoot: f.paths.root, worktreesRoot: join(f.dir, '_worktrees'), logsRoot: f.logsRoot, notify: QUIET });
+    await serve({ mode: 'once', phaseWiring: WIRING, queueRoot: f.paths.root, worktreesRoot: join(f.dir, '_worktrees'), logsRoot: f.logsRoot });
   } finally {
     console.log = log;
     console.error = err;

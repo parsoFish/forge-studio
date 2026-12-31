@@ -28,7 +28,7 @@ Forge's initiative queue is five directories under `_queue/`:
 _queue/
 ├── pending/             # waiting to be claimed
 ├── in-flight/           # currently being worked
-├── ready-for-review/    # surfaced for human review (notification fired)
+├── ready-for-review/    # surfaced for human review
 ├── done/                # merged + reflected
 └── failed/              # exceeded retry/iteration budget; needs human triage
 ```

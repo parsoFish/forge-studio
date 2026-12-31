@@ -279,7 +279,7 @@ The Studio bridge writes the handoff files the phases already consume:
 Everything else runs unattended for arbitrary durations via:
 
 - **`_queue/` state-machine directories** (`pending → in-flight → ready-for-review → done | failed`).
-- **`packages/flows/scheduler.ts`** (~770 LOC persistent loop) that claims initiatives, spawns each in a `git worktree`, writes a heartbeat, surfaces completion via notification.
+- **`packages/flows/scheduler.ts`** (~770 LOC persistent loop) that claims initiatives, spawns each in a `git worktree`, writes a heartbeat, records each outcome in the event log.
 - **Crash recovery** by atomic claim + heartbeat: orphaned in-flight items return to `pending/` on restart.
 
 This is **not a re-invented job queue + worker pool + resource controller**. See [R-03](./DECISIONS.md) for the line we're holding.

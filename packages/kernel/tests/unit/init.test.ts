@@ -28,7 +28,6 @@ describe('forge init — defaultConfigJson (pure)', () => {
     const parsed = JSON.parse(defaultConfigJson());
     assert.equal(parsed.projectsDir, './projects');
     assert.equal(parsed.scheduler.maxConcurrentInitiatives, 2);
-    assert.equal(parsed.notify.webhook_url, null);
   });
 });
 

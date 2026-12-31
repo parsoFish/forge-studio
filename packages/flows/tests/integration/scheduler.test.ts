@@ -4,20 +4,18 @@
  * contract:
  *
  *   - 'merged'         → closure already confirmed the GitHub merge + moved
- *                        the manifest to done/; no move; notify 'merged'.
+ *                        the manifest to done/; no move.
  *   - 'pr-open'        → review gate passed; demo-embedded PR open awaiting
  *                        the operator's merge (the reviewer moved the
- *                        manifest to ready-for-review/). No move; notify
- *                        'review-ready'. This is the expected unattended
+ *                        manifest to ready-for-review/). No move. This is
+ *                        the expected unattended
  *                        terminal state — NOT a failure and NOT an
  *                        auto-merge (G9).
- *   - 'ready-for-review' → cycle already moved; no move; notify
- *                          'review-ready'.
- *   - 'failed'         → manifest left in-flight; move to failed/;
- *                        notify 'failed'.
+ *   - 'ready-for-review' → cycle already moved; no move.
+ *   - 'failed'         → manifest left in-flight; move to failed/.
  *
  * Whatever the status, we never double-move (no rename if file isn't in
- * in-flight) and we always emit exactly one notification.
+ * in-flight).
  */
 
 import { test } from 'node:test';
@@ -35,7 +33,6 @@ import {
   type DispatchInput,
 } from '../../scheduler.ts';
 import { getPaths } from '../../queue.ts';
-import type { NotifyEvent } from '../../notify.ts';
 import { DEVELOP_FLOW_ID } from '../../enqueue-develop-run.ts';
 
 function setupQueue(): { dir: string; paths: ReturnType<typeof getPaths> } {
@@ -50,30 +47,22 @@ function setupQueue(): { dir: string; paths: ReturnType<typeof getPaths> } {
 function makeInput(status: DispatchInput['result']['status']): DispatchInput {
   return {
     filename: 'INIT-test.md',
-    manifest: { initiativeId: 'INIT-test', project: 'demo' },
     result: { status, log_path: '_logs/INIT-test/events.jsonl' },
   };
 }
 
-test('dispatchTerminalStatus: merged → no move, notify "merged"', async () => {
+test('dispatchTerminalStatus: merged → no move', async () => {
   const { dir, paths } = setupQueue();
   try {
     // Phase 6: the CLOSURE step (not the reviewer) moves the manifest to
     // done/, and ONLY after a GitHub-confirmed merge (G1). By the time
     // dispatch sees 'merged' the manifest is already in done/ — simulate
-    // that. Dispatch must not move it again; it only notifies.
+    // that. Dispatch must not move it again.
     writeFileSync(join(paths.done, 'INIT-test.md'), 'manifest');
 
-    const calls: NotifyEvent[] = [];
-    const out = await dispatchTerminalStatus(makeInput('merged'), {
-      paths,
-      notifyFn: async (e) => { calls.push(e); },
-    });
+    const out = dispatchTerminalStatus(makeInput('merged'), paths);
 
     assert.equal(out.moved, null);
-    assert.equal(out.notified, 'merged');
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].type, 'merged');
     // Manifest still in done/, not in failed/.
     assert.ok(existsSync(join(paths.done, 'INIT-test.md')));
     assert.ok(!existsSync(join(paths.failed, 'INIT-test.md')));
@@ -82,19 +71,13 @@ test('dispatchTerminalStatus: merged → no move, notify "merged"', async () => 
   }
 });
 
-test('dispatchTerminalStatus: ready-for-review → no move, notify "review-ready"', async () => {
+test('dispatchTerminalStatus: ready-for-review → no move', async () => {
   const { dir, paths } = setupQueue();
   try {
     writeFileSync(join(paths.readyForReview, 'INIT-test.md'), 'manifest');
-    const calls: NotifyEvent[] = [];
-    const out = await dispatchTerminalStatus(makeInput('ready-for-review'), {
-      paths,
-      notifyFn: async (e) => { calls.push(e); },
-    });
+    const out = dispatchTerminalStatus(makeInput('ready-for-review'), paths);
 
     assert.equal(out.moved, null);
-    assert.equal(out.notified, 'review-ready');
-    assert.equal(calls[0].type, 'review-ready');
     assert.ok(existsSync(join(paths.readyForReview, 'INIT-test.md')));
     assert.ok(!existsSync(join(paths.failed, 'INIT-test.md')));
   } finally {
@@ -111,14 +94,9 @@ test('dispatchTerminalStatus: ready-for-review with the manifest STILL in in-fli
   const { dir, paths } = setupQueue();
   try {
     writeFileSync(join(paths.inFlight, 'INIT-test.md'), 'manifest');
-    const calls: NotifyEvent[] = [];
-    const out = await dispatchTerminalStatus(makeInput('ready-for-review'), {
-      paths,
-      notifyFn: async (e) => { calls.push(e); },
-    });
+    const out = dispatchTerminalStatus(makeInput('ready-for-review'), paths);
 
     assert.equal(out.moved, 'ready-for-review');
-    assert.equal(out.notified, 'review-ready');
     assert.ok(existsSync(join(paths.readyForReview, 'INIT-test.md')), 'manifest moved to ready-for-review/');
     assert.ok(!existsSync(join(paths.inFlight, 'INIT-test.md')), 'manifest no longer in in-flight/');
   } finally {
@@ -126,7 +104,7 @@ test('dispatchTerminalStatus: ready-for-review with the manifest STILL in in-fli
   }
 });
 
-test('dispatchTerminalStatus: pr-open → no move (reviewer moved to ready-for-review/), notify "review-ready", NOT failed', async () => {
+test('dispatchTerminalStatus: pr-open → no move (reviewer moved to ready-for-review/), NOT failed', async () => {
   // Phase 6 / G9: the review gate passed and the demo-embedded PR is open
   // awaiting the operator's merge. The reviewer already moved the manifest
   // to ready-for-review/ (closure promotes to done/ only on a confirmed
@@ -135,17 +113,9 @@ test('dispatchTerminalStatus: pr-open → no move (reviewer moved to ready-for-r
   const { dir, paths } = setupQueue();
   try {
     writeFileSync(join(paths.readyForReview, 'INIT-test.md'), 'manifest');
-    const calls: NotifyEvent[] = [];
-    const out = await dispatchTerminalStatus(makeInput('pr-open'), {
-      paths,
-      notifyFn: async (e) => { calls.push(e); },
-    });
+    const out = dispatchTerminalStatus(makeInput('pr-open'), paths);
 
     assert.equal(out.moved, null);
-    assert.equal(out.notified, 'review-ready');
-    assert.equal(calls.length, 1);
-    assert.equal(calls[0].type, 'review-ready');
-    assert.match(calls[0].title, /merge/i);
     assert.ok(existsSync(join(paths.readyForReview, 'INIT-test.md')));
     // Critically: NOT moved to done/ (no auto-merge) and NOT failed/.
     assert.ok(!existsSync(join(paths.done, 'INIT-test.md')));
@@ -155,19 +125,13 @@ test('dispatchTerminalStatus: pr-open → no move (reviewer moved to ready-for-r
   }
 });
 
-test('dispatchTerminalStatus: failed (in in-flight) → move to failed/, notify "failed"', async () => {
+test('dispatchTerminalStatus: failed (in in-flight) → move to failed/', async () => {
   const { dir, paths } = setupQueue();
   try {
     writeFileSync(join(paths.inFlight, 'INIT-test.md'), 'manifest');
-    const calls: NotifyEvent[] = [];
-    const out = await dispatchTerminalStatus(makeInput('failed'), {
-      paths,
-      notifyFn: async (e) => { calls.push(e); },
-    });
+    const out = dispatchTerminalStatus(makeInput('failed'), paths);
 
     assert.equal(out.moved, 'failed');
-    assert.equal(out.notified, 'failed');
-    assert.equal(calls[0].type, 'failed');
     assert.ok(existsSync(join(paths.failed, 'INIT-test.md')));
     assert.ok(!existsSync(join(paths.inFlight, 'INIT-test.md')));
   } finally {
@@ -175,22 +139,16 @@ test('dispatchTerminalStatus: failed (in in-flight) → move to failed/, notify 
   }
 });
 
-test('dispatchTerminalStatus: failed but manifest not in in-flight → no move, still notifies', async () => {
+test('dispatchTerminalStatus: failed but manifest not in in-flight → no move', async () => {
   // Simulates a scenario where the cycle moved the manifest to ready-for-review
   // before throwing (e.g., merge failed after the move). Double-moves would
   // ENOENT and crash; the dispatch must be idempotent.
   const { dir, paths } = setupQueue();
   try {
     writeFileSync(join(paths.readyForReview, 'INIT-test.md'), 'manifest');
-    const calls: NotifyEvent[] = [];
-    const out = await dispatchTerminalStatus(makeInput('failed'), {
-      paths,
-      notifyFn: async (e) => { calls.push(e); },
-    });
+    const out = dispatchTerminalStatus(makeInput('failed'), paths);
 
     assert.equal(out.moved, null, 'dispatch did not double-move');
-    assert.equal(out.notified, 'failed');
-    assert.equal(calls.length, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -735,14 +693,12 @@ test('dispatchTerminalStatus: a real PM per-item-validation failure never retrie
         [pmErrorEvent, classificationEvent].map((e) => JSON.stringify(e)).join('\n') + '\n',
       );
 
-      const calls: NotifyEvent[] = [];
-      const out = await dispatchTerminalStatus(
+      const out = dispatchTerminalStatus(
         {
           filename: 'INIT-2026-05-10-pmterm2.md',
-          manifest: { initiativeId: 'INIT-2026-05-10-pmterm2', project: 'demo' },
           result: { status: 'failed', log_path: logPath },
         },
-        { paths, notifyFn: async (e) => { calls.push(e); } },
+        paths,
       );
 
       assert.equal(

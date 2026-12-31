@@ -42,7 +42,7 @@ test('runOne: a throw outside the cycle parks the manifest AND records why, as a
     await runOne(manifestPath, `${ID}.md`, {
       queueRoot: paths.root, worktreesRoot: join(root, '_worktrees'), maxConcurrentInitiatives: 1, heartbeatIntervalMs: 60_000,
       staleHeartbeatMs: 300_000, pollIntervalMs: 5_000, recoverIntervalMs: 300_000,
-      notify: { desktop: false, webhook_url: null }, logsRoot: join(root, '_logs'),
+      logsRoot: join(root, '_logs'),
     }, undefined, { executor: { run: unreached }, runClosure: unreached, runReflector: unreached } as unknown as PhaseWiring);
 
     assert.ok(existsSync(join(paths.failed, `${ID}.md`)), 'the manifest is parked in failed/');

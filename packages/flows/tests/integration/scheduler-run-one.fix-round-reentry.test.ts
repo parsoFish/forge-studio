@@ -110,7 +110,7 @@ async function scenario(sc: Scenario, check: (o: Outcome) => void): Promise<void
     await runOne(manifestPath, file, {
       queueRoot, worktreesRoot: join(root, '_worktrees'), maxConcurrentInitiatives: 1, heartbeatIntervalMs: 60_000,
       staleHeartbeatMs: 300_000, pollIntervalMs: 5_000, recoverIntervalMs: 300_000,
-      notify: { desktop: false, webhook_url: null }, logsRoot: join(root, '_logs'),
+      logsRoot: join(root, '_logs'),
     }, undefined, wiring, sc.isStopping);
     check({ passes, closures, root, paths, file });
   } finally {

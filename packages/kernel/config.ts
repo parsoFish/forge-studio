@@ -2,7 +2,7 @@
  * Per-machine config loader + environment assertions.
  *
  * `forge.config.json` is gitignored; it contains operator-specific settings
- * (projectsDir, model overrides, scheduler concurrency, notification config).
+ * (projectsDir, model overrides, scheduler concurrency).
  * Schema deliberately small — anything more durable belongs in DECISIONS.md or a
  * SKILL.md, anything more per-cycle belongs in the manifest frontmatter.
  *
@@ -49,11 +49,6 @@ export type ForgeConfig = {
   /** Scheduler tuning. Currently only `maxConcurrentInitiatives` is honoured. */
   scheduler?: {
     maxConcurrentInitiatives?: number;
-  };
-  /** Notification config. Mirrors the NotifyConfig shape from notify.ts. */
-  notify?: {
-    desktop?: boolean;
-    webhook_url?: string | null;
   };
   /**
    * N6 (plan 2.8): post-merge CI watch tuning. After a confirmed merge the
