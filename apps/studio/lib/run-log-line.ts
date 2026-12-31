@@ -76,7 +76,7 @@ function metadataError(event: EventLogEntry): string | null {
 
 /** Row 206 follow-on (MEDIUM-9) — `errorEndMetadata` (`@forge/kernel`,
  *  every runner that terminates on a thrown error: `runAgent`/
- *  `runBandAgentStandalone`, `runKindTurn`/`runFixTurn`) marks a crash `end`
+ *  `runKindTurn`/`runFixTurn`) marks a crash `end`
  *  event `{ status: 'failed', error: '<Class>: <message>' }`. Checked by
  *  bare equality, not re-derived from `endMetaIndicatesFailure`
  *  (`@forge/flows`) — that predicate additionally reasons about per-WI

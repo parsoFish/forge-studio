@@ -33,7 +33,6 @@ import {
   createProjectGate,
   defaultRunClosure,
   runReflector,
-  runAdversarialReview,
   runReleaseFinalize,
   reconcileReflectFeedback,
   rerunReflector,
@@ -55,15 +54,6 @@ export type InstalledFactory = {
    * has no opinion, the honest answer when the table cannot speak to it.
    */
   singleWiAllowed(changeClass: string): boolean | null;
-  /** True for a string the installed class table knows (`band-agent-deps.ts`). */
-  isChangeClass(value: string): boolean;
-  /**
-   * The band pipeline: the one read-only review agent (spec §5 item 5). Bound
-   * with the installed `ClassProfilePort` already applied — a caller here
-   * (`band-agent-deps.ts`) supplies `queryFn`/`signal` only, same as before
-   * the station moved; it should not have to know about the class table port.
-   */
-  runAdversarialReview: typeof runAdversarialReview;
   /** The release-finalize phase behind the verdict hook. */
   runReleaseFinalize: typeof runReleaseFinalize;
   /** Feedback reconciliation at bridge boot. */
@@ -123,9 +113,6 @@ export async function resolveInstalledFactory(): Promise<InstalledFactory | null
         const profile = (classProfiles.CLASS_PROFILES as Record<string, { singleWiAllowed: boolean } | undefined>)[changeClass];
         return profile === undefined ? null : profile.singleWiAllowed;
       },
-      isChangeClass: (value: string) => classProfiles.isChangeClass(value),
-      runAdversarialReview: (input, logger, opts) =>
-        runAdversarialReview(input, logger, { ...opts, classProfiles: classProfilePort }),
       runReleaseFinalize,
       reconcileReflectFeedback,
       rerunReflector,

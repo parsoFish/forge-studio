@@ -48,7 +48,6 @@ export { findSessionProject } from './find-session-project.ts';
 
 // ---- Bands: the develop flow's banded successors --------------------------
 export { resolveBandGuard, BAND_GUARD_IDS, PLATFORM_GUARD_IDS, BAND_CANONICAL_SLUG } from './agent-bands.ts';
-export { runBandAgentStandalone, isStandaloneBandAgent, dispatchStandaloneBand } from './band-agent-run.ts';
 
 // ---- The Ralph loop and its stop conditions -------------------------------
 export { run as runRalphLoop } from './ralph/runner.ts';
@@ -119,7 +118,6 @@ export { agentsRoutes } from './routes.ts';
 
 // ---- Types ---------------------------------------------------------------
 export type { BandGuardId } from './agent-bands.ts';
-export type { BandAgentDeps } from './band-agent-run.ts';
 export type { StreamQueryFn } from './pinned-sdk-query.ts';
 export type { ModelTier, PhaseAgentSpec } from './phase-agent.ts';
 export type { AgentsRouteDeps } from './routes.ts';

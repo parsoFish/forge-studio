@@ -62,11 +62,6 @@ The allow-graph puts this package above `contracts`, `kernel`, `library`,
 every collaborator from above arrives as a deps object bound at
 `apps/forge/routes.ts` or `apps/forge/cli.ts`:
 
-- `BandAgentDeps` — the two factory band pipelines plus flows' queue and
-  manifest readers, so a standalone `demo-agent` / `adversarial-review` run goes
-  through the SAME pipeline the flow band runs. The port is declared here rather
-  than reusing kernel's `PhaseExecutor`, whose `CycleOutcome` return is a
-  whole-cycle verdict; what crosses this seam is a pipeline status.
 - `AgentsRouteDeps` — the bridge instance state and the rank-4/5 reads the eight
   carved `/api/agents*` and `/api/studio/agents*` handlers need. The aggregation
   helpers behind the history and recent-runs routes are pure functions of those

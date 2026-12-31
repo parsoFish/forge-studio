@@ -1,6 +1,6 @@
 /**
  * MEDIUM-4 (row 206 follow-up, forge-8vfn.8.5.56) — ONE error-end metadata
- * shape, shared by `runAgent`/`runBandAgentStandalone` (@forge/agents),
+ * shape, shared by `runAgent` (@forge/agents),
  * `runKindTurn` and `runFixTurn` (@forge/sessions): a crash reads the same
  * way everywhere. `status: 'failed'` is the marker — the existing
  * convention `endMetaIndicatesFailure` (@forge/flows) already reads — never

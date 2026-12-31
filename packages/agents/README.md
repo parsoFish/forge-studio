@@ -7,16 +7,16 @@ spawns contained, classify how it ended. `SPEC.md` §1 is the contract;
 Rank 3 in the allow-graph. It may import `contracts`, `kernel`, `library`,
 `knowledge` and `projects`. Anything above — `sessions`, `flows`, `factory`,
 `orchestrator/`, `cli/` — arrives by **injection at `apps/forge`**, never by
-import. That is why the route table and the band surface take a deps object
-rather than importing what they need.
+import. That is why the route table takes a deps object
+rather than importing what it needs.
 
-## API (67 values)
+## API (65 values)
 
 | seam | exports |
 |---|---|
 | run one agent | `runAgent` · `isSafeRunId` · `resolveOneShotBudgetUsd` · `dispatchAgentRun` · `findSessionProject` |
 | dispatch terminus recording | `installDispatchSignalGuard` · `recordDispatchTerminal` |
-| bands | `resolveBandGuard` · `BAND_GUARD_IDS` · `PLATFORM_GUARD_IDS` · `BAND_CANONICAL_SLUG` · `runBandAgentStandalone` · `isStandaloneBandAgent` · `dispatchStandaloneBand` |
+| bands | `resolveBandGuard` · `BAND_GUARD_IDS` · `PLATFORM_GUARD_IDS` · `BAND_CANONICAL_SLUG` |
 | the Ralph loop | `runRalphLoop` · `makeQualityGateFromCmd` · `parseGateTestSummary` · `resolveGateTimeoutMs` |
 | the Agent kind | `loadAgentDefinition` · `listAgentDefinitions` · `listStarterAgents` · `isStudioAgent` · `isUnfilteredStudioAgent` · `deriveAgentSpec` · `agentCapabilityDescriptor` · `serializeAgentDefinition` · `PHASE_EXECUTOR_KINDS` |
 | the reverse index | `agentUsageIndex` · `agentsUsing` |
@@ -32,9 +32,9 @@ rather than importing what they need.
 | scope and hooks | `takeScopeSnapshot` · `scopeViolations` · `sdkHooksForAgent` |
 | AGENTS.md and HTTP | `composeAgentsMd` · `agentsRoutes` |
 
-### Types (14)
+### Types (13)
 
-`BandGuardId` · `BandAgentDeps` · `StreamQueryFn` · `ModelTier` ·
+`BandGuardId` · `StreamQueryFn` · `ModelTier` ·
 `AgentsRouteDeps` · `AgentUsageIndex` · `AgentUsageKind` · `AgentInvocation` ·
 `QueryFn` · `ClaudeAgentOptions` · `ToolUseLiveDetail` · `GateRunInfo` ·
 `PhaseAgentSpec` · `SdkHooksOption`
@@ -153,8 +153,8 @@ live in `apps/forge/`: both compose this package with
 one-door package's. `agent-dispatch.ts` no longer fires `on: agent-complete`
 triggers itself — `cmdAgentDispatch` does that immediately after
 `dispatchAgentRun` returns, since firing them needs `@forge/flows` (rank 6),
-above this package's rank. `band-agent-run.ts` runs the two banded successors
-through their real flow pipelines, injected. `ralph/` is the multi-iteration
+above this package's rank. A band-guard agent runs only through the flow that
+carries its band. `ralph/` is the multi-iteration
 loop. `studio/` is the Agent kind — loader, derivation, usage index, hook
 dispatch. `_adapters/` is the SDK registry. `routes.ts` plus
 `bridge-agents-*.ts` are the HTTP surface, assembled at `apps/forge/routes.ts`.

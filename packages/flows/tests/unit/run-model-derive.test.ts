@@ -449,7 +449,7 @@ test('deriveNodeStatuses: a generic execAgent/runAgent node (start+end, phase:or
 // 'complete', for each shape a runner actually emits.
 // ---------------------------------------------------------------------------
 
-test('deriveNodeStatuses: a generic agent node (runAgent / runBandAgentStandalone shape: phase orchestrator + agent_slug) that crashed reads failed, never complete', () => {
+test('deriveNodeStatuses: a generic agent node (runAgent shape: phase orchestrator + agent_slug) that crashed reads failed, never complete', () => {
   const events = [
     ev('orchestrator', 'start', { metadata: { agent_phase: 'audit', agent_slug: 'project-scoped-review' } }),
     ev('orchestrator', 'end', { metadata: { agent_phase: 'audit', agent_slug: 'project-scoped-review', status: 'failed', error: 'Error: boom' } }),

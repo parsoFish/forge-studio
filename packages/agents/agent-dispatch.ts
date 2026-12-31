@@ -82,7 +82,7 @@ export class BandGuardDispatchRefusedError extends Error {}
  * hand-crafted request can't drive an interactive agent through the generic
  * host. Both the CLI and the bridge route surface this same message.
  *
- * BAND-GUARD REFUSAL (forge-zlu): refuses EVERY band-guard def uniformly, including adversarial-review — its own intended standalone path is the separate `/api/agents/band-run` gate (`STANDALONE_BAND_SLUGS`, band-agent-run.ts), which never calls this resolver, so refusing it here too cannot touch that path and avoids re-deriving the same exception list.
+ * BAND-GUARD REFUSAL (forge-zlu): refuses EVERY band-guard def uniformly, including adversarial-review — a band runs only through the flow that carries it.
  */
 export function resolveDispatchableAgent(slug: string, defs: AgentDefinition[]): AgentDefinition {
   const def = defs.find((d) => d.slug === slug);

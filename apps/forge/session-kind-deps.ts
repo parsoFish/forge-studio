@@ -1,5 +1,3 @@
-import { bandAgentDeps } from './band-agent-deps.ts';
-
 /**
  * The manifest ports a ported session kind needs, bound HERE because this is
  * the one place that may import them (M4 rulings 79 and 81).
@@ -51,7 +49,6 @@ export const parseManifestPort: ParseManifestPort = parseManifest;
  * account of the defect it closes.
  */
 export const AGENT_DISPATCH_DEPS = {
-  band: bandAgentDeps,
   // isContainedProjectRepoPath — bead 8vfn.6.6 review: writeToRepoRoot and
   // instructions' runFinalizeStep both re-validate status.json's untrusted
   // project_repo_path through this SAME shipped guard before using it as a
