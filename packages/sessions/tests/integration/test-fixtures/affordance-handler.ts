@@ -93,22 +93,26 @@ export type HandlerResponse = {
   json<T>(): T;
 };
 
-/** POSTs `path` at the table built over `root`. An unclaimed path answers 404
- *  — the host's own reply for "no route" — never 0. */
-export async function postAt(
-  root: string,
-  path: string,
-  body: unknown,
-  deps: SessionsRouteDeps,
-): Promise<HandlerResponse> {
+async function requestAt(root: string, method: 'GET' | 'POST', path: string, body: unknown, deps: SessionsRouteDeps): Promise<HandlerResponse> {
   const { res, captured } = mockRes();
   const ctx: RouteContext = {
     forgeRoot: root,
     logsRoot: join(root, '_logs'),
     readBody: async () => body,
   };
-  const matched = await dispatchRoute(sessionsRoutes(deps), mockReq(), res, ctx, path, 'POST');
+  const matched = await dispatchRoute(sessionsRoutes(deps), mockReq(), res, ctx, path, method);
   const status = matched ? (captured.status ?? 0) : 404;
   const text = matched ? captured.body : '{"error":"not found"}';
   return { status, text, json: <T>() => JSON.parse(text || '{}') as T };
+}
+
+/** POSTs `path` at the table built over `root`. An unclaimed path answers 404
+ *  — the host's own reply for "no route" — never 0. */
+export function postAt(root: string, path: string, body: unknown, deps: SessionsRouteDeps): Promise<HandlerResponse> {
+  return requestAt(root, 'POST', path, body, deps);
+}
+
+/** GETs `path` (query string included) at the same table, with no body. */
+export function getAt(root: string, path: string, deps: SessionsRouteDeps): Promise<HandlerResponse> {
+  return requestAt(root, 'GET', path, undefined, deps);
 }

@@ -15,6 +15,12 @@
  * sets, and for the same reason (sessions is the higher rank; the subject
  * under test spans both packages).
  *
+ * The last case also READS the parked session the way Studio does
+ * (`GET /api/studio/sessions/kb-cleanup/:sid`). That read derives each plan
+ * action's state from a live lint pass over the KB
+ * (`computeAgentCleanupFindings`), not from anything the drain stored, so the
+ * case puts a real over-cap theme on disk and stubs nothing on the read side.
+ *
  * The brain-fix turn the route deps carry THROWS (`affordanceDeps`'s default):
  * approving a drain draft writes files and dispatches no agent, and a case
  * that silently started one would fail here by name.
@@ -33,7 +39,7 @@ import type { Finding } from '@forge/knowledge';
 import { runKbDrain } from '../../../knowledge/bridge-studio-kb-drain.ts';
 import { guardedReadSessionStatus, guardedWriteSessionStatus } from '../../session-status-io.ts';
 import type { SessionsRouteDeps } from '../../routes.ts';
-import { affordanceDeps, postAt } from './test-fixtures/affordance-handler.ts';
+import { affordanceDeps, getAt, postAt } from './test-fixtures/affordance-handler.ts';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 
@@ -64,6 +70,16 @@ const THEME_CONDENSED = [
   '',
 ].join('\n');
 
+/** The same theme with 66 more lines of prose: over the soft cap of 60 body
+ *  lines, so the REAL lint reports `length.soft-cap` on it while it is on disk. */
+const THEME_OVER_CAP = [
+  ...THEME_BEFORE.split('\n').slice(0, 10),
+  ...Array.from({ length: 66 }, (_, i) => `Reader rule ${i + 1} is spelled out on a line of its own.`),
+  '',
+  'See [brain policy](../../docs/reference/brain-policy.md).',
+  '',
+].join('\n');
+
 let forgeRoot: string;
 let deps: SessionsRouteDeps;
 
@@ -89,12 +105,12 @@ after(() => {
 
 /** One project-bound KB holding one theme, lint-clean apart from the finding
  *  each case injects (mirrors knowledge's own gate fixture). */
-function makeKb(kbId: string): { themeFile: string } {
+function makeKb(kbId: string, theme: string = THEME_BEFORE): { themeFile: string } {
   const brainDir = join(forgeRoot, 'brain', 'projects', kbId);
   mkdirSync(join(brainDir, 'themes'), { recursive: true });
   writeFileSync(join(brainDir, 'kb.yaml'), `id: ${kbId}\nname: ${kbId}\nbinding: { kind: project, ref: ${kbId} }\ndesc: drain draft fixture.\n`);
   const themeFile = join(brainDir, 'themes', 'brain-read-policy.md');
-  writeFileSync(themeFile, THEME_BEFORE);
+  writeFileSync(themeFile, theme);
   mkdirSync(join(forgeRoot, 'brain', 'projects', 'docs', 'reference'), { recursive: true });
   writeFileSync(join(forgeRoot, 'brain', 'projects', 'docs', 'reference', 'brain-policy.md'), '# Brain policy (fixture)\n');
   writeFileSync(join(brainDir, 'decisions.md'), '# Decisions\n\n- [brain-read-policy](./themes/brain-read-policy.md)\n');
@@ -131,6 +147,15 @@ const readStatus = (sessionDir: string): Record<string, unknown> =>
 
 const verdictUrl = (sessionId: string): string =>
   `/api/studio/sessions/kb-cleanup/${encodeURIComponent(sessionId)}/awaiting-approval-verdict`;
+
+type CleanupPlanRead = { artifact: { kind: string; actions: Array<{ kind: string; target: string; state: string }>; openFindingCount: number } };
+
+/** The session as Studio reads it: `GET /api/studio/sessions/kb-cleanup/:sid`. */
+async function readSession(kbId: string, sessionId: string): Promise<CleanupPlanRead['artifact']> {
+  const res = await getAt(forgeRoot, `/api/studio/sessions/kb-cleanup/${encodeURIComponent(sessionId)}?project=${encodeURIComponent(kbId)}`, deps);
+  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${res.text}`);
+  return res.json<CleanupPlanRead>().artifact;
+}
 
 test('drain → draft → approve: the drain parks a prose edit, and approving the session writes exactly that draft and ends at applied', async () => {
   const kbId = 'e2e-approve-kb';
@@ -206,4 +231,31 @@ test('drain → draft → approve after the theme changed underneath: the apply 
   assert.match(res.text, /no longer sound/);
   assert.equal(readFileSync(themeFile, 'utf8'), grown, 'the file as it stands now is not overwritten');
   assert.equal(readStatus(sessionDir)['phase'], 'awaiting-approval', 'the claim is released, not left at applying');
+});
+
+test('drain → draft → read: the session read reports the action open while the lint finding stands on disk, and cleared once the approved draft removed it', async () => {
+  const kbId = 'e2e-read-kb';
+  // No lint stub on the read side: the route runs the real lint over this KB,
+  // so the theme has to trip the soft cap for real.
+  const { themeFile } = makeKb(kbId, THEME_OVER_CAP);
+  const { sessionId } = await drainToDraft(kbId, themeFile);
+  assert.equal(readFileSync(themeFile, 'utf8'), THEME_OVER_CAP, 'the drain restored the over-cap theme');
+  const target = join('brain', 'projects', kbId, 'themes', 'brain-read-policy.md');
+
+  const waiting = await readSession(kbId, sessionId);
+  assert.equal(waiting.kind, 'cleanup-plan');
+  assert.deepEqual(
+    waiting.actions.map((a) => ({ kind: a.kind, target: a.target, state: a.state })),
+    [{ kind: 'length.soft-cap', target, state: 'open' }],
+    'a finding the lint still reports must never read as cleared',
+  );
+  assert.equal(waiting.openFindingCount, 1);
+
+  const res = await postAt(forgeRoot, verdictUrl(sessionId), { project: kbId, verdict: 'approve' }, deps);
+  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${res.text}`);
+  assert.equal(readFileSync(themeFile, 'utf8'), THEME_CONDENSED);
+
+  const applied = await readSession(kbId, sessionId);
+  assert.deepEqual(applied.actions.map((a) => a.state), ['cleared'], 'the same read follows the disk: the condensed theme is under the cap');
+  assert.equal(applied.openFindingCount, 0);
 });
