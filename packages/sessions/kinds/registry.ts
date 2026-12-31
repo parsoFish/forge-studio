@@ -11,7 +11,6 @@
 import { architectKind, runArchitectTurn } from './architect.ts';
 import { demoKind, runDemoBuilderTurn } from './demo-builder.ts';
 import { instructionsKind, runInstructionsTurn } from './instructions.ts';
-import { projectBrainKind, runProjectBrainTurn } from './project-brain.ts';
 import type { KindTurnInput } from './kind-turn.ts';
 
 /**
@@ -24,9 +23,6 @@ export interface SessionKindRunner {
   requiresProject: boolean;
   /** Whether the turn function's input needs `forgeRoot` threaded through. */
   needsForgeRoot?: boolean;
-  /** ONE combined "missing arg(s)" check printing just the Usage line, instead
-   *  of the sequential "missing <session-id>" / "--project is required" pair. */
-  combinedArgCheck?: boolean;
   /** The ONE on-disk containment segment this kind's session dirs live under —
    *  read straight off the kind module's own variant, never re-typed here (the
    *  `_demo` / `demo-builder` trap is a real one: the registry key and the
@@ -40,8 +36,8 @@ export interface SessionKindRunner {
 
 /**
  * ORDER IS PART OF THE OPERATOR SURFACE. `forge agent run`'s usage line prints
- * these keys in declaration order — architect, instructions, demo-builder,
- * project-brain — so the order here decides what the operator reads.
+ * these keys in declaration order — architect, instructions, demo-builder —
+ * so the order here decides what the operator reads.
  */
 export const SESSION_KIND_RUNNERS: Record<string, SessionKindRunner> = {
   architect: {
@@ -94,17 +90,6 @@ export const SESSION_KIND_RUNNERS: Record<string, SessionKindRunner> = {
       console.log(`demo-builder turn complete — phase=${result.phase}`);
       if (result.demoPath) console.log(`  DEMO: ${result.demoPath}`);
       if (result.lockPath) console.log(`  LOCK: ${result.lockPath}`);
-    },
-  },
-  'project-brain': {
-    requiresProject: true,
-    needsForgeRoot: true,
-    combinedArgCheck: true,
-    kindDir: projectBrainKind.kindDir,
-    loadRunTurn: async () => runProjectBrainTurn,
-    printResult: (raw) => {
-      const result = raw as Awaited<ReturnType<typeof runProjectBrainTurn>>;
-      console.log(`project-brain turn complete — phase=${result.phase} (${result.themes?.length ?? 0} theme(s))`);
     },
   },
 };

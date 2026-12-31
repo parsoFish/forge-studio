@@ -222,29 +222,19 @@ export async function cmdAgentRun(rest: string[], forgeRoot: string, deps?: Agen
   const projectIdx = flagRest.indexOf('--project');
   const projectArg = projectIdx >= 0 ? flagRest[projectIdx + 1] : undefined;
 
-  if (entry.combinedArgCheck) {
-    if (!sessionId || (entry.requiresProject && !projectArg)) {
-      console.error(
-        `Usage: forge ${verb} <session-id>${entry.requiresProject ? ' --project <name>' : ''}`,
-      );
-      process.exit(2);
-      return;
-    }
-  } else {
-    if (!sessionId) {
-      console.error(`forge ${verb}: missing <session-id>`);
-      console.error(
-        `Usage: forge ${verb} <session-id>${entry.requiresProject ? ' --project <name>' : ' [--project <name>]'}`,
-      );
-      process.exit(2);
-      return;
-    }
-    if (entry.requiresProject && !projectArg) {
-      console.error(`forge ${verb}: --project <name> is required`);
-      console.error(`Usage: forge ${verb} <session-id> --project <name>`);
-      process.exit(2);
-      return;
-    }
+  if (!sessionId) {
+    console.error(`forge ${verb}: missing <session-id>`);
+    console.error(
+      `Usage: forge ${verb} <session-id>${entry.requiresProject ? ' --project <name>' : ' [--project <name>]'}`,
+    );
+    process.exit(2);
+    return;
+  }
+  if (entry.requiresProject && !projectArg) {
+    console.error(`forge ${verb}: --project <name> is required`);
+    console.error(`Usage: forge ${verb} <session-id> --project <name>`);
+    process.exit(2);
+    return;
   }
 
   let projectRoot: string;

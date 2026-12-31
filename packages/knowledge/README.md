@@ -23,7 +23,7 @@ exports, in both directions, and is required to FAIL against an empty index.
 | brain lint | `CHECK_NAMES` · `classify` · `classifyFinding` · `lintThemeFiles` · `runBrainLint` · `brainTruthRates` · `formatTruthfulnessLines` |
 | KB descriptors | `loadKbDescriptor` · `serializeKbDescriptor` · `projectKbBindings` · `unroutableKbReason` · `kbReadPolicyViolation` |
 | KB surface | `KB_SEEDING_ANCHOR_PREFIX` · `KB_CLEANUP_KIND_DIR` · `approveKbCleanup` · `computeAgentCleanupFindings` · `loadKbDescriptors` · `releaseInterruptedKbCleanupApplies` · `activeJobReason` · `deriveKbActiveJob` · `runPostReflectionKbHealth` · `guardAgentKbEdits` · `snapshotBrainTree` · `noKbEdits` · `tryGetKbBackend` |
-| project brain seeding | `checkProjectBrainSeedContainment` · `seedProjectBrain` · `isUntouchedBrainSeedStub` · `PROJECT_BRAIN_KIND_DIR` · `buildAnalyzePlan` · `commitProjectBrain` · `listStagedThemes` |
+| project brain seeding | `checkProjectBrainSeedContainment` · `seedProjectBrain` · `isUntouchedBrainSeedStub` · `PROJECT_BRAIN_KIND_DIR` · `buildAnalyzePlan` · `commitProjectBrain` · `listStagedThemes` · `projectBrainTurnPlan` |
 | brain write lease | `acquireBrainWriteLease` · `BrainWriteLeaseContentionError` · `releaseHeldBrainWriteLeases` · `reapDeadBrainWriteLease` |
 | KB validation | `validateKb` |
 | cycle retention | `assignRetention` · `collectCitedBy` · `patchArchiveFrontmatter` |

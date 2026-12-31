@@ -129,6 +129,25 @@ export function buildAnalyzePlan(
   return { cwd, prompt };
 }
 
+/**
+ * `buildAnalyzePlan` in the shape the session turn runner asks a kind for (its
+ * `turnPlan` seam): the analyze turn's working directory and prompt for a
+ * project-brain session, nothing for any other kind. The staging directory is
+ * the one write root the kind's `analyzing` row declares.
+ */
+export function projectBrainTurnPlan(args: {
+  descriptor: { id: string };
+  status: Record<string, unknown>;
+  forgeRoot: string;
+  writeRoots: readonly string[];
+  feedback: string | null;
+  skillFor: (turnId: string) => string;
+}): { cwd: string; prompt: string } | undefined {
+  const staging = args.writeRoots[0];
+  if (args.descriptor.id !== 'project-brain' || staging === undefined) return undefined;
+  return buildAnalyzePlan(args.status as ProjectBrainAnalyzeInput, args.forgeRoot, staging, args.skillFor, args.feedback);
+}
+
 /** forge-mfv5.1.15 — "Revise with notes": no feedback adds NO lines (the first
  *  round's prompt stays byte-identical, pinned by the golden spawn capture). */
 function revisionSection(feedback: string | null | undefined, staging: string): string[] {

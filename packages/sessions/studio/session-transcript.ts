@@ -12,9 +12,8 @@
  * scans the same fixed candidate list (idea.md, prompt.md, answers.json,
  * questions.json, feedback.md) and reacts to whichever exist. This is what
  * makes the shell generic AND what makes project-brain's transcript
- * honestly ONE turn fall out naturally — its runner
- * (kinds/project-brain.ts) never writes answers.json/
- * questions.json/feedback.md; there is no interview for that kind.
+ * honestly ONE turn fall out naturally — its turn never writes
+ * answers.json/questions.json; there is no interview for that kind.
  *
  * Real on-disk shapes (verified against source, not guessed):
  *   - answers.json = AnswerRound[] (packages/sessions/interactive-session.ts:303).

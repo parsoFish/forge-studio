@@ -20,7 +20,7 @@ dissolves shared plumbing, not identity*.
 
 | driver | drives | keyed by | dispatch table |
 |---|---|---|---|
-| `kinds/kind-turn.ts` | the four session kinds — architect, instructions, demo-builder, project-brain | a session DIRECTORY: `projectRoot` + `kindDir` + `sessionId` + `status.json` + a phase | `kinds/registry.ts` (`SESSION_KIND_RUNNERS`), reached by `forge agent run <agent-id> <session-id>` |
+| `kinds/kind-turn.ts` | the three session kinds — architect, instructions, demo-builder (project-brain was the fourth; it is data now, a `turnSpec` table the generic runner walks) | a session DIRECTORY: `projectRoot` + `kindDir` + `sessionId` + `status.json` + a phase | `kinds/registry.ts` (`SESSION_KIND_RUNNERS`), reached by `forge agent run <agent-id> <session-id>` |
 | `kinds/fix-turn.ts` | the two session-LESS fix kinds — brain-fix, preflight-fix | a `runId` alone | `kinds/fix-registry.ts` (`FIX_KIND_RUNNERS`), reached by `forge brain fix` / `forge preflight fix` |
 
 `kind-turn.ts` owns fifteen behaviours and permits **exactly two** optional hooks

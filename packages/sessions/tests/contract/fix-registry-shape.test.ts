@@ -62,11 +62,13 @@ describe('FIX_KIND_RUNNERS conformance', () => {
     const overlap = fixIds.filter((id) => sessionIds.includes(id));
     assert.deepEqual(overlap, [], 'a kind in both tables would be dispatched twice, differently');
 
-    // The six kinds ruling 60 ports. This is the UNION an enumerator must read
+    // The kinds ruling 60 ported that still have a row: project-brain was the
+    // sixth and now runs on the generic turn runner, from its row of
+    // studio/session-kinds.yaml. This is the UNION an enumerator must read
     // — reading either table alone is the AT-7 failure mode.
     assert.deepEqual(
       [...sessionIds, ...fixIds].sort(),
-      ['architect', 'brain-fix', 'demo-builder', 'instructions', 'preflight-fix', 'project-brain'],
+      ['architect', 'brain-fix', 'demo-builder', 'instructions', 'preflight-fix'],
       'the union of the two tables is the ported set; a new kind joins exactly one',
     );
   });

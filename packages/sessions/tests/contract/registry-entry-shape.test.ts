@@ -25,7 +25,6 @@ import { SESSION_KIND_RUNNERS } from '../../kinds/registry.ts';
 import { architectKind } from '../../kinds/architect.ts';
 import { demoKind } from '../../kinds/demo-builder.ts';
 import { instructionsKind } from '../../kinds/instructions.ts';
-import { projectBrainKind } from '../../kinds/project-brain.ts';
 import type { SessionKindVariant, KindTurnResult, KindTurnStatus } from '../../kinds/kind-turn.ts';
 
 /** The kind module whose variant backs each registry row, by registry key. */
@@ -33,7 +32,6 @@ const VARIANT_BY_ID: Record<string, SessionKindVariant<KindTurnStatus, KindTurnR
   architect: architectKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
   'demo-builder': demoKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
   instructions: instructionsKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
-  'project-brain': projectBrainKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
 };
 
 test('every SESSION_KIND_RUNNERS row carries the fields cmdAgentRun reads', () => {
@@ -47,7 +45,7 @@ test('every SESSION_KIND_RUNNERS row carries the fields cmdAgentRun reads', () =
     assert.ok(row.kindDir.startsWith('_'), `${id}: kindDir must be an on-disk "_<kind>" segment, got ${row.kindDir}`);
     assert.equal(typeof row.loadRunTurn, 'function', `${id}: loadRunTurn`);
     assert.equal(typeof row.printResult, 'function', `${id}: printResult`);
-    for (const optional of ['needsForgeRoot', 'combinedArgCheck'] as const) {
+    for (const optional of ['needsForgeRoot'] as const) {
       const v = row[optional];
       assert.ok(v === undefined || typeof v === 'boolean', `${id}: ${optional} must be boolean|undefined`);
     }
@@ -79,7 +77,7 @@ test('every registry row prints a summary naming its own kind', () => {
     const realLog = console.log;
     console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
     try {
-      SESSION_KIND_RUNNERS[id]!.printResult({ phase: 'committed', wrote: [], themes: [] });
+      SESSION_KIND_RUNNERS[id]!.printResult({ phase: 'committed', wrote: [] });
     } finally {
       console.log = realLog;
     }

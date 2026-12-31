@@ -7,7 +7,10 @@
  * `deriveSessionCostUsd` / `readSessionCostUsd` read it as unmeasured and
  * `bridgeSpentUsd` never counted its spend against the bridge ceiling. The
  * instructions kind already leaves `instructions.<step>.turn-cost` (or its
- * unpriced twin); this pins the same pair for `project-brain.analyzing`.
+ * unpriced twin); this pins the same pair for the project-brain analyzing
+ * turn. The kind runs on the generic turn runner, so the rows carry that
+ * runner's identity (`interactive.turn-cost`, phase and skill of the runner),
+ * in the session's own event log.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,11 +18,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  runProjectBrainTurn,
-  projectBrainSessionDir,
-  type ProjectBrainStatus,
-} from '../../kinds/project-brain.ts';
+import { runProjectBrain, projectBrainSessionDir, type ProjectBrainStatus } from '../test-fixtures/project-brain-turn.ts';
 import { writeSessionStatus, type QueryFn } from '../../interactive-session.ts';
 
 const SESSION_ID = '2026-06-27T10-00-00';
@@ -67,27 +66,27 @@ function readEvents(forgeRoot: string): EventRow[] {
     .map((l) => JSON.parse(l) as EventRow);
 }
 
-async function runAnalyzing(forgeRoot: string, projectRoot: string, queryFn: QueryFn): Promise<void> {
-  await runProjectBrainTurn({
-    sessionId: SESSION_ID, project: 'demoproj', projectRoot, forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn,
+async function runAnalyzing(forgeRoot: string, queryFn: QueryFn): Promise<void> {
+  await runProjectBrain({
+    sessionId: SESSION_ID, project: 'demoproj', forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn,
   });
 }
 
-test('analyzing turn leaves exactly one priced project-brain.analyzing.turn-cost row', async () => {
-  const { forgeRoot, projectRoot, sessionDir } = setup();
+test('analyzing turn leaves exactly one priced turn-cost row', async () => {
+  const { forgeRoot, sessionDir } = setup();
   try {
-    await runAnalyzing(forgeRoot, projectRoot, stubQueryFn(sessionDir, true));
+    await runAnalyzing(forgeRoot, stubQueryFn(sessionDir, true));
 
-    const rows = readEvents(forgeRoot).filter((e) => e['message'] === 'project-brain.analyzing.turn-cost');
+    const rows = readEvents(forgeRoot).filter((e) => e['message'] === 'interactive.turn-cost');
     assert.equal(rows.length, 1, 'exactly one turn-cost row for the one analyzing turn');
     const row = rows[0]!;
     assert.equal(row['event_type'], 'end');
     assert.equal(row['cost_usd'], PRICED_COST_USD);
-    assert.equal(row['phase'], 'project-brain');
-    assert.equal(row['skill'], 'project-brain-builder');
+    assert.equal(row['phase'], 'orchestrator');
+    assert.equal(row['skill'], 'interactive-runner');
     assert.equal(row.metadata?.['priced'], true);
     assert.equal(
-      readEvents(forgeRoot).some((e) => e['message'] === 'project-brain.analyzing.turn-ended-unpriced'),
+      readEvents(forgeRoot).some((e) => e['message'] === 'interactive.turn-ended-unpriced'),
       false,
       'a priced turn never also leaves the unpriced twin',
     );
@@ -97,19 +96,19 @@ test('analyzing turn leaves exactly one priced project-brain.analyzing.turn-cost
 });
 
 test('an analyzing turn that ends without a result leaves the unpriced row — no cost_usd, priced:false, upper_bound_usd', async () => {
-  const { forgeRoot, projectRoot, sessionDir } = setup({ costCeilingUsd: CEILING_USD });
+  const { forgeRoot, sessionDir } = setup({ costCeilingUsd: CEILING_USD });
   try {
-    await runAnalyzing(forgeRoot, projectRoot, stubQueryFn(sessionDir, false));
+    await runAnalyzing(forgeRoot, stubQueryFn(sessionDir, false));
 
     const events = readEvents(forgeRoot);
-    assert.equal(events.some((e) => e['message'] === 'project-brain.analyzing.turn-cost'), false, 'no priced row for an unpriced turn');
-    const rows = events.filter((e) => e['message'] === 'project-brain.analyzing.turn-ended-unpriced');
+    assert.equal(events.some((e) => e['message'] === 'interactive.turn-cost'), false, 'no priced row for an unpriced turn');
+    const rows = events.filter((e) => e['message'] === 'interactive.turn-ended-unpriced');
     assert.equal(rows.length, 1, 'exactly one unpriced row for the one analyzing turn');
     const row = rows[0]!;
     assert.equal(row['event_type'], 'end');
     assert.equal(Object.hasOwn(row, 'cost_usd'), false, 'absent, never zeroed');
-    assert.equal(row['phase'], 'project-brain');
-    assert.equal(row['skill'], 'project-brain-builder');
+    assert.equal(row['phase'], 'orchestrator');
+    assert.equal(row['skill'], 'interactive-runner');
     assert.equal(row.metadata?.['priced'], false);
     assert.equal(row.metadata?.['unpriced_reason'], 'no-result');
     assert.equal(row.metadata?.['upper_bound_usd'], CEILING_USD, 'the cap the turn ran under (nothing spent before it)');

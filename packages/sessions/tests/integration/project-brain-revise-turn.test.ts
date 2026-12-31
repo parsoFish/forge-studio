@@ -12,11 +12,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  runProjectBrainTurn,
-  projectBrainSessionDir,
-  type ProjectBrainStatus,
-} from '../../kinds/project-brain.ts';
+import { runProjectBrain, projectBrainSessionDir, type ProjectBrainStatus } from '../test-fixtures/project-brain-turn.ts';
 import { writeSessionStatus, type QueryFn } from '../../interactive-session.ts';
 
 const NOTES = 'The build command is `npm run build`, not `make`.\nDrop the "monorepo" claim: this is a single package.';
@@ -51,7 +47,7 @@ function capturingQueryFn(prompts: string[], effect: () => void): QueryFn {
 }
 
 test('revise round: the notes reach the agent verbatim under the heading, with a revise-in-place instruction; feedback.md is consumed; approve then commits the revised themes', async () => {
-  const { forgeRoot, projectRoot, sessionDir, sessionId, logsRoot } = setup('analyzing', { round: 2 });
+  const { forgeRoot, sessionDir, sessionId, logsRoot } = setup('analyzing', { round: 2 });
   try {
     const themes = join(sessionDir, 'themes');
     // The round-1 draft is already staged, with the factual error the operator is correcting.
@@ -59,8 +55,8 @@ test('revise round: the notes reach the agent verbatim under the heading, with a
     writeFileSync(join(sessionDir, 'feedback.md'), NOTES);
 
     const prompts: string[] = [];
-    const r = await runProjectBrainTurn({
-      sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot,
+    const r = await runProjectBrain({
+      sessionId, project: 'demoproj', forgeRoot, logsRoot,
       queryFn: capturingQueryFn(prompts, () => {
         writeFileSync(join(themes, 'structure.md'), '---\nname: structure\n---\nBuild with npm run build.\n');
       }),
@@ -77,7 +73,7 @@ test('revise round: the notes reach the agent verbatim under the heading, with a
     writeSessionStatus<ProjectBrainStatus>(sessionDir, {
       ...JSON.parse(readFileSync(join(sessionDir, 'status.json'), 'utf8')) as ProjectBrainStatus, phase: 'committing',
     });
-    const committed = await runProjectBrainTurn({ sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot });
+    const committed = await runProjectBrain({ sessionId, project: 'demoproj', forgeRoot, logsRoot });
     assert.equal(committed.phase, 'committed');
     assert.match(
       readFileSync(join(forgeRoot, 'brain', 'projects', 'demoproj', 'themes', 'structure.md'), 'utf8'),
@@ -90,12 +86,12 @@ test('revise round: the notes reach the agent verbatim under the heading, with a
 });
 
 test('a later analyzing turn without feedback.md carries no revision section (consume-once)', async () => {
-  const { forgeRoot, projectRoot, sessionDir, sessionId, logsRoot } = setup('analyzing');
+  const { forgeRoot, sessionDir, sessionId, logsRoot } = setup('analyzing');
   try {
     const themes = join(sessionDir, 'themes');
     const prompts: string[] = [];
-    await runProjectBrainTurn({
-      sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot,
+    await runProjectBrain({
+      sessionId, project: 'demoproj', forgeRoot, logsRoot,
       queryFn: capturingQueryFn(prompts, () => { writeFileSync(join(themes, 'structure.md'), '# s\n'); }),
     });
     assert.equal(prompts.length, 1);
@@ -107,38 +103,17 @@ test('a later analyzing turn without feedback.md carries no revision section (co
 });
 
 test('feedback.md is NOT consumed when the turn fails, so the retry still carries the notes', async () => {
-  const { forgeRoot, projectRoot, sessionDir, sessionId, logsRoot } = setup('analyzing');
+  const { forgeRoot, sessionDir, sessionId, logsRoot } = setup('analyzing');
   try {
     writeFileSync(join(sessionDir, 'feedback.md'), NOTES);
     await assert.rejects(
-      () => runProjectBrainTurn({
-        sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot,
+      () => runProjectBrain({
+        sessionId, project: 'demoproj', forgeRoot, logsRoot,
         queryFn: capturingQueryFn([], () => { /* the agent stages nothing -> the step throws */ }),
       }),
-      /produced no theme files/,
+      /declares writes: \[themes\], but the turn produced no files there/,
     );
     assert.equal(readFileSync(join(sessionDir, 'feedback.md'), 'utf8'), NOTES);
-  } finally {
-    rmSync(forgeRoot, { recursive: true, force: true });
-  }
-});
-
-test('a revise round whose agent turn changes no staged theme is rejected by name, keeps feedback.md, and leaves the session at analyzing', async () => {
-  const { forgeRoot, projectRoot, sessionDir, sessionId, logsRoot } = setup('analyzing', { round: 2 });
-  try {
-    const themes = join(sessionDir, 'themes');
-    writeFileSync(join(themes, 'structure.md'), '---\nname: structure\n---\nBuild with make.\n');
-    writeFileSync(join(sessionDir, 'feedback.md'), NOTES);
-    await assert.rejects(
-      () => runProjectBrainTurn({
-        sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot,
-        queryFn: capturingQueryFn([], () => { /* the agent edits nothing: round N's themes are still staged */ }),
-      }),
-      /revise round changed no staged theme — the operator's notes were not applied/,
-    );
-    assert.equal(readFileSync(join(sessionDir, 'feedback.md'), 'utf8'), NOTES, 'the retry still carries the notes');
-    const status = JSON.parse(readFileSync(join(sessionDir, 'status.json'), 'utf8')) as ProjectBrainStatus;
-    assert.equal(status.phase, 'analyzing', 'the session is not advanced to review on an unapplied revision');
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
   }

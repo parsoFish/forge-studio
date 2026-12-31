@@ -154,15 +154,18 @@ test('first launch: `forge studio` on an empty root creates the layout and the d
  * `forge agent run <agent-id> <session-id> [--project <name>]` is the ONE road
  * to a session-kind turn: `cmdAgentRun` is the parse/resolve/guard/call/print
  * skeleton, and the bridge spawns every turn through it. These tests pin its
- * fast-fail guards for each bespoke session kind by their exact text, never
+ * fast-fail guards for each session kind by their exact text, never
  * invoking a real runner turn (same "fast no-op failure path only" discipline
- * as the rest of this file).
+ * as the rest of this file). `bespoke` marks the kinds with a row in
+ * `SESSION_KIND_RUNNERS`: only that road resolves a project root before the
+ * turn, so only it has a 'project root not found' refusal. project-brain runs
+ * on the generic turn runner, whose sessions live under the logs root.
  */
 const AGENT_IDS = [
-  { agentId: 'architect', requiresProject: false },
-  { agentId: 'instructions', requiresProject: true },
-  { agentId: 'demo-builder', requiresProject: true },
-  { agentId: 'project-brain', requiresProject: true },
+  { agentId: 'architect', requiresProject: false, bespoke: true },
+  { agentId: 'instructions', requiresProject: true, bespoke: true },
+  { agentId: 'demo-builder', requiresProject: true, bespoke: true },
+  { agentId: 'project-brain', requiresProject: true, bespoke: false },
 ];
 
 test("kept: 'forge agent' (generic runner path) still dispatches", () => {
@@ -172,7 +175,7 @@ test("kept: 'forge agent' (generic runner path) still dispatches", () => {
   assert.equal(r.status, 2);
 });
 
-for (const { agentId, requiresProject } of AGENT_IDS) {
+for (const { agentId, requiresProject, bespoke } of AGENT_IDS) {
   test(`agent run ${agentId}: missing <session-id> → usage naming 'agent run ${agentId}' + exit 2`, () => {
     const r = runForge(['agent', 'run', agentId]);
     assert.equal(r.status, 2, r.stderr);
@@ -183,6 +186,7 @@ for (const { agentId, requiresProject } of AGENT_IDS) {
     assert.doesNotMatch(r.stderr, /unknown agent-id/);
   });
 
+  if (!bespoke) continue;
   test(`agent run ${agentId}: nonexistent --project → 'project root not found' + exit 2`, () => {
     const r = runForge(['agent', 'run', agentId, 'some-session-id', '--project', '__r2-01-f3a-nonexistent-project__']);
     assert.equal(r.status, 2, r.stderr);

@@ -78,6 +78,7 @@ export {
   buildAnalyzePlan,
   commitProjectBrain,
   listStagedThemes,
+  projectBrainTurnPlan,
 } from './project-brain-build.ts';
 export type { ProjectBrainCommitInput } from './project-brain-build.ts';
 

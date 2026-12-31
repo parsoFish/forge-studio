@@ -232,8 +232,8 @@ describe('W7-C2 — revise verdict vocabulary + real-yaml three-way gates', () =
   // the same verdict phase would silently pick whichever the yaml happened to
   // list first — the revise would re-run the wrong turn, with no signal at
   // all. Pinned against the SHIPPED yaml, for every revise-declaring row.
-  // The covered count is 3: instructions, demo and authoring (kb-cleanup's
-  // gate no longer offers revise). The count assertion is KEPT rather than relaxed to
+  // The covered count is 4: instructions, demo, authoring and project-brain
+  // (kb-cleanup's gate no longer offers revise). The count assertion is KEPT rather than relaxed to
   // `> 0`: its whole job is to fail when a revise-declaring kind stops being
   // reached by this loop, and a floor of zero would pass on an empty yaml.
   it('C2-K6: every revise-declaring verdict row in the REAL yaml has EXACTLY ONE agent-step producer landing on it', () => {
@@ -252,6 +252,6 @@ describe('W7-C2 — revise verdict vocabulary + real-yaml three-way gates', () =
         checked += 1;
       }
     }
-    assert.equal(checked, 3, `all three revise-declaring kinds must be covered, checked ${checked}`);
+    assert.equal(checked, 4, `all four revise-declaring kinds must be covered, checked ${checked}`);
   });
 });

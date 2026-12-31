@@ -4,9 +4,24 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { runProjectBrainTurn, projectBrainSessionDir, type ProjectBrainStatus } from '../../kinds/project-brain.ts';
 import { writeSessionStatus } from '../../interactive-session.ts';
+import type { RunInteractiveTurnResult } from '../../interactive-runner.ts';
+import { runProjectBrain, projectBrainSessionDir, type ProjectBrainStatus } from '../test-fixtures/project-brain-turn.ts';
 import { runBrainLint } from '@forge/knowledge';
+
+/**
+ * D-44 names this file as its check. The commit is driven through the generic
+ * turn runner (the project-brain row's `committing` phase, finalizer
+ * `commitToCentralBrain`), the road `forge agent run project-brain` takes.
+ *
+ * MUTATION CHECKS, run by hand when this file or the commit changes:
+ *   1. In `commitProjectBrain` (packages/knowledge/project-brain-build.ts),
+ *      remove the `ensureLinked` loop: the three index tests and the "cannot
+ *      file is reported" test below must fail.
+ *   2. In `commitToCentralBrain` (packages/sessions/interactive-finalizers.ts),
+ *      remove the line that sets `ctx.artifacts.unindexed`: the "cannot file
+ *      is reported" test below must fail.
+ */
 
 /** The two checks the bead names, run for real over the committed brain. */
 function indexFindings(forgeRoot: string, check: 'checkOrphans' | 'checkProjectBrainIndexes'): string[] {
@@ -41,14 +56,14 @@ function stage(forgeRoot: string, files: Record<string, string>): void {
   for (const [name, body] of Object.entries(files)) writeFileSync(join(sessionDir, 'themes', name), body);
 }
 
-function commit(forgeRoot: string): Promise<unknown> {
-  return runProjectBrainTurn({
-    sessionId: SESSION,
-    project: 'demoproj',
-    projectRoot: join(forgeRoot, 'projects', 'demoproj'),
-    forgeRoot,
-    logsRoot: join(forgeRoot, '_logs'),
-  });
+function commit(forgeRoot: string): Promise<RunInteractiveTurnResult> {
+  return runProjectBrain({ sessionId: SESSION, project: 'demoproj', forgeRoot, logsRoot: join(forgeRoot, '_logs') });
+}
+
+/** The last row of the session's event log: the turn's own end row. */
+function endRow(forgeRoot: string): { event_type: string; metadata: Record<string, unknown> } {
+  const lines = readFileSync(join(forgeRoot, '_logs', `_project-brain-${SESSION}`, 'events.jsonl'), 'utf8').trim().split('\n');
+  return JSON.parse(lines[lines.length - 1]!);
 }
 
 const STAGED = {
@@ -104,6 +119,36 @@ test('a curated index is preserved: only the missing theme is added', async () =
     const body = readFileSync(join(brain, 'patterns.md'), 'utf8');
     assert.match(body, /hand-written line/);
     assert.match(body, /themes\/key-patterns\.md/);
+  } finally {
+    rmSync(forgeRoot, { recursive: true, force: true });
+  }
+});
+
+test('a theme the index writer cannot file is reported, by name and reason, in the result and on the end row', async () => {
+  const forgeRoot = mkdtempSync(join(tmpdir(), 'pbrain-idx-'));
+  try {
+    stage(forgeRoot, { ...STAGED, 'no-frontmatter.md': '# a theme with no frontmatter\n' });
+    const result = await commit(forgeRoot);
+    const expected = [{ theme: 'no-frontmatter.md', reason: 'no category index for ""' }];
+    assert.equal(result.phase, 'committed');
+    assert.deepEqual(result.artifacts, { unindexed: expected });
+    const end = endRow(forgeRoot);
+    assert.equal(end.event_type, 'end');
+    assert.deepEqual(end.metadata['artifacts'], { unindexed: expected });
+    // The theme is still committed: reported, not withheld.
+    assert.ok(existsSync(join(forgeRoot, 'brain', 'projects', 'demoproj', 'themes', 'no-frontmatter.md')));
+  } finally {
+    rmSync(forgeRoot, { recursive: true, force: true });
+  }
+});
+
+test('a commit that files every theme reports nothing', async () => {
+  const forgeRoot = mkdtempSync(join(tmpdir(), 'pbrain-idx-'));
+  try {
+    stage(forgeRoot, STAGED);
+    const result = await commit(forgeRoot);
+    assert.deepEqual(result.artifacts, {});
+    assert.equal('artifacts' in endRow(forgeRoot).metadata, false);
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
   }

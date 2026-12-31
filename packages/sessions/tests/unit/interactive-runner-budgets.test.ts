@@ -21,7 +21,9 @@
  * retired kind:
  *   - `onboarding-agent` declares `budgets.maxTurns: 60` and backs a real
  *     surviving session kind ⇒ the DECLARED-budget path.
- *   - `project-brain-builder` declares no `maxTurns` at all ⇒ the DEFAULT path.
+ *   - `creation-agent` declares no `maxTurns` at all ⇒ the DEFAULT path.
+ *     (It was `project-brain-builder` until that skill declared its own 30,
+ *     when the project-brain kind moved onto this spine.)
  * Each test asserts its subject's own declaration first, so the day a skill's
  * frontmatter changes the test says "arrange" failed rather than silently
  * testing the other branch.
@@ -64,7 +66,7 @@ const FIXTURE_SESSION_KINDS_YAML = `
       - { phase: analyzing, step: agent, writes: [staging], next: awaiting-review }
       - { phase: awaiting-review, step: noop }
 - id: default-budget-kind
-  agent: project-brain-builder
+  agent: creation-agent
   title: Default Budget Test Kind
   stages: [analyzing]
   defaultStage: analyzing
@@ -138,8 +140,8 @@ test('interactive agent turn threads the SKILL-declared budgets.maxTurns into th
 });
 
 test('an agent whose SKILL declares no budgets.maxTurns keeps the prior 16 default', async () => {
-  const def = loadAgentDefinition(skillPath('project-brain-builder'));
-  assert.equal(def.budgets.maxTurns, undefined, 'arrange: project-brain-builder must genuinely declare no maxTurns');
+  const def = loadAgentDefinition(skillPath('creation-agent'));
+  assert.equal(def.budgets.maxTurns, undefined, 'arrange: creation-agent must genuinely declare no maxTurns');
   const options = await runCapturedTurn('default-budget-kind', '_defaultbudget');
   assert.equal(options.maxTurns, 16, 'no-declaration kinds must keep the exact prior default');
 });

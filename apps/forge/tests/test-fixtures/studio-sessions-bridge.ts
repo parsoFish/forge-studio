@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { startBridge } from '../../ui-bridge.ts';
 import { serializeManifest } from '@forge/flows';
 import { guardedWriteSessionStatus } from '../../../../packages/sessions/session-status-io.ts';
-import type { ProjectBrainStatus } from '../../../../packages/sessions/kinds/project-brain.ts';
+import type { ProjectBrainStatus } from '../../../../packages/sessions/tests/test-fixtures/project-brain-turn.ts';
 
 /** The bridge's own mutable state. It lives HERE, with the `before()` that
  *  assigns it, because a module cannot assign through an import binding —

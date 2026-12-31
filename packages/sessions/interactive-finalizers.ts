@@ -184,8 +184,8 @@ export type FinalizerContext = {
    *  isContainedProjectRepoPath before using it as a write root. */
   project_repo_path?: string;
   project?: string;
-  /** commitToCentralBrain's own inputs (mirrors kinds/project-brain.ts): the
-   *  logs root the staged themes' session dir lives under. */
+  /** commitToCentralBrain's own inputs: the logs root the staged themes'
+   *  session dir lives under. */
   logsRoot?: string;
   sessionId?: string;
   /** See QueuePorts. Absent ⇒ promoteToQueue refuses (no silent no-op). */
@@ -203,6 +203,9 @@ export type FinalizerContext = {
    *  `InteractiveFinalizerError` naming the omission rather than silently
    *  falling back to a literal — see `discoverStagingEntries` below. */
   stagingDirName?: string;
+  /** What a finalizer reports beyond the files it wrote. `runFinalizeStep`
+   *  hands in an empty record and returns it as the turn's `artifacts`. */
+  artifacts?: Record<string, unknown>;
 };
 
 export type FinalizerFn = (ctx: FinalizerContext) => string[] | Promise<string[]>;
@@ -532,8 +535,9 @@ export function promoteToQueue(ctx: FinalizerContext): string[] {
   return result.writtenManifestPaths;
 }
 
-/** Generalizes project-brain's real `committing` phase by CALLING
- *  commitProjectBrain (theme copy + regenerateBrainIndex) directly. */
+/** Project-brain's `committing` phase: commitProjectBrain (theme copy, category
+ *  index, regenerateBrainIndex). A theme the index writer could not file is
+ *  reported under `artifacts.unindexed` (D-44), never dropped. */
 export function commitToCentralBrain(ctx: FinalizerContext): string[] {
   if (ctx.project === undefined || ctx.logsRoot === undefined || ctx.sessionId === undefined) {
     throw new InteractiveFinalizerError('commitToCentralBrain: FinalizerContext.project/logsRoot/sessionId are all required.');
@@ -551,6 +555,7 @@ export function commitToCentralBrain(ctx: FinalizerContext): string[] {
       ...(kbBinding !== undefined ? { kb_binding: kbBinding } : {}),
     },
   });
+  if (ctx.artifacts !== undefined && committed.unindexed.length > 0) ctx.artifacts.unindexed = committed.unindexed;
   return committed.wrote;
 }
 

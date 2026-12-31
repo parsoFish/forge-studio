@@ -8,7 +8,8 @@
  * the read OUT of the intended project subtree:
  *
  *   - runInstructionsTurn   → instructionsSessionDir  (packages/sessions/instructions-runner.ts:142/153)
- *   - runProjectBrainTurn   → projectBrainSessionDir  (packages/sessions/kinds/project-brain.ts)
+ *   - the project-brain turn → its session dir (the generic turn runner, `runInteractiveTurn`,
+ *     which guards the same segments; the bespoke runner this leg first covered is gone)
  *   - runDemoBuilderTurn    → demoSessionDir          (packages/sessions/demo-builder-runner.ts:171/182)
  *
  * The Stage-1 reproduce agent exercised only the HTTP surface and SUPPRESSED
@@ -51,7 +52,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { runInstructionsTurn, instructionsSessionDir } from '../../kinds/instructions.ts';
-import { runProjectBrainTurn, projectBrainSessionDir } from '../../kinds/project-brain.ts';
+import { runProjectBrain, projectBrainSessionDir } from '../test-fixtures/project-brain-turn.ts';
 import { runDemoBuilderTurn, demoSessionDir } from '../../kinds/demo-builder.ts';
 import type { QueryFn } from '../../interactive-session.ts';
 
@@ -144,13 +145,12 @@ const LEGS: RunnerLeg[] = [
       }),
   },
   {
-    name: 'runProjectBrainTurn',
+    name: 'the project-brain turn',
     builder: projectBrainSessionDir,
     run: (s, sessionId) =>
-      runProjectBrainTurn({
+      runProjectBrain({
         sessionId,
         project: 'attacker',
-        projectRoot: s.projectRoot,
         logsRoot: s.logsRoot,
         forgeRoot: s.forgeRoot,
         queryFn: throwingQuery,

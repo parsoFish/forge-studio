@@ -98,7 +98,7 @@ test('R4-22 WI-5, AT-1: a turnSpec-only agent-id (no bespoke dispatch row) drive
 });
 
 // ---------------------------------------------------------------------------
-// AT-2 — bespoke road untouched, for all 4 bespoke dispatch ids.
+// AT-2 — bespoke road untouched, for every bespoke dispatch id.
 // ---------------------------------------------------------------------------
 // The one bespoke dispatch table `cmdAgentRun` consults.
 const BESPOKE_DISPATCH_IDS = Object.keys(SESSION_KIND_RUNNERS);
@@ -115,7 +115,6 @@ const BESPOKE_DISPATCH_IDS = Object.keys(SESSION_KIND_RUNNERS);
 const LEGACY_FAST_FAIL_CASES: { agentId: string; args: string[]; expected: RegExp }[] = [
   { agentId: 'instructions', args: ['instructions', 'some-session-id'], expected: /^forge agent run instructions: --project <name> is required$/m },
   { agentId: 'demo-builder', args: ['demo-builder', 'some-session-id'], expected: /^forge agent run demo-builder: --project <name> is required$/m },
-  { agentId: 'project-brain', args: ['project-brain', 'some-session-id'], expected: /^Usage: forge agent run project-brain <session-id> --project <name>$/m },
   { agentId: 'architect', args: ['architect'], expected: /^forge agent run architect: missing <session-id>$/m },
 ];
 

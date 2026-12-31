@@ -105,6 +105,15 @@
 # legacyRoutes is deliberately [] as of W6-IA-8 — /project-brain/[sessionId]
 # moved to /sessions/project-brain/[sessionId] and its page directory is deleted
 # (see the "architect" descriptor above).
+#
+# turnSpec — the kind runs on the generic turn runner. `analyzing` is the one
+# agent turn: it reads the project repo (or, for a flow-and-band KB, the cycle
+# archives) and stages theme pages in `themes/`; `committing` files them into
+# the central brain. The operator's brief, verdicts and abandon are written by
+# this kind's own routes (packages/sessions/bridge-studio-project-brain.ts),
+# which the Studio panel calls: the generic affordance write route has no
+# handler for this kind and answers 501. `abandoned` is reached only through
+# the abandon route, never through a `next`.
 - id: project-brain
   agent: project-brain-builder
   title: Brain creation session
@@ -114,6 +123,16 @@
   artifact:
     kind: brain-structure
     label: Seeded structure
+  turnSpec:
+    kindDir: _project-brain
+    style: agent
+    phases:
+      - { phase: briefing, step: noop, awaits: questions }
+      - { phase: analyzing, step: agent, writes: [themes], next: awaiting-review }
+      - { phase: awaiting-review, step: noop, awaits: verdict, verdicts: [approve, revise, reject] }
+      - { phase: committing, step: finalize, finalizer: commitToCentralBrain, next: committed }
+      - { phase: committed, step: terminal }
+      - { phase: abandoned, step: terminal }
 
 # R4-16: id is "demo" — NOT "demo-builder" — because the bridge derives the
 # session dir as <projectsRoot>/<project>/_<descriptor.id>/<sessionId>, and

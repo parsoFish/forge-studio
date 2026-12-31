@@ -580,9 +580,9 @@ function newProjectBrainSessionId(): string {
  * states its own provenance constant rather than importing `cli/`'s.
  *
  * `phase` is the literal this function always writes, not the full
- * `ProjectBrainPhase` union: a seeding hand-off session is born briefing, and
+ * kind's phase vocabulary: a seeding hand-off session is born briefing, and
  * a type that admits more than its writer produces is a weaker claim. The
- * runner owns every later transition and keeps its own wider type.
+ * turn runner and the kind's routes own every later transition.
  */
 type ProjectBrainSeedingSessionStatus = {
   session_id: string;

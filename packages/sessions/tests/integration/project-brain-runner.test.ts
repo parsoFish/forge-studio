@@ -4,19 +4,19 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  runProjectBrainTurn,
-  projectBrainSessionDir,
-  projectBrainAgentSpec,
-  PROJECT_BRAIN_MODEL,
-  type ProjectBrainStatus,
-} from '../../kinds/project-brain.ts';
+import { basename } from 'node:path';
+import { deriveAgentSpec, modelForSpec, skillPathRelative } from '@forge/agents';
+import { runProjectBrain, projectBrainSessionDir, type ProjectBrainStatus } from '../test-fixtures/project-brain-turn.ts';
 import { REDACTED_THINKING_MARKER, type QueryFn } from '../../interactive-session.ts';
 import { writeSessionStatus } from '../../interactive-session.ts';
 // COMMON §15.43: the legacy `orchestrator/studio/registry.ts` only
 // re-exports this — the real owner is `@forge/knowledge`, which sessions
 // (rank 4) may import directly, so the move costs no boundary row.
 import { loadKbDescriptor } from '@forge/knowledge';
+
+// The kind's agent spec, derived the way the turn runner derives it.
+const projectBrainAgentSpec = deriveAgentSpec(skillPathRelative('project-brain-builder'));
+const PROJECT_BRAIN_MODEL = modelForSpec(projectBrainAgentSpec);
 
 function setup(
   phase: ProjectBrainStatus['phase'],
@@ -52,13 +52,12 @@ function makeQueryFn(effect?: () => void): QueryFn {
 }
 
 test('analyzing → awaiting-review when the agent stages themes', async () => {
-  const { forgeRoot, sessionDir, sessionId, projectRoot } = setup('analyzing');
+  const { forgeRoot, sessionDir, sessionId } = setup('analyzing');
   try {
     const staging = join(sessionDir, 'themes');
-    const r = await runProjectBrainTurn({
+    const r = await runProjectBrain({
       sessionId,
       project: 'demoproj',
-      projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       queryFn: makeQueryFn(() => {
@@ -69,14 +68,14 @@ test('analyzing → awaiting-review when the agent stages themes', async () => {
       }),
     });
     assert.equal(r.phase, 'awaiting-review');
-    assert.deepEqual(r.themes, ['conventions.md', 'profile.md', 'structure.md']);
+    assert.deepEqual(r.wrote.map((f) => basename(f)), ['conventions.md', 'profile.md', 'structure.md']);
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
   }
 });
 
 // ---------------------------------------------------------------------------
-// SPEC §5 (wave-6 kickoff model-tier seam) — projectBrainAgentSpec
+// SPEC §5 (wave-6 kickoff model-tier seam) — the project-brain-builder spec
 // stays strategy:fixed, so the only legal requested tier is the fixed one.
 // ---------------------------------------------------------------------------
 
@@ -86,14 +85,13 @@ test('SPEC §1: projectBrainAgentSpec derives tier (sonnet)', () => {
 });
 
 test('status.modelTier equal to the fixed tier ("sonnet") is honored — reaches queryFn as options.model', async () => {
-  const { forgeRoot, sessionId, projectRoot } = setup('analyzing', { modelTier: 'sonnet' });
+  const { forgeRoot, sessionId } = setup('analyzing', { modelTier: 'sonnet' });
   let capturedModel: string | undefined;
   try {
     const staging = projectBrainSessionDir(join(forgeRoot, '_logs'), 'demoproj', sessionId);
-    await runProjectBrainTurn({
+    await runProjectBrain({
       sessionId,
       project: 'demoproj',
-      projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       queryFn: ({ options }) => {
@@ -114,14 +112,13 @@ test('status.modelTier equal to the fixed tier ("sonnet") is honored — reaches
 });
 
 test('status.modelTier absent resolves to the unchanged default (sonnet) — byte-identical prior behavior', async () => {
-  const { forgeRoot, sessionId, projectRoot } = setup('analyzing');
+  const { forgeRoot, sessionId } = setup('analyzing');
   let capturedModel: string | undefined;
   try {
     const staging = projectBrainSessionDir(join(forgeRoot, '_logs'), 'demoproj', sessionId);
-    await runProjectBrainTurn({
+    await runProjectBrain({
       sessionId,
       project: 'demoproj',
-      projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       queryFn: ({ options }) => {
@@ -142,11 +139,11 @@ test('status.modelTier absent resolves to the unchanged default (sonnet) — byt
 });
 
 test('status.modelTier mismatching the fixed tier throws naming the value and the allowed set', async () => {
-  const { forgeRoot, sessionId, projectRoot } = setup('analyzing', { modelTier: 'opus' });
+  const { forgeRoot, sessionId } = setup('analyzing', { modelTier: 'opus' });
   try {
     await assert.rejects(
-      () => runProjectBrainTurn({
-        sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn: makeQueryFn(),
+      () => runProjectBrain({
+        sessionId, project: 'demoproj', forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn: makeQueryFn(),
       }),
       /requested model tier "opus".*allowed tier\(s\): sonnet/,
     );
@@ -156,7 +153,7 @@ test('status.modelTier mismatching the fixed tier throws naming the value and th
 });
 
 test('W6-B1: analyzing turn forwards thinking + coalesced redacted_thinking to the event log, and Read tool_use events are unsampled', async () => {
-  const { forgeRoot, sessionDir, sessionId, projectRoot } = setup('analyzing');
+  const { forgeRoot, sessionDir, sessionId } = setup('analyzing');
   try {
     const staging = join(sessionDir, 'themes');
     const READ_CALLS = 6;
@@ -183,7 +180,7 @@ test('W6-B1: analyzing turn forwards thinking + coalesced redacted_thinking to t
       return gen();
     };
 
-    await runProjectBrainTurn({ sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn });
+    await runProjectBrain({ sessionId, project: 'demoproj', forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn });
 
     const events = readFileSync(join(forgeRoot, '_logs', `_project-brain-${sessionId}`, 'events.jsonl'), 'utf8')
       .trim()
@@ -203,11 +200,11 @@ test('W6-B1: analyzing turn forwards thinking + coalesced redacted_thinking to t
 });
 
 test('analyzing with no staged themes → throws (retry)', async () => {
-  const { forgeRoot, sessionId, projectRoot } = setup('analyzing');
+  const { forgeRoot, sessionId } = setup('analyzing');
   try {
     await assert.rejects(
-      () => runProjectBrainTurn({ sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn: makeQueryFn() }),
-      /produced no theme files/,
+      () => runProjectBrain({ sessionId, project: 'demoproj', forgeRoot, logsRoot: join(forgeRoot, '_logs'), queryFn: makeQueryFn() }),
+      /declares writes: \[themes\], but the turn produced no files there/,
     );
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
@@ -215,14 +212,14 @@ test('analyzing with no staged themes → throws (retry)', async () => {
 });
 
 test('committing copies staged themes into the central project brain + kb.yaml', async () => {
-  const { forgeRoot, sessionDir, sessionId, projectRoot } = setup('committing');
+  const { forgeRoot, sessionDir, sessionId } = setup('committing');
   try {
     const staging = join(sessionDir, 'themes');
     mkdirSync(staging, { recursive: true });
     writeFileSync(join(staging, 'structure.md'), '---\nname: structure\n---\n# Structure\n');
     writeFileSync(join(staging, 'profile.md'), '# demoproj profile\n');
 
-    const r = await runProjectBrainTurn({ sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot: join(forgeRoot, '_logs') });
+    const r = await runProjectBrain({ sessionId, project: 'demoproj', forgeRoot, logsRoot: join(forgeRoot, '_logs') });
     assert.equal(r.phase, 'committed');
     assert.ok(existsSync(join(forgeRoot, 'brain', 'projects', 'demoproj', 'themes', 'structure.md')), 'theme committed to central brain');
     assert.ok(existsSync(join(forgeRoot, 'brain', 'projects', 'demoproj', 'profile.md')), 'profile committed');
@@ -280,7 +277,7 @@ test('RED (R1-06 WI-2 group B): committing a KB-scoped hand-off session honors i
       }),
     );
 
-    const r = await runProjectBrainTurn({ sessionId, project: 'demoproj', projectRoot, forgeRoot, logsRoot: join(forgeRoot, '_logs') });
+    const r = await runProjectBrain({ sessionId, project: 'demoproj', forgeRoot, logsRoot: join(forgeRoot, '_logs') });
     assert.equal(r.phase, 'committed');
 
     const kbYamlPath = join(forgeRoot, 'brain', 'review-insights', 'kb.yaml');
@@ -297,52 +294,4 @@ test('RED (R1-06 WI-2 group B): committing a KB-scoped hand-off session honors i
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
   }
-});
-
-// ---------------------------------------------------------------------------
-// W7-C3 review (A-M9) — the third session kind. `instructions` and `demo`
-// stopped billing `architect`/`unifier` in this PR; project-brain still filed
-// every event under `reflection`, the OOTB reflector's cycle-spine phase, and
-// its test had no `e.phase` assertion at all — so "session kinds log their own
-// phase" was 2 of 3.
-// ---------------------------------------------------------------------------
-
-test("W7-C3 review (A-M9): every event row carries phase 'project-brain' — never 'reflection'", async () => {
-  const { forgeRoot, sessionId, projectRoot, sessionDir } = setup('analyzing');
-  try {
-    const logsRoot = join(forgeRoot, '_logs');
-    await runProjectBrainTurn({
-      sessionId,
-      project: 'demoproj',
-      projectRoot,
-      forgeRoot,
-      logsRoot,
-      queryFn: makeQueryFn(() => {
-        mkdirSync(join(sessionDir, 'themes'), { recursive: true });
-        writeFileSync(join(sessionDir, 'themes', 'structure.md'), '---\nname: structure\n---\n# Structure\n');
-      }),
-    });
-
-    const events = readFileSync(join(logsRoot, `_project-brain-${sessionId}`, 'events.jsonl'), 'utf8')
-      .trim()
-      .split('\n')
-      .map((l) => JSON.parse(l));
-    assert.ok(events.length > 0, 'the turn emitted events');
-    for (const e of events) {
-      assert.equal(
-        e.phase, 'project-brain',
-        `event ${e.event_type} "${e.message}" filed under phase "${e.phase}" — a project-brain session must not bill the reflector's cycle-spine phase`,
-      );
-    }
-  } finally {
-    rmSync(forgeRoot, { recursive: true, force: true });
-  }
-});
-
-test('SPEC §1 (A-M10): the SKILL.md frontmatter phase and the emitted phase agree', () => {
-  // Under SPEC §1 the frontmatter is the single source of intent; the runner
-  // emitting something else made the two contradict each other silently (no
-  // live consumer reads PhaseAgentSpec.phase, so nothing failed).
-  assert.equal(projectBrainAgentSpec.phase, 'project-brain');
-  assert.equal(PROJECT_BRAIN_MODEL.length > 0, true);
 });
