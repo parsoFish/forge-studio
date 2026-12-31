@@ -515,6 +515,10 @@ export async function runOne(
     }
   } catch (err) {
     cycleFailed = true;
+    // A throw outside `runCycle` (e.g. `worktree.add`) reaches no cycle log: this event is its only record.
+    const reason = err instanceof Error ? err.message : String(err);
+    emitOrchestratorEvent(logsRoot, filename.replace(/\.md$/, ''), 'error', 'attempt.threw', { reason });
+    console.error(`[serve] ${filename} — attempt threw: ${reason}`);
     if (existsSync(join(paths.inFlight, filename))) {
       try {
         moveTo(filename, 'failed', paths);

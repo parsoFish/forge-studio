@@ -172,3 +172,19 @@ test('boot: an in-flight manifest whose worktree is missing (no .stop) is classi
     rmSync(f.dir, { recursive: true, force: true });
   }
 });
+
+test('boot: a manifest whose worktree_path is not its own is parked in failed/ and the refusal is recorded', async () => {
+  const f = strandedFixture({ stale: false, stopFlag: false, worktreePresent: false });
+  try {
+    const manifestPath = join(f.paths.inFlight, `${ID}.md`);
+    writeFileSync(manifestPath, readFileSync(manifestPath, 'utf8').replace(`worktree_path: ${f.wt}`, `worktree_path: ${join(f.dir, 'elsewhere')}`));
+    await boot(f);
+    assert.ok(existsSync(join(f.paths.failed, `${ID}.md`)), 'parked in failed/');
+    const refused = events(f).filter((e) => e.message === 'recovery.worktree-path-refused');
+    assert.equal(refused.length, 1, `exactly one refusal event: ${JSON.stringify(bootEmitted(events(f)))}`);
+    assert.equal(refused[0]!.event_type, 'error');
+    assert.equal(refused[0]!.metadata?.needs, 'operator');
+  } finally {
+    rmSync(f.dir, { recursive: true, force: true });
+  }
+});
