@@ -3,10 +3,9 @@
 import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
-  fetchStudioKbs, fetchKb, fetchKbNode, resolveKbNode,
-  fetchKbIngestActivity, fetchKbRuns,
+  fetchStudioKbs, fetchKb, fetchKbNode, resolveKbNode, fetchKbRuns,
 } from '@/lib/studio-client';
-import type { Kb, KbDetail, KbNodeArticle, KbIngestEvent } from '@/lib/studio-client';
+import type { Kb, KbDetail, KbNodeArticle } from '@/lib/studio-client';
 import { resolveActiveKbId } from '@/lib/knowledge-id-resolution';
 import { useDocumentTitle } from '@/lib/document-title';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
@@ -16,7 +15,6 @@ import { KbGraph } from '@/components/studio/knowledge/KbGraph';
 import { NodeArticle } from '@/components/studio/knowledge/NodeArticle';
 import { ThemeList } from '@/components/studio/knowledge/ThemeList';
 import { KbHealth } from '@/components/studio/knowledge/KbHealth';
-import { GuidancePanel } from '@/components/studio/knowledge/GuidancePanel';
 import { KbDrainPanel } from '@/components/studio/knowledge/KbDrainPanel';
 import { KbActionGroup } from '@/components/studio/knowledge/KbActionGroup';
 import { RecentRuns } from '@/components/RecentRuns';
@@ -34,7 +32,7 @@ import { MAIN_CONTENT_ID } from '@/lib/main-landmark';
 
 // ── Tabs (R6-08 WI-3, RULING 5: URL-synced via ?tab=) ─────────────────────────
 
-type TabId = 'explore' | 'health' | 'ingest-activity';
+type TabId = 'explore' | 'health';
 
 function tabButtonStyle(active: boolean): React.CSSProperties {
   return {
@@ -76,20 +74,13 @@ function KnowledgePageInner() {
   const searchParams = useSearchParams();
   const idParam      = searchParams.get('id') ?? '';
   const nodeParam    = searchParams.get('node') ?? '';
-  // RULING 1 — ?theme= is a THIN ALIAS onto the existing ?node= selection
-  // machinery below, restricted to theme-layer nodes (see pendingIsThemeRef).
-  const themeParam   = searchParams.get('theme') ?? '';
   // W7-B2 (knowledge-23): the create form lands here with the seeding session it spawned.
   const seedSessionParam = searchParams.get('seedSession') ?? '';
   const seedProjectParam = searchParams.get('seedProject') ?? '';
   const seedBanner = kbSeedBannerCopy(useKbSeedSessionPhase(seedSessionParam)); // knowledge-38
 
   // RULING 5 — tab state is URL-synced via ?tab=, deep-linkable like ?node=/?id=.
-  const tabParam: TabId =
-    searchParams.get('tab') === 'health' || searchParams.get('tab') === 'ingest-activity'
-      ? (searchParams.get('tab') as TabId)
-      : 'explore';
-  const tab = tabParam;
+  const tab: TabId = searchParams.get('tab') === 'health' ? 'health' : 'explore';
   const setTab = useCallback((next: TabId) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', next);
@@ -121,7 +112,7 @@ function KnowledgePageInner() {
   const [detailKey,    setDetailKey]    = useState(0);
   const [currentId,    setCurrentId]    = useState<string>('');
   // W7-A4 (crosscut-03 / knowledge-04 / knowledge-30): a `?id=` the settled
-  // roster does not contain, or a `?node=`/`?theme=` no KB owns, is a
+  // roster does not contain, or a `?node=` no KB owns, is a
   // NOT-FOUND — rendered as the shared NotFound, never silently swapped for
   // the first KB with the wrong id still in the address bar. `null` = no
   // such miss (the normal path).
@@ -140,9 +131,6 @@ function KnowledgePageInner() {
   const [idConfirmed,  setIdConfirmed]  = useState(true);
   // Pending node to select once the KB detail is loaded
   const pendingNodeRef = useRef<string | null>(null);
-  // RULING 1 — true iff the pending node came ONLY from ?theme= (never
-  // ?node=), so the detail-load effect can restrict it to theme-layer nodes.
-  const pendingIsThemeRef = useRef<boolean>(false);
   // W6-P4: caches the in-flight/completed fetchKb() call, keyed by id — lets
   // the network request start the INSTANT currentId is set (even an
   // unconfirmed optimistic guess), while the state-observable transition to
@@ -222,16 +210,14 @@ function KnowledgePageInner() {
     return () => { signal.cancelled = true; };
   }, [loadKey]);
 
-  // ── Resolve ?node=/?theme= → owning KB (W7-B2, knowledge-30) ─────────────
+  // ── Resolve ?node= → owning KB (W7-B2, knowledge-30) ─────────────────────
   // Deliberately its OWN effect, keyed on the URL params ALONE: the roster
   // load (allKbs / kbListReady) used to re-run the ONE combined selection
   // effect below mid-flight — its cleanup cancelled the first resolve-node
   // fetch and the re-run issued a second, identical one. The id-less resolve
   // needs nothing from the roster, so roster churn must never touch it.
-  // ?node= takes priority; ?theme= is a thin alias onto the SAME machinery
-  // when ?node= is absent — no parallel selection effect (RULING 1).
   useEffect(() => {
-    const pendingParam = nodeParam || themeParam;
+    const pendingParam = nodeParam;
     // With ?id= present the roster-keyed effect below owns selection (the id
     // still goes through the roster check; the node is only QUEUED there).
     if (!pendingParam || idParam) return;
@@ -239,7 +225,6 @@ function KnowledgePageInner() {
     // pre-existing/unconditionally-trusted (unaffected by W6-P4) — always
     // confirmed the instant currentId is set here.
     pendingNodeRef.current = pendingParam;
-    pendingIsThemeRef.current = !nodeParam && !!themeParam;
     setIdConfirmed(true);
     const signal = { cancelled: false };
     resolveKbNode(pendingParam).then((result) => {
@@ -251,42 +236,37 @@ function KnowledgePageInner() {
         // W7-A4 (knowledge-30): no KB owns this node — say so; never fall
         // back to the first KB with nothing selected.
         pendingNodeRef.current = null;
-        pendingIsThemeRef.current = false;
         setNotFound({ kind: 'theme', id: pendingParam });
         setReady(true);
       }
     }).catch(() => {
       if (signal.cancelled) return;
       pendingNodeRef.current = null;
-      pendingIsThemeRef.current = false;
       setNotFound({ kind: 'theme', id: pendingParam });
       setReady(true);
     });
     return () => { signal.cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idParam, nodeParam, themeParam]);
+  }, [idParam, nodeParam]);
 
   // ── Resolve active KB id (from URL params → first KB) ────────────────────
-  // Priority: ?node= (or its ?theme= alias) — handled by the effect ABOVE
-  //           when no ?id= accompanies it.
+  // Priority: ?node= — handled by the effect ABOVE when no ?id= accompanies it.
   //           ?id= selects a KB directly (and queues any ?node= given too).
   //           Falls back to first KB in list.
   useEffect(() => {
-    const pendingParam = nodeParam || themeParam;
+    const pendingParam = nodeParam;
     if (pendingParam) {
       // Node-only deep link: the resolve-node effect above owns this case.
       if (!idParam) return;
-      // Both ?id= and ?node=/?theme= given: the id still goes through the
+      // Both ?id= and ?node= given: the id still goes through the
       // roster check (W7-FIX-A4 / W7A4-07 — the not-found path applies
       // whether or not a node is queued); a validated id just queues the
       // node selection.
       pendingNodeRef.current = pendingParam;
-      pendingIsThemeRef.current = !nodeParam && !!themeParam;
       setIdConfirmed(true);
       const resolution = resolveActiveKbId(idParam, allKbs, kbListReady);
       if (resolution.source === 'fallback') {
         pendingNodeRef.current = null;
-        pendingIsThemeRef.current = false;
         setNotFound({ kind: 'knowledge base', id: idParam });
         setReady(true);
         return;
@@ -301,8 +281,7 @@ function KnowledgePageInner() {
       // (lib/knowledge-id-resolution.ts), unit-tested there. This effect
       // only wires it into state — `'url-optimistic'` is the ONE source
       // that isn't final yet (idConfirmed=false, review fix #3): the id is
-      // trusted immediately (so kb-detail — and, on a ?tab=ingest-activity
-      // deep link, IngestActivityPanel — can start fetching right away, the
+      // trusted immediately (so kb-detail can start fetching right away, the
       // whole point of this fast path), but `ready` won't observably flip
       // until it's confirmed (see the priming + "Load KB detail" effects
       // below).
@@ -339,7 +318,7 @@ function KnowledgePageInner() {
       setReady(true);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idParam, nodeParam, themeParam, allKbs, kbListReady]);
+  }, [idParam, nodeParam, allKbs, kbListReady]);
 
   useRememberLastViewedKb(idConfirmed, currentId); // 5.14(3) write half
 
@@ -372,19 +351,12 @@ function KnowledgePageInner() {
       setKbDetail(detail);
       setKbDetailError(null);
       setReady(true);
-      // If a node was requested via ?node= (or its ?theme= alias), select it
-      // now that the graph is loaded.
+      // If a node was requested via ?node=, select it now that the graph is
+      // loaded — after verifying it exists in this graph.
       const pending = pendingNodeRef.current;
       if (pending) {
         pendingNodeRef.current = null;
-        const isThemeOnly = pendingIsThemeRef.current;
-        pendingIsThemeRef.current = false;
-        // Verify the node exists in this graph before selecting. RULING 1: a
-        // ?theme=-sourced pending selection is restricted to theme-layer
-        // nodes — the alias never selects an index/raw/guidance node.
-        const pendingNode = detail?.graph?.nodes.find((n) => n.id === pending);
-        const nodeExists = !!pendingNode && (!isThemeOnly || pendingNode.layer === 'theme');
-        if (nodeExists) {
+        if (detail?.graph?.nodes.some((n) => n.id === pending)) {
           setSelectedNode(pending);
           // Fetch its article immediately.
           fetchKbNode(currentId, pending).then((art) => {
@@ -407,7 +379,7 @@ function KnowledgePageInner() {
     // detailKey: Retry / bridge recovery re-run the detail read (W7-FIX-A1)
   }, [currentId, idConfirmed, getOrStartKbFetch, detailKey]);
 
-  // ── Apply a ?node=/?theme= selection on an IN-APP navigation ─────────────
+  // ── Apply a ?node= selection on an IN-APP navigation ─────────────────────
   // W8-B2, adversarial round 1. `pendingNodeRef` is consumed ONLY inside the
   // detail-load effect above, whose deps are [currentId, idConfirmed,
   // getOrStartKbFetch, detailKey]. Clicking the drain's "open in Explore" link
@@ -421,15 +393,12 @@ function KnowledgePageInner() {
   // Derived from the URL params rather than the ref, so it cannot race the
   // detail effect: once that effect has selected the node this early-returns.
   useEffect(() => {
-    const wanted = nodeParam || themeParam;
+    const wanted = nodeParam;
     if (!wanted || !kbDetail || !currentId) return;
     if (selectedNode === wanted) return;
-    const node = kbDetail.graph?.nodes.find((n) => n.id === wanted);
     // Fail closed: a `?node=` this KB's graph does not contain is the
     // not-found path's business, not a silent partial selection.
-    if (!node) return;
-    // RULING 1 — the ?theme= alias only ever selects theme-layer nodes.
-    if (!nodeParam && themeParam && node.layer !== 'theme') return;
+    if (!kbDetail.graph?.nodes.some((n) => n.id === wanted)) return;
     setSelectedNode(wanted);
     setArticle(null);
     setArticleLoading(true);
@@ -440,7 +409,7 @@ function KnowledgePageInner() {
       setArticleLoading(false);
     }).catch(() => { if (!signal.cancelled) setArticleLoading(false); });
     return () => { signal.cancelled = true; };
-  }, [nodeParam, themeParam, kbDetail, selectedNode, currentId]);
+  }, [nodeParam, kbDetail, selectedNode, currentId]);
 
   // ── Node selection: fetch article ─────────────────────────────────────────
   // W8-B2 (forge-6gv.6.3): the selection is WRITTEN BACK to `?node=`, closing
@@ -454,10 +423,6 @@ function KnowledgePageInner() {
     const params = new URLSearchParams(searchParams.toString());
     if (params.get('node') === nodeId) return;
     params.set('node', nodeId);
-    // ?theme= is a thin alias onto ?node= (RULING 1); leaving a stale one
-    // beside the node we just wrote would be two sources of truth for one
-    // selection.
-    params.delete('theme');
     if (currentId) params.set('id', currentId);
     router.replace(`/knowledge?${params.toString()}`, { scroll: false });
   }, [searchParams, router, currentId]);
@@ -486,8 +451,8 @@ function KnowledgePageInner() {
     handleSelectNode(nodeId);
   }, [handleSelectNode]);
 
-  // ── Re-fetch the KB graph after a guidance pin ────────────────────────────
-  const handlePinned = useCallback(() => {
+  // ── Re-fetch the KB detail after a maintenance action changed its files ───
+  const refreshKbDetail = useCallback(() => {
     if (!currentId) return;
     fetchKb(currentId).then((detail) => {
       if (mountedRef.current) setKbDetail(detail);
@@ -622,14 +587,6 @@ function KnowledgePageInner() {
         >
           Health
         </button>
-        <button
-          data-tab="ingest-activity"
-          data-tab-active={tab === 'ingest-activity' ? 'true' : 'false'}
-          onClick={() => setTab('ingest-activity')}
-          style={tabButtonStyle(tab === 'ingest-activity')}
-        >
-          Ingest Activity
-        </button>
       </div>
 
       {/* Explore tab: graph (left) + reader rail (right) — the pre-existing
@@ -688,7 +645,7 @@ function KnowledgePageInner() {
         </div>
       )}
 
-      {/* Health tab: drain-to-green + guidance + KB health, moved under this
+      {/* Health tab: drain-to-green + KB health, moved under this
           branch (F1 — not rendered unconditionally). W6-B13: KbDrainPanel
           replaces LintResolutionPanel — ONE button drives the KB to green
           server-side; the panel is a pure observer of that server state. */}
@@ -702,12 +659,7 @@ function KnowledgePageInner() {
               kbId={currentId}
               drainState={drainState}
               onDrainDispatched={() => setDrainAttachNonce((n) => n + 1)}
-              onMaintained={() => { handlePinned(); refreshKbRuns(); }}
-              onDeleted={() => {
-                setCurrentId('');
-                setKbDetail(null);
-                fetchStudioKbs().then((ks) => setAllKbs(ks)).catch(() => {});
-              }}
+              onMaintained={() => { refreshKbDetail(); refreshKbRuns(); }}
             />
           )}
           {currentId && (
@@ -715,15 +667,9 @@ function KnowledgePageInner() {
               kbId={currentId}
               attachNonce={drainAttachNonce}
               onDisplayStateChange={setDrainState}
-              onChanged={() => { handlePinned(); refreshKbRuns(); }}
+              onChanged={() => { refreshKbDetail(); refreshKbRuns(); }}
             />
           )}
-          <GuidancePanel
-            selectedArticle={article}
-            kbId={currentId}
-            onPinned={handlePinned}
-            pendingGuidance={kbDetail?.guidance ?? []}
-          />
           {kbDetail?.health && (
             <KbHealth health={kbDetail.health} />
           )}
@@ -746,92 +692,12 @@ function KnowledgePageInner() {
         </div>
       )}
 
-      {/* Ingest-activity tab: read-only reflect.kb-ingest feed (WI-2). */}
-      {tab === 'ingest-activity' && (
-        <IngestActivityPanel kbId={currentId} />
-      )}
     </main>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// IngestActivityPanel (R6-08 WI-2) — read-only reflect.kb-ingest feed.
-// NO button, NO data-action anywhere in this component: nothing here can
-// trigger an ingest (ingest stays reflection-only, operator decision 3).
-// ---------------------------------------------------------------------------
-function IngestActivityPanel({ kbId }: { kbId: string }) {
-  const [events, setEvents] = useState<KbIngestEvent[]>([]);
-  const [loading, setLoading] = useState(false);
-  // W7-FIX-A1 (A1-07): a failed feed read is an ERROR state, distinguishable
-  // from a genuinely empty feed (`data-fetch-status` + compact FetchErrorState
-  // with Retry) — never "No ingest activity recorded yet." on an outage.
-  const [ingestError, setIngestError] = useState<{ message: string; status?: number } | null>(null);
-  const [retryKey, setRetryKey] = useState(0);
-
-  useEffect(() => {
-    if (!kbId) { setEvents([]); setIngestError(null); return; }
-    setLoading(true);
-    const signal = { cancelled: false };
-    fetchKbIngestActivity(kbId).then((evs) => {
-      if (signal.cancelled) return;
-      setEvents(evs);
-      setIngestError(null);
-      setLoading(false);
-    }).catch((err) => {
-      if (signal.cancelled) return;
-      const { error: message, status } = fetchErrorPropsFrom(err);
-      setIngestError(status !== undefined ? { message, status } : { message });
-      setLoading(false);
-    });
-    return () => { signal.cancelled = true; };
-  }, [kbId, retryKey]);
-
-  return (
-    <div
-      data-component="ingest-activity"
-      data-ingest-event-count={events.length}
-      data-fetch-status={ingestError ? 'error' : loading ? 'loading' : 'ok'}
-      style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 20 }}
-    >
-      <div className="panel-head">INGEST ACTIVITY</div>
-      {loading && <div style={{ color: 'var(--dim)', fontSize: 12.5, marginTop: 8 }}>Loading…</div>}
-      {ingestError ? (
-        <FetchErrorState what="ingest activity" error={ingestError.message} status={ingestError.status} onRetry={() => setRetryKey((k) => k + 1)} compact />
-      ) : null}
-      {!loading && !ingestError && events.length === 0 && (
-        // W7-B2 (knowledge-21): the honest WHY + the action that would
-        // populate this tab, instead of a bare empty line the operator can't
-        // interpret (this feed is structurally empty until a reflection pass
-        // ingests into a KB — ingest stays reflection-only by design).
-        <div data-component="ingest-empty-explainer" style={{ color: 'var(--faint)', fontSize: 12.5, marginTop: 8, maxWidth: 640, lineHeight: 1.6 }}>
-          No ingest activity recorded — ingest events are written only when a <strong>reflection pass</strong>{' '}
-          (the phase that closes a development cycle) distils that cycle&apos;s learnings into this KB, and no
-          retained cycle has run one against it yet. Complete a cycle on{' '}
-          <Link href="/flows" style={{ color: 'var(--dim)' }}>a flow run</Link> and its reflection will appear here;
-          day-to-day maintenance (drain / consolidate / cleanup) is tracked on the{' '}
-          <Link href={`/knowledge?id=${encodeURIComponent(kbId)}&tab=health#kb-recent-runs`} style={{ color: 'var(--dim)' }}>Health tab&apos;s run history</Link> instead.
-        </div>
-      )}
-      {events.map((e, i) => (
-        <div
-          key={`${e.cycleId}-${i}`}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 14, padding: '7px 4px',
-            borderBottom: '1px solid var(--line)', fontSize: 12.5, color: 'var(--dim)',
-          }}
-        >
-          <span data-ingest-kb={e.kb} style={{ fontFamily: 'var(--font-mono)', color: 'var(--text)' }}>{e.kb}</span>
-          <span data-ingest-fresh-themes={e.freshThemes}>{e.freshThemes} fresh theme{e.freshThemes !== 1 ? 's' : ''}</span>
-          <span data-ingest-impl={e.impl} style={{ color: 'var(--faint)' }}>{e.impl}</span>
-          <span style={{ marginLeft: 'auto', color: 'var(--faint)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>{e.cycleId}</span>
-        </div>
-      ))}
-    </div>
   );
 }
 
 // KbMaintenance (K3) → KbActionGroup (W7-B2): the maintenance strip became
 // the ONE gated action group on the Health tab
 // (components/studio/knowledge/KbActionGroup.tsx) — Drain to green ·
-// Consolidate · Cleanup plan · Refresh this KB's index · Delete, mutually
-// gated on the server's own per-KB active-job fact.
+// Refresh this KB's index, mutually gated on the server's own per-KB
+// active-job fact.

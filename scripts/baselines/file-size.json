@@ -19,7 +19,6 @@
   "apps/studio/app/agents/[id]/page.tsx": 922,
   "apps/studio/app/artifact/page.tsx": 1390,
   "apps/studio/app/flows/[id]/page.tsx": 970,
-  "apps/studio/app/knowledge/page.tsx": 837,
   "apps/studio/app/projects/[id]/page.tsx": 1320,
   "apps/studio/components/studio/PhaseDrawer.tsx": 916,
   "apps/studio/components/studio/RoadmapCanvas.tsx": 867,

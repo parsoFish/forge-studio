@@ -14,9 +14,8 @@
  * the wrong claimant here returns 200 from the wrong code path.
  */
 import { type IncomingMessage, type ServerResponse } from 'node:http';
-import { basename } from 'node:path';
 import { type UnroutableKb } from './kb-sites.ts';
-import { getKbBackend, type KbBackend } from './kb-backend.ts';
+import { getKbBackend } from './kb-backend.ts';
 import { attachKbLintSummaries } from './kb-lint-summary.ts';
 import { sendJson, allowedOrigin, sanitizeError, pathOnly, type StudioContext, decodeUrlPart } from '@forge/kernel';
 import { buildKbHealth, loadKbDescriptors, requireValidKbId } from './bridge-studio-kbs.ts';
@@ -240,14 +239,10 @@ export async function handleKbGet(
         return true;
       }
 
-      // Build the per-kb graph from the brain filesystem. `backend` is
-      // reused below for the guidance listing (M7-C KN1, bead
-      // forge-8vfn.5.25.3) — one resolution, not two.
+      // Build the per-kb graph from the brain filesystem.
       let graph;
-      let backend: KbBackend;
       try {
-        backend = getKbBackend(ctx.forgeRoot, kbId);
-        graph = backend.buildGraph();
+        graph = getKbBackend(ctx.forgeRoot, kbId).buildGraph();
       } catch (err) {
         const msg = String(err);
         if (msg.includes('Unknown kbId')) {
@@ -260,26 +255,9 @@ export async function handleKbGet(
       // Health: run brain-lint + derive metrics for this kb
       const health = buildKbHealth(ctx.forgeRoot, kbId, graph, kb.counts);
 
-      // W7-B2 (knowledge-29): pinned-guidance notes awaiting an ingest pass —
-      // listed so the operator can SEE the queue the pin button feeds,
-      // instead of the note vanishing behind a promise about a pass that may
-      // never have run. Through the SAME backend's `listPendingGuidance()`
-      // (the seam's own guidance-note reader, kb-graph.ts) rather than a
-      // second, hand-rolled `_guidance/` directory scan.
-      const guidance: Array<{ file: string; at: string }> = [];
-      try {
-        for (const g of backend.listPendingGuidance()) {
-          const name = basename(g.file);
-          guidance.push({ file: name, at: name.replace(/\.md$/, '') });
-        }
-        guidance.sort((a, b) => (a.at < b.at ? 1 : -1));
-      } catch {
-        // best-effort — an unreadable _guidance dir just lists nothing
-      }
-
       // Drop 'path' from the KB response (client Kb type doesn't carry it)
       const { path: _path, ...kbPublic } = kb;
-      sendJson(res, 200, { kb: kbPublic, graph, health, guidance }, origin);
+      sendJson(res, 200, { kb: kbPublic, graph, health }, origin);
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
     }

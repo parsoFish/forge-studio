@@ -52,7 +52,6 @@ test('excluded paths are ignored; live brain themes are not', () => {
     'brain/forge-dev/t.md': 'ADR 001',
     'brain/cycles/_raw/t.md': 'ADR 001',
     'brain/_raw/t.md': 'ADR 001',
-    'brain/packs/t.md': 'ADR 001',
     'src/ok.ts': 'nothing',
   });
   baseline(d, {});

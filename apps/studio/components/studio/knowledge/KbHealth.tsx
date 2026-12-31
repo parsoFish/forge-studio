@@ -190,7 +190,6 @@ export function KbHealth({ health }: Props) {
           }}>
             <strong style={{ color: 'var(--amber)' }}>Suggested action:</strong>{' '}
             {staleRaw} raw incident{staleRaw !== 1 ? 's' : ''} ready to distil into the theme layer.
-            Run a consolidate pass, check lint, or leave a guidance note.
           </div>
         )}
       </div>

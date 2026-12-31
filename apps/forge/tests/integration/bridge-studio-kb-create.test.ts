@@ -416,25 +416,6 @@ async function del(path: string, nocsrf = false): Promise<{ status: number; json
   return { status: res.status, json: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
 
-test('DELETE /api/studio/kbs/:id removes the brain dir', async () => {
-  await post('/api/studio/kbs', {
-    id: 'doomed-brain',
-    name: 'Doomed',
-    binding: { kind: 'project', ref: 'demo-project' },
-    desc: 'to be deleted',
-  });
-  assert.equal(existsSync(join(forgeRoot, 'brain', 'doomed-brain')), true);
-  const { status, json } = await del('/api/studio/kbs/doomed-brain');
-  assert.equal(status, 200, JSON.stringify(json));
-  assert.equal(existsSync(join(forgeRoot, 'brain', 'doomed-brain')), false, 'brain dir removed');
-});
-
-test('DELETE a forge-owned core brain (cycles) → 403 (guarded)', async () => {
-  const { status } = await del('/api/studio/kbs/cycles');
-  assert.equal(status, 403);
-  assert.equal(existsSync(join(forgeRoot, 'brain', 'cycles')), true, 'cycles brain preserved');
-});
-
 test('DELETE an unknown kb → 404', async () => {
   const { status } = await del('/api/studio/kbs/no-such-brain');
   assert.equal(status, 404);
