@@ -543,7 +543,7 @@ test('W7-D1 (the fallback did NOT widen the route): no OTHER cycle-log root file
   const cid = 'artifact-root-leak-cycle';
   mkdirSync(join(logsRoot, cid, 'artifacts'), { recursive: true });
   // Every one of these really does sit at the cycle-log root on real cycles.
-  for (const name of ['events.jsonl', 'report.md', 'retro.md', 'user-questions.json', 'recap.md', 'brain-lint.md']) {
+  for (const name of ['events.jsonl', 'report.md', 'retro.md', 'user-questions.json', 'user-feedback.md', 'brain-gaps.jsonl']) {
     writeFileSync(join(logsRoot, cid, name), `SECRET-${name}`);
     const r = await rawRequest(bridgeUrl, { method: 'GET', path: artifactPath(cid, name) });
     assert.equal(r.status, 404, `${name} must NOT be servable from the cycle-log root, got ${r.status}`);

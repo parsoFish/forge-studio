@@ -3,7 +3,7 @@
  *
  * A "band" is orchestrator-owned pre/post work wrapped around a generic
  * agent-node spawn — the phase pipelines' judgment machinery (work-item
- * validation, decompose checkpointing, retention/lint/recap, queue-state
+ * validation, decompose checkpointing, retention/lint, queue-state
  * promotion) that D-15 keeps OUT of the agent primitive. The band an
  * agent gets is selected by DECLARED DATA: a `composition.guards` entry on
  * its SKILL.md, not a privileged executor enum. The band implementations

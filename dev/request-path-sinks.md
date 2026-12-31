@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-256 files, 1462 sink calls; 189 classified (accidentally-safe 8, guarded 48, not-request-derived 39, other 80, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+255 files, 1442 sink calls; 189 classified (accidentally-safe 8, guarded 48, not-request-derived 39, other 80, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -232,7 +232,6 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/sessions/studio/session-kinds.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/turn-budget.ts` | 2 | other |  | read | `logsRoot` |
 | `packages/sessions/turn-cost-rows.ts` | 1 | not-request-derived |  | read | Not a route: the session/story spend emitters' FAILURE path |
-| `packages/stations/cycle-recap.ts` | 17 | unclassified |  |  |  |
 | `packages/stations/demo-delta.ts` | 2 | guarded |  | read | `bundleDir` (`before`/`after` `.out` or `.filmstrip.png`) |
 | `packages/stations/demo-model.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/stations/demo-planner-port.ts` | 5 | not-request-derived |  | read | `worktreeDemoDir(input.worktreePath, input.initiativeId)` — the same flow-input demo dir integrate.ts writes demo.json into; and (forge-mfv5.1.41) `dirname(logger.logFilePath)` + `demo-plan-invalid-<integer>.json`, the cycle's own log dir with an integer name; no request value reaches either |
@@ -258,7 +257,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/stations/phases/reflector-brain-writes.ts` | 6 | unclassified |  |  |  |
 | `packages/stations/phases/reflector-fold.ts` | 5 | not-request-derived |  | read | reads theme files under the forge root's own brain theme dirs (project from the closed manifest, `brain/cycles/themes`); the cycleId it matches on is the one `bridge-reflect.ts` already resolved with resolveGuardedPath, and it is matched as text, never joined into a path (forge-nk1y.27) |
 | `packages/stations/phases/reflector-questions.ts` | 3 | not-request-derived |  | read | `user-questions.md`/`.json` under the reflector's own `cycleLogDir`, resolved by runReflector from the cycle id it was dispatched with (moved out of reflector.ts, forge-nk1y.3) |
-| `packages/stations/phases/reflector.ts` | 21 | guarded | `resolveGuardedPath` | read | the reflector rerun fired by `POST /api/reflect/<id>/answer` (`apps/forge/bridge-reflect.ts`), and the post-merge reflector |
+| `packages/stations/phases/reflector.ts` | 18 | guarded | `resolveGuardedPath` | read | the reflector rerun fired by `POST /api/reflect/<id>/answer` (`apps/forge/bridge-reflect.ts`), and the post-merge reflector |
 | `packages/stations/phases/release-finalize.ts` | 3 | unclassified |  |  |  |
 | `packages/stations/phases/review-refusal.ts` | 2 | not-request-derived |  | read | Not a route: the adversarial-review phase's findings harvest |
 | `packages/stations/reflect-reconcile.ts` | 8 | unclassified |  |  |  |

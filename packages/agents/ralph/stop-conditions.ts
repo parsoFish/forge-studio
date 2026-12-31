@@ -607,7 +607,7 @@ export type AutoCommitSweepResult = {
  * always `left`, exactly as it was always excluded before.
  *
  * `forge-autocommit:` prefix lets reflectors trivially distinguish these
- * from agent-authored commits in cycle-recap. G8 wave 2 (2026-07-12): this
+ * from agent-authored commits. G8 wave 2 (2026-07-12): this
  * is an orchestrator-issued commit (no agent in the loop) so it carries
  * `ORCHESTRATOR_GIT_IDENTITY` via explicit `-c` flags rather than relying on
  * whatever git identity happens to be configured in the worktree.
