@@ -83,12 +83,6 @@
   "verified": null,
   "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
- "packages/agents/band-agent-run.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/agents/bridge-agents-history-rows.ts": {
   "class": "guarded",
   "guard": "resolveGuardedPath",
