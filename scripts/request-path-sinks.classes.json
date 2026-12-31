@@ -899,12 +899,6 @@
   "verified": null,
   "note": "no request field"
  },
- "packages/sessions/kinds/project-brain.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/sessions/session-readability.ts": {
   "class": "guarded",
   "guard": "resolveGuardedPath",

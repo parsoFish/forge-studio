@@ -32,7 +32,7 @@ file reaches its package at M3:
 |---|---|---|
 | `verbatim` | moves unchanged | 353 |
 | `pruned` | moves, with a part that belongs elsewhere dropped on the way | 4 |
-| `rewritten` | **cannot** move without a behaviour change; stays where it is until rewritten | 166 |
+| `rewritten` | **cannot** move without a behaviour change; stays where it is until rewritten | 165 |
 | `deleted` | not carried forward | 0 |
 
 ## Per-file 800-line ratchet — ratified raises
@@ -58,17 +58,17 @@ operator-ratified new cap — never a silent raise.
 | `kernel` | 42 | 6,843 | **5,896** | ratified 5,896 — forge-nk1y.42: `run-prefix.ts` (`demoMeans.run` validation + the tree's own pyproject commands) and the in-tree-first checkpoint head resolver; +98 measured on main 5,798 after trimming its comments 122 → 98, lane-ratified (≤100, ruling 666). |
 | `library` | 60 | 16,324 | **16,992** | ratified 16,992 — +65: installCommunityHookPackage/installSkillPackage adopt stage-then-rename, G2 staged community install (forge-8vfn.8.5.2); see git history for prior raises. |
 | `projects` | 54 | 11,652 | **10,337** | ratified 10,337 — forge-8vfn.31: `demoMeans.portal` (`demo-portal.ts`) and the `portal-before-after` plan form; +94 measured on this PR's tree after a read for slack (−8), lane-ratified (≤100, ruling 666). |
-| `knowledge` | 42 | 11,946 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
+| `knowledge` | 42 | 11,967 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
 | `agents` | 42 | 11,072 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted and the example adapter is a test fixture; the cap ratchets down to the measured tree. |
-| `sessions` | 65 | 20,712 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
+| `sessions` | 64 | 20,475 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
 | `flows` | 93 | 25,226 | **26,657** | ratified 26,657 — forge-mfv5.1.62: Requeue re-classifies a failure from its log, a superseded fix WI is resolved, a failed drain round with nothing pending lands in failed/; +31 measured after a read for slack, lane-ratified (≤100, ruling 666). |
 | `factory` | 18 | 3,437 | **2,297** | ratified 2,297 — F3 re-attribution of the station executor to `stations` (operator ruling items 81/83); see git history for prior raises. |
 | `stations` | 56 | 13,173 | **13,771** | ratified 13,771 — forge-mfv5.1.61: a turn-capped review chunk is partial, never a failed review (`review-partial.ts`); the reviewer is told its bound; integrate skips on a review resume; +69 measured on this PR's tree, lane-ratified (≤100, ruling 666). |
 | `forge-docs` | 3 | 352 | **352** | ratified 352 — introduced as a NEW ROW at G3 (the second factory; operator items 73/81), exact measured total, no headroom; see git history for detail. |
-| `apps/forge` | 38 | 8,567 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
+| `apps/forge` | 38 | 8,561 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
 | `apps/studio` | 0 | 0 | — | the `git mv` of `forge-ui`; it quarries nothing from these four trees. |
 | `apps/docs` | 0 | 0 | — | the published docs site (R20), owner `apps/docs`; it quarries nothing and imports nothing from the product (`check-boundaries.mjs` rule `docs-app-imports-product`). Its content is pages, not production code: word ceilings (`check-docs-budget.mjs --strict`) bound it, not a LOC cap. |
-| **total** | **523** | **131,161** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
+| **total** | **522** | **130,939** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
 
 ## Three numbers that are findings, not targets
 
@@ -99,7 +99,6 @@ operator-ratified new cap — never a silent raise.
 | `packages/kernel/provenance.ts` | `kernel` | 54 | a 54-line pure mapping whose ONLY test is a 642-line bridge integration test that imports `ui-bridge.ts`; the test cannot follow it into a package without dragging the bridge across the boundary, and a kernel module with no package-level test is the shape this campaign exists to stop. Needs its pure-mapping test extracted from the integration test first. **MOVED 2026-09-03 (M4-knowledge s5): `cli/studio-provenance.ts` → `packages/kernel/provenance.ts`, with that precondition met in the same PR** — AT-3a's mapping cases are now `packages/kernel/tests/unit/provenance.test.ts` beside the module, and the bridge test keeps only what is genuinely about a route's response. The move closed the `package-to-legacy` row from `packages/knowledge/bridge-studio-kbs.ts` into this file: knowledge had to reach into `cli/` for a mapping that is "a fact every package needs and none of them owns" — kernel's own charter. |
 | `apps/forge/ui-bridge.ts` | `apps/forge` | 6,602 | the 6,602-line host: agent spawn, session index and authoring routes in one file |
 | `packages/flows/flow-runner.ts` | `flows` | 615 | M2-B replaced its ten phase imports with the `PhaseExecutor` port; the table it shed is `phases/executor-{table,deps}.ts` |
-| `packages/sessions/kinds/project-brain.ts` | `sessions` | 186 | **PORTED 2026-09-03 (M4-sessions s3, ruling 60).** Was `orchestrator/project-brain-builder-runner.ts`. The brain half — `buildAnalyzePlan`, `commitProjectBrain`, `listStagedThemes`, `PROJECT_BRAIN_KIND_DIR` — left first as `packages/knowledge/project-brain-build.ts` (M4-knowledge s5, ruling 56). The 296-line residue was the SHED PLUMBING, and this port sheds it: containment preamble, guarded status read/write, logger/sink/heartbeat/thinking construction and the start/end events are now `kinds/kind-turn.ts`'s, shared by every ported kind. What is left here is the kind's IDENTITY — its phase set, its agent spec, and the two steps that do work. Its `AGENT_RUNNERS` row moved to `kinds/registry.ts` beside it; the old file is deleted. Owner cell now `sessions`, as the knowledge row predicted it would become. |
 | `orchestrator/studio/registry.ts` | `kernel` | 1,180 | one loader for Agent, Flow, KB, Catalog, Community, Template and Project — five packages in one file. **DELETED 2026-09-04 (M4-library s3, ruling 113 as amended by 126/130).** Each kind left for the package that owns it across M3 and M4 — Agent to `@forge/agents`, Flow to `@forge/flows`, KB to `@forge/knowledge`, Skill/Template/Catalog/Community to `@forge/library/studio/*-registry.ts`, project discovery to `@forge/kernel` — leaving a 123-line re-export hub with 36 importers and nothing defined in it. Annotated rather than removed, matching the `project-brain.ts` row above: this table records what the quarry FOUND and what became of it. |
 | `orchestrator/studio/validate.ts` | `kernel` | 1,066 | the same split on the validation side — **four-way, not five: kernel owns only `ids.ts` and `findings.ts` (T1 ruling 159)**. **DELETED 2026-09-05 (M5-A s2).** `validateAgent` → `packages/agents/studio/validate-agent.ts`, `validateFlow` + `validateArtifactRef` → `packages/flows/studio/validate-flow.ts`, `validateKb` → `packages/knowledge/studio/validate-kb.ts`, `validateProject` + `validateDiscoveredProjects` → `packages/projects/studio/validate-project.ts`; the library validators had already gone in the M4 carve and the id/`Finding` re-exports die with the file. The KB binding cross-reference composition stays in `apps/forge/studio-lint.ts`, its only composer. `TriggerCheckOpts` was NOT promoted to `@forge/contracts`: measured, its only cross-package consumer was this file, and `validate-flow.ts` now sits beside `validate-triggers.ts` in the same package (disclosed to T1). Annotated rather than removed, matching the `registry.ts` row above. |
 
@@ -120,7 +119,7 @@ operator-ratified new cap — never a silent raise.
 
 | path | owner | disposition | loc |
 |---|---|---|---|
-| apps/forge/agent-run.ts | apps/forge | verbatim | 321 |
+| apps/forge/agent-run.ts | apps/forge | verbatim | 311 |
 | packages/sessions/kinds/architect-plan.ts | sessions | verbatim | 405 |
 | packages/sessions/kinds/architect-plan-html.ts | sessions | rewritten | 375 |
 | packages/knowledge/brain-fix-auto.ts | knowledge | verbatim | 323 |
@@ -240,14 +239,14 @@ operator-ratified new cap — never a silent raise.
 | packages/sessions/session-model-tier.ts | sessions | verbatim | 54 |
 | packages/sessions/bridge-studio-instructions.ts | sessions | verbatim | 216 |
 | packages/sessions/session-answer-limits.ts | sessions | verbatim | 14 |
-| packages/sessions/bridge-studio-project-brain.ts | sessions | verbatim | 423 |
+| packages/sessions/bridge-studio-project-brain.ts | sessions | verbatim | 416 |
 | packages/sessions/bridge-studio-kickoff.ts | sessions | verbatim | 611 |
 | packages/sessions/bridge-studio-demo.ts | sessions | verbatim | 370 |
 | packages/sessions/bridge-studio-session-index.ts | sessions | verbatim | 355 |
 | packages/sessions/bridge-studio-architect.ts | sessions | verbatim | 489 |
 | packages/sessions/bridge-studio-session-helpers.ts | sessions | verbatim | 580 |
 | packages/sessions/routes.ts | sessions | verbatim | 393 |
-| packages/sessions/session-phases.ts | sessions | verbatim | 81 |
+| packages/sessions/session-phases.ts | sessions | verbatim | 79 |
 | packages/sessions/session-readability.ts | sessions | verbatim | 259 |
 | packages/library/skill-path.ts | library | verbatim | 146 |
 | packages/library/studio-lint-library-passes.ts | library | verbatim | 239 |
@@ -351,9 +350,9 @@ operator-ratified new cap — never a silent raise.
 | packages/flows/initiative-id.ts | flows | verbatim | 27 |
 | packages/library/instruction-seed-match.ts | library | verbatim | 152 |
 | packages/sessions/kinds/instructions.ts | sessions | verbatim | 753 |
-| packages/sessions/interactive-finalizers.ts | sessions | verbatim | 590 |
-| packages/sessions/interactive-runner.ts | sessions | verbatim | 306 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
-| packages/sessions/interactive-agent-step.ts | sessions | rewritten | 739 |
+| packages/sessions/interactive-finalizers.ts | sessions | verbatim | 595 |
+| packages/sessions/interactive-runner.ts | sessions | verbatim | 305 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
+| packages/sessions/interactive-agent-step.ts | sessions | rewritten | 760 |
 | packages/sessions/interactive-session.ts | sessions | rewritten | 780 Row 164 (forge-8vfn.8.1.51, ruling 1904): wires the shared interval heartbeat ticker around `runStructuredTurn`/`runAgentTurn`'s stream loops, stopped in a `finally`. |
 | packages/sessions/heartbeat.ts | sessions | rewritten | 109 Row 164 (forge-8vfn.8.1.51, ruling 1904): adds `startHeartbeatTicker`, the interval ticker every SDK-call path shares — see the function's own doc comment. |
 | packages/sessions/turn-cost-rows.ts | sessions | verbatim | 167 |
@@ -418,15 +417,14 @@ operator-ratified new cap — never a silent raise.
 | packages/flows/pr-ci-watch.ts | flows | verbatim | 187 |
 | packages/sessions/kinds/preflight-fix.ts | sessions | rewritten | 172 |
 | packages/sessions/kinds/kind-turn.ts | sessions | rewritten | 482 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
-| packages/sessions/kinds/project-brain.ts | sessions | rewritten | 237 |
-| packages/sessions/kinds/registry.ts | sessions | rewritten | 110 |
+| packages/sessions/kinds/registry.ts | sessions | rewritten | 95 |
 | packages/sessions/kinds/architect-ports.ts | sessions | rewritten | 52 |
 | packages/contracts/manifest-types.ts | contracts | rewritten | 245 |
 | packages/sessions/tests/architect-ports-stub.ts | sessions | rewritten | 49 |
-| apps/forge/session-kind-deps.ts | apps/forge | rewritten | 58 |
+| apps/forge/session-kind-deps.ts | apps/forge | rewritten | 62 |
 | apps/forge/brain-fix-turn.ts | apps/forge | rewritten | 99 |
 | apps/forge/manifest-fixtures.ts | apps/forge | rewritten | 46 |
-| packages/knowledge/project-brain-build.ts | knowledge | rewritten | 249 |
+| packages/knowledge/project-brain-build.ts | knowledge | rewritten | 268 |
 | packages/knowledge/project-brain-seed.ts | knowledge | verbatim | 394 |
 | packages/knowledge/testing.ts | knowledge | verbatim | 13 **M7-C 2026-09-25 (bead forge-8vfn.5.31) — the one test-only subpath: `resolveKbProcesses` has no production consumer outside this package, only two `apps/forge` tests reach for it, so it stays off the main door and behind `@forge/knowledge/testing` instead.** |
 | packages/projects/project-config.ts | projects | verbatim | 317 |
@@ -519,7 +517,7 @@ operator-ratified new cap — never a silent raise.
 | packages/sessions/studio/session-kinds.ts | sessions | verbatim | 582 |
 | packages/sessions/studio/session-kinds-validate.ts | sessions | rewritten | 717 |
 | packages/sessions/studio/session-kinds-affordances.ts | sessions | rewritten | 148 |
-| packages/sessions/studio/session-transcript.ts | sessions | verbatim | 631 **Ceiling re-keyed +9 to 1,368 (M4-sessions s3 3b, T1 ruling 83), and that condition is now DISCHARGED (s4).** The re-key paid for the ruled manifest seam (ruling 81) threading an injected port through this file — three `package-layer-order` rows closed for it — and ruling 83 accepted it *on the condition that row 5's split brought the file back down*. It has: `deriveRoadmapDraft` and its three types moved to `packages/sessions/studio/roadmap-draft.ts`, taking the file to **1,298**, below even the pre-3b ceiling of 1,359, and the exemption was TIGHTENED to 1,298 rather than left as a stale allowance. Earlier payment, before the re-key, is still on the record: the ports contract went to `kinds/architect-ports.ts` (returning `kinds/architect.ts` to exactly 1,584, no raise), comments tightened, stale runner paths corrected. Not a licence — the next edit measures against 1,298. |
+| packages/sessions/studio/session-transcript.ts | sessions | verbatim | 630 **Ceiling re-keyed +9 to 1,368 (M4-sessions s3 3b, T1 ruling 83), and that condition is now DISCHARGED (s4).** The re-key paid for the ruled manifest seam (ruling 81) threading an injected port through this file — three `package-layer-order` rows closed for it — and ruling 83 accepted it *on the condition that row 5's split brought the file back down*. It has: `deriveRoadmapDraft` and its three types moved to `packages/sessions/studio/roadmap-draft.ts`, taking the file to **1,298**, below even the pre-3b ceiling of 1,359, and the exemption was TIGHTENED to 1,298 rather than left as a stale allowance. Earlier payment, before the re-key, is still on the record: the ports contract went to `kinds/architect-ports.ts` (returning `kinds/architect.ts` to exactly 1,584, no raise), comments tightened, stale runner paths corrected. Not a licence — the next edit measures against 1,298. |
 | packages/sessions/studio/session-artifact-derivers.ts | sessions | rewritten | 696 |
 | packages/sessions/studio/roadmap-draft.ts | sessions | rewritten | 111 |
 | packages/library/studio/skill-install-ledger.ts | library | verbatim | 166 |
@@ -567,7 +565,7 @@ operator-ratified new cap — never a silent raise.
 | skills/onboarding-agent/SKILL.md | projects | verbatim | 138 |
 | skills/pre-impl-interview/SKILL.md | factory | verbatim | 39 |
 | skills/preflight-fix/SKILL.md | projects | verbatim | 72 |
-| skills/project-brain-builder/SKILL.md | knowledge | verbatim | 103 |
+| skills/project-brain-builder/SKILL.md | knowledge | verbatim | 104 |
 | skills/project-manager/SKILL.md | factory | verbatim | 250 |
 | skills/project-scoped-review/SKILL.md | projects | verbatim | 214 |
 | skills/reflector/SKILL.md | factory | verbatim | 181 |
@@ -625,7 +623,7 @@ operator-ratified new cap — never a silent raise.
 | packages/kernel/initiative-worktree.ts | kernel | rewritten | 74 **New file, forge-nk1y.20:** `initiativeWorktreeRefusal` — the one predicate for "is this manifest `worktree_path` the initiative's own `<forgeRoot>/_worktrees/<id>`?" (realpath identity, a fixed reason name, no projects-root fallback); kernel so flows, agents and the bridge consult the same answer. |
 | packages/kernel/halt.ts | kernel | rewritten | 69 **New file, row 207 (forge-8vfn.8.5.57):** the one emergency halt record `<forgeRoot>/_queue/halt.json` (D-03) — `forgeQueueRoot`/`haltPath`/`readHalt`/`writeHalt`/`releaseHalt`; kernel so the queue claim (flows) and the dispatch claim (kernel) read the same file. |
 | packages/kernel/dispatch-claim.ts | kernel | rewritten | 319 **New file, row 206 (forge-8vfn.8.5.56):** `claimDispatchSlot`/`releaseDispatchSlot` + `newRunStamp`/`randomRunSuffix`, the ONE on-disk dispatch claim `apps/forge/bridge-agent-dispatch.ts`, `apps/forge/bridge-studio-writes.ts` and `@forge/knowledge`'s `spawnBrainFix` all share, so no rank-1-or-above package copies it. `isAlive` is an injected parameter (kernel is rank 1; the real `isTurnAlive` is rank 4). |
-| packages/knowledge/index.ts | knowledge | verbatim | 110 |
+| packages/knowledge/index.ts | knowledge | verbatim | 111 |
 | packages/library/index.ts | library | verbatim | 114 |
 | packages/projects/index.ts | projects | verbatim | 109 |
 | packages/projects/project-roster.ts | projects | verbatim | 475 |

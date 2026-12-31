@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-245 files, 1370 sink calls; 185 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 77, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+244 files, 1369 sink calls; 184 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 76, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -212,7 +212,6 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/sessions/kinds/fix-turn.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/kinds/instructions.ts` | 3 | unclassified |  |  |  |
 | `packages/sessions/kinds/kind-turn.ts` | 1 | guarded |  |  | no request field |
-| `packages/sessions/kinds/project-brain.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/session-readability.ts` | 3 | guarded | `resolveGuardedPath` | exec | `GET /api/studio/sessions/:kind/:sessionId` (the LEGACY arm), and the four pre-existing `apps/forge/ui-bridge.ts` call sites that now… |
 | `packages/sessions/session-resolution.ts` | 1 | unclassified |  |  |  |
 | `packages/sessions/session-status-io.ts` | 6 | unclassified |  |  |  |

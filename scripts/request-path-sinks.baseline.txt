@@ -623,7 +623,6 @@ packages/sessions/kinds/instructions.ts existsSync 1
 packages/sessions/kinds/instructions.ts mkdirSync 1
 packages/sessions/kinds/instructions.ts writeFileSync 1
 packages/sessions/kinds/kind-turn.ts rmSync 1
-packages/sessions/kinds/project-brain.ts mkdirSync 1
 packages/sessions/session-readability.ts openSync 1
 packages/sessions/session-readability.ts readFileSync 1
 packages/sessions/session-readability.ts statSync 1
