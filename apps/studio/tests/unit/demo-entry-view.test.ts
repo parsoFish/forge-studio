@@ -19,7 +19,6 @@ function session(overrides: Partial<DemoSessionSummary>): DemoSessionSummary {
     hasLockedDemo: false,
     iteration: 1,
     prompt: '',
-    demoUrl: null,
     ...overrides,
   };
 }

@@ -42,7 +42,7 @@ import { type AuthoringPackageKind, isAuthoringPackageKind } from '@/lib/authori
 //     briefing/answer box, and the per-question `ArchitectQuestionForm`
 //     path for a real interview round).
 //   - `verdict` → `SessionVerdictAffordance.tsx` (approve/reject/revise, the
-//     generation picker, the authoring package-id field). See that file's
+//     authoring package-id field). See that file's
 //     own header for the render contract each kind pins.
 // `staged-review` / `next-turn` stay HIDDEN entirely (W6-B9 reviewer fix;
 // previously rendered disabled with a "not yet wired" label). B4 returns 501

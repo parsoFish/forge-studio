@@ -188,8 +188,6 @@ export type InstructionsSessionSummary = {
   currentInstructionsFile: string | null;
   /** A CLAUDE.md approve leaves untouched beside AGENTS.md, or null (forge-mfv5.1.13). */
   legacyInstructionsFile: string | null;
-  /** Bridge-relative URL to the pending AGENTS.draft.md, or null until drafted. */
-  draftUrl: string | null;
   /** Milliseconds since the last sign of life (heartbeat mtime or status.updated_at).
    *  Use this to detect a stalled runner. Derived from `lifecycle.idleMs`
    *  (W8-A2, ON-7 defect 1). */
@@ -248,7 +246,8 @@ export async function startInstructions(input: {
 //
 // Mirrors the instructions client: an operator-driven, file-checkpointed runner
 // that authors a managed project's DEMO.html (generate → review → lock). The
-// DEMO.html lives in the project repo (.forge/demo/), served via `demoUrl`.
+// DEMO.html lives in the project repo (.forge/demo/); each generation's copy is served via
+// `demoGenerationFileUrl`.
 
 export type DemoBuilderPhase =
   | 'briefing'
@@ -271,8 +270,6 @@ export type DemoSessionSummary = {
   hasLockedDemo: boolean;
   iteration: number;
   prompt: string;
-  /** Bridge-relative URL to the generated DEMO.html, or null until generated. */
-  demoUrl: string | null;
   /** Milliseconds since the last sign of life (heartbeat mtime or status.updated_at).
    *  Use this to detect a stalled runner. Derived from `lifecycle.idleMs`
    *  (W8-A2, ON-7 defect 1). */
@@ -462,25 +459,8 @@ export async function listDemoElements(): Promise<DemoElementSummary[]> {
   return body.elements ?? [];
 }
 
-// Every demo-builder revise POSTs through the generic `verdict` affordance
-// (`awaiting-review-verdict`) — this client carries no separate feedback
-// wrapper for it (row 206, forge-8vfn.8.5.56: `/api/demo-builder/feedback`
-// has no forge-ui caller).
-
-export async function demoBuilderLock(input: {
-  project: string;
-  sessionId: string;
-  /** R4-16 (D6): names which generation snapshot to lock — validated
-   *  server-side (integer >= 1) BEFORE any write. Omitted = lock the
-   *  current/live sample (the pre-R4-16 behaviour, unchanged). */
-  generation?: number;
-}): Promise<{ ok: boolean; error?: string }> {
-  return bridgePost('/api/demo-builder/lock', input);
-}
-
-// Abandon rides the same generic `verdict` affordance — this client carries
-// no separate abandon wrapper (row 206, forge-8vfn.8.5.56:
-// `/api/demo-builder/abandon` has no forge-ui caller).
+// Every demo-builder write after `/start` (brief, revise, lock, abandon)
+// POSTs through the generic affordance route — no wrapper here.
 
 // ---- Reflection (the third human moment, in-UI) -------------------------
 
