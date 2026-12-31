@@ -57,7 +57,7 @@ flowchart TB
 
     subgraph STUDIO["Forge Studio — the ONE product · forge studio · D-12"]
         direction LR
-        AR["1 · Architect<br/>idea → PLAN gate → INIT-*.md<br/>/architect/&lt;sid&gt;"]
+        AR["1 · Architect<br/>idea → PLAN gate → INIT-*.md<br/>/sessions/architect/&lt;sid&gt;"]
         RV["5 · Review/Reflect<br/>structured demo, approve/send-back<br/>/artifact/&lt;cycleId&gt;"]
     end
 
