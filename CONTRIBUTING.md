@@ -34,12 +34,12 @@ npm run stories        # headless operator stories (video + DOM assertions + how
 Conventional commits, no exceptions:
 
 ```
-feat: add gemini runtime adapter behind the runtime seam
+feat: add a webhook trigger kind behind the trigger seam
 fix: unifier exits non-zero when no WI branches found
 refactor: extract cycle helpers to cycle-helpers.ts
-docs: extend SPEC §1 with Gemini realization gap
-test: add aider adapter conformance suite
-chore: update @google/genai to 0.7
+docs: extend SPEC §2 with the trigger-kind contract
+test: add trigger-kind conformance suite
+chore: update @anthropic-ai/claude-agent-sdk
 ```
 
 No AI-attribution lines (`Co-authored-by: …`) in commit messages.
@@ -56,10 +56,9 @@ If your change conflicts with or supersedes a decision in `DECISIONS.md` or `SPE
 
 The three seams that accept new implementations without touching core orchestration are documented in the published Extension seams reference:
 
-1. **RuntimeAdapter** — plug in a new LLM SDK or agentic coder (`packages/agents/_adapters/`).
-2. **KbBackend** — the brain's storage seam (`packages/knowledge/kb-backend.ts`). Filesystem-only today (`FilesystemKbBackend`); the seam is present for a future second backend.
-3. **Flow** — add a new agent workflow (`studio/flows/`).
-4. **Skill/agent** — define a new phase agent (`skills/`).
+1. **KbBackend** — the brain's storage seam (`packages/knowledge/kb-backend.ts`). Filesystem-only today (`FilesystemKbBackend`); the seam is present for a future second backend.
+2. **Flow** — add a new agent workflow (`studio/flows/`).
+3. **Skill/agent** — define a new phase agent (`skills/`).
 
 Read that guide before starting extension work.
 

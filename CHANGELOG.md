@@ -711,7 +711,7 @@ real data-table dispatch and a second, gated implementation behind it).
   (`available: false` until provisioned):
   - **Gemini** `RuntimeAdapter` — `loops/_adapters/gemini` (needs `@google/genai` + `GEMINI_API_KEY`).
   - **Aider** dev-loop `RuntimeAdapter` — `loops/_adapters/aider` (needs the Aider CLI + a model key).
-  - Adapters are wired in `loops/_adapters/registry.ts` and surfaced in `studio/catalog.yaml`.
+  - Adapters are wired in the adapter registry and surfaced in `studio/catalog.yaml`.
 
 #### M7 — Studio consolidation (Forge Studio is the one product)
 

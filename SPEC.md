@@ -47,8 +47,6 @@ platform bakes execution machinery only: executors, gates, budgets, guards.
   constant hand-coded per agent.
 - **Capabilities are composed, not restated.** Shared capabilities are skills the
   agent invokes; a capability lives in one skill, not once per agent.
-- **The runtime is swappable.** Spawns go through the pinned SDK query or the
-  runtime-adapter registry, and every adapter passes the conformance suite.
 - **Every spawn site honours bound hooks.** A file that can spawn an agent wires
   hook dispatch or carries a named exemption; a hook bound to an agent is never
   shown as carried while it cannot fire.
@@ -65,7 +63,6 @@ platform bakes execution machinery only: executors, gates, budgets, guards.
 - A spawn that emits no structured event to the JSONL event log.
 
 **enforced by:** `packages/agents/tests/contract/pinned-sdk-query.enforce.test.ts` ·
-`packages/agents/tests/contract/conformance.test.ts` ·
 `packages/agents/tests/contract/hook-dispatch-coverage.test.ts` ·
 `packages/agents/tests/contract/skill-md-fidelity.test.ts` ·
 `packages/stations/tests/contract/band-def-generalisation.test.ts`; prompt intent
