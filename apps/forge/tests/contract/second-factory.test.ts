@@ -41,9 +41,9 @@ import {
   makeFixture,
   stubQueryFn,
   validFindingsJson,
+  runAdversarialReview as realRunAdversarialReview,
   type Fixture,
 } from '@forge/stations/testing';
-import { runAdversarialReview as realRunAdversarialReview } from '@forge/stations';
 import { CLASS_PROFILES } from '@forge/factory/class-profiles.ts';
 
 const SECOND = 'forge-docs';

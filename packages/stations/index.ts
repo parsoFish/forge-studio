@@ -25,7 +25,6 @@ export { type DemoPlannerPort, type DemoPlannerInput, type DemoPlannerOutcome } 
 
 // ---- Bands the assembly binds statically (apps/forge/factory-wiring.ts) ----
 export { runReflector } from './phases/reflector.ts';
-export { runAdversarialReview } from './phases/adversarial-review.ts';
 export { runReleaseFinalize } from './phases/release-finalize.ts';
 export { reconcileReflectFeedback } from './reflect-reconcile.ts';
 export { rerunReflector } from './reflector-rerun.ts';

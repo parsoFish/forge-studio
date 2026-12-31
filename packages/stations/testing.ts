@@ -10,6 +10,7 @@
  * convenience; a dedicated subpath keeps the distinction the brief asks for.
  */
 export { settleWiOutcome, assertOutcomesSettled, type WiOutcome } from './phases/developer-loop.ts';
+export { runAdversarialReview } from './phases/adversarial-review.ts';
 export { runProjectManager, type PmQueryFn } from './phases/project-manager.ts';
 export { type NodeExecutor, integrateDeliveryFailure } from './phases/executor-table.ts';
 export { deriveDemoModel } from './phases/derive-demo-model.ts';

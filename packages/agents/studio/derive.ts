@@ -92,8 +92,8 @@ export function deriveAgentSpec(skillPathFromRoot: string, root = FORGE_ROOT): P
     allowedTools: def.allowedTools,
     disallowedTools: def.disallowedTools,
     // SPEC §1: carry the SKILL.md runtime.sdk through to the spec so the
-    // orchestrator can spawn the phase on a non-claude runtime. Previously
-    // dropped here; resolveSdkId gates it at the dev-loop call site.
+    // spawn can refuse a runtime with no usable adapter. `resolveSdkId` does
+    // that in `runAgent` and in the developer loop.
     sdk: def.runtime.sdk,
     // SPEC §5: omit the key entirely for strategy:fixed (never
     // set to `undefined`) so the M0 frontmatter-regression literal-equality
