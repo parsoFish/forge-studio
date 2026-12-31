@@ -1,5 +1,5 @@
 import { REPO_ROOT, setupRealAuthoring } from './test-fixtures/interactive-runner-fixtures.ts';
-import { logger, neverCalledQueryFn, noopAgentQueryFn, snapshotDir } from './test-fixtures/interactive-runner-fixtures.ts';
+import { logger, neverCalledQueryFn, snapshotDir } from './test-fixtures/interactive-runner-fixtures.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { type QueryFn } from '../../interactive-session.ts';
 import { writeSessionStatus, readSessionStatus } from '../../interactive-session.ts';
 
 // ===========================================================================
-// R4-19-F2 — the REAL "kb-cleanup" descriptor (brain-maintenance), loaded
+// R4-19-F2 — the REAL "kb-cleanup" descriptor, loaded
 // from the REAL, checked-in studio/session-kinds.yaml (REPO_ROOT — already
 // defined above by the R4-21 phase 2 block), never a hand-built fixture.
 // Mirrors setupRealAuthoring's exact pattern immediately above: every test
@@ -55,7 +55,7 @@ function setupRealKbCleanup(): RealKbCleanupFixture {
   if (!descriptor.turnSpec) {
     throw new Error(
       'REPO_ROOT/studio/session-kinds.yaml "kb-cleanup" row has no turnSpec — this IS the RED this suite pins: loadSessionKinds(REPO_ROOT) ' +
-        'must return "kb-cleanup" WITH a turnSpec whose 3 phase rows (drafting -> awaiting-approval -> applied) match the task brief\'s table.',
+        'must return "kb-cleanup" WITH a turnSpec.',
     );
   }
   const root = mkdtempSync(join(tmpdir(), 'interactive-runner-real-kbcleanup-'));
@@ -109,87 +109,6 @@ test('R4-19-F2 BYPASS-REFUSAL: a kb-cleanup session at awaiting-approval does NO
   assert.equal(result.phase, 'awaiting-approval', 'the phase must not advance — awaiting-approval deliberately carries no `next` in the real yaml (the approval gate)');
   assert.equal(readSessionStatus<KbCleanupTestStatus>(fx.sessionDir)?.phase, 'awaiting-approval', 'status.json on disk must still read awaiting-approval after the re-run');
   assert.ok(!existsSync(join(fx.forgeRoot, 'brain')), 'nothing may be written into the brain by a re-run sitting at the approval gate');
-});
-
-// ---------------------------------------------------------------------------
-// The drafting -> awaiting-approval transition is gated on real output.
-// ---------------------------------------------------------------------------
-
-// Kills: a real "kb-cleanup" yaml row whose drafting phase omits `writes:
-// [plan]` entirely (which would silently let an empty draft advance with no
-// refusal — the exact ghost-turn shape the generic P1 refusal above exists
-// to catch, now pinned against THIS kind's own production row rather than
-// only the synthetic test-kind fixture); an implementation that special-
-// cases kb-cleanup to skip that generic refusal.
-test('R4-19-F2: the real kb-cleanup descriptor\'s drafting phase declares writes:[plan] — a turn that produces NOTHING under plan/ refuses the advance loudly rather than persisting a ghost turn, and status.json stays byte-unchanged', async () => {
-  const fx = setupRealKbCleanup();
-  mkdirSync(fx.sessionDir, { recursive: true });
-  writeSessionStatus<KbCleanupTestStatus>(fx.sessionDir, {
-    session_id: fx.sessionId,
-    phase: 'drafting',
-    updated_at: new Date().toISOString(),
-    kb_id: 'fixture-kb',
-  });
-  const statusPath = join(fx.sessionDir, 'status.json');
-  const statusBefore = readFileSync(statusPath, 'utf8');
-  // Precondition, asserted before reading any verdict.
-  assert.equal(readSessionStatus<KbCleanupTestStatus>(fx.sessionDir)?.phase, 'drafting', 'arrange: seeded status must start in drafting');
-
-  await assert.rejects(
-    () =>
-      runInteractiveTurn(fx.descriptor, {
-        sessionId: fx.sessionId,
-        project: 'proj',
-        forgeRoot: fx.forgeRoot,
-        logsRoot: fx.logsRoot,
-        // Deliberately does NOT create plan/ — the agent produced nothing.
-        queryFn: noopAgentQueryFn(),
-        logger: logger(fx.logsRoot, fx.sessionId),
-      }),
-    (err: Error) => {
-      assert.match(err.message, /kb-cleanup/, 'error must name the session kind');
-      assert.match(err.message, /drafting/, 'error must name the phase');
-      assert.match(err.message, /plan/, 'error must name the empty writes: entry');
-      return true;
-    },
-  );
-
-  assert.equal(readFileSync(statusPath, 'utf8'), statusBefore, 'status.json must be BYTE-UNCHANGED after the refusal');
-});
-
-// Positive control for the test above — proves the refusal is not blanket:
-// a real, populated plan/ file still advances normally to awaiting-approval.
-test('R4-19-F2 (positive control): the real kb-cleanup descriptor\'s drafting phase, WITH a real plan/cleanup-plan.md written, advances normally to awaiting-approval', async () => {
-  const fx = setupRealKbCleanup();
-  mkdirSync(fx.sessionDir, { recursive: true });
-  writeSessionStatus<KbCleanupTestStatus>(fx.sessionDir, {
-    session_id: fx.sessionId,
-    phase: 'drafting',
-    updated_at: new Date().toISOString(),
-    kb_id: 'fixture-kb',
-  });
-  assert.equal(readSessionStatus<KbCleanupTestStatus>(fx.sessionDir)?.phase, 'drafting', 'arrange: seeded status must start in drafting');
-
-  const queryFn: QueryFn = () => {
-    async function* gen(): AsyncGenerator<unknown> {
-      mkdirSync(join(fx.sessionDir, 'plan'), { recursive: true });
-      writeFileSync(join(fx.sessionDir, 'plan', 'cleanup-plan.md'), '- [edge.dangling] brain/x/themes/y.md — repoint at z.\n');
-      yield { type: 'result', total_cost_usd: 0.01 };
-    }
-    return gen();
-  };
-
-  const result = await runInteractiveTurn(fx.descriptor, {
-    sessionId: fx.sessionId,
-    project: 'proj',
-    forgeRoot: fx.forgeRoot,
-    logsRoot: fx.logsRoot,
-    queryFn,
-    logger: logger(fx.logsRoot, fx.sessionId),
-  });
-
-  assert.equal(result.phase, 'awaiting-approval', 'the real kb-cleanup turnSpec\'s drafting row must declare next: awaiting-approval');
-  assert.equal(readSessionStatus<KbCleanupTestStatus>(fx.sessionDir)?.phase, 'awaiting-approval', 'status.json on disk must reflect the advanced phase');
 });
 
 // ===========================================================================

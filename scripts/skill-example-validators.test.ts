@@ -41,7 +41,7 @@
  *     `answers` object is interpolated into a prompt as free text —
  *     `brainQueryResults: string` — never JSON-parsed or schema-checked by
  *     any forge package) — not swept.
- *   Every other skill's SKILL.md (brain-fix, brain-lint, brain-maintenance,
+ *   Every other skill's SKILL.md (brain-fix, brain-lint,
  *     demo, forge-onboard-project, project-scoped-review, reflector, …)
  *     carries no worked example of a machine-validated format — only CLI
  *     usage lines, free-text templates, or prose "for example" mentions —

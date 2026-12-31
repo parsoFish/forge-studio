@@ -87,7 +87,7 @@ export function isStudioAgent(skillMdPath: string): boolean {
  * (`listAgentDefinitions`) — it says nothing about whether the SKILL.md
  * itself is a valid studio agent with a real capability envelope to read.
  * Every kickoff-only system agent (demo-builder, instructions-creator,
- * brain-maintenance, creation-agent, project-brain-builder) sets
+ * creation-agent, project-brain-builder) sets
  * `library:false` for exactly that roster reason, yet still declares a real
  * `runtime:` block the session-kickoff page's model-tier picker needs (W6-B6
  * fix). Used by the capability-only route (`GET

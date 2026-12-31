@@ -1,6 +1,6 @@
 /**
  * bridge-agent-dispatch — the detached-runner spawn machinery (architect /
- * instructions / demo-builder / project-brain / authoring / kb-cleanup turns,
+ * instructions / demo-builder / project-brain / authoring turns,
  * plus the generic `forge agent dispatch` spawn) and the one architect route
  * that stayed host-side.
  *
@@ -105,7 +105,7 @@ export { newRunStamp };
  *  future rename of either side drifts silently: ensureSessionTail just
  *  no-ops (ensureTailFor's existsSync guard swallows the miss), so a
  *  session's WS tail would quietly stop activating with no error anywhere. */
-export type SpawnableAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring' | 'kb-cleanup';
+export type SpawnableAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring';
 
 export const SPAWN_AGENT_SPECS: Record<SpawnableAgentId, { argvPrefix: readonly string[]; logPrefix: string }> = {
   architect: { argvPrefix: ['architect', 'run'], logPrefix: 'architect' },
@@ -113,10 +113,6 @@ export const SPAWN_AGENT_SPECS: Record<SpawnableAgentId, { argvPrefix: readonly 
   'demo-builder': { argvPrefix: ['demo-builder', 'run'], logPrefix: 'demo' },
   'project-brain': { argvPrefix: ['project-brain', 'run'], logPrefix: 'project-brain' },
   authoring: { argvPrefix: ['agent', 'run', 'authoring'], logPrefix: 'authoring' },
-  // R4-19-F2 — the kb-cleanup session, riding the SAME generic
-  // runInteractiveTurn spine as authoring (SPEC §5): `forge agent run
-  // kb-cleanup <sid> --project <p>`.
-  'kb-cleanup': { argvPrefix: ['agent', 'run', 'kb-cleanup'], logPrefix: 'kb-cleanup' },
 };
 
 /** Spawn one `<agentId>`-runner turn as a detached child (the scheduler-daemon

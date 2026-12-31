@@ -434,7 +434,7 @@ export function runBrainLintFullMemoized(forgeRoot: string): RunBrainLintResult 
  * with this fresh result, keyed on a fingerprint computed AFTER the fresh
  * run. Reviewer-flagged (2026-08-15): a post-mutation re-lint that runs
  * moments after a PRE-mutation `runBrainLintFullMemoized` read in the same
- * function (`runBrainConsolidateNow`, packages/knowledge/bridge-studio-kbs.ts) cannot trust
+ * function cannot trust
  * the memo it may have just seeded — a size-neutral write landing in the
  * same millisecond as the pre-mutation read is exactly the blind spot
  * `statWalkFingerprint` accepts by design (same trade-off D-27 names for
@@ -450,8 +450,7 @@ export function runBrainLintFullMemoized(forgeRoot: string): RunBrainLintResult 
  *
  * Every OTHER full-scope call site (a pre-mutation read, or a route that
  * performs no write of its own — `attachKbLintSummaries`, `buildKbHealth`,
- * `computeAgentCleanupFindings` and `runBrainConsolidateNow`'s own initial
- * scan) stays on
+ * `computeAgentCleanupFindings`) stays on
  * `runBrainLintFullMemoized` — forcing every read would defeat the whole
  * point of W6-P2.
  */

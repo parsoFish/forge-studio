@@ -239,7 +239,7 @@ test('COMPLEMENT PIN: over the REAL, live-loaded roster, resolveDispatchableAgen
   //
   // W6-CR-3 had added exactly one: `community-refresh`, the only interactive
   // session-kind agent that declared `library: true` (every other one —
-  // creation-agent / brain-maintenance / demo-builder / instructions-creator /
+  // creation-agent / demo-builder / instructions-creator /
   // project-brain-builder — declares `library: false` and so never enters
   // `listAgentDefinitions`'s roster at all). W8-B5b retired that session kind:
   // its work is now done by a deterministic, LLM-free refresh

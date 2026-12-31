@@ -27,7 +27,6 @@ import { classifyKbEdit, buildUnifiedDiff, snapshotKbFiles, diffKbSnapshot } fro
 import { runKbDrain } from '../../bridge-studio-kb-drain.ts';
 import { noKbEdits } from '../../kb-drain-edit-soundness.ts';
 import { approveKbCleanup } from '../../bridge-studio-kbs.ts';
-import { deriveKbActiveJob } from '../../kb-job-state.ts';
 import type { Finding } from '../../brain-lint.ts';
 
 // ---------------------------------------------------------------------------
@@ -467,41 +466,38 @@ test('approveKbCleanup — a draft target that IS the kb brain dir itself is ref
   }
 });
 
-test('approveKbCleanup — the consolidate path stakes its log dir SYNCHRONOUSLY, so deriveKbActiveJob sees it', async () => {
-  // Without the synchronous stake-out, runBrainConsolidateNow only creates
-  // `_logs/_brainfix-<runId>/` at its own terminal write — minutes of real
-  // agent turns during which the knowledge-05 mutual gate reported NO active
-  // job for this KB, so index/delete/drain were all still dispatchable
-  // against the files this run was editing.
-  const root = mkdtempSync(join(tmpdir(), 'kb-approve-consolidate-'));
-  const prevNoSpawn = process.env.FORGE_ARCHITECT_NO_SPAWN;
-  process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
+test('approveKbCleanup — a session that carries no draft_apply is refused BEFORE the claim: 422, nothing queued, still awaiting-approval', async () => {
+  // The drain is the only thing that mints a kb-cleanup session, and it always
+  // parks at least one draft. A session without one has nothing to apply:
+  // approving it must not stamp it applied, and must not claim it either.
+  const root = mkdtempSync(join(tmpdir(), 'kb-approve-nodraft-'));
   try {
     const brainDir = join(root, 'brain', 'ckb');
     mkdirSync(join(brainDir, 'themes'), { recursive: true });
-    writeFileSync(join(brainDir, 'kb.yaml'), 'id: ckb\nname: ckb\nbinding: { kind: unique }\ndesc: consolidate fixture.\n');
-    mkdirSync(join(root, '_logs'), { recursive: true });
-
+    writeFileSync(join(brainDir, 'kb.yaml'), 'id: ckb\nname: ckb\nbinding: { kind: unique }\ndesc: no-draft fixture.\n');
     const logsRoot = join(root, '_logs');
     const sid = '2026-08-21T09-00-00-w7b2rev';
-    const sessionDir = join(logsRoot, '_sessions', '.kb-ckb', '_kb-cleanup', sid);
-    mkdirSync(sessionDir, { recursive: true });
-    writeFileSync(join(sessionDir, 'status.json'), JSON.stringify({
-      session_id: sid, project: '.kb-ckb', phase: 'awaiting-approval', kb_id: 'ckb',
-    }, null, 2));
+    const dirSegs = ['_sessions', '.kb-ckb', '_kb-cleanup', sid];
+    const statusPath = join(logsRoot, ...dirSegs, 'status.json');
+    mkdirSync(join(logsRoot, ...dirSegs), { recursive: true });
 
-    // NOT awaited: everything up to the first `await` runs in this tick, which
-    // is exactly the window the gate was blind in.
-    const pending = approveKbCleanup(root, logsRoot, ['_sessions', '.kb-ckb', '_kb-cleanup', sid], { sessionStatusIo: testSessionStatusIo });
-    const job = deriveKbActiveJob(root, 'ckb');
-    assert.ok(job, 'the just-dispatched consolidate must be visible to deriveKbActiveJob immediately');
-    assert.equal(job.kind, 'consolidate');
-
-    const outcome = await pending;
-    assert.equal(outcome.ok, true, JSON.stringify(outcome));
-    assert.equal(job.runId, outcome.ok === true ? outcome.runId : '', 'the visible job is THIS dispatch, not some other run');
+    for (const draftApply of [undefined, []]) {
+      const before = JSON.stringify({
+        session_id: sid, project: '.kb-ckb', phase: 'awaiting-approval', kb_id: 'ckb',
+        ...(draftApply ? { draft_apply: draftApply } : {}),
+      }, null, 2);
+      writeFileSync(statusPath, before);
+      const outcome = await approveKbCleanup(root, logsRoot, dirSegs, { sessionStatusIo: testSessionStatusIo });
+      assert.equal(outcome.ok, false, JSON.stringify(outcome));
+      assert.equal(outcome.ok === false ? outcome.status : 0, 422);
+      assert.match(outcome.ok === false ? outcome.error : '', /no draft_apply/);
+      assert.equal(readFileSync(statusPath, 'utf8'), before, 'a pre-claim refusal leaves status.json byte-unchanged');
+    }
+    assert.deepEqual(
+      readdirSync(logsRoot).filter((n) => n.startsWith('_brainfix-')), [],
+      'no run log dir may be staked out for a refused approval',
+    );
   } finally {
-    process.env.FORGE_ARCHITECT_NO_SPAWN = prevNoSpawn;
     rmSync(root, { recursive: true, force: true });
   }
 });

@@ -285,7 +285,7 @@ alongside it (0.7.0 was tagged without its own section).
   judgment-tier checks — `duplicate-theme` and `dangling-edge` (which found 2
   real dangling edges in forge's own brain) — and a `kb-cleanup` interactive
   session kind ships as pure turnSpec data on the ADR-043 primitive (no new
-  orchestrator runner), with `skills/brain-maintenance/SKILL.md` structurally
+  orchestrator runner), with its brain-maintenance skill structurally
   excluded from brain-ingest and a cleanup-plan approval flow driven by the
   kb-maintain journey.
 - **List-level KB health (UI honesty pass).** The `GET /api/studio/kbs`

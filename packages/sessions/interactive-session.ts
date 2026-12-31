@@ -647,7 +647,7 @@ export async function runAgentTurn(args: {
   //   - `permissionMode: 'acceptEdits'` auto-accepts Write/Edit/MultiEdit/
   //     NotebookEdit at the SDK level;
   //   - `allowedTools` pre-approves every listed name, and every real
-  //     turnSpec agent (brain-maintenance / creation-agent SKILL.md) lists
+  //     turnSpec agent (creation-agent SKILL.md) lists
   //     `Write` there.
   // Live evidence: the operator's community-refresh 2026-08-18T12-54-32 turn
   // ran with a non-empty writeRoots and still wrote three files under

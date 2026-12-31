@@ -883,7 +883,7 @@ test('R4-17 AT-122 (D10): sessionArtifactView: an UNRECOGNISED artifact kind THR
 
 // ===========================================================================
 // R4-19-F2 — cleanupPlanView, the NEW renderer for the "cleanup-plan"
-// artifact kind (kb-cleanup's brain-maintenance session), plus
+// artifact kind (the kb-cleanup session), plus
 // sessionArtifactView's dispatch. TEST-FIRST PIN: the export
 // does not exist yet — module-not-found on this one named import resolves to
 // `undefined` per this file's esbuild-named-export convention (see the

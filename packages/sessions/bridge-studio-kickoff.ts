@@ -1,21 +1,15 @@
 /**
- * bridge-studio-kickoff.ts — the four routes that MINT an interactive session,
+ * bridge-studio-kickoff.ts — the routes that MINT an interactive session,
  * carved out of `apps/forge/ui-bridge.ts`.
  *
- * These four sit together for the reason T1 ruling 17 gives: a route that mints
+ * They sit together for the reason T1 ruling 17 gives: a route that mints
  * an interactive session belongs to the sessions kind, whichever pillar's URL
- * prefix it wears. Two of them arrived here as HANDOFFS from other lanes and
- * close with this carve:
+ * prefix it wears. One of them arrived here as a HANDOFF from another lane:
  *
  *  - **L12** `POST /api/studio/authoring/start` — library's row; it mints an
  *    authoring session.
- *  - **K10** `POST /api/studio/kbs/:id/cleanup/start` — knowledge's row; an
- *    18th KB route that was implemented INLINE in the host and so was invisible
- *    to the KB seam's handler-file-derived list of 17. It mints a kb-cleanup
- *    session.
  *
- * Both were verified disjoint from their neighbouring tables — `knowledgeRoutes`
- * anchors its KB routes at a different segment count, and `projectsRoutes`' `:id`
+ * It was verified disjoint from its neighbouring tables — `projectsRoutes`' `:id`
  * pattern does not reach `/onboarding/active`. That disjointness is a property
  * of the SIBLINGS' current patterns, so `tests/contract/routes-table.test.ts`
  * pins it against the ASSEMBLED table rather than assuming it.
@@ -30,12 +24,10 @@ import type { ModelTier } from '@forge/agents';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { allowedOrigin, createLogger, defaultConfigPath, loadConfig, resolveProjectsDir, sanitizeError, sendJson, sendIfDispatchRefused, KB_ID_RE, SAFE_ID_RE, decodeUrlPart } from '@forge/kernel';
+import { allowedOrigin, createLogger, defaultConfigPath, loadConfig, resolveProjectsDir, sanitizeError, sendJson, sendIfDispatchRefused, SAFE_ID_RE, decodeUrlPart } from '@forge/kernel';
 import { isSafeRunId } from '@forge/kernel';
 import { guardedReadDir, guardedWriteFile, resolveGuardedPath, sessionDirSegments, sessionKindSegments } from '@forge/kernel';
 import { readAnswersBody, type AffordanceRouteContext } from './bridge-studio-sessions-affordance-shell.ts';
-import { activeJobReason, deriveKbActiveJob } from '@forge/knowledge';
-import { computeAgentCleanupFindings, loadKbDescriptors, KB_SEEDING_ANCHOR_PREFIX, KB_CLEANUP_KIND_DIR } from '@forge/knowledge';
 import { resolveContainedProjectDir } from '@forge/projects';
 import { deriveAgentSpec } from '@forge/agents';
 import { skillPathRelative } from '@forge/library';
@@ -387,142 +379,6 @@ export async function handleKickoffRoutes(
     return true;
   }
 
-  // POST /api/studio/kbs/:id/cleanup/start — R4-19-F2, the kb-cleanup
-  // session's kickoff route (SPEC §5, brain-maintenance /
-  // cleanup-plan). Mirrors `POST /api/studio/authoring/start` immediately
-  // above where the shapes match: the KB id is validated with KB_ID_RE
-  // BEFORE any fs call, a server-generated `sessionId` (never
-  // request-derived), and `spawnAgentTurn` rides the SAME generic
-  // `runInteractiveTurn` spine via the `kb-cleanup` SPAWN_AGENT_SPECS row
-  // above.
-  //
-  // Session-dir anchor: the KB-create hand-off's own rule, by reuse rather
-  // than restatement (`packages/knowledge/bridge-studio-kbs.ts` ~:1189) — a
-  // project-bound KB anchors under its own discovered project; every other
-  // binding kind anchors under `KB_SEEDING_ANCHOR_PREFIX + id`, the carve-out
-  // that keeps `discoverProjects` from surfacing a phantom project for it.
-  //
-  // No `resolveContainedProjectDir`/mkdir-then-realpath-verify-parent shape
-  // here (unlike authoring/start): `guardedWriteSessionStatus`
-  // (packages/sessions/interactive-session.ts) already realpath-guards the whole
-  // `sessionDirSegments(sessionProject, KB_CLEANUP_KIND_DIR, sessionId)+status.json` path AND
-  // creates the session dir (`mkdirSync(dirname(p), {recursive:true})`) as
-  // part of the SAME guarded write — a project (or a fresh `.kb-<id>`
-  // anchor) need not pre-exist, mirroring the KB-create hand-off's own
-  // session write exactly.
-  const kbCleanupStartMatch = url.match(/^\/api\/studio\/kbs\/([^/]+)\/cleanup\/start$/);
-  if (method === 'POST' && kbCleanupStartMatch) {
-    const kbId = decodeUrlPart(kbCleanupStartMatch[1]);
-    try {
-      if (!KB_ID_RE.test(kbId)) {
-        sendJson(res, 400, { error: 'invalid kb id' }, origin);
-        return true;
-      }
-      const kb = loadKbDescriptors(ctx.forgeRoot).find((k) => k.id === kbId);
-      if (!kb) {
-        sendJson(res, 404, { error: `unknown kb: ${kbId}` }, origin);
-        return true;
-      }
-
-      // W7-B2 (knowledge-05): a cleanup plan drafted against a KB a drain/
-      // consolidate is actively mutating is stale on arrival — refuse with
-      // the same reason the action group shows.
-      const kbActiveJob = deriveKbActiveJob(ctx.forgeRoot, kbId);
-      if (kbActiveJob) {
-        sendJson(res, 409, { error: activeJobReason(kbActiveJob), runId: kbActiveJob.runId }, origin);
-        return true;
-      }
-
-      // SPEC §5 (wave-6) — validated EARLY, against the real
-      // brain-maintenance SKILL.md envelope (the kb-cleanup session's agent —
-      // see studio/session-kinds.yaml's `kb-cleanup` row).
-      const body = (await ctx.readBody()) as { modelTier?: unknown };
-      const modelTierResult = resolveKickoffModelTier('brain-maintenance', body.modelTier);
-      if (!modelTierResult.ok) {
-        sendJson(res, 400, { error: modelTierResult.error }, origin);
-        return true;
-      }
-
-      const ceiling = resolveStartCeilingFor(ctx, 'brain-maintenance'); // forge-nk1y.5: before any session dir
-      if (!ceiling.ok) { sendJson(res, 409, { error: ceiling.error }, origin); return true; }
-
-      const sessionProject = kb.binding.kind === 'project' ? kb.binding.ref : `${KB_SEEDING_ANCHOR_PREFIX}${kbId}`;
-      const sessionId = newArchitectSessionId();
-
-      // A LIVE, KB-scoped brain-lint pass — the honest per-KB scoping
-      // buildKbHealth uses (packages/knowledge/bridge-studio-kbs.ts's
-      // computeAgentCleanupFindings), never a fabricated/hardcoded []. This
-      // IS the turn input the agent reads as read-only context
-      // (packages/sessions/interactive-runner.ts's `buildTurnPrompt` inlines the
-      // whole status object) — it is NOT the cleanup-plan artifact's source
-      // of truth: the artifact re-derives live from a FRESH scan at read
-      // time (derive-don't-store, packages/sessions/studio/session-transcript.ts's
-      // `deriveCleanupPlan`). Never "optimise" the renderer into reading
-      // this stored copy back — a resolved finding after this snapshot
-      // would then never show as cleared.
-      const findings = computeAgentCleanupFindings(ctx.forgeRoot, kbId);
-
-      // The session dir lives under the logs root (forge-8vfn.8.5.58).
-      mkdirSync(ctx.logsRoot, { recursive: true });
-
-      // W8-B3 (ON-5) — the operator's request, recorded as the session's
-      // opening turn. Written through the SAME guarded leaf sibling as
-      // status.json below, so a symlinked `prompt.md` planted inside a real
-      // session dir is refused rather than followed (`guardedWriteFile`
-      // creates the parent dir itself, so it does not need status.json to
-      // have run first).
-      //
-      // ORDER IS LOAD-BEARING, and this is the second write on a path that
-      // used to have exactly one: `status.json` is what makes a session dir a
-      // SESSION. `readGuardedSessionIndexSummary` returns null without it and
-      // `collectStudioSessionIndexRows` skips the row; the shell route 404s.
-      // So the existence marker goes LAST, and any failure here leaves a
-      // directory that no surface can see — rather than a live-looking
-      // session at phase `drafting` with an empty record and no agent ever
-      // spawned, which is unrecoverable except by hand. This needs no
-      // rollback and adds no unguarded fs sink.
-      if (guardedWriteFile(
-        ctx.logsRoot,
-        [...sessionDirSegments(sessionProject, KB_CLEANUP_KIND_DIR, sessionId), 'prompt.md'],
-        renderKbCleanupPrompt(kbId, kb.binding, findings.length),
-      ) === null) {
-        sendJson(res, 500, { error: `kb-cleanup start: session prompt.md for kb "${kbId}" failed containment` }, origin);
-        return true;
-      }
-
-      const written = guardedWriteSessionStatus(
-        ctx.logsRoot,
-        sessionDirSegments(sessionProject, KB_CLEANUP_KIND_DIR, sessionId),
-        {
-          session_id: sessionId,
-          project: sessionProject,
-          phase: 'drafting',
-          kb_id: kbId,
-          kb_binding: kb.binding,
-          findings,
-          ...(modelTierResult.tier ? { modelTier: modelTierResult.tier } : {}),
-          ...ceilingStatusFields(ceiling),
-        },
-      );
-      if (written === null) {
-        sendJson(res, 500, { error: `kb-cleanup start: hand-off session status.json for kb "${kbId}" failed containment` }, origin);
-        return true;
-      }
-
-      ctx.spawnAgentTurn(ctx.forgeRoot, 'kb-cleanup', sessionProject, sessionId);
-      sendJson(
-        res, 200,
-        { ok: true, sessionId, project: sessionProject, ...ctx.dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/studio/kbs/:id/cleanup/start', sessionId) },
-        origin,
-      );
-    } catch (err) {
-      // Row 206 — same reasoning as the authoring start route above: a fresh
-      // sessionId makes this unreachable today, mapped the same way anyway.
-      if (!sendIfDispatchRefused(res, err, origin)) sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
-
   return false;
 }
 
@@ -530,38 +386,6 @@ export async function handleKickoffRoutes(
  *  as `prompt.md`'s body. No fabricated interview: form field labels are
  *  never re-cast as agent questions, mirroring the honest single-turn shape
  *  project-brain's `prompt.md` already has. */
-/**
- * W8-B3 (operator note ON-5) — the kb-cleanup session's OPENING OPERATOR TURN.
- *
- * ON-5: "there is no transcript for many of these sessions". Measured: a
- * kb-cleanup session's dir held only `status.json` until an operator verdict
- * landed, so `deriveSessionTranscript` honestly found nothing and the session
- * opened on an empty pane — even though the operator HAD made a request (they
- * clicked "Cleanup plan" on a specific KB's health panel). That request was
- * real input and simply was not written down.
- *
- * This records the request, at the moment it was made, in the same shape and
- * for the same reason `renderOnboardingPrompt` (below) records an onboarding
- * form: the operator's own inputs, verbatim, never re-cast as a fabricated
- * agent question (D8).
- *
- * The finding count is stamped "at kickoff" ON PURPOSE. It is a HISTORICAL
- * fact about the request, not a status field: the cleanup-plan artifact still
- * re-derives findings live from a fresh scan at read time
- * (`deriveCleanupPlan`), and nothing must ever read this line back as current
- * — see the `findings` comment on the start route itself.
- */
-function renderKbCleanupPrompt(kbId: string, binding: { kind: string; ref?: string }, findingCount: number): string {
-  const target = binding.ref === undefined ? binding.kind : `${binding.kind} ${binding.ref}`;
-  return [
-    `Clean up the knowledge base \`${kbId}\` (${target}).`,
-    '',
-    `Requested from that KB's health panel with ${findingCount} agent-tier finding${findingCount === 1 ? '' : 's'} open at kickoff.`,
-    'Draft a cleanup plan for review; nothing is applied without an explicit approval.',
-    '',
-  ].join('\n');
-}
-
 function renderOnboardingPrompt(inputs: Record<string, string>): string {
   const keys = Object.keys(inputs);
   if (keys.length === 0) return '# Onboarding inputs\n\n(no inputs provided)\n';

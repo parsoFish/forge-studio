@@ -53,10 +53,6 @@ test('selector:project previews the typed project (placeholder until typed)', ()
   expect(sessionDirPreview('demo', 'project', '')).toBe('projects/<project>/_demo/<sessionId>');
 });
 
-test('selector:kb previews the kb-project placeholder', () => {
-  expect(sessionDirPreview('kb-cleanup', 'kb', '')).toBe('projects/<kb-project>/_kb-cleanup/<sessionId>');
-});
-
 // ---------------------------------------------------------------------------
 // forge-8vfn.5.10 (sessions-owned site) — the kickoff page publishes the id it
 // mints, on the page that minted it, before navigating away.

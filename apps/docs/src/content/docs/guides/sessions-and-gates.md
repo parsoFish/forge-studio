@@ -27,7 +27,7 @@ A session is an interactive conversation between you and one agent, of a fixed k
 
 To see everything in flight, open **Sessions** from the **all sessions** link on Home. The list shows kind, project, phase, state and model, with sessions waiting on you first.
 
-To start one, press a kind under **Start new**, choose the project (or Knowledge base for KB cleanup), and press **Start session**. An Authoring session also takes a free-text brief in **Describe what to build**. The Planning session starts from its own page: pick a project, describe the idea, and press **Start architect**. An optional **Cost ceiling (USD, optional)** caps spend for that session.
+To start one, press a kind under **Start new**, choose the project, and press **Start session**. A KB cleanup session is not started here: a drain opens one for each prose edit it parks (see [Knowledge](/guides/knowledge/)). An Authoring session also takes a free-text brief in **Describe what to build**. The Planning session starts from its own page: pick a project, describe the idea, and press **Start architect**. An optional **Cost ceiling (USD, optional)** caps spend for that session.
 
 Every kickoff form has a **Model** card. When the agent allows a range, pick a tier; otherwise the card shows the tier as fixed. The tier appears in the list's **Model** column. A session's spend shows as a dollar amount on its row in the Monitor ledger; a session with no priced turns shows none.
 

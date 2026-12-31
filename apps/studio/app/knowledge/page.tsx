@@ -673,7 +673,7 @@ function KnowledgePageInner() {
           {kbDetail?.health && (
             <KbHealth health={kbDetail.health} />
           )}
-          {/* W7-B2 (knowledge-20): every drain / consolidate / cleanup run
+          {/* W7-B2 (knowledge-20): every drain and cleanup run
               this KB has ever had — the shared RecentRuns widget over
               GET /api/studio/kbs/:id/runs. */}
           {currentId && (

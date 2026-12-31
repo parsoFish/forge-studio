@@ -63,17 +63,14 @@
  *
  * `allDefinitions` is a SECOND, wider table over a DIFFERENT, narrower ROOT
  * SCOPE than `roster`: every on-disk `SKILL.md` under the single top-level
- * `skills/` tree that declares a `composition:` block at all — 19 defs,
+ * `skills/` tree that declares a `composition:` block at all — 18 defs,
  * not just the 14 `listAgentDefinitions(skillRoots(...))` returns.
- * `isStudioAgent` filters 8 of those 19 out of the composable roster
+ * `isStudioAgent` filters 7 of those 18 out of the composable roster
  * (`library: false`: `architect-completeness-critic`, `brain-fix`,
- * `brain-maintenance`, `creation-agent`, `demo-builder`,
+ * `creation-agent`, `demo-builder`,
  * `instructions-creator`, `preflight-fix`, `project-brain-builder`) — but
- * the upcoming rename sweeps ALL 19 SKILL.mds regardless of that flag, so
- * `roster` alone would leave those 8 with no brake at all. (Counts corrected
- * R4-19-F2: the prose still said 16/10/6 while the fixture already held
- * 18/11/7 before this branch added brain-maintenance — measured off the
- * regenerated capture, not incremented by hand.) Enumerated by disk walk
+ * the upcoming rename sweeps ALL 18 SKILL.mds regardless of that flag, so
+ * `roster` alone would leave those 7 with no brake at all. Enumerated by disk walk
  * (`listSkillMdDirs`), never a hardcoded slug list: a def is included iff
  * its raw frontmatter has a `composition` key (checked via gray-matter on
  * the RAW file, before `loadAgentDefinition`'s parsing).
@@ -93,7 +90,7 @@
  * forge-docs's `docs-writer`/`docs-review`/`docs-integrate`) resolved
  * `resolvedKind: 'unknown'` in the `flows` table below, when the real runner
  * dispatches them as `'agent'`. `roster` now matches `runFlow`'s own call
- * exactly, so `allDefinitions` (19) and `roster` (14) are deliberately
+ * exactly, so `allDefinitions` (18) and `roster` (14) are deliberately
  * DIFFERENT counts over deliberately DIFFERENT root sets, not a drifted pair.
  *
  * Bootstrap / regenerate:

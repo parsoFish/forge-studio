@@ -124,7 +124,7 @@ test('zero-state (ready, no sessions): renders "No sessions in flight" plus kick
   expect(html).toContain('href="/sessions/instructions/new"');
   expect(html).toContain('href="/sessions/demo/new"');
   expect(html).toContain('href="/sessions/project-brain/new"');
-  expect(html).toContain('href="/sessions/kb-cleanup/new"');
+  expect(html).not.toContain('href="/sessions/kb-cleanup/new"');
   expect(html).toContain('href="/sessions/authoring/new"');
   expect(html).not.toContain('href="/sessions/community-refresh/new"');
   // A real session set must never ALSO render the zero-state dead end.
@@ -187,7 +187,7 @@ test('W7-A1: error AFTER a successful read (rows already known) keeps the last-k
 // ---- crosscut-13: the kickoff CTAs render with rows PRESENT too — the ----
 // ---- normal steady state must never lose the only way to start one. ------
 
-test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state — all six entries, alongside the table (community-refresh retired W8-B5b WI-3)', () => {
+test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state — all five entries, alongside the table (kb-cleanup has no kickoff: the KB drain mints it)', () => {
   const sessions = [makeRow({ kind: 'instructions', sessionId: 's1' })];
   const html = renderToStaticMarkup(React.createElement(SessionsIndexBody, { sessions, ready: true }));
   expect(html).toContain('data-section="sessions-table"');
@@ -196,7 +196,7 @@ test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state �
   expect(html).toContain('data-action="kickoff-instructions"');
   expect(html).toContain('data-action="kickoff-demo"');
   expect(html).toContain('data-action="kickoff-project-brain"');
-  expect(html).toContain('data-action="kickoff-kb-cleanup"');
+  expect(html).not.toContain('data-action="kickoff-kb-cleanup"');
   expect(html).toContain('data-action="kickoff-authoring"');
   expect(html).not.toContain('data-action="kickoff-community-refresh"');
 });

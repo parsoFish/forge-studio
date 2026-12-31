@@ -11,11 +11,10 @@ import type { KbRunRow } from './studio-client';
 
 const KB_RUN_WHAT: Record<KbRunRow['kind'], string> = {
   drain: 'Drain to green',
-  consolidate: 'Consolidate',
   cleanup: 'Cleanup plan',
 };
 
-/** One KB run → one ledger row. `href`: drain/consolidate runs live on the
+/** One KB run → one ledger row. `href`: a drain run lives on the
  *  KB health tab itself (the drain panel + this ledger are its record);
  *  a cleanup run is a real session with its own page. */
 export function toKbRunLedgerRow(kbId: string, run: KbRunRow): LedgerRow {

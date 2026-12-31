@@ -46,8 +46,8 @@ test('W7-B1: the provenance line is still there (slug, SKILL path, session dir) 
 });
 
 test('W7-B1: what the session produces renders as an operator-facing row', () => {
-  const html = render('kb-cleanup');
-  expect(html).toContain('Cleanup plan');
+  const html = render('authoring');
+  expect(html).toContain('Package');
 });
 
 test('W7-B1 (sessions-kinds-05): a back-out link to /sessions renders with data-action="kickoff-back"', () => {

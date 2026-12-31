@@ -209,7 +209,7 @@ before(async () => {
   writeMalformedContractProjectFixture(projectsRoot, 'malformedcontractproj');
 
   // R4-19-F2 — the kb-cleanup read-branch's "kb_id no longer resolves" fixture.
-  writeSkillAgent(forgeRoot, 'brain-maintenance');
+  writeSkillAgent(forgeRoot, 'brain-fix');
   writeCleanupSessionWithUnresolvableKb(logsRoot, 'demoproj', KB_CLEANUP_UNRESOLVABLE_SESSION);
 
   // R4-19-F2 WI-4c BLOCKER fix — the companion RESOLVABLE-kb_id fixture (the

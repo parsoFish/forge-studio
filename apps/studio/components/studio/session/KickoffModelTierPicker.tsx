@@ -17,9 +17,9 @@ import type { AgentCapability, ModelTier } from '@/lib/studio-client';
 // via `fetchAgentCapability(agentSlug)` (`GET
 // /api/studio/agents/:slug/capability`) — NEVER the filtered
 // `/api/studio/agents` roster, which drops every `library:false` kickoff-only
-// agent (demo-builder, instructions-creator, brain-maintenance,
+// agent (demo-builder, instructions-creator,
 // creation-agent, project-brain-builder) entirely. Before this fix the
-// kickoff page derived its picker from that filtered roster, so all five
+// kickoff page derived its picker from that filtered roster, so all the
 // agents above always rendered the read-only 'fixed' chip — even after B5
 // widened their SKILL.mds to `strategy: range`. `capability === null`
 // (not yet loaded, or an unknown slug) renders the SAME read-only chip as a

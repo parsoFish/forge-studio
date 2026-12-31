@@ -62,7 +62,6 @@ export function affordanceDeps(root: string, over: Partial<SessionsRouteDeps> = 
     },
     isFinalizerError: (err) => err instanceof InteractiveFinalizerError,
   },
-    runFixTurn: async () => { throw new Error('unexpected brain-fix dispatch in this test'); },
     ...over,
   };
 }

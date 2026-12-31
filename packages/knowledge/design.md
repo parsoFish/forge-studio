@@ -69,10 +69,6 @@ still cross into `packages/sessions` are listed in `_1.0/handoffs.md` file-for-f
 rather than closed by reaching into a package this one may not import (siblings at rank 2
 never import each other; a shared symbol goes down to `kernel` or `contracts`).
 
-`POST /api/studio/kbs/:id/cleanup/start` looks like a KB route and is not one: it mints
-an interactive session and rides the generic turn spine. It is handed off for the same
-reason.
-
 ## The session-status port, and why it stays generic
 
 `SessionStatusIoPort` (`kb-drain-model.ts`) is how this package reaches
@@ -135,7 +131,7 @@ absent-probe refusal helper to guard against.
 ## Brain-write lease (forge-ler4)
 
 `brain-write-lease.ts` is the ONE lock a brain-writing turn takes, so the
-daemon's reflector and a Studio KB job (drain / consolidate / `forge brain
+daemon's reflector and a Studio KB job (drain / `forge brain
 fix`) can never have their writes to the SAME `brain/` tree misattributed to
 each other.
 
@@ -164,7 +160,7 @@ same reasons stated there.
 **Scope.** The lease wraps ONE brain-writing turn at a time: the reflector's
 own SDK spawn plus its post-exit brain writes (retention frontmatter patch,
 per-KB health), and — the shared choke point for the drain's round loop,
-`runBrainConsolidateNow`, and `forge brain fix` alike — `runBrainFixTurn`
+the per-finding fix route and `forge brain fix` alike — `runBrainFixTurn`
 (`packages/sessions/kinds/brain-fix.ts`). W8-F1's own precedent: "guarding a
 call site closes a door; guarding the turn closes the class." It does NOT
 additionally wrap the drain's own extra re-audit around its injectable
@@ -279,11 +275,6 @@ this kb's own `_kb-drain-<kbId>-drain-*` prefix (SERVER-enumerated directory
 names, never a caller-supplied path). Exported: `findLiveDrain` and
 `kb-drain-store.ts`'s `findKbDrainRuns` both used to carry their own copy of
 this exact filter — one implementation, both callers.
-
-**`consolidateRunIdsFor` (`kb-job-state.ts`).** Consolidate run ids matching
-`_brainfix-<kbId>-consolidate-*` (`__<i>` sub-runs excluded). Shared by
-`deriveKbActiveJob` and `kb-drain-store.ts`'s `listKbRuns` — one filter, not
-two copies.
 
 **`kbDrainEventFields` (`bridge-studio-kb-drain.ts`).** The 4 fields every
 kb-drain JSONL event shares — `phase`/`skill` classify it in the event log,

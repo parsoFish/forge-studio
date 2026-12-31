@@ -303,7 +303,7 @@ export function parseAgentDefinition(raw: unknown): Agent {
  * Exists because `/api/studio/agents`' roster (`fetchStudioAgents`) filters
  * out every `library: false` agent (`@forge/agents`'s
  * `isStudioAgent`) — every kickoff-only system agent (demo-builder,
- * instructions-creator, brain-maintenance, creation-agent,
+ * instructions-creator, creation-agent,
  * project-brain-builder) sets that flag, so NONE of them were ever
  * resolvable through the roster. This type/fetch pair resolves ONE agent
  * directly against the bridge's UNFILTERED per-slug capability route

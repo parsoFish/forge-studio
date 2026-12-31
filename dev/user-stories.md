@@ -124,7 +124,7 @@ S1–S9 unchanged, plus **one** promotion:
 | sessions | demo-builder session kind `/sessions/demo/*` (R-11) | exists for the retired demo-agent; keep only if S1/S3's demoProcess fix beat needs it |
 | flows | R6-01 F2 liveness strip / F3 activity verdict | unbuilt; build only if an S4/S10 beat needs them |
 | flows | `/api/recovery/*` without a page + `docs/operator-journey.md` `/recovery` claim | keep routes, fix the doc (M0-C) |
-| knowledge | `/active-job`, `/cleanup/start`, `/maintenance` (T-01) | one drain/maintain operation in `routes.ts` |
+| knowledge | `/active-job`, `/maintenance` (T-01) | one drain/maintain operation in `routes.ts` |
 | knowledge | `KbBackend` plural (T-05) | H8 |
 | projects | `preflight/fix-agent` + `fix-auto` (R-12) | one `fix` with a mode |
 | projects | secrets UI, settings page (O-02, O-03) | never build — file conventions by design |

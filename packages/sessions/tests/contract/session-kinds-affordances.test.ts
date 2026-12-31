@@ -193,7 +193,9 @@ describe('W7-C2 — revise verdict vocabulary + real-yaml three-way gates', () =
     assert.deepEqual(gate('instructions', 'awaiting-verdict'), ['approve', 'revise', 'reject']);
     assert.deepEqual(gate('demo', 'awaiting-review'), ['approve', 'revise', 'reject']);
     assert.deepEqual(gate('authoring', 'awaiting-review'), ['approve', 'revise', 'reject']);
-    assert.deepEqual(gate('kb-cleanup', 'awaiting-approval'), ['approve', 'revise', 'reject']);
+    // kb-cleanup is not a draft kind: the KB drain parks a finished edit, so
+    // its gate offers approve or reject and nothing to redraft.
+    assert.deepEqual(gate('kb-cleanup', 'awaiting-approval'), ['approve', 'reject']);
     // W6-CR-3 once asserted the same gate on 'community-refresh' here; that
     // kind was retired in W8-B5b, so the descriptor no longer exists.
   });
@@ -230,9 +232,8 @@ describe('W7-C2 — revise verdict vocabulary + real-yaml three-way gates', () =
   // the same verdict phase would silently pick whichever the yaml happened to
   // list first — the revise would re-run the wrong turn, with no signal at
   // all. Pinned against the SHIPPED yaml, for every revise-declaring row.
-  // W8-B5b: the covered count drops 5 -> 4 with the retirement of the
-  // `community-refresh` session kind, which was one of the five
-  // revise-declaring rows. The count assertion is KEPT rather than relaxed to
+  // The covered count is 3: instructions, demo and authoring (kb-cleanup's
+  // gate no longer offers revise). The count assertion is KEPT rather than relaxed to
   // `> 0`: its whole job is to fail when a revise-declaring kind stops being
   // reached by this loop, and a floor of zero would pass on an empty yaml.
   it('C2-K6: every revise-declaring verdict row in the REAL yaml has EXACTLY ONE agent-step producer landing on it', () => {
@@ -251,6 +252,6 @@ describe('W7-C2 — revise verdict vocabulary + real-yaml three-way gates', () =
         checked += 1;
       }
     }
-    assert.equal(checked, 4, `all four revise-declaring kinds must be covered, checked ${checked} (was five until W8-B5b retired community-refresh)`);
+    assert.equal(checked, 3, `all three revise-declaring kinds must be covered, checked ${checked}`);
   });
 });

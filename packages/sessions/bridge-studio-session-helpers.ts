@@ -83,7 +83,7 @@ export type SpawnTurnOutcome =
   | { readonly ok: true; readonly spawned: boolean }
   | { readonly ok: false; readonly error: string };
 
-export type SpawnableTurnAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring' | 'kb-cleanup';
+export type SpawnableTurnAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring';
 
 export type SessionHostSurface = {
   /** `spawnAgentTurn` — the detached per-kind runner spawn. */

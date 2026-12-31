@@ -9,17 +9,15 @@ import type { Finding } from '@forge/kernel';
 import { type FixtureDescriptor, REPO_ROOT, baseDescriptor, byId, makeForgeRoot, writeAgentSkill, writeSessionKindsYaml } from './test-fixtures/session-kinds-core.ts';
 
 // ===========================================================================
-// R4-19-F2 — the "kb-cleanup" session kind (SPEC §5, brain-
-// maintenance / cleanup-plan). RED at branch base: `studio/session-kinds.yaml`
+// R4-19-F2 — the "kb-cleanup" session kind (SPEC §5,
+// cleanup-plan). RED at branch base: `studio/session-kinds.yaml`
 // carries no "kb-cleanup" row yet, and `SESSION_ARTIFACT_KINDS` carries no
 // "cleanup-plan" row yet. This block pins the DESCRIPTOR/REGISTRY half of the
-// feature only — the renderer lives in session-transcript.test.ts, the turn
-// spine in interactive-runner.test.ts, the routes in
-// apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts, and dry-bridge coverage in
-// apps/forge/tests/contract/dry-bridge-coverage.test.ts.
+// feature only — the renderer lives in session-transcript.test.ts and the turn
+// spine in interactive-runner.test.ts.
 // ===========================================================================
 
-describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup-plan)', () => {
+describe('R4-19-F2 — the "kb-cleanup" session kind (cleanup-plan)', () => {
   // The exact SPEC §5-shaped turnSpec table the task brief specifies
   // verbatim. Binding note (deliberate, the approval gate this whole feature
   // hinges on): "awaiting-approval" carries NO `next` — re-running the turn
@@ -28,11 +26,9 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
     kindDir: '_kb-cleanup',
     style: 'agent',
     phases: [
-      { phase: 'drafting', step: 'agent', writes: ['plan'], next: 'awaiting-approval' },
-      // verdicts (W7-C2, superseding W6-B6's approve-only ruling): the full
-      // three-way branch — revise (feedback -> re-draft) + reject (-> the
-      // terminal `rejected` row below), per sessions-kinds-23.
-      { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'revise', 'reject'] },
+      // verdicts: approve writes the parked draft; reject lands on the
+      // terminal `rejected` row below.
+      { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'reject'] },
       // W6-B4 adversarial-review fix: the atomic-claim marker
       // `approveKbCleanup` writes synchronously before its one await —
       // see session-kinds.yaml's own comment on this row.
@@ -55,7 +51,7 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
       kbCleanup,
       'expected a "kb-cleanup" row in the real studio/session-kinds.yaml — not present yet (this IS the RED this test pins)',
     );
-    assert.equal(kbCleanup!.agent, 'brain-maintenance');
+    assert.equal(kbCleanup!.agent, 'brain-fix');
     assert.equal(kbCleanup!.title, 'KB cleanup session');
     assert.deepEqual(kbCleanup!.legacyRoutes, []);
     assert.deepEqual(kbCleanup!.stages, ['brain']);
@@ -69,7 +65,7 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
   });
 
   // Kills: a "kb-cleanup" row whose `agent:` does not resolve to a
-  // runtime-bearing SKILL.md (a typo, or brain-maintenance shipped without a
+  // runtime-bearing SKILL.md (a typo, or an agent shipped without a
   // `runtime:` block) — validateSessionKinds' unknown-agent check is the one
   // place that would catch it. The positive control (asserting the
   // descriptor genuinely exists) matters here: filtering findings down to

@@ -201,7 +201,7 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
 
     // R4-19-F2 (this edit): the SECOND turnSpec consumer, kb-cleanup, gets
     // the exact same positive-control treatment as authoring above — its own
-    // ratified table (drafting→awaiting-approval→applied, mirroring the
+    // ratified table (awaiting-approval→applying→applied, mirroring the
     // literal shape pinned by this file's own "R4-19-F2 AT-1" below, kept as
     // an independent literal here rather than a cross-describe-block import
     // so this AT's assertion is not silently defeated by an unrelated edit
@@ -214,17 +214,14 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
         kindDir: '_kb-cleanup',
         style: 'agent',
         phases: [
-          { phase: 'drafting', step: 'agent', writes: ['plan'], next: 'awaiting-approval' },
-          // verdicts (W7-C2, superseding W6-B6's approve-only ruling): the
-          // full three-way branch — `revise` (feedback -> re-draft) and
-          // `reject` (-> the terminal `rejected` row below) joined per
-          // sessions-kinds-23. The approval gate ("no next" above) is
+          // verdicts: approve writes the parked draft; reject lands on the
+          // terminal `rejected` row below. The approval gate (no `next`) is
           // unchanged.
-          { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'revise', 'reject'] },
+          { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'reject'] },
           // W6-B4 adversarial-review fix: `applying` is the atomic-claim
           // marker `approveKbCleanup` (packages/knowledge/bridge-studio-kbs.ts) writes
           // SYNCHRONOUSLY before its one await, closing a live-reproduced
-          // double-drain race. Unreachable via `next` (same as `applied`
+          // double-apply race. Unreachable via `next` (same as `applied`
           // always has been) — `approveKbCleanup` is its only writer.
           { phase: 'applying', step: 'terminal' },
           { phase: 'applied', step: 'terminal' },
@@ -232,7 +229,7 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
           { phase: 'rejected', step: 'terminal' },
         ],
       },
-      `kb-cleanup's real turnSpec must deep-equal its ratified table (kindDir:_kb-cleanup, style:agent, drafting→awaiting-approval→applying→applied, plus a direct awaiting-approval→rejected terminal, with NO "next" on awaiting-approval — that absence is the approval gate), got: ${JSON.stringify(kbCleanup.turnSpec)}`,
+      `kb-cleanup's real turnSpec must deep-equal its ratified table (kindDir:_kb-cleanup, style:agent, awaiting-approval→applying→applied, plus a direct awaiting-approval→rejected terminal, with NO "next" on awaiting-approval — that absence is the approval gate), got: ${JSON.stringify(kbCleanup.turnSpec)}`,
     );
 
     const kbCleanupFindings = turnspecFindings(validateSessionKinds(REPO_ROOT)).filter((f) => f.object === 'session-kind:kb-cleanup');

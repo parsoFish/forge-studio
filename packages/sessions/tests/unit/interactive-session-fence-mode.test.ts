@@ -10,8 +10,7 @@
  *   1. `permissionMode: 'acceptEdits'` auto-accepts Write/Edit/MultiEdit/
  *      NotebookEdit at the SDK level; `canUseTool` is never invoked.
  *   2. `allowedTools` pre-approves every listed tool name; every real
- *      turnSpec agent (`skills/brain-maintenance/SKILL.md`,
- *      `skills/creation-agent/SKILL.md`)
+ *      turnSpec agent (`skills/creation-agent/SKILL.md`)
  *      lists `Write` there, so `canUseTool` is never invoked for it either.
  *
  * Live evidence: the operator's community-refresh session
@@ -48,11 +47,9 @@ import { join } from 'node:path';
 import { runAgentTurn, type QueryFn } from '../../interactive-session.ts';
 
 const MODEL = 'claude-sonnet-4-6';
-/** The exact tool grant kb-cleanup's real agent, brain-maintenance
- *  (`skills/brain-maintenance/SKILL.md`'s `allowed-tools`), declares — Write
- *  is IN the allow list, which is precisely the shape that bypassed the
- *  fence. (Originally fixtured on community-refresh's own grant; that kind
- *  was retired in W8-B5b, so this now points at a surviving turnSpec agent.) */
+/** A turnSpec agent's tool grant with Write IN the allow list, which is
+ *  precisely the shape that bypassed the fence. (Fixtured on the grants of
+ *  two agents that have since been retired; the shape is what matters.) */
 const BRAIN_MAINTENANCE_TOOLS = ['Read', 'Grep', 'Glob', 'Write'] as const;
 const FENCE_GATED = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 

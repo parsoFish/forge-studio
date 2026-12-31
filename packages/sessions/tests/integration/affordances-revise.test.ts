@@ -7,7 +7,7 @@
  * Contract pinned here (RED at branch base):
  *   - `verdict: 'revise'` is legal wherever the yaml row declares it
  *     (instructions awaiting-verdict, demo awaiting-review, authoring
- *     awaiting-review, kb-cleanup awaiting-approval). A revise REQUIRES
+ *     awaiting-review) and 422s where it does not (kb-cleanup). A revise REQUIRES
  *     a non-empty `feedback` string
  *     (400 naming it otherwise), writes it to the session's feedback.md, and
  *     sends the session back to its drafting/agent phase (spawning the next
@@ -226,10 +226,10 @@ test('C2-REV-7: authoring reject at awaiting-review -> 200, phase -> rejected (t
 });
 
 // ---------------------------------------------------------------------------
-// revise + reject — kb-cleanup
+// kb-cleanup — no revise (the drain parks a finished edit), reject
 // ---------------------------------------------------------------------------
 
-test('C2-REV-8: kb-cleanup revise at awaiting-approval -> 200, feedback.md written, phase -> drafting', async () => {
+test('C2-REV-8: kb-cleanup revise at awaiting-approval -> 422 (its gate declares approve and reject only), nothing written, phase unchanged', async () => {
   const kbId = 'c2-cleanup-kb-1';
   const kbDir = join(forgeRoot, 'brain', kbId);
   mkdirSync(join(kbDir, 'themes'), { recursive: true });
@@ -244,9 +244,10 @@ test('C2-REV-8: kb-cleanup revise at awaiting-approval -> 200, feedback.md writt
     project, verdict: 'revise', feedback: 'Merge the two dedupe actions into one.',
   });
   const text = res.text;
-  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
-  assert.equal(readPhase(sessionDir), 'drafting');
-  assert.equal(readFileSync(join(sessionDir, 'feedback.md'), 'utf8'), 'Merge the two dedupe actions into one.');
+  assert.equal(res.status, 422, `expected 422, got ${res.status}: ${text}`);
+  assert.match(text, /revise/);
+  assert.equal(readPhase(sessionDir), 'awaiting-approval');
+  assert.equal(existsSync(join(sessionDir, 'feedback.md')), false, 'a refused revise writes no feedback');
 });
 
 test('C2-REV-9: kb-cleanup reject at awaiting-approval -> 200, phase -> rejected (the old 422 refusal is gone)', async () => {

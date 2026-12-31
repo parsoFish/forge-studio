@@ -65,7 +65,6 @@ vi.mock('@/lib/studio-client', () => ({
   fetchStudioKbs: (...args: unknown[]) => fetchStudioKbs(...(args as [])),
   fetchStudioSessions: (...args: unknown[]) => fetchStudioSessions(...(args as [])),
   fetchRun: (...args: unknown[]) => fetchRun(...(args as [])),
-  startKbCleanup: vi.fn(),
   startOnboardingSession: vi.fn(),
   KB_SEEDING_ANCHOR_PREFIX: '.kb-',
 }));

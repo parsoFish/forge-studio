@@ -406,13 +406,14 @@ function extractFunctionBody(src: string, fnName: string, fileLabel: string): st
 describe('kb-lint-summary — one lint per list call, structural (AT-4)', () => {
   const KB_LINT_SUMMARY_FILE = join(ROOT, 'packages', 'knowledge', 'kb-lint-summary.ts');
   const BRIDGE_KBS_FILE = join(ROOT, 'packages', 'knowledge', 'bridge-studio-kbs.ts');
-  // The KB SURFACE, which M4 PR 4b split five ways. This guard asserts a
-  // property OF THE SURFACE, so it must read all of it: pointed at the base
-  // file alone it would keep passing while checking a fifth of what it claims,
-  // because four of the five call sites it counts moved out.
-  const BRIDGE_KBS_SURFACE = ['bridge-studio-kbs.ts', 'bridge-studio-kb-consolidate.ts',
+  // The KB SURFACE: the base file and its three route files. This guard
+  // asserts a property OF THE SURFACE, so it must read all of it: pointed at
+  // the base file alone it would keep passing while checking a part of what it
+  // claims.
+  const BRIDGE_KBS_SURFACE = ['bridge-studio-kbs.ts',
     'bridge-studio-kb-routes-read.ts', 'bridge-studio-kb-routes-lifecycle.ts',
     'bridge-studio-kb-routes-maintenance.ts'].map((f) => join(ROOT, 'packages', 'knowledge', f));
+  const MAINTENANCE_FILE = join(ROOT, 'packages', 'knowledge', 'bridge-studio-kb-routes-maintenance.ts');
   const readSurface = (): string => BRIDGE_KBS_SURFACE
     .map((f) => (assert.ok(existsSync(f), `the KB surface must include ${f} — a renamed heir silently shrinks this guard`),
       stripComments(readFileSync(f, 'utf8')))).join('\n');
@@ -489,7 +490,7 @@ describe('kb-lint-summary — one lint per list call, structural (AT-4)', () => 
   // (runBrainLintFullFresh) — this pins the file to going through one or the
   // other, always, mirroring AT-4a's regex-pin style one level up the call
   // graph.
-  test('AT-4c: cli/bridge-studio-kbs.ts contains ZERO direct runBrainLint( calls, and at least 5 runBrainLintFullMemoized(/runBrainLintFullFresh( call sites', () => {
+  test('AT-4c: the KB surface contains ZERO direct runBrainLint( calls, and the maintenance route re-lints through the fresh path only', () => {
     assert.ok(existsSync(BRIDGE_KBS_FILE), `cli/bridge-studio-kbs.ts must exist at ${BRIDGE_KBS_FILE}`);
     const src = readSurface();
 
@@ -497,32 +498,23 @@ describe('kb-lint-summary — one lint per list call, structural (AT-4)', () => 
     assert.equal(
       directCallSites.length,
       0,
-      `the KB surface (bridge-studio-kbs.ts + its four PR-4b heirs) must never call runBrainLint( directly — every full-scope read must go through runBrainLintFullMemoized (pre-mutation / no-write reads) or runBrainLintFullFresh (post-mutation reads), found ${directCallSites.length} direct call(s)`,
+      `the KB surface (bridge-studio-kbs.ts + its three route files) must never call runBrainLint( directly — every full-scope read must go through runBrainLintFullMemoized (pre-mutation / no-write reads) or runBrainLintFullFresh (post-mutation reads), found ${directCallSites.length} direct call(s)`,
     );
 
     const memoizedSites = src.match(/\brunBrainLintFullMemoized\s*\(/g) ?? [];
     const freshSites = src.match(/\brunBrainLintFullFresh\s*\(/g) ?? [];
     const total = memoizedSites.length + freshSites.length;
     assert.ok(
-      total >= 5,
-      `expected at least 5 combined runBrainLintFullMemoized(/runBrainLintFullFresh( call sites across the KB surface (attachKbLintSummaries's caller aside, this file's own known sites: runBrainConsolidateNow x2, buildKbHealth, computeAgentCleanupFindings, the maintenance op:'lint' route), found memoized=${memoizedSites.length} fresh=${freshSites.length} total=${total}`,
+      total >= 3,
+      `expected at least 3 combined runBrainLintFullMemoized(/runBrainLintFullFresh( call sites across the KB surface (buildKbHealth, computeAgentCleanupFindings, the maintenance op:'index' route), found memoized=${memoizedSites.length} fresh=${freshSites.length} total=${total}`,
     );
 
-    // The post-mutation re-lint inside runBrainConsolidateNow specifically
-    // MUST be the fresh path — this is the exact site the reviewer flagged.
-    const consolidateBody = extractFunctionBody(src, 'runBrainConsolidateNow', 'packages/knowledge/bridge-studio-kb-consolidate.ts');
-    const consolidateMemoized = consolidateBody.match(/\brunBrainLintFullMemoized\s*\(/g) ?? [];
-    const consolidateFresh = consolidateBody.match(/\brunBrainLintFullFresh\s*\(/g) ?? [];
-    assert.equal(
-      consolidateMemoized.length,
-      1,
-      `runBrainConsolidateNow must call runBrainLintFullMemoized exactly once (the PRE-mutation initial scan), found ${consolidateMemoized.length}`,
-    );
-    assert.equal(
-      consolidateFresh.length,
-      1,
-      `runBrainConsolidateNow must call runBrainLintFullFresh exactly once (the POST-mutation re-lint for an accurate clearedCount), found ${consolidateFresh.length}`,
-    );
+    // op=index reads the findings AFTER its own auto-fixes wrote files, so its
+    // read MUST be the fresh path — a memo entry seeded before the writes
+    // cannot be trusted to reflect them.
+    const maintenance = stripComments(readFileSync(MAINTENANCE_FILE, 'utf8'));
+    assert.equal((maintenance.match(/\brunBrainLintFullMemoized\s*\(/g) ?? []).length, 0, 'the maintenance routes mutate, so they never read the memo');
+    assert.equal((maintenance.match(/\brunBrainLintFullFresh\s*\(/g) ?? []).length, 1, 'op=index re-lints exactly once, through the fresh path');
   });
 });
 

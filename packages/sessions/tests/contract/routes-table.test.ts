@@ -41,11 +41,6 @@ function stubDeps(over: Partial<SessionsRouteDeps> = {}): SessionsRouteDeps {
     safeInputKeyRe: /^[A-Za-z0-9_-]+$/,
     broadcastDemoChanged: () => {},
     projectsRoot: '/home/parso/forge/projects',
-    // M4 ruling 86: the real fix turn is injected by the assembly, so a route
-    // test declares one. It THROWS — no case here expects a brain-fix dispatch,
-    // and a stub returning a plausible result would let a future change
-    // dispatch one unnoticed.
-    runFixTurn: async () => { throw new Error('unexpected brain-fix dispatch in this test'); },
     spawnAgentTurn: () => ({ ok: true, spawned: false }),
     claimAgentTurnSlot: () => {},
     spawnClaimedAgentTurn: () => ({ ok: true, spawned: false }),
@@ -74,7 +69,7 @@ function claimant(method: string, url: string): string | null {
 
 test('the table is ordered, and every entry declares method, path, matcher and a dry classification', () => {
   const table = sessionsRoutes(noopDeps);
-  assert.equal(table.length, 26, 'a route added or removed without updating this pin');
+  assert.equal(table.length, 25, 'a route added or removed without updating this pin');
   assert.equal(claimant('GET', '/api/demo-builder/fragment/p/s/e'), null, 'the retired fragment route claims nothing');
   for (const [method, deadUrl] of [
     ['POST', '/api/instructions/brief'],
@@ -184,7 +179,6 @@ const KICKOFF_ROUTES = [
   ['POST', '/api/studio/onboarding/start', '/api/studio/onboarding/start'],
   ['GET', '/api/studio/projects/mdtoc/onboarding/active', '/api/studio/projects/:project/onboarding/active'],
   ['POST', '/api/studio/authoring/start', '/api/studio/authoring/start'],
-  ['POST', '/api/studio/kbs/kb1/cleanup/start', '/api/studio/kbs/:kbId/cleanup/start'],
 ] as const;
 
 for (const [method, url, path] of KICKOFF_ROUTES) {
@@ -197,22 +191,17 @@ for (const [method, url, path] of KICKOFF_ROUTES) {
   });
 }
 
-test('the two carried-over handoff routes are claimed by THIS table, not their URL pillar', () => {
-  // L12 wears library's /api/studio/authoring prefix and K10 wears knowledge's
-  // /api/studio/kbs prefix, but both MINT a session, which ruling 17 makes a
-  // sessions route. This is the assertion that says the handoff actually closed
-  // rather than the route merely having moved file.
+test('the carried-over handoff route is claimed by THIS table, not its URL pillar', () => {
+  // L12 wears library's /api/studio/authoring prefix but it MINTS a session,
+  // which ruling 17 makes a sessions route. This is the assertion that says the
+  // handoff actually closed rather than the route merely having moved file.
   assert.equal(claimant('POST', '/api/studio/authoring/start'), '/api/studio/authoring/start');
-  assert.equal(claimant('POST', '/api/studio/kbs/kb1/cleanup/start'), '/api/studio/kbs/:kbId/cleanup/start');
 });
 
-test('K10 does not swallow the KB routes that belong to knowledge', () => {
-  // Disjointness is a property of the SIBLING table's current patterns, so it is
-  // pinned, never assumed. K10 is anchored at exactly `/cleanup/start`; a KB
-  // route with a different tail or segment count must fall through to knowledge.
+test('this table claims no KB route: every /api/studio/kbs URL falls through to knowledge', () => {
   assert.equal(claimant('POST', '/api/studio/kbs/kb1/maintenance'), null);
   assert.equal(claimant('GET', '/api/studio/kbs/kb1'), null);
-  assert.equal(claimant('POST', '/api/studio/kbs/kb1/cleanup/start/extra'), null);
+  assert.equal(claimant('POST', '/api/studio/kbs/kb1/cleanup/start'), null);
 });
 
 test('the onboarding-active route does not swallow projects\' own :id routes', () => {

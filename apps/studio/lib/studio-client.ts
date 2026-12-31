@@ -1395,7 +1395,7 @@ export async function cancelKbDrain(id: string): Promise<{ ok: boolean; error?: 
 /** W7-B2 (knowledge-05): the per-KB active-job fact the action group gates
  *  on — the SAME derivation every mutating KB route 409s with. Status-shaped
  *  (never throws): a failed read is `{ok:false, job:null, error}`. */
-export type KbActiveJob = { kind: 'drain' | 'consolidate'; runId: string } | null;
+export type KbActiveJob = { kind: 'drain'; runId: string } | null;
 
 export async function fetchKbActiveJob(id: string): Promise<{ ok: boolean; job: KbActiveJob; reason?: string; error?: string }> {
   const r = await studioGet<{ job: KbActiveJob; reason?: string }>(`/api/studio/kbs/${encodeURIComponent(id)}/active-job`);
@@ -1403,10 +1403,10 @@ export async function fetchKbActiveJob(id: string): Promise<{ ok: boolean; job: 
   return { ok: true, job: r.data.job ?? null, reason: r.data.reason };
 }
 
-/** W7-B2 (knowledge-20): every drain / consolidate / kb-cleanup run recorded
+/** W7-B2 (knowledge-20): every drain and kb-cleanup run recorded
  *  for one KB — the RecentRuns widget's data source. */
 export type KbRunRow = {
-  kind: 'drain' | 'consolidate' | 'cleanup';
+  kind: 'drain' | 'cleanup';
   id: string;
   when: string;
   status: string;
@@ -1888,34 +1888,6 @@ export async function createKb(body: {
     sessionId: typeof r.data?.sessionId === 'string' ? (r.data.sessionId as string) : undefined,
     project: typeof r.data?.project === 'string' ? (r.data.project as string) : undefined,
   };
-}
-
-/** R4-19-F2: start a kb-cleanup session for KB `id` (`POST .../kbs/:id/
- *  cleanup/start`, apps/forge/ui-bridge.ts). Returns BOTH `sessionId` AND `project`
- *  on success — a non-project-bound KB anchors its session under a
- *  server-minted `.kb-<id>` scratch project (the route's
- *  KB_SEEDING_ANCHOR_PREFIX carve-out), never the KB's own `id`. A caller
- *  that builds the session-page URL from `id` instead of the `project` this
- *  route hands back would navigate every non-project-bound KB's cleanup
- *  session straight to a 404. */
-export async function startKbCleanup(
-  id: string,
-  /** W6-B6 (SPEC §5) — an operator-chosen kickoff
-   *  model tier, validated server-side against brain-maintenance's own
-   *  SKILL.md-declared envelope (`resolveKickoffModelTier`). Omit for the
-   *  spec's spawn-default tier. */
-  modelTier?: string,
-): Promise<{ ok: true; sessionId: string; project: string } | { ok: false; error: string }> {
-  const r = await studioPost(`/api/studio/kbs/${encodeURIComponent(id)}/cleanup/start`, {
-    ...(modelTier ? { modelTier } : {}),
-  });
-  if (!r.ok) return { ok: false, error: r.error ?? 'failed to start kb-cleanup session' };
-  const sessionId = r.data?.sessionId;
-  const project = r.data?.project;
-  if (typeof sessionId !== 'string' || typeof project !== 'string') {
-    return { ok: false, error: 'malformed kb-cleanup start response: missing sessionId/project' };
-  }
-  return { ok: true, sessionId, project };
 }
 
 // ---------------------------------------------------------------------------

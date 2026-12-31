@@ -316,11 +316,11 @@ export function deriveFilePackage(sessionDir: string, label: string): FilePackag
 }
 
 // ---------------------------------------------------------------------------
-// cleanup-plan (R4-19-F2) — brain-maintenance's KB-cleanup session.
+// cleanup-plan (R4-19-F2) — the KB-cleanup session.
 // DERIVE-DON'T-STORE (the binding contract, this repo's #1 defect class):
 // the session dir's `plan/cleanup-plan.md` supplies the agent's PROPOSED
-// ACTIONS only (kind/target/proposal per line, per skills/brain-maintenance/
-// SKILL.md's output contract). CURRENT truth is ALWAYS the caller-supplied
+// ACTIONS only (kind/target/proposal per line, as the KB drain writes
+// them). CURRENT truth is ALWAYS the caller-supplied
 // `cleanupFindings` — a live, KB-scoped brain-lint run the caller
 // (packages/sessions/bridge-studio-sessions.ts, via packages/knowledge/bridge-studio-kbs.ts's
 // `computeAgentCleanupFindings`) computes fresh on every call. Each action's
@@ -398,7 +398,7 @@ export type CleanupPlanArtifact = {
   readonly openFindingCount: number;
 };
 
-/** Matches skills/brain-maintenance/SKILL.md's mandated action-line format:
+/** Matches the cleanup plan's action-line format:
  *  `- [<kind>] <theme-file-path> — <one-sentence proposal>`. Adversarial-
  *  review hardening (the task brief): the SKILL.md shows the em-dash
  *  separator only inside a code fence, and LLM prose frequently contains
@@ -438,7 +438,7 @@ function parseCleanupPlanActions(raw: string): ParsedCleanupAction[] {
 // R4-19-F2 P1 fix -- path normalization + the cleared/unknown fail-safe
 // split. The live defect: a caller-supplied Finding.file is ABSOLUTE by
 // contract (packages/knowledge/brain-lint.ts:54), but the agent's plan writes a
-// REPO-RELATIVE target (skills/brain-maintenance/SKILL.md's mandated
+// REPO-RELATIVE target (the plan's own
 // shape) -- comparing the two literally never matched anything, and "no
 // match" silently read as 'cleared'. These helpers normalize BOTH shapes
 // before comparing, and keep the brainDir containment check a REAL

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { SessionLifecycle, CancelOutcome } from '@/lib/session-lifecycle-client';
 import { formatIdle, describeLifecycle } from '@/lib/session-lifecycle-client';
 import { sessionTerminalOutcome } from '@/lib/history-ledger';
+import { sessionKindHasKickoff } from '@/lib/session-kind-meta';
 import { CancelSessionButton } from './CancelSessionButton';
 import { CancelOutcomeNotice } from './CancelOutcomeNotice';
 
@@ -141,8 +142,9 @@ export function SessionLifecycleBar({
         {/* W7-B3 (community-01 / sessions-kinds-32): a session with nothing
             left to run here — crashed, stalled, or terminal — offers the way
             forward: the kind's own kickoff. Never rendered on a healthy
-            working/awaiting session (the operator's next step is HERE). */}
-        {(state === 'crashed' || state === 'stalled' || state === 'terminal') && (
+            working/awaiting session (the operator's next step is HERE), nor
+            for a kind no operator starts. */}
+        {(state === 'crashed' || state === 'stalled' || state === 'terminal') && sessionKindHasKickoff(kind) && (
           <Link
             href={`/sessions/${encodeURIComponent(kind)}/new`}
             data-action="start-new-session"

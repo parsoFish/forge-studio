@@ -24,7 +24,7 @@ import { isDryBridge, refuseDryBridge } from '@forge/kernel';
 import { deriveKbActiveJob, activeJobReason } from './kb-job-state.ts';
 import { collectKbFindings, runBrainLintFullFresh } from './kb-lint-summary.ts';
 import { EXACT_ID_RE, KB_ID_RE, sendJson, allowedOrigin, sanitizeError, pathOnly, type RouteContext } from '@forge/kernel';
-import { applyDeterministicConsolidateFixes, isDeterministicNotListedFinding, type AgentFinding } from './bridge-studio-kb-consolidate.ts';
+import { applyDeterministicConsolidateFixes, isDeterministicNotListedFinding, type AgentFinding } from './brain-fix-auto.ts';
 
 /** Spawn ONE detached `forge brain fix` agent turn; events stream to
  *  _logs/_brainfix-<runId>/events.jsonl. Mirrors spawnArchitectTurn. */
@@ -63,16 +63,11 @@ export function spawnBrainFix(
   }
 }
 
-/** Read a brain-fix run's terminal state from its event log. `total`/
- *  `clearedCount` are genuinely OPTIONAL: only a `consolidate` run's terminal
- *  event (`writeConsolidateTerminalEvent`) carries those counters in its
- *  metadata — the per-finding `op=fix-agent` runs never write them, and this
- *  reader must not fabricate them for those (they stay absent, unchanged
- *  from before this function threaded them through). */
+/** Read a brain-fix run's terminal state from its event log. */
 export function readBrainFixState(
   forgeRoot: string,
   runId: string,
-): { state: 'running' | 'cleared' | 'not-cleared' | 'failed'; cleared: boolean; total?: number; clearedCount?: number; ceilingHit?: true; spendUnknown?: true } {
+): { state: 'running' | 'cleared' | 'not-cleared' | 'failed'; cleared: boolean } {
   // Containment (forge-2zz): `runId` reaching here is only EXACT_ID_RE-gated
   // (charset only, never realpath) at the calling routes — route it through
   // the shared resolveGuardedPath so a symlinked `_logs/_brainfix-<runId>`
@@ -93,7 +88,7 @@ export function readBrainFixState(
   try { raw = readFileSync(evPath, 'utf8'); } catch { return { state: 'running', cleared: false }; }
   for (const line of raw.split('\n').reverse()) {
     if (!line.trim()) continue;
-    let ev: { event_type?: string; message?: string; metadata?: { status?: string; cleared?: boolean; total?: number; clearedCount?: number; ceilingHit?: unknown; spendUnknown?: unknown } };
+    let ev: { event_type?: string; message?: string; metadata?: { status?: string; cleared?: boolean } };
     try { ev = JSON.parse(line); } catch { continue; }
     if (ev.event_type === 'end' || ev.message?.startsWith('brain-fix.end')) {
       // HIGH-7 — the crash path's `end` (after its `error` event) now
@@ -102,19 +97,7 @@ export function readBrainFixState(
       // misreads as completed-but-unresolved.
       if (ev.metadata?.status === 'failed') return { state: 'failed', cleared: false };
       const cleared = ev.metadata?.cleared === true;
-      const total = ev.metadata?.total;
-      const clearedCount = ev.metadata?.clearedCount;
-      return {
-        state: cleared ? 'cleared' : 'not-cleared',
-        cleared,
-        ...(typeof total === 'number' ? { total } : {}),
-        ...(typeof clearedCount === 'number' ? { clearedCount } : {}),
-        // Row 199 (T1 1973gz) — a consolidate batch that stopped on its budget,
-        // or on a turn whose spend is UNKNOWN, says so on the wire; absent
-        // otherwise. Studio copy for it is row 201.
-        ...(ev.metadata?.ceilingHit === true ? { ceilingHit: true as const } : {}),
-        ...(ev.metadata?.spendUnknown === true ? { spendUnknown: true as const } : {}),
-      };
+      return { state: cleared ? 'cleared' : 'not-cleared', cleared };
     }
     if (ev.event_type === 'error' || ev.message === 'brain-fix.crashed') {
       return { state: 'failed', cleared: false };
@@ -312,9 +295,9 @@ export async function handleKbMaintenance(
         const idxInKb = (f: Finding): boolean =>
           idxBackend.contains(f.file) && typeof f.kind === 'string' && f.kind.startsWith('index.');
         // Two per-KB repair lanes, both deterministic and spawn-free: the
-        // auto-tier index fixers (forge sub-wiki indexes), plus the SAME
-        // ensureLinkedAt repair a cleanup approval's consolidate uses for a
-        // project brain's "not listed in project category index" findings.
+        // auto-tier index fixers (forge sub-wiki indexes), plus the
+        // ensureLinkedAt repair for a project brain's "not listed in project
+        // category index" findings.
         const kbResult = applyAutoFixesUntilStable(ctx.forgeRoot, {
           filter: idxInKb,
           });

@@ -6,7 +6,7 @@
  * builds its roster from `listAgentDefinitions`, which filters through
  * `isStudioAgent` — `library !== false` (@forge/agents).
  * Every kickoff-only system agent (demo-builder, instructions-creator,
- * brain-maintenance, creation-agent, project-brain-builder) sets
+ * creation-agent, project-brain-builder) sets
  * `library: false` (they're dispatched by the bridge directly, never
  * composed into a flow) so NONE of them ever appear in that roster. The
  * session-kickoff page (apps/studio/app/sessions/[kind]/new/page.tsx) derived
