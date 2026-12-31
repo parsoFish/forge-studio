@@ -23,10 +23,6 @@
  *   - packages/flows/tests/unit/synthetic-architect-idempotent.test.ts
  *       `seed()`'s root (`forge-synth-architect-*`) — the helper returned
  *       `logsRoot` but never the `root` a caller would need to remove it.
- *   - packages/flows/tests/integration/planned-initiatives.test.ts
- *       `setup()`'s PARENT dir (`planned-*`) — 3 of the file's own 7 cleanup
- *       sites `rmSync`'d only the `_queue` child `setup()` hands back, leaving
- *       the (now-empty) parent behind; made consistent with the other 4.
  *   - packages/flows/tests/integration/cycle-helpers.test.ts (M6-D pinned path)
  *       one test's sibling `forge-close-push-fail-logs-*` dir, created
  *       alongside the dir its own `finally` already cleaned rather than
@@ -71,7 +67,6 @@ const COVERED_FILES = [
   join(HERE, '..', 'unit', 'cost-ceiling-binds.test.ts'),
   join(HERE, '..', 'unit', 'cost-reseed-on-reentry.test.ts'),
   join(HERE, '..', 'unit', 'synthetic-architect-idempotent.test.ts'),
-  join(HERE, '..', 'integration', 'planned-initiatives.test.ts'),
   join(HERE, '..', 'integration', 'cycle-helpers.test.ts'),
   join(HERE, '..', '..', 'studio', 'flow-registry-accepts.test.ts'),
 ];

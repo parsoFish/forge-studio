@@ -26,24 +26,17 @@ import { join } from 'node:path';
 import { parseWorkItem, type WorkItem } from '@forge/flows';
 import { MODEL_BY_TIER, type ModelTier } from '@forge/agents';
 import { deriveAgentSpec, resolveModelTier } from '@forge/agents';
-import { loadAgentDefinition } from '@forge/agents';
-import { skillPath, skillPathRelative } from '@forge/agents';
+import { skillPathRelative } from '@forge/agents';
 import type { AgentDefinition } from '@forge/contracts';
 import { loadAgentSkillText } from './agent-skill-text.ts';
-
-const SKILL_PATH = skillPath('developer-ralph');
-
-export type DevAllowedTool = 'Read' | 'Write' | 'Edit' | 'MultiEdit' | 'Bash' | 'Grep' | 'Glob';
-export type DevDisallowedTool = 'NotebookEdit' | 'WebFetch' | 'WebSearch';
 
 /** SPEC §1 / M2-3 — canonical-only, TEST-facing (dev-binding.test.ts pins
  *  these against the SKILL.md source). Production reads the EXECUTING def
  *  directly (`resolveDevSpawnModel`/`agentDef.allowedTools`/etc. below). */
 export const devAgentSpec = deriveAgentSpec(skillPathRelative('developer-ralph'));
-export const DEV_ALLOWED_TOOLS = devAgentSpec.allowedTools as DevAllowedTool[];
-export const DEV_DISALLOWED_TOOLS = devAgentSpec.disallowedTools as DevDisallowedTool[];
+export const DEV_ALLOWED_TOOLS = devAgentSpec.allowedTools;
+export const DEV_DISALLOWED_TOOLS = devAgentSpec.disallowedTools;
 export const DEV_MODEL = MODEL_BY_TIER[devAgentSpec.tier];
-export const DEV_FANOUT_CONCURRENCY_CAP = loadAgentDefinition(SKILL_PATH).fanout?.concurrencyCap;
 
 /** Seam F4: model tier/id for ANY def — replaces DEV_MODEL at the live spawn. */
 export function resolveDevSpawnModel(def: AgentDefinition): { tier: ModelTier; model: string } {

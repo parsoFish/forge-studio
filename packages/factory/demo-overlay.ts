@@ -10,22 +10,20 @@
  *
  * It draws into one fixed, `pointer-events:none`, max-z-index layer appended
  * to `document.documentElement` (a sibling of `<body>`, not a child of it —
- * `zoom()` transforms `<body>`, and a `position:fixed` descendant of a
- * transformed ancestor rebases to that ancestor instead of the viewport, so
- * the overlay would drift with the zoomed page if it lived inside `<body>`).
+ * a `position:fixed` descendant of a transformed ancestor rebases to that
+ * ancestor, so a page that transforms `<body>` would drag the overlay with it).
  * That layer renders over canvas-based UIs (z-index alone, no stacking
  * context project code can outrank), and no project code draws anything —
  * every visual cue the recorder produces comes from here.
  */
 
-/** A region the recorder can outline/zoom: a CSS selector, or an explicit
+/** A region the recorder can outline: a CSS selector, or an explicit
  *  viewport-relative box. Shared with demo-capture.ts's declared steps. */
 export type OverlayRegion = string | { x: number; y: number; w: number; h: number };
 
 /** The page-side handle the recorder drives via `page.evaluate`. */
 export type ForgeOverlayHandle = {
   outline(regions: OverlayRegion[]): void;
-  zoom(region: OverlayRegion | null): void;
 };
 
 /**
@@ -168,19 +166,6 @@ export function installForgeOverlay(): void {
     }
   }
 
-  function zoom(region: OverlayRegion | null): void {
-    document.body.style.transition = 'transform .4s ease';
-    if (!region) {
-      document.body.style.transform = '';
-      document.body.style.transformOrigin = '';
-      return;
-    }
-    const rect = resolveRegionRect(region);
-    if (!rect) return;
-    document.body.style.transformOrigin = `${rect.x + rect.w / 2}px ${rect.y + rect.h / 2}px`;
-    document.body.style.transform = 'scale(1.6)';
-  }
-
   window.addEventListener(
     'mousemove',
     (e) => {
@@ -191,5 +176,5 @@ export function installForgeOverlay(): void {
   window.addEventListener('mousedown', (e) => spawnRing(e.clientX, e.clientY), true);
   window.addEventListener('keydown', (e) => showKeyChip(keyLabel(e)), true);
 
-  host.__forgeOverlay = { outline, zoom };
+  host.__forgeOverlay = { outline };
 }

@@ -4,12 +4,9 @@
  * `mergeWiIntoCycle` is pure git plumbing tested against real tmp repos (the
  * repo pattern `pr.test.ts` / `wi-worktree.test.ts` already use); the loop
  * itself lives in `developer-loop.ts` and is exercised end-to-end by
- * `developer-loop.wi-worktree-fanin.test.ts`. `createMergeQueue` is tested
- * standalone — pure ordering logic, no filesystem involved. `mergeAndPublish`
- * (Phase 4 step 6 review fix) is tested here against real git repos + a real
- * bare "origin" remote — it is the function that actually runs inside the
- * dev-loop's merge queue, so its merge+status+push atomicity is exercised
- * directly rather than only inferred from the generic queue-ordering tests.
+ * `developer-loop.wi-worktree-fanin.test.ts`. `mergeAndPublish` is tested here
+ * against real git repos + a real bare "origin" remote — it is the call the
+ * dev-loop makes to land a WI: merge, status write, push.
  */
 
 import { test } from 'node:test';
@@ -19,7 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createMergeQueue, mergeAndPublish, mergeWiIntoCycle } from '../../wi-merge-back.ts';
+import { mergeAndPublish, mergeWiIntoCycle } from '../../wi-merge-back.ts';
 import { writeWorkItem, type WorkItem } from '../../work-item.ts';
 
 function sh(cwd: string, args: string[]): string {
@@ -431,49 +428,7 @@ test('mergeAndPublish: strips WI-branch scratch before merging so it never reach
 });
 
 // ---------------------------------------------------------------------------
-// createMergeQueue
-// ---------------------------------------------------------------------------
-
-test('createMergeQueue: serializes calls in enqueue order, even when the first is slower', async () => {
-  const queue = createMergeQueue();
-  const order: string[] = [];
-
-  const slow = queue.enqueue(async () => {
-    await new Promise((r) => setTimeout(r, 30));
-    order.push('slow');
-    return 'slow-result';
-  });
-  const fast = queue.enqueue(async () => {
-    order.push('fast');
-    return 'fast-result';
-  });
-
-  const results = await Promise.all([slow, fast]);
-  assert.deepEqual(order, ['slow', 'fast'], 'fast must not run before slow, despite finishing sooner if unserialized');
-  assert.deepEqual(results, ['slow-result', 'fast-result']);
-});
-
-test('createMergeQueue: a rejected task does not stall subsequent tasks', async () => {
-  const queue = createMergeQueue();
-
-  const failing = queue.enqueue(async () => {
-    throw new Error('boom');
-  });
-  const following = queue.enqueue(async () => 'ok');
-
-  await assert.rejects(failing, /boom/);
-  assert.equal(await following, 'ok', 'a later task must still run after an earlier one rejects');
-});
-
-test('createMergeQueue: supports synchronous functions', async () => {
-  const queue = createMergeQueue();
-  const result = await queue.enqueue(() => 42);
-  assert.equal(result, 42);
-});
-
-// ---------------------------------------------------------------------------
-// mergeAndPublish (Phase 4 step 6 review fix — merge + status write + push
-// folded into one call, so the merge queue's serialization covers all three)
+// mergeAndPublish — merge + status write + push in one call
 // ---------------------------------------------------------------------------
 
 test('mergeAndPublish: a clean merge writes the WI status to complete and publishes the merge commit to origin', () => {
@@ -563,7 +518,7 @@ test('mergeAndPublish: a merge conflict neither writes the WI status nor pushes 
   }
 });
 
-test('mergeAndPublish: two WIs queued through the same merge queue land fully in enqueue order, never interleaved', async () => {
+test('mergeAndPublish: two WIs landed one after the other from the same fork point both reach origin', () => {
   const { proj, cleanup } = setup();
   try {
     const { origin, cleanup: cleanupOrigin } = addOrigin(proj);
@@ -572,8 +527,7 @@ test('mergeAndPublish: two WIs queued through the same merge queue land fully in
       const spec2 = writeWiSpec(proj, 'WI-2');
 
       // Two independent WI branches, both forked from the same cycle-branch
-      // tip, so ordering (not conflict handling, covered above) is what's
-      // under test here.
+      // tip: the second merges into a tip that already moved.
       sh(proj, ['checkout', '-q', '-b', 'wi-branch-1']);
       writeFileSync(join(proj, 'wi-1.txt'), 'wi 1\n');
       sh(proj, ['add', '.']);
@@ -584,31 +538,10 @@ test('mergeAndPublish: two WIs queued through the same merge queue land fully in
       sh(proj, ['commit', '-q', '-m', 'wi: 2']);
       sh(proj, ['checkout', '-q', 'cycle-branch']);
 
-      const queue = createMergeQueue();
-      const order: string[] = [];
-
-      const land = (workItemId: string, wiBranch: string, specPath: string) =>
-        queue.enqueue(() => {
-          order.push(`${workItemId}:start`);
-          const outcome = mergeAndPublish({ cycleWorktreePath: proj, wiBranch, workItemId, specPath });
-          order.push(`${workItemId}:published`);
-          return outcome;
-        });
-
-      // Dispatched "concurrently" (no await between the two enqueue calls,
-      // mirroring how `dispatchWi` fires each WI's dispatch task under
-      // cap>1) — the queue must still fully serialize them.
-      const [r1, r2] = await Promise.all([
-        land('WI-1', 'wi-branch-1', spec1),
-        land('WI-2', 'wi-branch-2', spec2),
-      ]);
-
-      assert.equal(r1.merged, true);
-      assert.equal(r2.merged, true);
-      // Each WI's start/published pair must never interleave with the
-      // other's — proves the FULL merge+status+push sequence for one WI
-      // completes before the next WI's merge is even attempted.
-      assert.deepEqual(order, ['WI-1:start', 'WI-1:published', 'WI-2:start', 'WI-2:published']);
+      for (const [workItemId, wiBranch, specPath] of [['WI-1', 'wi-branch-1', spec1], ['WI-2', 'wi-branch-2', spec2]] as const) {
+        const landed = mergeAndPublish({ cycleWorktreePath: proj, wiBranch, workItemId, specPath });
+        assert.equal(landed.merged, true, `${workItemId} must merge`);
+      }
 
       assert.match(readFileSync(spec1, 'utf8'), /status:\s*complete/);
       assert.match(readFileSync(spec2, 'utf8'), /status:\s*complete/);
@@ -617,7 +550,7 @@ test('mergeAndPublish: two WIs queued through the same merge queue land fully in
       assert.equal(
         remoteHeadOf(proj, origin, 'cycle-branch'),
         localHead,
-        'origin must carry both merges once the queue drains',
+        'origin must carry both merges',
       );
     } finally {
       cleanupOrigin();

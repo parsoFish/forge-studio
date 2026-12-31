@@ -30,7 +30,6 @@ import { join, resolve } from 'node:path';
 import { buildNodeMapping, buildAgentSlugToNodeId } from '@forge/flows';
 import { cachedListRuns, recordedPmValidationErrors } from '@forge/flows';
 import { eventToNodeId } from '@forge/flows';
-import { listPlannedInitiatives } from '@forge/flows';
 import { isRunnableSource, DEVELOP_FLOW_ID } from '@forge/contracts';
 import { unmetBuildDeps } from '@forge/flows';
 import type { Run } from '@forge/flows';
@@ -434,22 +433,6 @@ export async function handleStudioRoutes(
         runs = runs.filter((r) => r.flowId === flowFilter || (r.flowLineage ?? []).includes(flowFilter));
       }
       sendJson(res, 200, { runs: withReadableSessionPointers(runs, ctx.sessionIsReadable) }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
-
-  // ---- /api/runs/planned (develop-able initiatives) -----------------------
-  // Stage C: the forge-develop kickoff surface (kind: initiative-select). MUST
-  // precede /api/runs/<id> below (else "planned" parses as a run id).
-  if (url === '/api/runs/planned') {
-    try {
-      // 7.6.132: the target flow is what decides whether a `ready-for-review`
-      // manifest is a parked sibling or the architect hand-off. This endpoint IS
-      // the forge-develop kickoff surface, so it names that flow explicitly.
-      const planned = listPlannedInitiatives(join(resolve(ctx.forgeRoot), '_queue'), DEVELOP_FLOW_ID);
-      sendJson(res, 200, { planned }, origin);
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
     }
@@ -988,8 +971,7 @@ function buildProjectRoadmap(projectId: string, forgeRoot: string, logsRoot: str
       // `forge-8vfn.7.6.18`: ready means the scheduler WOULD claim it. A claim it
       // already refused for a named hard clause is not ready, and saying so is the
       // whole bead — lane C's run 9 read `unplanned` for twenty minutes while the
-      // daemon had already decided and written the reason down. The SAME rule
-      // `planned-initiatives.ts` applies daemon-side, so the two cannot disagree.
+      // daemon had already decided and written the reason down.
       ready: blockedBy.length === 0 && blockedClauses.length === 0,
       blockedBy,
       // 7.6.132: derived HERE, where the manifest is already in hand, so the

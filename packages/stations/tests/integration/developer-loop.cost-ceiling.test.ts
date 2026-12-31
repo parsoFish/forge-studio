@@ -9,7 +9,7 @@
  *
  * `runDeveloperLoop` itself can't be called directly in a test (it always
  * spawns a real Claude SDK query internally) — per the precedent already
- * established by `developer-loop.wi-concurrent-dispatch.test.ts` and
+ * established by
  * `developer-loop.wi-worktree-fanin.test.ts`, this file drives the SAME real
  * building blocks (`runRalph`, `resolveWiCostBudgetUsd`,
  * `makeCostCeilingCheck`, `isCostCeilingHalt`, `settleWiOutcome`,

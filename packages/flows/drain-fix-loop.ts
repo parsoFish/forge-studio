@@ -43,11 +43,11 @@ import {
   hasReviewCapExhaustedMarker,
   pendingFixWorkItems,
   supersededFixWorkItems,
+  type FixLoopCaps,
 } from './fix-work-items.ts';
 import type { CycleInput } from './cycle-context.ts';
 import { drainParkAlreadySaid, fixRoundHeadRefusal, haltedRoundRefusal, recordedRoundHalt, roundHaltFromLog, supersessionAlreadySaid } from './requeue-resume.ts';
 import { annotateManifest } from './scheduler-run-one.ts';
-import { normaliseLegacyFixGatesAtReentry } from './legacy-fix-gate.ts';
 
 /** Keep the claimed manifest's heartbeat fresh during a (possibly long) drain so
  *  a crashed daemon leaves a STALE heartbeat the recovery sweep can reclaim. */
@@ -88,6 +88,8 @@ export type FixLoopDrainDeps = {
   notify?: (msg: string) => void;
   /** forge-mfv5.1.27: drain ONE `ready-for-review/` manifest (its filename) — runOne's immediate re-entry. */
   only?: string;
+  /** Round / total fix-WI caps. Defaults to `forge.config.json`'s `review` block. */
+  caps?: FixLoopCaps;
 };
 
 async function defaultRunDrainCycle(input: CycleInput, wiring: PhaseWiring): Promise<{ status: string }> {
@@ -113,7 +115,7 @@ export async function drainPendingFixWorkItems(
   const logsRoot = deps.logsRoot ? resolve(deps.logsRoot) : resolve(FORGE_ROOT, '_logs');
   const confirmMerge = deps.confirmMerge ?? confirmPrMerged;
   const runDrainCycle = deps.runDrainCycle ?? defaultRunDrainCycle;
-  const caps = resolveReviewLoopCaps();
+  const caps = deps.caps ?? resolveReviewLoopCaps();
 
   const out: FixLoopDrainResult[] = [];
   if (!existsSync(paths.readyForReview)) return out;
@@ -278,9 +280,6 @@ export async function drainPendingFixWorkItems(
       if (by !== null && !supersessionAlreadySaid(logPath, superseded, by)) {
         createLogger(cycleId, logsRoot).emit({ initiative_id: initiativeId, phase: 'review-loop', skill: 'fix-loop-drain', event_type: 'log', input_refs: [inFlightPath], output_refs: [], message: 'sendback.superseded', metadata: { round, superseded, by } });
       }
-
-      // forge-nk1y.22: a pre-#1172 gate-fix WI carries the no-op gate ['true'] — give it the failing gate's own command.
-      normaliseLegacyFixGatesAtReentry({ worktreePath, initiativeId, cycleId, logsRoot });
 
       const input: CycleInput = {
         initiativeId,

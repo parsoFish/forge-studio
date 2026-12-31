@@ -173,8 +173,6 @@ packages/flows/forge-requeue.ts writeFileSync 1
 packages/flows/gate-fix-loop.ts existsSync 1
 packages/flows/gate-fix-loop.ts readFileSync 3
 packages/flows/gh-pinned.ts execFileSync 2
-packages/flows/initiative-id.ts existsSync 1
-packages/flows/initiative-id.ts readFileSync 1
 packages/flows/manifest.ts existsSync 6
 packages/flows/manifest.ts mkdirSync 1
 packages/flows/manifest.ts readFileSync 10
@@ -202,7 +200,6 @@ packages/flows/phases/ralph-spec-lint.ts readdirSync 1
 packages/flows/phases/ralph-spec-lint.ts readFileSync 1
 packages/flows/phases/ralph-spec-lint.ts statSync 2
 packages/flows/phases/wi-spec-compile.ts writeFileSync 2
-packages/flows/planned-initiatives.ts readFileSync 1
 packages/flows/pr-branch-sync.ts execFileSync 21
 packages/flows/pr-branch-sync.ts existsSync 2
 packages/flows/pr-media.ts execFileSync 1
@@ -216,8 +213,8 @@ packages/flows/pr.ts writeFileSync 2
 packages/flows/promote-manifests.ts existsSync 1
 packages/flows/promote-manifests.ts readdirSync 1
 packages/flows/promote-manifests.ts readFileSync 1
-packages/flows/queue.ts existsSync 10
-packages/flows/queue.ts readdirSync 5
+packages/flows/queue.ts existsSync 9
+packages/flows/queue.ts readdirSync 4
 packages/flows/queue.ts readFileSync 1
 packages/flows/queue.ts renameSync 3
 packages/flows/queue.ts statSync 1

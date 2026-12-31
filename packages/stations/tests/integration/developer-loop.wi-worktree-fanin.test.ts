@@ -10,7 +10,7 @@
  * `{filesChanged, costUsd}`; the runner's autocommit net turns that into a
  * real commit). This file drives the SAME building blocks
  * `runDeveloperLoop`'s per-WI body uses (`createWiWorktree`, `runRalph`,
- * `mergeWiIntoCycle` via `createMergeQueue`, `prerequisiteBlockage`,
+ * `mergeWiIntoCycle`, `prerequisiteBlockage`,
  * `settleWiOutcome`, `removeWiWorktree`, `writeWorkItemStatus`,
  * `gitNetDelta`, `topologicalOrder`) directly, at the same call shape —
  * proving the fan-out/fan-in mechanics without needing a live Claude SDK
@@ -29,7 +29,7 @@ import { join, resolve } from 'node:path';
 
 import { add } from '@forge/flows';
 import { createWiWorktree, removeWiWorktree, wiWorktreePath } from '@forge/flows';
-import { createMergeQueue, mergeWiIntoCycle } from '@forge/flows';
+import { mergeWiIntoCycle } from '@forge/flows';
 import { gitNetDelta, prerequisiteBlockage, settleWiOutcome, type WiOutcome } from '../../phases/developer-loop.ts';
 import { topologicalOrder, writeWorkItem, writeWorkItemStatus, type WorkItem } from '@forge/flows';
 import { runRalphLoop as runRalph, type AgentInvocation } from '@forge/agents';
@@ -136,7 +136,6 @@ test('fan-in: two sequential WIs (second depends on first) — the second worktr
     for (const item of items) writeWorkItem(item, f.cycleWorktreePath);
 
     const outcomes = new Map<string, WiOutcome>();
-    const mergeQueue = createMergeQueue();
     const workItemsDir = resolve(f.cycleWorktreePath, '.forge', 'work-items');
     const createdWiPaths: string[] = [];
 
@@ -189,13 +188,11 @@ test('fan-in: two sequential WIs (second depends on first) — the second worktr
         );
         assert.equal(result.status, 'complete');
 
-        const mergeResult = await mergeQueue.enqueue(() =>
-          mergeWiIntoCycle({
-            cycleWorktreePath: f.cycleWorktreePath,
-            wiBranch: wiWt.branch,
-            workItemId: item.work_item_id,
-          }),
-        );
+        const mergeResult = mergeWiIntoCycle({
+          cycleWorktreePath: f.cycleWorktreePath,
+          wiBranch: wiWt.branch,
+          workItemId: item.work_item_id,
+        });
         assert.equal(mergeResult.merged, true, `${item.work_item_id} must merge cleanly`);
         finalStatus = 'complete';
       } finally {
@@ -247,7 +244,6 @@ test('fan-in: a merge conflict is terminal for the WI (failure_kind merge-confli
     for (const item of items) writeWorkItem(item, f.cycleWorktreePath);
 
     const outcomes = new Map<string, WiOutcome>();
-    const mergeQueue = createMergeQueue();
     const workItemsDir = resolve(f.cycleWorktreePath, '.forge', 'work-items');
     const createdWiPaths: string[] = [];
 
@@ -273,8 +269,7 @@ test('fan-in: a merge conflict is terminal for the WI (failure_kind merge-confli
       createdWiPaths.push(wiWt.path);
 
       // Simulate the cycle branch moving independently WHILE WI-1's Ralph
-      // loop is in flight — the only way a genuinely SERIAL loop (this
-      // step; concurrent dispatch is a later step) can still hit a merge
+      // loop is in flight — the only way a SERIAL loop can still hit a merge
       // conflict: something else touches the cycle branch between fork and
       // merge-back.
       writeFileSync(join(f.cycleWorktreePath, 'shared.txt'), 'cycle change\n');
@@ -299,13 +294,11 @@ test('fan-in: a merge conflict is terminal for the WI (failure_kind merge-confli
         );
         assert.equal(result.status, 'complete', "WI-1's own Ralph loop succeeds — the conflict is only at fan-in");
 
-        const mergeResult = await mergeQueue.enqueue(() =>
-          mergeWiIntoCycle({
-            cycleWorktreePath: f.cycleWorktreePath,
-            wiBranch: wiWt.branch,
-            workItemId: item.work_item_id,
-          }),
-        );
+        const mergeResult = mergeWiIntoCycle({
+          cycleWorktreePath: f.cycleWorktreePath,
+          wiBranch: wiWt.branch,
+          workItemId: item.work_item_id,
+        });
         if (mergeResult.merged) {
           finalStatus = 'complete';
         } else {
@@ -389,7 +382,6 @@ test('fan-in: a plain ralph FAILURE (not a merge conflict) never merges and neve
     const item = wi('WI-1', []);
     writeWorkItem(item, f.cycleWorktreePath);
 
-    const mergeQueue = createMergeQueue();
     let mergeAttempted = false;
     const workItemsDir = resolve(f.cycleWorktreePath, '.forge', 'work-items');
 
@@ -428,16 +420,14 @@ test('fan-in: a plain ralph FAILURE (not a merge conflict) never merges and neve
       );
       // Phase 4 step 5: a ralph FAILURE never even attempts a merge —
       // mirrors developer-loop.ts's `if (ralphStatus === 'complete') { … }`
-      // guard around the merge-queue enqueue. (Compare against a `const`
+      // guard around the merge. (Compare against a `const`
       // rather than inline `result.status` so TS's assertion-narrowing from
       // the `assert.equal` below doesn't collapse this into dead code —
       // this branch mirrors LIVE production logic, evaluated first.)
       const ralphStatus = result.status;
       if (ralphStatus === 'complete') {
         mergeAttempted = true;
-        await mergeQueue.enqueue(() =>
-          mergeWiIntoCycle({ cycleWorktreePath: f.cycleWorktreePath, wiBranch: wiWt.branch, workItemId: item.work_item_id }),
-        );
+        mergeWiIntoCycle({ cycleWorktreePath: f.cycleWorktreePath, wiBranch: wiWt.branch, workItemId: item.work_item_id });
         finalStatus = 'complete';
       } else {
         finalStatus = 'failed';

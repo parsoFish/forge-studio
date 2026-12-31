@@ -309,19 +309,16 @@ test('drain: REVIEW-CAP-EXHAUSTED marker present → needs-operator, ONE notify 
   }
 });
 
-test('drain: manifest review_rounds > FORGE_REVIEW_MAX_SEND_BACK_ROUNDS → cap-exceeded, notify called', async () => {
+test('drain: manifest review_rounds > maxSendBackRounds → cap-exceeded, notify called', async () => {
   const { root, queueRoot, wt, repo } = setup();
-  const prevRounds = process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-  const prevTotal = process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS;
   try {
-    process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS = '1';
-    delete process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS;
     seedDrainableQueue(wt); // 1 fix WI — under the (default) total cap
     writeManifest(queueRoot, 'ready-for-review', wt, repo, { cycleId: 'CYCLE-XYZ', reviewRounds: 2 });
     const notifications: string[] = [];
     let called = false;
     const results = await drainPendingFixWorkItems({ phaseWiring: UNREACHED_PHASE_WIRING,
       queueRoot,
+      caps: { maxSendBackRounds: 1, maxTotalFixWorkItems: 24 },
       confirmMerge: () => false,
       runDrainCycle: async () => { called = true; return { status: 'pr-open' }; },
       notify: (msg) => { notifications.push(msg); },
@@ -330,21 +327,13 @@ test('drain: manifest review_rounds > FORGE_REVIEW_MAX_SEND_BACK_ROUNDS → cap-
     assert.equal(called, false);
     assert.equal(notifications.length, 1);
   } finally {
-    if (prevRounds === undefined) delete process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-    else process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS = prevRounds;
-    if (prevTotal === undefined) delete process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS;
-    else process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS = prevTotal;
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('drain: fix-WI count > FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS → cap-exceeded, notify called', async () => {
+test('drain: fix-WI count > maxTotalFixWorkItems → cap-exceeded, notify called', async () => {
   const { root, queueRoot, wt, repo } = setup();
-  const prevRounds = process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-  const prevTotal = process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS;
   try {
-    delete process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-    process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS = '1';
     seedDrainableQueue(wt); // WI-2 (1 fix WI)
     writeWorkItem(baseWi({ work_item_id: 'WI-3', status: 'pending', origin: 'review-fix' }), wt); // 2nd fix WI, over cap
     writeManifest(queueRoot, 'ready-for-review', wt, repo, { cycleId: 'CYCLE-XYZ' });
@@ -352,6 +341,7 @@ test('drain: fix-WI count > FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS → cap-exceed
     let called = false;
     const results = await drainPendingFixWorkItems({ phaseWiring: UNREACHED_PHASE_WIRING,
       queueRoot,
+      caps: { maxSendBackRounds: 6, maxTotalFixWorkItems: 1 },
       confirmMerge: () => false,
       runDrainCycle: async () => { called = true; return { status: 'pr-open' }; },
       notify: (msg) => { notifications.push(msg); },
@@ -360,10 +350,6 @@ test('drain: fix-WI count > FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS → cap-exceed
     assert.equal(called, false);
     assert.equal(notifications.length, 1);
   } finally {
-    if (prevRounds === undefined) delete process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-    else process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS = prevRounds;
-    if (prevTotal === undefined) delete process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS;
-    else process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS = prevTotal;
     rmSync(root, { recursive: true, force: true });
   }
 });

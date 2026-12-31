@@ -102,7 +102,7 @@ test('installForgeOverlay: cursor dot follows mousemove, a ring spawns on moused
   }
 });
 
-test('installForgeOverlay: outline() boxes each region + dims the rest, zoom() scales the page', async () => {
+test('installForgeOverlay: outline() boxes each region + dims the rest', async () => {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 400, height: 300 } });
@@ -126,12 +126,6 @@ test('installForgeOverlay: outline() boxes each region + dims the rest, zoom() s
     );
     assert.equal(boxes.length, 2, 'one accent box per region');
     assert.ok(boxes.some((b) => b.includes('100vmax')), 'exactly one box carries the dim-the-rest shadow');
-
-    await page.evaluate(() =>
-      (window as unknown as { __forgeOverlay: { zoom(r: string): void } }).__forgeOverlay.zoom('#a'),
-    );
-    const bodyTransform = await page.evaluate(() => document.body.style.transform);
-    assert.equal(bodyTransform, 'scale(1.6)');
 
     await context.close();
   } finally {
