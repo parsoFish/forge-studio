@@ -130,13 +130,13 @@ derived list — its two ids are typed by the operator as subcommands (`forge br
 `forge preflight fix`) — so it has no ordering contract, which is stated here so the next port does
 not assume symmetry.
 
-## Per-session SDK / model / effort
+## Per-session model / effort
 
 The model is exposed and proven live: each kind derives its spec from `skills/<name>/SKILL.md`
 (SPEC §1) and `modelForSpec` resolves the tier, and the M1 `kickoff-model-tier` field is pinned by
 S9 beat 5. **Recording** it — the chosen tier appearing in the session's own transcript/cost line —
-is NOT built, and `effort` and an SDK selector do not exist in the product at all. Exit row 7 is
-half-met and this paragraph is the honest as-built statement, not a plan.
+is NOT built, and `effort` does not exist in the product at all (there is one SDK, so nothing to
+select). Exit row 7 is half-met and this paragraph is the honest as-built statement, not a plan.
 
 ## The transcript is the honest record, for now
 
