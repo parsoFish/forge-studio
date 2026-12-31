@@ -326,7 +326,6 @@ export const DISPATCH_ENTRY_MODULES = [
   'apps/forge/agent-dispatch-cmd.ts',
   'apps/forge/agent-run.ts',
   'packages/agents/find-session-project.ts',
-  'packages/sessions/kinds/project-brain.ts',
 ];
 
 /**
