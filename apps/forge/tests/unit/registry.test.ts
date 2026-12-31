@@ -46,7 +46,7 @@ interactivity: Fully autonomous.
 allowed-tools: [Read, Grep]
 disallowed-tools: [Bash]
 budgets:
-  iterationCap: 15
+  maxTurns: 15
 ---
 
 Process body here.
@@ -83,7 +83,7 @@ interactivity: Fully autonomous.
 allowed-tools: [Read, Grep]
 disallowed-tools: [Bash]
 budgets:
-  iterationCap: 15
+  maxTurns: 15
 ---
 
 Process body here.
@@ -270,10 +270,10 @@ describe('loadAgentDefinition', () => {
     assert.deepEqual(def.disallowedTools, ['Bash']);
   });
 
-  it('parses budgets.iterationCap', () => {
+  it('parses budgets.maxTurns', () => {
     const p = writeAgentFixture('budgets-agent', AGENT_FIXTURE);
     const def = loadAgentDefinition(p);
-    assert.equal(def.budgets.iterationCap, 15);
+    assert.equal(def.budgets.maxTurns, 15);
   });
 
   it('parses body content', () => {
@@ -286,21 +286,6 @@ describe('loadAgentDefinition', () => {
     const p = writeAgentFixture('path-agent', AGENT_FIXTURE);
     const def = loadAgentDefinition(p);
     assert.equal(def.path, p);
-  });
-
-  it('parses executor when present', () => {
-    const p = writeAgentFixture(
-      'executor-agent',
-      AGENT_FIXTURE.replace('phase: tester', 'phase: tester\nexecutor: pm'),
-    );
-    const def = loadAgentDefinition(p);
-    assert.equal(def.executor, 'pm');
-  });
-
-  it('executor absent → undefined', () => {
-    const p = writeAgentFixture('no-executor-agent', AGENT_FIXTURE);
-    const def = loadAgentDefinition(p);
-    assert.equal(def.executor, undefined);
   });
 });
 
@@ -2021,11 +2006,11 @@ describe('R2-03-F2 fanout block round-trip', () => {
   it('parses a fanout: block and survives load → serialize → load', () => {
     const withFanout = AGENT_FIXTURE.replace(
       /^brainAccess:/m,
-      'fanout:\n  drivingArtifact: work-items\n  isolation: worktree\n  concurrencyCap: 2\n  perItemGate: item-declared\nbrainAccess:',
+      'fanout:\n  drivingArtifact: work-items\n  concurrencyCap: 2\nbrainAccess:',
     );
     const p = writeAgentFixture('fanout-agent', withFanout);
     const original = loadAgentDefinition(p);
-    assert.deepEqual(original.fanout, { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 2, perItemGate: 'item-declared' });
+    assert.deepEqual(original.fanout, { drivingArtifact: 'work-items', concurrencyCap: 2 });
 
     const rtDir = join(tmpDir, 'fanout-agent-rt');
     mkdirSync(rtDir, { recursive: true });
@@ -2044,7 +2029,7 @@ describe('R2-03-F2 fanout block round-trip', () => {
 describe('serializeAgentDefinition empty budgets round-trip', () => {
   it('agent without budget fields survives load→serialize→load with all budget fields undefined', () => {
     const noBudgets = AGENT_FIXTURE.replace(
-      /^budgets:\n  iterationCap: 15\n/m,
+      /^budgets:\n  maxTurns: 15\n/m,
       '',
     );
     const p = writeAgentFixture('no-budgets-agent', noBudgets);
@@ -2052,9 +2037,6 @@ describe('serializeAgentDefinition empty budgets round-trip', () => {
 
     // All budget fields should be undefined → deepEqual {}
     assert.deepEqual(original.budgets, {
-      iterationFloor: undefined,
-      iterationCap: undefined,
-      maxTurnsPerIteration: undefined,
       wedgeKillMs: undefined,
       maxTurns: undefined,
       maxBudgetUsd: undefined,

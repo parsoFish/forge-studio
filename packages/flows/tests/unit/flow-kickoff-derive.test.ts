@@ -65,7 +65,7 @@ const AGENTS: ReadonlyMap<string, AgentDefinition> = new Map([
     makeAgentDef({
       slug: 'developer-ralph',
       name: 'Developer (Ralph)',
-      fanout: { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1, perItemGate: 'item-declared' },
+      fanout: { drivingArtifact: 'work-items', concurrencyCap: 1 },
     }),
   ],
 ]);

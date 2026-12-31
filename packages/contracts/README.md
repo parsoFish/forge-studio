@@ -11,9 +11,8 @@ Rank 0: it imports no other forge package, and it is the ONE package
 `apps/studio` may import — anything a browser-bundled component needs has to
 be reachable from here or it cannot reach the browser at all.
 
-## API (51 values)
+## API (50 values)
 
-| agent fanout isolation kinds | `FANOUT_ISOLATION_KINDS` |
 | flow trigger & kickoff vocabulary | `TRIGGER_MODES` · `FLOW_KICKOFF_KINDS` |
 | artifact-template vocabulary | `ARTIFACT_KINDS` |
 | instruction-seed vocabulary | `INSTRUCTION_SEED_KINDS` · `INSTRUCTION_SEED_SCOPES` |

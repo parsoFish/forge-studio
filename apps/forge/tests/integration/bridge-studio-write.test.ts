@@ -79,7 +79,7 @@ function makeAgentSkillMd(): string {
     // must start fenced (the one test proving body-over-inherit forces []).
     'disallowed-tools: [Task, Agent]',
     'budgets:',
-    '  iterationCap: 3',
+    '  maxTurns: 3',
     '---',
     '',
     '# Write Agent',
@@ -216,7 +216,7 @@ test('PUT /api/studio/agents/write-agent edits composition + purpose, preserves 
   // Preserved fields are still there
   assert.ok(skillMd.includes('phase: developer'), 'phase preserved');
   assert.ok(skillMd.includes('- Read'), 'allowedTools preserved');
-  assert.ok(skillMd.includes('iterationCap: 3'), 'budget preserved');
+  assert.ok(skillMd.includes('maxTurns: 3'), 'budget preserved');
   assert.ok(/^library:/m.test(skillMd), 'authored agent carries an explicit library flag (R3-01-F2)');
 });
 
@@ -684,9 +684,7 @@ function makeFanoutAgentSkillMd(): string {
     '  model: claude-sonnet-4-5',
     'fanout:',
     '  drivingArtifact: work-items',
-    '  isolation: worktree',
     '  concurrencyCap: 1',
-    '  perItemGate: item-declared',
     'allowed-tools:',
     '  - Read',
     'disallowed-tools: [Task, Agent]',
@@ -718,7 +716,7 @@ test('PUT changing only process preserves an existing fanout: block byte-for-byt
   const { data } = matter(readFileSync(join(forgeRoot, 'skills', 'fanout-agent', 'SKILL.md'), 'utf8'));
   assert.deepEqual(
     data.fanout,
-    { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1, perItemGate: 'item-declared' },
+    { drivingArtifact: 'work-items', concurrencyCap: 1 },
     'a PUT that only changes process must not silently strip fanout (today\'s merged object literal omits it entirely)',
   );
 });

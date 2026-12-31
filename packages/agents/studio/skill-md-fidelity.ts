@@ -15,8 +15,8 @@ import type { AgentDefinition } from '@forge/contracts';
 
 /**
  * Build the frontmatter `data` record for an AgentDefinition (D-09 fixed
- * key order: name, description, library?, phase?, surface?, executor?,
- * purpose, composition, runtime, fanout?, materials?, brainAccess,
+ * key order: name, description, library?, phase?, surface?, purpose,
+ * composition, runtime, fanout?, materials?, brainAccess,
  * interactivity, allowed-tools, disallowed-tools, tool-fence-exempt?,
  * budgets). Pure — the same projection backs both the full re-serialize path
  * and the D5 byte-fidelity comparison in serializeAgentDefinition.
@@ -28,7 +28,6 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
   if (def.library !== undefined) data['library'] = def.library;
   if (def.phase !== undefined) data['phase'] = def.phase;
   if (def.surface !== undefined) data['surface'] = def.surface;
-  if (def.executor !== undefined) data['executor'] = def.executor;
   data['purpose'] = def.purpose;
   data['composition'] = def.composition;
 
@@ -45,10 +44,8 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
   if (def.fanout !== undefined) {
     const fanout: Record<string, unknown> = {
       drivingArtifact: def.fanout.drivingArtifact,
-      isolation: def.fanout.isolation,
     };
     if (def.fanout.concurrencyCap !== undefined) fanout['concurrencyCap'] = def.fanout.concurrencyCap;
-    if (def.fanout.perItemGate !== undefined) fanout['perItemGate'] = def.fanout.perItemGate;
     data['fanout'] = fanout;
   }
 
@@ -66,10 +63,6 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
 
   // Omit budgets keys that are undefined
   const budgets: Record<string, unknown> = {};
-  if (def.budgets.iterationFloor !== undefined) budgets['iterationFloor'] = def.budgets.iterationFloor;
-  if (def.budgets.iterationCap !== undefined) budgets['iterationCap'] = def.budgets.iterationCap;
-  if (def.budgets.maxTurnsPerIteration !== undefined)
-    budgets['maxTurnsPerIteration'] = def.budgets.maxTurnsPerIteration;
   if (def.budgets.wedgeKillMs !== undefined) budgets['wedgeKillMs'] = def.budgets.wedgeKillMs;
   if (def.budgets.maxTurns !== undefined) budgets['maxTurns'] = def.budgets.maxTurns;
   if (def.budgets.maxBudgetUsd !== undefined) budgets['maxBudgetUsd'] = def.budgets.maxBudgetUsd;

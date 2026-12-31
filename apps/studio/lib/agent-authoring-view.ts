@@ -77,7 +77,7 @@ export type AgentBuilderState = {
    * agents-15 (forge-6gv.5.1) — the SAME read-only pass-through class as
    * `fanout` above, reachable now that `Agent` (lib/agent-wire.ts, split out
    * of studio-client.ts) actually parses them off the wire.
-   * `description`/`surface`/`executor` de-optionalize to `''` the same way
+   * `description`/`surface` de-optionalize to `''` the same way
    * `phase` already does above (a real, absent wire value both collapse to
    * the same "nothing declared" builder state); `library`/`budgets` stay
    * optional like `capability`/`fanout` — an object/boolean's ABSENCE is
@@ -86,7 +86,6 @@ export type AgentBuilderState = {
   description: string;
   library?: boolean;
   surface: string;
-  executor: string;
   budgets?: AgentBudgets;
 };
 
@@ -132,7 +131,6 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
     description: raw.description ?? '',
     library: raw.library,
     surface: raw.surface ?? '',
-    executor: raw.executor ?? '',
     budgets: raw.budgets,
   };
 }
@@ -199,15 +197,13 @@ export function buildAgentPreviewModel(state: AgentBuilderState): Record<string,
   return {
     slug: state.slug,
     ...buildAgentPutBody(state, { create: false }),
-    phase: state.phase,
+    // The builder holds "not declared" as ''; the preview must not print it as
+    // a declared empty value.
+    phase: state.phase || undefined,
     fanout: state.fanout,
-    // agents-15 (forge-6gv.5.1): same read-only pass-through treatment as
-    // phase/fanout above — never sent by buildAgentPutBody, but real and
-    // shown here since the server round-trips them unchanged either way.
-    description: state.description,
+    description: state.description || undefined,
     library: state.library,
-    surface: state.surface,
-    executor: state.executor,
+    surface: state.surface || undefined,
     budgets: state.budgets,
   };
 }
@@ -248,7 +244,6 @@ export const EMPTY_STATE: AgentBuilderState = {
   // agents-15 (forge-6gv.5.1)
   description: '',
   surface: '',
-  executor: '',
 };
 
 /**

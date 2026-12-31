@@ -57,7 +57,6 @@ export { parseGateTestSummary } from './ralph/gate-test-summary.ts';
 // ---- The Agent kind of the studio object model ----------------------------
 export {
   loadAgentDefinition, listAgentDefinitions, isStudioAgent, isUnfilteredStudioAgent, listStarterAgents,
-  PHASE_EXECUTOR_KINDS,
 } from './studio/agent-registry.ts';
 export { deriveAgentSpec, agentCapabilityDescriptor, resolveModelTier } from './studio/derive.ts';
 export { serializeAgentDefinition } from './studio/skill-md-fidelity.ts';

@@ -56,13 +56,10 @@ export type AgentRuntime = {
 };
 
 export type AgentBudgets = {
-  iterationFloor?: number;
-  iterationCap?: number;
-  maxTurnsPerIteration?: number;
   wedgeKillMs?: number;
   /**
    * One-shot spawn caps (R4-01-F2, SPEC §1), `runAgent`'s `'one-shot'` path
-   * only — the Ralph loop keeps its per-iteration caps above. Effective cap:
+   * only — the Ralph loop's per-iteration caps are its own. Effective cap:
    * `max(maxBudgetUsd, maxBudgetUsdShare × initiative.costBudgetUsd)`.
    * `maxBudgetUsd` IS A REQUEST TO THE SDK, NOT A GUARANTEE (bead
    * `forge-jb7i`): the SDK alone enforces it, measured 36 % over. Forge's own
@@ -76,39 +73,17 @@ export type AgentBudgets = {
 
 /**
  * R2-03-F2 — fanout as a DECLARED agent property. An agent that fans out
- * dispatches one runtime instance per item of a driving artifact, each in a
- * declared isolation provider, bounded by a concurrency cap. This is the
- * CAPABILITY (in the def); the flow-side binding is the per-node `FlowNode.fanOut`
- * string. Absent ⇒ the agent is not fanout-capable (lint rejects a node whose
- * `fanOut` targets it).
+ * dispatches one runtime instance per item of a driving artifact, bounded by a
+ * concurrency cap. This is the CAPABILITY (in the def); the flow-side binding is
+ * the per-node `FlowNode.fanOut` string. Absent ⇒ the agent is not
+ * fanout-capable (lint rejects a node whose `fanOut` targets it).
  */
 export type AgentFanout = {
   /** The driving-artifact kind whose items drive multiplicity (e.g. `work-items`). */
   drivingArtifact: string;
-  /**
-   * Per-item isolation provider: `worktree` (the only shipped provider —
-   * result-integration is part of the provider, not the generic dispatcher),
-   * `none`, or a future provider reference. Enum + open provider ref.
-   */
-  isolation: string;
   /** Declared per-run concurrency cap. A declarative fact: nothing reads it at run time — items run one at a time. */
   concurrencyCap?: number;
-  /**
-   * Per-item gate contract (advisory). `item-declared` ⇒ each item carries its
-   * own quality gate (the dev-loop's per-WI `quality_gate_cmd`). Absent ⇒ none.
-   */
-  perItemGate?: string;
 };
-
-/**
- * The shipped fanout isolation providers (R2-03). `worktree` is the reference
- * provider (git worktree per item + merge-back integration); `none` runs items
- * in-place with no isolation. A value outside this set is not rejected — it may
- * name a future/custom provider — but `forge studio lint` warns on it so a typo
- * (`worktre`) surfaces instead of silently disabling isolation. Extend this list
- * when a new provider ships.
- */
-export const FANOUT_ISOLATION_KINDS = ['worktree', 'none'] as const;
 
 /** An agent IS a skill directory; this is the parsed view of its SKILL.md. */
 export type AgentDefinition = {
@@ -119,16 +94,6 @@ export type AgentDefinition = {
   library?: boolean;
   phase?: string;
   surface?: string;
-  /**
-   * Declared flow-engine executor kind (R2-01-F2) — the DECLARED replacement
-   * for flow-runner's old hardcoded AGENT_KIND table. R4-01-F2 (SPEC §1)
-   * retired the 'pm' | 'dev' | 'reflect' rows onto declared dispatch
-   * (composition.guards band ids / loopStrategy:'ralph'); 'unifier' is the
-   * LAST remaining legacy phase-executor slug, held until R4-01-F4. Absent ⇒
-   * a generic library agent, resolved through the F1 execAgent path instead
-   * of a phase-specific executor.
-   */
-  executor?: string;
   purpose: string;
   composition: AgentComposition;
   runtime: AgentRuntime;

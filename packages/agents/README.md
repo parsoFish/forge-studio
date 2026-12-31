@@ -18,7 +18,7 @@ rather than importing what it needs.
 | dispatch terminus recording | `installDispatchSignalGuard` · `recordDispatchTerminal` |
 | bands | `resolveBandGuard` · `BAND_GUARD_IDS` · `PLATFORM_GUARD_IDS` · `BAND_CANONICAL_SLUG` |
 | the Ralph loop | `runRalphLoop` · `makeQualityGateFromCmd` · `parseGateTestSummary` · `resolveGateTimeoutMs` |
-| the Agent kind | `loadAgentDefinition` · `listAgentDefinitions` · `listStarterAgents` · `isStudioAgent` · `isUnfilteredStudioAgent` · `deriveAgentSpec` · `agentCapabilityDescriptor` · `serializeAgentDefinition` · `PHASE_EXECUTOR_KINDS` |
+| the Agent kind | `loadAgentDefinition` · `listAgentDefinitions` · `listStarterAgents` · `isStudioAgent` · `isUnfilteredStudioAgent` · `deriveAgentSpec` · `agentCapabilityDescriptor` · `serializeAgentDefinition` |
 | the reverse index | `agentUsageIndex` · `agentsUsing` |
 | adapters | `getAdapter` · `resolveSdkId` · `isSdkAvailable` |
 | the pinned SDK seam | `pinnedSdkQuery` · `pinnedStreamQuery` · `withRunMarker` · `withIdleDeadline` · `StreamDeadlineError` |

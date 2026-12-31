@@ -429,8 +429,8 @@ function ReflectLink({ href }: { href: string }) {
 const PHASE_FOR_TYPE: Record<ArtifactKey, string> = {
   plan:       'Architect',
   workitems:  'Project Manager',
-  // W6-SW-3 (sweep C8#4): the unifier phase was fully retired (R4-01-F4,
-  // PHASE_EXECUTOR_KINDS=[]) — pr-description.md is now produced by the
+  // W6-SW-3 (sweep C8#4): the unifier phase was fully retired (R4-01-F4)
+  // — pr-description.md is now produced by the
   // demo-agent phase.
   pr:         'Demo Agent',
   demo:       'Reviewer',

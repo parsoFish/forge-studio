@@ -344,7 +344,7 @@ test('W8-B3 (sessions-kinds-R06): fixedTier is present ONLY for strategy:fixed �
 test('agentCapabilityDescriptor: R2-03-F2 — fanoutCapable reflects a declared fanout: block', () => {
   const without = baseAgentDefFixture({ surface: 'unattended' });
   assert.equal(agentCapabilityDescriptor(without).fanoutCapable, false, 'no fanout block ⇒ not fanout-capable');
-  const withFanout = baseAgentDefFixture({ surface: 'unattended', fanout: { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1 } });
+  const withFanout = baseAgentDefFixture({ surface: 'unattended', fanout: { drivingArtifact: 'work-items', concurrencyCap: 1 } });
   assert.equal(agentCapabilityDescriptor(withFanout).fanoutCapable, true, 'a declared fanout block ⇒ fanout-capable');
 });
 

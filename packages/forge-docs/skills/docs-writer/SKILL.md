@@ -22,9 +22,7 @@ runtime:
 # class-profiles.ts) but the mechanism is unchanged.
 fanout:
   drivingArtifact: work-items
-  isolation: worktree
   concurrencyCap: 1
-  perItemGate: item-declared
 brainAccess: advisory
 interactivity: Fully autonomous; never blocks on the operator.
 allowed-tools: [Read, Write, Edit, MultiEdit, Bash, Grep, Glob]
