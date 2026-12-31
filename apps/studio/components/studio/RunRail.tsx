@@ -17,11 +17,9 @@ interface RunRailProps {
   runs: Run[];
   activeRunId: string | null;
   onSelect: (runId: string) => void;
-  /** Passed by the flow page; nothing here reads it. */
-  flowId?: string;
-  /** 7.6.62 — the flow DEFINITION, not just its id. The gate KIND lives on the
+  /** 7.6.62 — the flow DEFINITION. The gate KIND lives on the
    *  parked node (`node.gate`), and `run.gate` is only the node ID, so a rail
-   *  holding a flow id alone could not derive it and hardcoded `verdict` for any
+   *  without the definition could not derive it and hardcoded `verdict` for any
    *  gated run — sending a PLAN-gated architect run to a review verdict that
    *  does not exist for it. Optional: a caller without the definition gets no
    *  gate link rather than a wrong one. */

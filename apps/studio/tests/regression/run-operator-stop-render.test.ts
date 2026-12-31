@@ -89,7 +89,6 @@ test('RunRail: a run stopped by the operator carries data-run-stop-reason and sa
     runs: [run('failed', { operatorStop: true })],
     activeRunId: null,
     onSelect: () => {},
-    flowId: 'forge-develop',
   });
   expect(html).toContain('data-run-stop-reason="operator-stop"');
   expect(html).toContain(COPY);
@@ -100,7 +99,6 @@ test('RunRail: an ordinary failure carries NO operator-stop attribute', () => {
     runs: [run('failed', { failNote: 'gate red' })],
     activeRunId: null,
     onSelect: () => {},
-    flowId: 'forge-develop',
   });
   expect(html).not.toContain('data-run-stop-reason');
 });

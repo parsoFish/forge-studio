@@ -70,9 +70,8 @@ export type MarkdownDraftContext = {
 // artifact (no derived logic to reuse), and its file tabs render through the
 // SHARED `FilePackage` component — no second tab-strip is written here;
 // `FilePackage` is handed the raw `files` and manages its own tab-selection
-// state via the same `filePackageTabs`/`selectFile` primitives
-// `lib/session-artifact-view.ts`'s (unused-by-this-component)
-// `brainStructureView`/`selectBrainStructureFile` also wrap. contract-buildout
+// state via the same `filePackageTabs` that `lib/session-artifact-view.ts`'s
+// (unused-by-this-component) `brainStructureView` wraps. contract-buildout
 // (R4-17) hands `ContractBuildout` the ALREADY-COMPUTED `sessionArtifactView`
 // output directly — that view IS its render input (mode:'checklist'|'detail'),
 // so there is no second call to make.

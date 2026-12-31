@@ -10,13 +10,6 @@
  * a colour change happens in exactly one place.
  */
 
-/**
- * The pipeline / WI 5-state vocabulary. Inlined here (rather than imported from
- * the now-deleted dashboard `wi-status.ts`) so this palette module owns the one
- * type its `WI_STATUS_GLOW` map keys on.
- */
-type WiStatus = 'pending' | 'active' | 'complete' | 'retrying' | 'failed';
-
 /** The semantic tones. Domains that aren't the 5-state vocab reference these. */
 export const STATUS_COLOR = {
   idle: '#6e7681', // pending / queued / not-yet-started (muted grey)
@@ -25,12 +18,3 @@ export const STATUS_COLOR = {
   attention: '#d29922', // retrying / needs-you / your-call (amber)
   failed: '#f85149', // terminal failure (red)
 } as const;
-
-/** Glow colour for the pipeline / WI 5-state vocabulary. */
-export const WI_STATUS_GLOW: Record<WiStatus, string> = {
-  pending: STATUS_COLOR.idle,
-  active: STATUS_COLOR.active,
-  complete: STATUS_COLOR.complete,
-  retrying: STATUS_COLOR.attention,
-  failed: STATUS_COLOR.failed,
-};

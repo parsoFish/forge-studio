@@ -63,12 +63,12 @@ test('RunControls: an ordinary failure carries NO budget attribute', () => {
 });
 
 test('RunRail: a run stopped on budget carries data-stop-on-budget and says what stopped it', () => {
-  const html = markup(RunRail, { runs: [failed({ stopOnBudget: STOP })], activeRunId: null, onSelect: () => {}, flowId: 'forge-develop' });
+  const html = markup(RunRail, { runs: [failed({ stopOnBudget: STOP })], activeRunId: null, onSelect: () => {} });
   expect(html).toContain('data-stop-on-budget="true"');
   expect(html).toContain(COPY);
 });
 
 test('RunRail: an ordinary failure carries NO budget attribute', () => {
-  const html = markup(RunRail, { runs: [failed({ failNote: 'gate red' })], activeRunId: null, onSelect: () => {}, flowId: 'forge-develop' });
+  const html = markup(RunRail, { runs: [failed({ failNote: 'gate red' })], activeRunId: null, onSelect: () => {} });
   expect(html).not.toContain('data-stop-on-budget');
 });

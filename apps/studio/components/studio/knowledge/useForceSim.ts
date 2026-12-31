@@ -75,8 +75,6 @@ export const LAYOUT_PRESETS: Record<LayoutPreset, LayoutForces> = {
   spread:   { linkDistance: 200, charge: -680, tension: 1.5 },
 };
 
-export const DEFAULT_FORCES: LayoutForces = LAYOUT_PRESETS.balanced;
-
 function hexPoints(cx: number, cy: number, r: number): string {
   const pts: string[] = [];
   for (let i = 0; i < 6; i++) {

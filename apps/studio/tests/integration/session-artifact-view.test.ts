@@ -333,7 +333,7 @@ test('AT-87: sessionArtifactView: a totally UNKNOWN artifact kind also throws, n
 });
 
 // R4-21 — RED-3a/b: file-package flips reserved→live, dispatching to a real
-// filePackageArtifactView renderer (reusing filePackageTabs/selectFile from
+// filePackageArtifactView renderer (reusing filePackageTabs from
 // file-package.ts, mirroring brainStructureView's own reuse pin exactly).
 test('RED-3a (R4-21): sessionArtifactView dispatches "file-package" to filePackageArtifactView, never the reserved-kind throw — file-package is REMOVED from RESERVED_ARTIFACT_KINDS', () => {
   expect(() => sessionArtifactView(FILE_PACKAGE_ARTIFACT), 'file-package must no longer throw "reserved" once it is live').not.toThrow();

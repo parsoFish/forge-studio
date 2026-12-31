@@ -94,7 +94,7 @@ function SelectableMonitor({ runs }: { runs: Run[] }): JSX.Element {
     React.Fragment,
     null,
     React.createElement(RunRail, {
-      runs, activeRunId: activeRun?.id ?? null, onSelect: handleSelectRun, flowId: FLOW_ID,
+      runs, activeRunId: activeRun?.id ?? null, onSelect: handleSelectRun,
     }),
     React.createElement(RunControls, { run: activeRun, serveStrip: false }),
   );

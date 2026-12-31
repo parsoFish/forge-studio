@@ -108,7 +108,6 @@ export function FlowsIndexBody({ flows, runs, projects }: FlowsIndexBodyProps) {
       <div
         className="card-grid"
         data-component="flows-grid"
-        data-flow-visible-count={flows.length}
         style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(288px, 1fr))', gap: 14 }}
       >
         {flows.map((f, i) => (
