@@ -801,7 +801,7 @@
   "class": "unguarded",
   "guard": null,
   "verified": "exec",
-  "note": "`project` / `sessionId` / generation number and filename"
+  "note": "`POST /api/demo-builder/start` mode probe `<repoPath>/.forge/demo/demo.lock.json`: the root is guarded, the tail is not, so a symlinked `.forge` answers for a file outside it (one boolean, no bytes)"
  },
  "packages/sessions/bridge-studio-kickoff.ts": {
   "class": "guarded",

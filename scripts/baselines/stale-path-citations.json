@@ -1088,12 +1088,6 @@
   {
     "file": "apps/studio/tests/integration/session-artifact-view.test.ts",
     "kind": "stem",
-    "cited": "session-kinds.test",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/integration/session-artifact-view.test.ts",
-    "kind": "stem",
     "cited": "session-transcript.test",
     "count": 1
   },
@@ -3372,21 +3366,9 @@
     "count": 1
   },
   {
-    "file": "packages/sessions/tests/contract/session-kinds-vocab.test.ts",
-    "kind": "stem",
-    "cited": "session-transcript.test",
-    "count": 1
-  },
-  {
     "file": "packages/sessions/tests/contract/session-transcript-cleanup-plan.test.ts",
     "kind": "path",
     "cited": "brain/cycles/themes/bar.md",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/tests/contract/session-transcript-derive.test.ts",
-    "kind": "stem",
-    "cited": "session-kinds.test",
     "count": 1
   },
   {

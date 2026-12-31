@@ -195,7 +195,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/projects/reset.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/bash-fence.ts` | 1 | guarded |  | exec | the resolved candidate of a `Bash` tool call's OWN command text |
 | `packages/sessions/bridge-studio-architect.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot` |
-| `packages/sessions/bridge-studio-demo.ts` | 1 | unguarded |  | exec | `project` / `sessionId` / generation number and filename |
+| `packages/sessions/bridge-studio-demo.ts` | 1 | unguarded |  | exec | `POST /api/demo-builder/start` mode probe `<repoPath>/.forge/demo/demo.lock.json`: the root is guarded, the tail is not, so a symlinked `.forge` answers for a file outside it (one boolean, no bytes) |
 | `packages/sessions/bridge-studio-kickoff.ts` | 12 | guarded |  | exec | `project` / `sessionId` / `kbId`, each its own `segments[]` element under the fixed `projectsRoot` or `logsRoot` |
 | `packages/sessions/bridge-studio-lifecycle.ts` | 4 | guarded | `resolveGuardedPath` | exec | `GET /api/studio/sessions` rows + `GET /api/studio/sessions/:kind/:sessionId` (`project`/`kind`/`sessionId`) |
 | `packages/sessions/bridge-studio-session-index.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` and `sessionId` as directory ENTRY NAMES read by `readdirSync`, never a route parameter |
