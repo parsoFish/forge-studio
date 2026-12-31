@@ -44,8 +44,8 @@ export function edgeIdFor(source: string, target: string): string {
 /**
  * Where a station placed WITHOUT a cursor goes. A drop carries the pointer
  * position; a press does not, so the position has to be a rule — clear of
- * every existing station, on the row of the topmost one. The next load lays the
- * flow out by its edges.
+ * every existing station, on the row of the topmost one. Saving writes that
+ * position, so the row stays until Layout re-arranges it.
  */
 export function nextStationPosition(nodes: readonly StationNodeLike[]): { x: number; y: number } {
   if (nodes.length === 0) return { x: 0, y: 0 };
