@@ -7,15 +7,6 @@
  * count: everything here serves the DISPATCH verb — one-shot, non-interactive,
  * any roster agent by slug — while what stays behind serves `forge agent run`,
  * the interactive turn path over the session kinds.
- *
- * WHY THE FORK STAYED PUT. `agent-run.ts` keeps `AGENT_RUNNERS` and the
- * `AGENT_RUNNERS[id] ?? SESSION_KIND_RUNNERS[id]` resolution even though the
- * table is now EMPTY, because it is load-bearing in a way its size hides:
- * `packages/sessions/tests/contract/session-kinds-panel.test.ts` imports it and asserts it
- * gains no `kb-cleanup` key, which is the tripwire keeping SPEC §5's
- * dispatch fork from re-opening the per-runner cap park, and `knownAgentIds`
- * derives the operator's usage line from the UNION of both tables so a ported
- * kind cannot go invisible (COMMON §15.77). Neither is this lane's to collapse.
  */
 
 import { existsSync, realpathSync, statSync } from 'node:fs';
@@ -362,8 +353,8 @@ function loadFlowRosterBestEffort(forgeRoot: string): Array<Pick<FlowDefinition,
  * `forge agent dispatch <slug> --run-id <id> [--project <name>] [--input k=v]
  * [--session-dir <abs>] [--cost-ceiling-usd <usd>]` — the generic
  * standalone-run path for a NON-interactive roster agent (R2-01-F3 dispatch
- * half). Unlike `forge agent run` (the four bespoke interactive
- * turn-runners in `AGENT_RUNNERS`), this resolves ANY studio agent def by
+ * half). Unlike `forge agent run` (the interactive session-kind
+ * turns), this resolves ANY studio agent def by
  * slug and runs it once through the F1 `runAgent` primitive via
  * `dispatchAgentRun`. This is the CLI the bridge's `POST /api/agents/:slug/run`
  * spawns detached (mirroring `spawnAgentTurn`), so the run's events/cost land

@@ -24,7 +24,7 @@
  * `forge agent dispatch`) — moved to `apps/forge/` (the assembly, which may
  * import any package), closing the two baselined `agents may not import
  * sessions` allow-graph violations those files carried. This door no longer
- * exports `cmdAgent`, `cmdAgentRun`, `AGENT_RUNNERS`, `cmdAgentDispatch` or
+ * exports `cmdAgent`, `cmdAgentRun`, `cmdAgentDispatch` or
  * `parseAgentDispatchArgs` — see `apps/forge/agent-run.ts` and
  * `apps/forge/agent-dispatch-cmd.ts`. The former "ordering is load-bearing"
  * constraint lived here only because those two files' exports had to sit

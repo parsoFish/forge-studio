@@ -117,9 +117,9 @@ the same realpath-checked reader the rest of the transcript layer uses.
 
 ## The two dispatch tables are a UNION
 
-`AT-7` — the tripwire for a descriptor silently gaining a `turnSpec` and bypassing its runner — read
-`AGENT_RUNNERS` alone, so each kind would have dropped out of it at the exact moment it ported
-(§15.77). **Anything enumerating "every session-kind runner" must read `SESSION_KIND_RUNNERS` AND
+`AT-7` — the tripwire for a descriptor silently gaining a `turnSpec` and bypassing its runner — once read
+a single table that kinds were leaving, so each kind would have dropped out of it at the exact moment it
+ported (§15.77). **Anything enumerating "every session-kind runner" must read `SESSION_KIND_RUNNERS` AND
 `FIX_KIND_RUNNERS`.** They are separate files rather than one because `registry.ts` statically
 imports all four session kinds, and a `forge brain fix` that resolved through it would load
 `kinds/architect.ts` + `architect-plan.ts` (~2,400 lines) to run a single theme repair.

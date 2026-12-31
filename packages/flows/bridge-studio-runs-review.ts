@@ -62,7 +62,6 @@ export type StudioPostContext = StudioContext & {
    */
   singleWiAllowedFor?: (changeClass: string) => boolean | null;
   broadcastArchitectChanged: () => void;
-  spawnArchitectTurnFn?: (forgeRoot: string, project: string, sessionId: string) => void;
 };
 
 /** The manifest-derived input the approve handler hands the release-finalize hook. */

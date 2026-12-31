@@ -114,10 +114,9 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (cleanup-plan)', () => {
 // ===========================================================================
 // R4-19-F2 — THE CONSTRAINT: a new interactive session kind is authored as
 // turnSpec DATA riding the EXISTING generic `runInteractiveTurn` spine —
-// NEVER a new orchestrator runner, NEVER a new `AGENT_RUNNERS` entry (that
-// half now lives in `apps/forge/tests/contract/agent-run-no-kb-cleanup.test.ts`
-// — `AGENT_RUNNERS` moved to `apps/forge/agent-run.ts`, M7-E boundary fix, so
-// this package can no longer reach it), NEVER a new `FINALIZER_IDS` row
+// NEVER a new orchestrator runner, NEVER a new bespoke dispatch row (that
+// half lives in `apps/forge/tests/contract/agent-run-no-kb-cleanup.test.ts`,
+// beside the CLI verb that reads the table), NEVER a new `FINALIZER_IDS` row
 // (kb-cleanup's phase table — drafting(agent) -> awaiting-approval(noop) ->
 // applied (terminal) — has no `finalize` step at all, so it needs no
 // finalizer). Asserted against the REAL source, not a fixture or a hand-built

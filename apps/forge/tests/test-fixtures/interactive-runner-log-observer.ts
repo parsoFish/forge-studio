@@ -23,9 +23,9 @@
  * wrapper always restores.
  *
  * `setupTurnspecFixture` + its yaml — one forgeRoot, one turnSpec-only
- * descriptor (no `AGENT_RUNNERS` entry) with a single `step: noop` phase,
+ * descriptor (no bespoke dispatch row) with a single `step: noop` phase,
  * plus a turnSpec-LESS "architect" row sharing an id with a real
- * `AGENT_RUNNERS` key (AT-5's fixture). Loaded through the REAL
+ * `SESSION_KIND_RUNNERS` key (AT-5's fixture). Loaded through the REAL
  * `loadSessionKinds` parse path rather than a hand-built descriptor object.
  *
  * The log walk — `walkEventJsonLines` and the three `*IfPresent` readers.
@@ -115,9 +115,9 @@ export async function withCwd<T>(dir: string, fn: () => Promise<T>): Promise<T> 
 }
 
 // ---------------------------------------------------------------------------
-// Fixture — one forgeRoot, one turnSpec-only descriptor (no AGENT_RUNNERS
-// entry) with a single step:noop phase, plus a turnSpec-LESS "architect" row
-// sharing an id with a real AGENT_RUNNERS key (AT-5's fixture). Loaded
+// Fixture — one forgeRoot, one turnSpec-only descriptor (no bespoke dispatch
+// row) with a single step:noop phase, plus a turnSpec-LESS "architect" row
+// sharing an id with a real SESSION_KIND_RUNNERS key (AT-5's fixture). Loaded
 // through the REAL loadSessionKinds parse path (packages/sessions/studio/session-kinds.ts),
 // mirroring orchestrator/interactive-runner.test.ts's own fixture-design (historical: pre-dates the M4 host carve)
 // precedent, rather than a hand-built descriptor object.

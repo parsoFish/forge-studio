@@ -9,8 +9,8 @@
  * against each other — so it is checked HERE instead, structurally, and this
  * file is the reason the header can make that trade.
  *
- * It is also the union half of the §15.77 lesson: `AT-7` read `AGENT_RUNNERS`
- * alone and each kind fell out of it at the moment it ported. The last clause
+ * It is also the union half of the §15.77 lesson: `AT-7` once read a single
+ * table and each kind fell out of it at the moment it ported. The last clause
  * asserts the two dispatch tables are DISJOINT and that their union is the
  * whole set of ported kinds, so a kind added to one and forgotten by an
  * enumerator over the other is visible here.

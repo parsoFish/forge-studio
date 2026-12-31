@@ -4,7 +4,7 @@
  *
  * `cmdAgentRun` (`apps/forge/agent-run.ts`) used to await a runner's turn (either
  * the SPEC §5 turnSpec road's `runInteractiveTurn`, or one of the 4
- * legacy `AGENT_RUNNERS`' own `runTurn`) with NO try/catch anywhere between
+ * bespoke `SESSION_KIND_RUNNERS`' own `runTurn`) with NO try/catch anywhere between
  * it and the top-level `apps/forge/cli.ts` catch-all, which only prints to
  * stderr and calls `process.exit(1)` — invisible to `apps/forge/ui-bridge.ts`'s
  * `spawnAgentTurn`, which launches `forge agent run …` as a DETACHED,
@@ -185,7 +185,7 @@ test('forge-poc AT-3 (turnSpec road, negative control): a successful turn does N
 });
 
 // ---------------------------------------------------------------------------
-// Test 4 — legacy AGENT_RUNNERS road parity: the exact same defect, exact
+// Test 4 — bespoke-runner road parity: the exact same defect, exact
 // same fix, on the `architect` entry — proving the fix is NOT scoped only to
 // the new turnSpec road (the "enumeration miss" failure mode this WI warns
 // about). Uses architect's own real cost-ceiling refusal
@@ -195,7 +195,7 @@ test('forge-poc AT-3 (turnSpec road, negative control): a successful turn does N
 // before any SDK call.
 // ---------------------------------------------------------------------------
 
-test('forge-poc AT-4 (legacy AGENT_RUNNERS road, architect): a runArchitectTurn throw (real cost-ceiling refusal) → status.json ends at phase:"failed" carrying the real error text, AND the throw still propagates', async () => {
+test('forge-poc AT-4 (bespoke-runner road, architect): a runArchitectTurn throw (real cost-ceiling refusal) → status.json ends at phase:"failed" carrying the real error text, AND the throw still propagates', async () => {
   const forgeRoot = mkdtempSync(join(tmpdir(), 'forge-poc-legacy-'));
   const projectArg = 'legacyproj';
   const projectRoot = join(forgeRoot, 'projects', projectArg);
@@ -247,6 +247,6 @@ test('forge-poc AT-4 (legacy AGENT_RUNNERS road, architect): a runArchitectTurn 
 // demo-builder / project-brain all share the EXACT SAME cmdAgentRun call
 // site (`const runTurn = await entry.loadRunTurn(); try { result = await
 // runTurn(...) } catch {...}` — apps/forge/agent-run.ts) — there is only ONE
-// try/catch for all four AGENT_RUNNERS entries, not one per runner, so AT-4
+// try/catch for all four SESSION_KIND_RUNNERS rows, not one per runner, so AT-4
 // above (architect) exercises the identical mechanism every other
-// AGENT_RUNNERS entry rides.
+// row rides.

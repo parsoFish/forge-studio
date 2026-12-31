@@ -35,8 +35,8 @@ const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
  * derives the on-disk session dir as `<project>/_demo/<sid>`, and
  * apps/studio/ensureSessionTail both key the WS cycle-id on that same 'demo'
  * string) while the SPAWN_AGENT_SPECS row that spawns its turns is keyed
- * 'demo-builder' (the CLI verb `demo-builder run`, preserved byte-for-byte
- * from before the R2-01-F3b spawn-helper collapse). This map makes that ONE
+ * 'demo-builder' (the agent-id `forge agent run demo-builder` resolves in
+ * `SESSION_KIND_RUNNERS`). This map makes that ONE
  * divergence an explicit, named fact instead of an implicit assumption the
  * loop below would otherwise have to special-case silently.
  */

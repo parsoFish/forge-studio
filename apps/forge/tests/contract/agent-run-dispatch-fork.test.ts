@@ -1,15 +1,14 @@
 /**
  * The dispatch FORK — AT-1..AT-7, R4-22 WI-5's acceptance tests.
  *
- * `cmdAgentRun` resolves an agent id against two dispatch tables and, failing
- * both, against the session-kind descriptors; a descriptor carrying a
- * `turnSpec` takes the generic interactive road. These pin that contract from
- * both sides. AT-1 the new road is REACHED and the call record asserted — not
- * merely "no error" — proven by the run's own real event-log artifact. AT-2
- * every bespoke dispatch id still fast-fails unchanged, over the UNION of
- * `AGENT_RUNNERS` and `SESSION_KIND_RUNNERS` plus a coverage test that fails
- * when a new dispatch id has no case (§15.77: a tripwire keyed on ONE table
- * stops watching whatever leaves that table). AT-3 the ordering pin — a
+ * `cmdAgentRun` resolves an agent id against the session-kind descriptors
+ * first — a descriptor carrying a `turnSpec` takes the generic interactive
+ * road — and against the bespoke dispatch table, `SESSION_KIND_RUNNERS`,
+ * second. These pin that contract from both sides. AT-1 the new road is
+ * REACHED and the call record asserted — not merely "no error" — proven by the
+ * run's own real event-log artifact. AT-2 every bespoke dispatch id fast-fails
+ * on the bespoke road, over every key of `SESSION_KIND_RUNNERS`, plus a
+ * coverage test that fails when a new dispatch id has no case. AT-3 the ordering pin — a
  * turnSpec id must not be rejected as "unknown agent-id" even without
  * `--project`. AT-4 the positive control, an id in neither place is still
  * refused, exit 2. AT-5 a descriptor WITHOUT a turnSpec keeps the bespoke road
@@ -38,7 +37,6 @@ import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { AGENT_RUNNERS } from '../../agent-run.ts';
 import { SESSION_KIND_RUNNERS } from '@forge/sessions';
 import { loadSessionKinds } from '@forge/sessions';
 import { readSessionStatus } from '@forge/sessions';
@@ -66,13 +64,13 @@ const ROOT = FORGE_ROOT;
 // ctx.sessionId/ctx.projectRoot (containment would then refuse and the log
 // artifact this test reads would never be written at all, or would carry a
 // mismatched session_id).
-test('R4-22 WI-5, AT-1: a turnSpec-only agent-id (no AGENT_RUNNERS entry) drives runInteractiveTurn with the correct descriptor + ctx — proven by its own real event-log artifact', async () => {
+test('R4-22 WI-5, AT-1: a turnSpec-only agent-id (no bespoke dispatch row) drives runInteractiveTurn with the correct descriptor + ctx — proven by its own real event-log artifact', async () => {
   const fx = setupTurnspecFixture();
   try {
     // Fixture preconditions, established BEFORE any verdict is read.
     const descriptor = loadSessionKinds(fx.forgeRoot).find((d) => d.id === TURNSPEC_ONLY_ID);
     assert.ok(descriptor?.turnSpec, 'fixture precondition: descriptor must carry a turnSpec');
-    assert.ok(!BESPOKE_DISPATCH_IDS.includes(TURNSPEC_ONLY_ID), 'fixture precondition: must NOT be a bespoke dispatch id in either table');
+    assert.ok(!BESPOKE_DISPATCH_IDS.includes(TURNSPEC_ONLY_ID), 'fixture precondition: must NOT be a bespoke dispatch id');
     const seeded = readSessionStatus<{ phase: string }>(fx.sessionDir);
     assert.equal(seeded?.phase, 'p1', 'fixture precondition: seeded status.json must start in phase p1');
 
@@ -102,13 +100,12 @@ test('R4-22 WI-5, AT-1: a turnSpec-only agent-id (no AGENT_RUNNERS entry) drives
 // ---------------------------------------------------------------------------
 // AT-2 — bespoke road untouched, for all 4 bespoke dispatch ids.
 // ---------------------------------------------------------------------------
-// M4 ruling 60: a PORTED kind's row moves to `@forge/sessions`,
-// so the preconditions below ask the UNION `cmdAgentRun` consults, not one half.
-const BESPOKE_DISPATCH_IDS = [...Object.keys(AGENT_RUNNERS), ...Object.keys(SESSION_KIND_RUNNERS)];
+// The one bespoke dispatch table `cmdAgentRun` consults.
+const BESPOKE_DISPATCH_IDS = Object.keys(SESSION_KIND_RUNNERS);
 
 // Kills: a fork that routes an id with turnSpec undefined/absent (every
 // bespoke dispatch id today) through runInteractiveTurn anyway — proven two
-// ways: (a) the printed error is the exact `entry.verb`-flavored bespoke text
+// ways: (a) the printed error is the exact bespoke-skeleton text
 // (runInteractiveTurn's own errors are never phrased this way — see its
 // source, "runInteractiveTurn: ..." throughout), and (b) no event anywhere
 // under `_logs/` carries `skill: 'interactive-runner'` — the marker ONLY
@@ -116,20 +113,20 @@ const BESPOKE_DISPATCH_IDS = [...Object.keys(AGENT_RUNNERS), ...Object.keys(SESS
 // `_interactive-<id>-*` directory-name check, which stops discriminating the
 // moment the spine's directory name collides with the bespoke runner's own).
 const LEGACY_FAST_FAIL_CASES: { agentId: string; args: string[]; expected: RegExp }[] = [
-  { agentId: 'instructions', args: ['instructions', 'some-session-id'], expected: /^forge instructions run: --project <name> is required$/m },
-  { agentId: 'demo-builder', args: ['demo-builder', 'some-session-id'], expected: /^forge demo-builder run: --project <name> is required$/m },
-  { agentId: 'project-brain', args: ['project-brain', 'some-session-id'], expected: /^Usage: forge project-brain run <session-id> --project <name>$/m },
-  { agentId: 'architect', args: ['architect'], expected: /^forge architect run: missing <session-id>$/m },
+  { agentId: 'instructions', args: ['instructions', 'some-session-id'], expected: /^forge agent run instructions: --project <name> is required$/m },
+  { agentId: 'demo-builder', args: ['demo-builder', 'some-session-id'], expected: /^forge agent run demo-builder: --project <name> is required$/m },
+  { agentId: 'project-brain', args: ['project-brain', 'some-session-id'], expected: /^Usage: forge agent run project-brain <session-id> --project <name>$/m },
+  { agentId: 'architect', args: ['architect'], expected: /^forge agent run architect: missing <session-id>$/m },
 ];
 
 for (const { agentId, args, expected } of LEGACY_FAST_FAIL_CASES) {
-  test(`R4-22 WI-5, AT-2 (legacy road untouched): 'agent run ${agentId}' still hits the legacy AGENT_RUNNERS fast-fail text, never runInteractiveTurn`, async () => {
-    assert.ok(BESPOKE_DISPATCH_IDS.includes(agentId), `fixture precondition: "${agentId}" must be a real dispatch id in either table`);
+  test(`R4-22 WI-5, AT-2 (bespoke road): 'agent run ${agentId}' hits the bespoke skeleton's fast-fail text, never runInteractiveTurn`, async () => {
+    assert.ok(BESPOKE_DISPATCH_IDS.includes(agentId), `fixture precondition: "${agentId}" must be a real bespoke dispatch id`);
     const baseline = snapshotLogs(ROOT);
     const r = await run(args, ROOT);
     assert.equal(r.exitCode, 2, `expected exit 2, got stderr: ${r.err}`);
-    assert.match(r.err, expected, `expected the legacy entry.verb-flavored text, got: ${r.err}`);
-    assert.doesNotMatch(r.err, /runInteractiveTurn/, 'the legacy fast-fail path must never mention runInteractiveTurn');
+    assert.match(r.err, expected, `expected the bespoke skeleton's text, got: ${r.err}`);
+    assert.doesNotMatch(r.err, /runInteractiveTurn/, 'the bespoke fast-fail path must never mention runInteractiveTurn');
     assertNoInteractiveRunnerSkillEvent(ROOT, baseline, `'agent run ${agentId}' must never create runInteractiveTurn's log artifact`);
   });
 }
@@ -138,7 +135,7 @@ for (const { agentId, args, expected } of LEGACY_FAST_FAIL_CASES) {
 // passing vacuously over a shrinking set (COMMON §15.70, one table over).
 test('AT-2 coverage: every bespoke dispatch id has a fast-fail case', () => {
   assert.deepEqual(LEGACY_FAST_FAIL_CASES.map((c) => c.agentId).sort(), [...BESPOKE_DISPATCH_IDS].sort(),
-    'each id in AGENT_RUNNERS + SESSION_KIND_RUNNERS needs its own AT-2 fast-fail case');
+    'each id in SESSION_KIND_RUNNERS needs its own AT-2 fast-fail case');
 });
 
 // ---------------------------------------------------------------------------
@@ -155,7 +152,7 @@ test('R4-22 WI-5, AT-3 (ordering pin): a turnSpec-only agent-id must NOT be reje
   try {
     const descriptor = loadSessionKinds(fx.forgeRoot).find((d) => d.id === TURNSPEC_ONLY_ID);
     assert.ok(descriptor?.turnSpec, 'fixture precondition: descriptor must carry a turnSpec');
-    assert.ok(!BESPOKE_DISPATCH_IDS.includes(TURNSPEC_ONLY_ID), 'fixture precondition: must NOT be a bespoke dispatch id in either table');
+    assert.ok(!BESPOKE_DISPATCH_IDS.includes(TURNSPEC_ONLY_ID), 'fixture precondition: must NOT be a bespoke dispatch id');
 
     const r = await withCwd(fx.forgeRoot, () => run([TURNSPEC_ONLY_ID, fx.sessionId], fx.forgeRoot));
     assert.doesNotMatch(
@@ -168,18 +165,18 @@ test('R4-22 WI-5, AT-3 (ordering pin): a turnSpec-only agent-id must NOT be reje
 });
 
 // ---------------------------------------------------------------------------
-// AT-4 — positive control: a genuinely unknown id (neither AGENT_RUNNERS key
-// nor turnSpec descriptor) is still refused.
+// AT-4 — positive control: a genuinely unknown id (neither a bespoke dispatch
+// id nor a turnSpec descriptor) is still refused.
 // ---------------------------------------------------------------------------
 
 // Kills: a fork that turns the unknown-agent-id bail-out into an "accept
 // everything reaching loadSessionKinds" hole (e.g. dropping the `!entry &&`
 // half of the guard entirely instead of narrowing it correctly).
-test('R4-22 WI-5, AT-4 (positive control): an id that is neither an AGENT_RUNNERS key nor a session-kind descriptor is still refused as unknown-agent-id, exit 2', async () => {
+test('R4-22 WI-5, AT-4 (positive control): an id that is neither a bespoke dispatch id nor a session-kind descriptor is still refused as unknown-agent-id, exit 2', async () => {
   const fx = setupTurnspecFixture();
   try {
     const bogusId = 'totally-bogus-agent-id-xyz-does-not-exist';
-    assert.equal(AGENT_RUNNERS[bogusId], undefined, 'fixture precondition: must not be an AGENT_RUNNERS key');
+    assert.ok(!BESPOKE_DISPATCH_IDS.includes(bogusId), 'fixture precondition: must not be a bespoke dispatch id');
     const descriptor = loadSessionKinds(fx.forgeRoot).find((d) => d.id === bogusId);
     assert.equal(descriptor, undefined, 'fixture precondition: must not be a session-kind descriptor either');
 
@@ -193,7 +190,7 @@ test('R4-22 WI-5, AT-4 (positive control): an id that is neither an AGENT_RUNNER
 
 // ---------------------------------------------------------------------------
 // AT-5 — a descriptor WITHOUT turnSpec does not take the new road, even when
-// it shares an id with a real AGENT_RUNNERS key.
+// it shares an id with a real bespoke dispatch id.
 // ---------------------------------------------------------------------------
 
 // Kills: a fork keyed on "a matching session-kind descriptor exists" rather
@@ -205,12 +202,12 @@ test('R4-22 WI-5, AT-5: a descriptor WITHOUT turnSpec ("architect" — a real di
   try {
     const descriptor = loadSessionKinds(fx.forgeRoot).find((d) => d.id === 'architect');
     assert.equal(descriptor?.turnSpec, undefined, 'fixture precondition: this row must carry NO turnSpec');
-    assert.ok(BESPOKE_DISPATCH_IDS.includes('architect'), 'fixture precondition: "architect" must be a real dispatch id in either table');
+    assert.ok(BESPOKE_DISPATCH_IDS.includes('architect'), 'fixture precondition: "architect" must be a real bespoke dispatch id');
 
     const baseline = snapshotLogs(fx.forgeRoot);
     const r = await withCwd(fx.forgeRoot, () => run(['architect'], fx.forgeRoot)); // no session-id at all
     assert.equal(r.exitCode, 2, `expected exit 2, got stderr: ${r.err}`);
-    assert.match(r.err, /^forge architect run: missing <session-id>$/m, `expected the legacy entry.verb-flavored error, got: ${r.err}`);
+    assert.match(r.err, /^forge agent run architect: missing <session-id>$/m, `expected the bespoke skeleton's error, got: ${r.err}`);
     assert.doesNotMatch(r.err, /runInteractiveTurn/);
     assertNoInteractiveRunnerSkillEvent(fx.forgeRoot, baseline, 'a turnSpec-less "architect" descriptor must never reach runInteractiveTurn');
   } finally {
@@ -257,11 +254,9 @@ test('R4-22 WI-5, AT-6 (argument-handling, PINNED): a turnSpec kind REQUIRES --p
 // ids collide today: `architect`, `instructions`, `project-brain` (`demo`
 // deliberately does not — the yaml's id differs from the `demo-builder` key).
 //
-// M4 ruling 60: the collision set is `BESPOKE_DISPATCH_IDS`, the UNION of both
-// dispatch tables. Reading `AGENT_RUNNERS` alone would drop each kind out of
-// this tripwire at the exact moment it ports — the scanner that quietly stops
-// reaching its call sites (COMMON §15.70), on the one test written to catch a
-// silent routing change.
+// The collision set is `BESPOKE_DISPATCH_IDS`: every key of the bespoke
+// dispatch table, read off the table so a kind cannot leave this tripwire by
+// being moved (COMMON §15.70).
 //
 // SPEC §5 says that switch is INTENTIONAL — it is precisely how each runner
 // migrates in batch E. The danger is that it can also happen BY ACCIDENT, and
@@ -287,7 +282,7 @@ test('R4-22 WI-5, AT-7 (standing invariant): no bespoke dispatch id in the REAL 
   // would pass vacuously and protect nothing.
   assert.ok(descriptors.length > 0, 'arrange: the real studio/session-kinds.yaml must load with at least one descriptor');
   const bespokeIds = BESPOKE_DISPATCH_IDS;
-  assert.ok(bespokeIds.length > 0, 'arrange: the two dispatch tables must not both be empty');
+  assert.ok(bespokeIds.length > 0, 'arrange: the bespoke dispatch table must not be empty');
   const colliding = descriptors.filter((d) => bespokeIds.includes(d.id));
   assert.ok(
     colliding.length > 0,

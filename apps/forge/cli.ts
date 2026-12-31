@@ -9,7 +9,7 @@
  *
  * Internal / dev (dispatchable, hidden from help):
  *   forge serve [--once]                    the scheduler daemon (spawned by the bridge + harnesses)
- *   forge architect run <sid>               advance one architect turn (spawned by the bridge per operator action)
+ *   forge agent run <agent-id> <sid>        advance one session-kind turn (spawned by the bridge per operator action)
  *   forge brain index|lint                  brain-integrity gate (mirrors studio lint)
  *   forge gate docs <path...>               the docs class's merge-boundary gate (D-15: a verb, not a script)
  */
@@ -31,7 +31,7 @@ import { assertEnv, defaultConfigPath, forgeBinOnPath, loadConfig, resolveProjec
   ensureLayoutDirs, ensureDefaultConfig, resolveGuardedPath, writeProjectGroundFile } from '@forge/kernel';
 import { createLogger, bridgeCycleId, installForgeRefGuardHook } from '@forge/kernel';
 import { worktreeDemoDir } from '@forge/flows';
-import { cmdAgent, cmdAgentRun } from './agent-run.ts';
+import { cmdAgent } from './agent-run.ts';
 import { AGENT_DISPATCH_DEPS } from './session-kind-deps.ts';
 
 import { cmdProjectReset } from '@forge/projects';
@@ -50,14 +50,6 @@ const FORGE_ROOT = resolve(import.meta.dirname, '..', '..');
 const INVOCATION_CWD = process.cwd();
 process.chdir(FORGE_ROOT);
 process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.26 — a child's `forge` is THIS tree's
-
-// R2-01-F3a: `forge agent run <agent-id> <session-id> [--project <name>]` —
-// the generic path over the 4 interactive runners (architect / instructions /
-// demo-builder / project-brain) — and the `cmdAgent`/`cmdAgentRun` skeleton
-// live in `apps/forge/agent-run.ts`; the 4 thin `cmd<X>Run` delegations
-// below import them from there. `cmdAgentRun` resolves an agent-id from TWO
-// tables: the un-ported `AGENT_RUNNERS` there, and `SESSION_KIND_RUNNERS`
-// (`packages/sessions/kinds/registry.ts`) for each PORTED kind (ruling 60).
 
 (async () => {
   // F-10: surface env-setup issues for the SDK-talking verb (warn-only; some
@@ -78,27 +70,20 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
     // The following stay dispatchable but HIDDEN from `forge --help` — they are
     // INTERNAL spawn targets or AGENT/dev tools, NOT operator commands:
     //   serve        — the scheduler daemon (spawnServeDetached + the harnesses spawn it)
-    //   architect    — `architect run <sid>`, spawned by the bridge per operator turn
-    //   instructions — `instructions run <sid> --project <name>`, spawned by the bridge per operator turn
-    //   demo-builder — `demo-builder run <sid> --project <name>`, spawned by the bridge per operator turn
-    //   agent        — `agent run <agent-id> <sid> [--project <name>]`, R2-01-F3a's generic path over
-    //                  the 4 verb-specific cases above (they now delegate through it)
+    //   agent        — `agent run <agent-id> <sid> [--project <name>]`, the one road to a session-kind
+    //                  turn, spawned by the bridge per operator turn (apps/forge/agent-run.ts)
     //   brain        — `brain lint`/`brain index` brain-integrity gate (mirrors studio lint)
     //   demo      — `demo render`, run by the develop flow's successor band every cycle
     // `preflight` is NOT in this hidden list: it is an operator command and IS
     // advertised in `forge --help` (the operator runs it against a managed project).
     case 'serve':
       return await cmdServe(args.slice(1));
-    case 'architect':
-      return await cmdArchitect(args.slice(1));
     case 'instructions':
-      return await cmdInstructions(args.slice(1), resolvePreflightProjectDir);
+      return cmdInstructions(args.slice(1), resolvePreflightProjectDir);
 
     case 'constraints':
       return cmdConstraints(args.slice(1), resolvePreflightProjectDir);
 
-    case 'demo-builder':
-      return await cmdDemoBuilder(args.slice(1));
     case 'agent':
       return await cmdAgent(args.slice(1), FORGE_ROOT, AGENT_DISPATCH_DEPS);
     case 'brain':
@@ -109,8 +94,6 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
       return cmdCost(args.slice(1), FORGE_ROOT);
     case 'demo':
       return await cmdDemo(args.slice(1));
-    case 'project-brain':
-      return await cmdProjectBrain(args.slice(1));
     case 'preflight':
       if (args[1] === 'fix') return await cmdPreflightFix(args.slice(2));
       if (args[1] === 'converge') return cmdPreflightConverge(args.slice(2));
@@ -364,94 +347,6 @@ function cmdStudioLint(): void {
 
   console.log(`Summary: ${result.errorCount} error(s), ${result.flagCount} flag(s).`);
   if (result.errorCount > 0) process.exit(1);
-}
-
-// ---------------------------------------------------------------------------
-// forge architect run <session-id>
-//
-// The architect runs in the forge UI. The bridge spawns
-// `forge architect run` per operator turn (interview → draft → finalize);
-// the runner's finalize promotes manifests to the queue. The legacy
-// out-of-cycle `forge architect commit` CLI + `/forge-architect` slash were
-// retired (UI is the sole operator surface).
-// ---------------------------------------------------------------------------
-
-async function cmdArchitect(rest: string[]): Promise<void> {
-  const sub = rest[0];
-  if (sub === 'run') return await cmdArchitectRun(rest.slice(1));
-  console.error('forge architect: subcommands: run <session-id>');
-  console.error('  forge architect run <session-id> [--project <name>]');
-  console.error('  (the architect runs in the forge UI — the bridge spawns this per turn)');
-  process.exit(2);
-}
-
-// The architect runs in the forge UI as an operator-driven,
-// file-checkpointed runner. `forge architect run <sid>` advances ONE turn — it's
-// what the UI bridge spawns on each operator action (start / answer / verdict).
-// M7-5 (D-12): INTERNAL command — hidden from `forge --help`, never invoked
-// by hand, but kept dispatchable for the bridge's spawnArchitectTurn. Do NOT
-// delete the function or its dispatch case.
-// R2-01-F3a: delegates into the shared cmdAgentRun skeleton (see the registry
-// above) — behavior (error text, exit codes, printed summary) is unchanged.
-async function cmdArchitectRun(rest: string[]): Promise<void> {
-  return cmdAgentRun(['architect', ...rest], FORGE_ROOT, AGENT_DISPATCH_DEPS);
-}
-
-// ---------------------------------------------------------------------------
-// forge instructions run <session-id> --project <name>
-//
-// Stage A (mirrors `forge architect run`): the instructions-creator runs in the
-// forge UI as an operator-driven, file-checkpointed runner that authors a
-// managed project's AGENTS.md. The bridge spawns `forge instructions run` per
-// operator turn (interview → draft → finalize). INTERNAL command — hidden from
-// `forge --help`, never invoked by hand, but kept dispatchable for the bridge's
-// spawnInstructionsTurn. Do NOT delete the function or its dispatch case.
-//
-// Unlike architect, `--project <name>` is REQUIRED — instructions sessions are
-// always scoped to a named managed project (no session auto-discovery).
-// ---------------------------------------------------------------------------
-
-async function cmdProjectBrain(rest: string[]): Promise<void> {
-  const sub = rest[0];
-  if (sub === 'run') return await cmdProjectBrainRun(rest.slice(1));
-  console.error('forge project-brain: subcommands: run <session-id> --project <name>');
-  process.exit(2);
-}
-
-// R2-01-F3a: delegates into the shared cmdAgentRun skeleton (see the registry
-// above) — behavior (the combined-arg-check quirk, error text, exit codes,
-// printed summary) is unchanged.
-async function cmdProjectBrainRun(rest: string[]): Promise<void> {
-  return cmdAgentRun(['project-brain', ...rest], FORGE_ROOT, AGENT_DISPATCH_DEPS);
-}
-
-// ---------------------------------------------------------------------------
-// forge demo-builder run <session-id> --project <name>
-//
-// Stage B (mirrors `forge instructions run`): the demo-builder runs in the forge
-// UI as an operator-driven, file-checkpointed runner that authors a managed
-// project's DEMO.html. The bridge spawns `forge demo-builder run` per operator
-// turn (generate → review → lock). INTERNAL command — hidden from `forge --help`,
-// never invoked by hand, but kept dispatchable for the bridge's
-// spawnDemoBuilderTurn. Do NOT delete the function or its dispatch case.
-//
-// Like instructions, `--project <name>` is REQUIRED — demo-builder sessions are
-// always scoped to a named managed project (no session auto-discovery).
-// ---------------------------------------------------------------------------
-
-async function cmdDemoBuilder(rest: string[]): Promise<void> {
-  const sub = rest[0];
-  if (sub === 'run') return await cmdDemoBuilderRun(rest.slice(1));
-  console.error('forge demo-builder: subcommands: run <session-id> --project <name>');
-  console.error('  forge demo-builder run <session-id> --project <name>');
-  console.error('  (the demo-builder runs in the forge UI — the bridge spawns this per turn)');
-  process.exit(2);
-}
-
-// R2-01-F3a: delegates into the shared cmdAgentRun skeleton (see the registry
-// above) — behavior (error text, exit codes, printed summary) is unchanged.
-async function cmdDemoBuilderRun(rest: string[]): Promise<void> {
-  return cmdAgentRun(['demo-builder', ...rest], FORGE_ROOT, AGENT_DISPATCH_DEPS);
 }
 
 // ── demo + preflight. `demo render` is an agent/dev tool, hidden from operator

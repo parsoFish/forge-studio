@@ -9,8 +9,7 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import lockfile from 'proper-lockfile';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseManifest, serializeManifest } from './manifest.ts';
 import type { ArchitectStatus } from '@forge/sessions';
@@ -60,26 +59,6 @@ function _writeStatus(projectsRoot: string, dirSegments: readonly string[], stat
   return guardedWriteFile(projectsRoot, [...dirSegments, 'status.json'], JSON.stringify(status, null, 2));
 }
 
-/** Spawn one architect-runner turn as a detached child.
- *  `FORGE_ARCHITECT_NO_SPAWN=1` disables spawn for test harnesses. */
-function _spawnArchitectTurn(forgeRoot: string, project: string, sessionId: string): void {
-  if (process.env.FORGE_ARCHITECT_NO_SPAWN === '1' || isDryBridge()) return;
-  // M1: defence-in-depth — sessionId must be safe before it enters the log dir path.
-  if (!SAFE_ID_RE.test(sessionId)) return;
-  try {
-    const logDir = join(forgeRoot, '_logs', `_architect-${sessionId}`);
-    mkdirSync(logDir, { recursive: true });
-    const stderrFd = openSync(join(logDir, 'stderr.log'), 'a');
-    const proc = spawn(
-      process.execPath,
-      ['--experimental-strip-types', 'apps/forge/cli.ts', 'architect', 'run', sessionId, '--project', project],
-      { cwd: forgeRoot, detached: true, stdio: ['ignore', 'ignore', stderrFd] },
-    );
-    closeSync(stderrFd);
-    proc.unref();
-  } catch { /* best-effort */ }
-}
-
 // ---------------------------------------------------------------------------
 // Plan verdict — called by POST /api/plan-verdict (apps/forge).
 // ---------------------------------------------------------------------------
@@ -87,12 +66,17 @@ function _spawnArchitectTurn(forgeRoot: string, project: string, sessionId: stri
 /**
  * Apply a plan verdict (approve, revise or reject) for the given session.
  *
+ * Approve and revise hand the session to an architect turn. This package
+ * starts none itself: the host passes `spawnArchitectTurnFn`, its slotted
+ * `spawnAgentTurn`, so the turn is born on the one dispatch road and holds
+ * the session's claim slot.
+ *
  * Returns true and writes the HTTP response; never throws (all errors caught).
  */
 export async function applyPlanVerdict(
   req: IncomingMessage,
   res: ServerResponse,
-  ctx: StudioPostContext,
+  ctx: StudioPostContext & { spawnArchitectTurnFn: (forgeRoot: string, project: string, sessionId: string) => void },
   body: {
     project: string;
     sessionId: string;
@@ -181,7 +165,7 @@ export async function applyPlanVerdict(
       return;
     }
 
-    const spawnTurn = ctx.spawnArchitectTurnFn ?? _spawnArchitectTurn;
+    const spawnTurn = ctx.spawnArchitectTurnFn;
 
     // A guarded write refusal (a symlinked/hardlinked leaf inside the otherwise
     // real, identity-verified session dir) collapses to the same 404 as a

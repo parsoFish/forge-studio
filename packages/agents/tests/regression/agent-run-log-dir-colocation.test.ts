@@ -97,11 +97,11 @@ function extractBridgeLogDirTemplate(source: string): string | null {
 }
 
 /** Extracts the `logPrefix` value of `SPAWN_AGENT_SPECS`'s `authoring` row,
- *  anchored on its real, current shape (`authoring: { argvPrefix: [...],
- *  logPrefix: '...' }`) — robust to quote style. Verified (`grep -c`) to
+ *  anchored on its real, current shape (`authoring: { logPrefix: '...' }`)
+ *  — robust to quote style. Verified (`grep -c`) to
  *  match exactly once against the real file. */
 function extractAuthoringLogPrefix(source: string): string | null {
-  const m = source.match(/authoring:\s*\{\s*argvPrefix:\s*\[[^\]]*\]\s*,\s*logPrefix:\s*(['"])([^'"]*)\1\s*\}/);
+  const m = source.match(/authoring:\s*\{\s*logPrefix:\s*(['"])([^'"]*)\1\s*\}/);
   return m ? m[2] : null;
 }
 

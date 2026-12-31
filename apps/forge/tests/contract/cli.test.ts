@@ -11,10 +11,10 @@
  * These tests pin the trimmed surface:
  *   - every retired command hits the unknown-command path (exit 1) so a refactor
  *     can't silently re-add a dead dispatch branch,
- *   - the surviving dispatchable commands (studio lint, architect, brain) still
+ *   - the surviving dispatchable commands (studio lint, agent, brain) still
  *     dispatch (no "unknown command"),
  *   - `forge --help` advertises ONLY studio/studio lint/preflight, never the
- *     retired verbs nor the internalised `architect run`,
+ *     retired verbs nor the internal `agent run`,
  *   - `forge studio` scaffolds its own install on first launch, so no separate
  *     setup verb is needed.
  *
@@ -45,11 +45,13 @@ function runForge(args: string[], cli = CLI): Run {
 }
 
 // M7-5 lifecycle verbs + the S9/DEC-6 retired operator cycle-management/recovery verbs,
-// + `init`: the `forge studio` preflight scaffolds the install.
+// + `init`: the `forge studio` preflight scaffolds the install,
+// + the three session-kind verbs: every agent turn starts as `forge agent run <agent-id>`.
 const REMOVED = [
   'init',
   'start', 'stop', 'pause', 'resume', 'status',
   'cycle', 'enqueue', 'metrics', 'review', 'report', 'log', 'requeue',
+  'architect', 'demo-builder', 'project-brain',
 ];
 
 // demo + preflight are AGENT/dev tools (the developer-unifier runs `forge demo
@@ -87,11 +89,16 @@ test("kept: 'forge brain' (dev/CI integrity gate) still dispatches", () => {
   assert.equal(r.status, 2);
 });
 
-test("kept: 'forge architect' (internal, bridge-spawned) still dispatches", () => {
-  const r = runForge(['architect']);
-  assert.doesNotMatch(r.stderr, /unknown command:/, r.stderr);
-  assert.match(r.stderr, /forge architect: subcommands/);
-  assert.equal(r.status, 2);
+test("kept: 'forge instructions' still dispatches, and `compose` is its one subcommand", () => {
+  const bare = runForge(['instructions']);
+  assert.doesNotMatch(bare.stderr, /unknown command:/, bare.stderr);
+  assert.match(bare.stderr, /^forge instructions: subcommands: compose --project <name>$/m);
+  assert.equal(bare.status, 2);
+  // `instructions run` is not a second road to the instructions turn: it is
+  // refused with the same usage, before any session is looked up.
+  const run = runForge(['instructions', 'run', 'some-session-id', '--project', '__nonexistent-project__']);
+  assert.equal(run.status, 2, run.stderr);
+  assert.equal(run.stderr, bare.stderr);
 });
 
 test("kept: 'forge studio lint' still dispatches", () => {
@@ -111,9 +118,7 @@ test('help: advertises only studio/studio lint/preflight, not the retired verbs'
       `help should not advertise retired 'forge ${cmd}'`,
     );
   }
-  // Internalised architect run + the dev brain gate are not advertised.
-  assert.doesNotMatch(help, /forge architect run/, 'architect run must be hidden from help');
-  // R2-01-F3a: the generic agent-run path is an INTERNAL spawn target too — hidden.
+  // R2-01-F3a: the agent-run path is an INTERNAL spawn target — hidden.
   assert.doesNotMatch(help, /forge agent\b/, 'agent run must be hidden from help');
   // The surviving operator surface IS advertised.
   assert.match(help, /forge studio \[/, 'help should advertise the launcher');
@@ -146,18 +151,18 @@ test('first launch: `forge studio` on an empty root creates the layout and the d
 });
 
 /**
- * R2-01-F3a: the generic `forge agent run <agent-id> <session-id> [--project <name>]`
- * path. `cmdAgentRun` is the ONE shared parse/resolve/guard/call/print skeleton the
- * 4 legacy `<verb> run` commands now delegate into — these tests prove the generic
- * path resolves to the SAME registry entry as its legacy verb by diffing their
- * fast-fail guard output byte-for-byte, never invoking a real runner turn (same
- * "fast no-op failure path only" discipline as the rest of this file).
+ * `forge agent run <agent-id> <session-id> [--project <name>]` is the ONE road
+ * to a session-kind turn: `cmdAgentRun` is the parse/resolve/guard/call/print
+ * skeleton, and the bridge spawns every turn through it. These tests pin its
+ * fast-fail guards for each bespoke session kind by their exact text, never
+ * invoking a real runner turn (same "fast no-op failure path only" discipline
+ * as the rest of this file).
  */
-const AGENT_VERBS = [
-  { agentId: 'architect', legacyVerb: 'architect', requiresProject: false },
-  { agentId: 'instructions', legacyVerb: 'instructions', requiresProject: true },
-  { agentId: 'demo-builder', legacyVerb: 'demo-builder', requiresProject: true },
-  { agentId: 'project-brain', legacyVerb: 'project-brain', requiresProject: true },
+const AGENT_IDS = [
+  { agentId: 'architect', requiresProject: false },
+  { agentId: 'instructions', requiresProject: true },
+  { agentId: 'demo-builder', requiresProject: true },
+  { agentId: 'project-brain', requiresProject: true },
 ];
 
 test("kept: 'forge agent' (generic runner path) still dispatches", () => {
@@ -167,40 +172,39 @@ test("kept: 'forge agent' (generic runner path) still dispatches", () => {
   assert.equal(r.status, 2);
 });
 
-for (const { agentId, legacyVerb } of AGENT_VERBS) {
-  test(`agent run ${agentId}: missing <session-id> matches legacy '${legacyVerb} run'`, () => {
-    const legacy = runForge([legacyVerb, 'run']);
-    const generic = runForge(['agent', 'run', agentId]);
-    assert.equal(generic.status, legacy.status, `exit code mismatch: ${generic.stderr} vs ${legacy.stderr}`);
-    assert.equal(generic.stderr, legacy.stderr);
+for (const { agentId, requiresProject } of AGENT_IDS) {
+  test(`agent run ${agentId}: missing <session-id> → usage naming 'agent run ${agentId}' + exit 2`, () => {
+    const r = runForge(['agent', 'run', agentId]);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(
+      r.stderr,
+      new RegExp(`^Usage: forge agent run ${agentId} <session-id> ${requiresProject ? '--project <name>' : '\\[--project <name>\\]'}$`, 'm'),
+    );
+    assert.doesNotMatch(r.stderr, /unknown agent-id/);
   });
 
-  test(`agent run ${agentId}: nonexistent --project matches legacy '${legacyVerb} run'`, () => {
-    const args = ['some-session-id', '--project', '__r2-01-f3a-nonexistent-project__'];
-    const legacy = runForge([legacyVerb, 'run', ...args]);
-    const generic = runForge(['agent', 'run', agentId, ...args]);
-    assert.equal(generic.status, legacy.status);
-    assert.equal(generic.stderr, legacy.stderr);
-    assert.match(legacy.stderr, /project root not found/);
-  });
-}
-
-for (const { agentId, legacyVerb } of AGENT_VERBS.filter((v) => v.requiresProject)) {
-  test(`agent run ${agentId}: missing --project matches legacy '${legacyVerb} run' (required-project error path)`, () => {
-    const legacy = runForge([legacyVerb, 'run', 'some-session-id']);
-    const generic = runForge(['agent', 'run', agentId, 'some-session-id']);
-    assert.equal(generic.status, legacy.status);
-    assert.equal(generic.stderr, legacy.stderr);
-    assert.equal(generic.status, 2);
+  test(`agent run ${agentId}: nonexistent --project → 'project root not found' + exit 2`, () => {
+    const r = runForge(['agent', 'run', agentId, 'some-session-id', '--project', '__r2-01-f3a-nonexistent-project__']);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, new RegExp(`^forge agent run ${agentId}: project root not found: .*__r2-01-f3a-nonexistent-project__$`, 'm'));
   });
 }
 
-test('agent run architect: --project omitted falls back to auto-discovery, matching legacy', () => {
-  const legacy = runForge(['architect', 'run', '__r2-01-f3a-nonexistent-session__']);
-  const generic = runForge(['agent', 'run', 'architect', '__r2-01-f3a-nonexistent-session__']);
-  assert.equal(generic.status, legacy.status);
-  assert.equal(generic.stderr, legacy.stderr);
-  assert.match(legacy.stderr, /no project found containing session __r2-01-f3a-nonexistent-session__/);
+for (const { agentId } of AGENT_IDS.filter((v) => v.requiresProject)) {
+  test(`agent run ${agentId}: missing --project → usage requiring it + exit 2`, () => {
+    const r = runForge(['agent', 'run', agentId, 'some-session-id']);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, new RegExp(`^Usage: forge agent run ${agentId} <session-id> --project <name>$`, 'm'));
+  });
+}
+
+test('agent run architect: --project omitted falls back to auto-discovery, and a session no project holds fast-fails', () => {
+  const r = runForge(['agent', 'run', 'architect', '__r2-01-f3a-nonexistent-session__']);
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(
+    r.stderr,
+    /^forge agent run architect: no project found containing session __r2-01-f3a-nonexistent-session__\. Pass --project <name> to disambiguate\.$/m,
+  );
 });
 
 test('agent run: unknown agent-id → clear error + exit 2', () => {

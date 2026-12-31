@@ -147,8 +147,8 @@ outside this package because `AgentRunStateDeps` is bound at `apps/forge`.
 `run-agent.ts` is the spawn primitive; `agent-dispatch.ts` is the one-shot
 dispatch verb's package-side half (`dispatchAgentRun` — resolve, assemble the
 prompt, run it). Its CLI wrapper `agent-dispatch-cmd.ts` (`cmdAgentDispatch`)
-and the interactive turn verb `agent-run.ts` (`cmdAgent`/`cmdAgentRun`/
-`AGENT_RUNNERS`) live in `apps/forge/`: both compose this package with
+and the interactive turn verb `agent-run.ts` (`cmdAgent`/`cmdAgentRun`)
+live in `apps/forge/`: both compose this package with
 `@forge/sessions` and `@forge/flows`, which is the assembly's job, not this
 one-door package's. `agent-dispatch.ts` no longer fires `on: agent-complete`
 triggers itself — `cmdAgentDispatch` does that immediately after

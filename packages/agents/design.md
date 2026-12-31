@@ -21,16 +21,16 @@ against a closed set, `runtime.loopStrategy: 'ralph'` is refused on the
 standalone route before a run directory exists, and connection readiness is
 checked before a spawn rather than after a failure.
 
-## Session kinds dispatch ahead of the legacy table
+## Session kinds dispatch ahead of the bespoke table
 
-`cmdAgentRun` resolves a turnSpec-bearing session-kind descriptor **before** it
-consults `AGENT_RUNNERS`. All four legacy kinds have since been ported into
-`packages/sessions/kinds/`, so that table is now empty — and it stays, because
-`packages/sessions/studio/session-kinds.test.ts` asserts against it. That
-assertion is what stops a new kind quietly acquiring a bespoke runner and
-re-opening the per-runner cap park SPEC §5 dissolved. `knownAgentIds` derives
-the operator's usage line from the **union** of both tables for the matching
-reason: a kind that ports must not become invisible while still working.
+`forge agent run <agent-id>` is the one road to a session-kind turn: the bridge
+spawns every turn through it and no kind has a verb of its own. `cmdAgentRun`
+resolves a turnSpec-bearing session-kind descriptor **before** it consults the
+one bespoke dispatch table, `SESSION_KIND_RUNNERS` in `packages/sessions/kinds/`.
+`apps/forge/tests/contract/agent-run-no-kb-cleanup.test.ts` and AT-7 in
+`agent-run-dispatch-fork.test.ts` assert against that table. Those assertions
+are what stop a new kind quietly acquiring a bespoke runner and re-opening the
+per-runner cap park SPEC §5 dissolved.
 
 ## The spawn containment contract
 

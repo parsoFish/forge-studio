@@ -2,7 +2,7 @@
  * PORTS 5–6 BEFORE/AFTER EVIDENCE — the pin that replaces a spawn-capture golden.
  *
  * `brain-fix-runner.ts` and `preflight-fix-runner.ts` are the last two bespoke
- * runners (M4 exit row 3, ruling 60/62). Unlike the four `AGENT_RUNNERS` kinds
+ * runners (M4 exit row 3, ruling 60/62). Unlike the four `SESSION_KIND_RUNNERS` kinds
  * ported in s3, **neither has a spawn-capture golden**: they are
  * `apps/forge/cli.ts` subcommands, they were never in the R4-22 WI-0 baseline,
  * and `packages/kernel/tests/test-fixtures/spawn-capture/` is an IMMUTABLE pinned set

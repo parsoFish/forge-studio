@@ -116,7 +116,7 @@ export function resolveDispatchableAgent(slug: string, defs: AgentDefinition[]):
  * `skills/architect/SKILL.md` declares no `surface:` at all and
  * `skills/project-brain-builder/SKILL.md` declares `surface: unattended`, so an
  * interactive-only host would refuse two of the four session kinds it was meant
- * to admit; and `AGENT_RUNNERS`' keys (`architect`, `instructions`,
+ * to admit; and the session-kind dispatch table's keys (`architect`, `instructions`,
  * `demo-builder`, `project-brain`) are session-kind ids, not agent slugs, so
  * there is no 1:1 roster lookup to perform in the first place. See the SPEC §5
  * amendment. `resolveDispatchableAgent` above — which HAS production callers and

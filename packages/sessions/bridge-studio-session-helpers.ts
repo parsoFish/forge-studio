@@ -141,7 +141,7 @@ export type SessionHostSurface = {
     costCeilingUsd?: number,
     logsRoot?: string,
   ) => void;
-  readonly spawnAgentSpecs: Readonly<Record<string, { readonly argvPrefix: readonly string[]; readonly logPrefix: string }>>;
+  readonly spawnAgentSpecs: Readonly<Record<string, { readonly logPrefix: string }>>;
   /** `safeParseJson` — still called by `handleReflect` in the host. */
   readonly safeParseJson: <T>(raw: string) => T | null;
   /** `servedFileHeaders` — still called by `handleHttp` in the host. */
