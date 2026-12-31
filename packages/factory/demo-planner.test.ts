@@ -10,13 +10,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { loadAgentDefinition, skillPath, type StreamQueryFn } from '@forge/agents';
 import type { DemoPlannerInput } from '@forge/stations';
 import type { EventLogger } from '@forge/kernel';
 
 import { createDemoPlanner, extractPlanJson } from './demo-planner.ts';
+import { normalizeForSnapshot, assertMatchesJsonSnapshot } from '../kernel/tests/test-fixtures/spawn-capture/normalize.ts';
 
 const def = loadAgentDefinition(skillPath('demo-agent'));
 // runAgent roots its spawn marker two levels above the logger's file — a tmp dir, never the repo's _logs.
@@ -54,6 +55,18 @@ test('the planner is shown the user stories, the ACs and only the allowed means;
   assert.match(prompt, /API commands \(api-before-after, prints JSON\):\n- `gitweave org show --json`/);
   assert.match(String(options?.systemPrompt), /demo-agent skill — the demo planner/);
   assert.deepEqual(options?.allowedTools, [], 'the planner runs nothing');
+});
+
+// The system prompt embeds skills/demo-agent/SKILL.md verbatim; regenerate a deliberate edit with UPDATE_SNAPSHOT=1.
+test('createDemoPlanner: pins the exact {prompt, options} spawn call (characterization)', async () => {
+  const { queryFn, seen } = replying(JSON.stringify(PLAN));
+  const planned = input();
+  await createDemoPlanner({ queryFn }).plan(def, planned, logger);
+  assert.equal(seen.length, 1, 'the planner spawns exactly once');
+  assertMatchesJsonSnapshot(
+    resolve(import.meta.dirname, '..', 'kernel', 'tests', 'test-fixtures', 'spawn-capture', 'demo-agent.json'),
+    normalizeForSnapshot(seen[0], [{ value: planned.worktreePath, placeholder: '<TMP>' }]),
+  );
 });
 
 test('a reply with no plan JSON is no-plan; a budget-killed turn is spawn-failed — both carry their cost', async () => {
