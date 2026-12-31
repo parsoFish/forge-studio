@@ -16,9 +16,8 @@ import type { AgentDefinition } from '@forge/contracts';
 /**
  * Build the frontmatter `data` record for an AgentDefinition (D-09 fixed
  * key order: name, description, library?, phase?, surface?, purpose,
- * composition, runtime, fanout?, materials?, brainAccess,
- * interactivity, allowed-tools, disallowed-tools, tool-fence-exempt?,
- * budgets). Pure — the same projection backs both the full re-serialize path
+ * composition, runtime, fanout?, materials?, interactivity, allowed-tools,
+ * disallowed-tools, tool-fence-exempt?, budgets). Pure — the same projection backs both the full re-serialize path
  * and the D5 byte-fidelity comparison in serializeAgentDefinition.
  */
 function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> {
@@ -54,7 +53,6 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
   // (registry.test.ts "declared-empty materials must still be emitted").
   if (def.materials !== undefined) data['materials'] = def.materials;
 
-  data['brainAccess'] = def.brainAccess;
   data['interactivity'] = def.interactivity;
   data['allowed-tools'] = def.allowedTools;
   data['disallowed-tools'] = def.disallowedTools;

@@ -8,6 +8,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -52,7 +53,7 @@ describe('studio starter library', () => {
       assert.deepEqual(errors(validateAgent(def, validModelIds)), [], `${slug}: ${errors(validateAgent(def, validModelIds)).join('; ')}`);
 
       // clean-room invariants: no forge-brain coupling, no composed phase skills
-      assert.equal(def.brainAccess, 'none', `${slug} must not couple to the forge brain`);
+      assert.doesNotMatch(readFileSync(def.path, 'utf8'), /\bbrain\b/i, `${slug} must not couple to the forge brain`);
       assert.deepEqual(def.composition.skills, [], `${slug} must not compose forge phase skills`);
     });
   }

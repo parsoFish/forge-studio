@@ -62,7 +62,6 @@ function oneShotDef(slug: string): AgentDefinition {
     purpose: 'Containment fixture.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: [] },
     runtime: { sdk: 'claude', strategy: 'fixed', loopStrategy: 'one-shot' },
-    brainAccess: 'none',
     interactivity: 'Fully autonomous.',
     budgets: { maxTurns: 25, maxBudgetUsd: 3.5 },
     allowedTools: [],

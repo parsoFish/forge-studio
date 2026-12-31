@@ -148,7 +148,6 @@ function makeSkillMd(): string {
     'description: A test agent for unit tests.',
     'phase: architect',
     'purpose: Testing purposes only.',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills: []',

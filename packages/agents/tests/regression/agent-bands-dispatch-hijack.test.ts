@@ -42,7 +42,6 @@ function makeAgentDef(slug: string, guards: string[]): AgentDefinition {
     purpose: 'Test purpose.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards },
     runtime: { sdk: 'claude', strategy: 'fixed' },
-    brainAccess: 'none',
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],

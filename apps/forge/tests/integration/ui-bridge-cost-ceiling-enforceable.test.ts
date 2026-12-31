@@ -41,7 +41,6 @@ function studioAgentFixture(slug: string, loopStrategy?: string): string {
 name: ${slug}
 description: fixture agent for the costCeilingEnforceable wire test
 purpose: exercise GET /api/studio/agents' capability.costCeilingEnforceable
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:

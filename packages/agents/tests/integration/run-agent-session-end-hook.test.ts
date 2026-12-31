@@ -78,7 +78,6 @@ function writeOneShotAgent(root: string, slug: string, hooks: string[]): AgentDe
     '  sdk: claude',
     '  strategy: fixed',
     '  model: claude-haiku-4-5-20251001',
-    'brainAccess: none',
     'interactivity: Fully autonomous.',
     'allowed-tools: [Read]',
     'disallowed-tools: [Bash]',

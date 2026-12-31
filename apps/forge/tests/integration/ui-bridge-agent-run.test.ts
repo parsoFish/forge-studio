@@ -23,7 +23,6 @@ function studioAgent(slug: string, surface: string): string {
 name: ${slug}
 description: fixture agent for the generic run route test
 purpose: exercise the dispatch route
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: ${surface}
 composition:

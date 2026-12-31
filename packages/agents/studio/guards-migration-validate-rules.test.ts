@@ -58,7 +58,6 @@ function mk(slug: string, over: Record<string, unknown> = {}): AgentDefinition {
     // convention, which shallow-merges `over` on top of `base`).
     composition: { skills: [], tools: [], mcps: [], hooks: [] },
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
     interactivity: 'autonomous',
     budgets: {},
     allowedTools: ['Read'],

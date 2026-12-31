@@ -119,7 +119,6 @@ composition:
   tools: []
   mcps: []
   guards: []
-brainAccess: advisory
 interactivity: Fully autonomous.
 allowed-tools: [Read]
 disallowed-tools: [Bash]
@@ -292,7 +291,6 @@ function baseAgentDefFixture(overrides: Partial<AgentDefinition> = {}): AgentDef
     purpose: 'Testing descriptor computation.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: [] },
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],

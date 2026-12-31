@@ -41,7 +41,6 @@ runtime:
   sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Fully autonomous.
 allowed-tools: [Read, Grep]
 disallowed-tools: [Bash]
@@ -78,7 +77,6 @@ runtime:
   sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Fully autonomous.
 allowed-tools: [Read, Grep]
 disallowed-tools: [Bash]
@@ -548,7 +546,6 @@ runtime:
   sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Fully autonomous.
 allowed-tools: [Read]
 disallowed-tools: [Bash]
@@ -922,7 +919,6 @@ composition: {}
 runtime:
   sdk: claude
   strategy: fixed
-brainAccess: none
 interactivity: Fully autonomous.
 budgets: {}
 ---
@@ -1965,22 +1961,6 @@ describe('loadAgentDefinition legacy guard', () => {
 // ---------------------------------------------------------------------------
 
 describe('loadAgentDefinition enum guards', () => {
-  it('throws on invalid brainAccess value with descriptive message', () => {
-    const bad = AGENT_FIXTURE.replace('brainAccess: none', 'brainAccess: invalid-value');
-    const p = writeAgentFixture('bad-brain-access-agent', bad);
-    assert.throws(
-      () => loadAgentDefinition(p),
-      (err: unknown) => {
-        assert.ok(err instanceof Error);
-        assert.ok(
-          err.message.includes('brainAccess') && err.message.includes('mandatory|advisory|none'),
-          `Expected enum message for brainAccess: ${err.message}`,
-        );
-        return true;
-      },
-    );
-  });
-
   it('throws on invalid runtime.strategy value with descriptive message', () => {
     const bad = AGENT_FIXTURE.replace('  strategy: fixed', '  strategy: unknown-strategy');
     const p = writeAgentFixture('bad-strategy-agent', bad);
@@ -2005,8 +1985,8 @@ describe('loadAgentDefinition enum guards', () => {
 describe('R2-03-F2 fanout block round-trip', () => {
   it('parses a fanout: block and survives load → serialize → load', () => {
     const withFanout = AGENT_FIXTURE.replace(
-      /^brainAccess:/m,
-      'fanout:\n  drivingArtifact: work-items\n  concurrencyCap: 2\nbrainAccess:',
+      /^interactivity:/m,
+      'fanout:\n  drivingArtifact: work-items\n  concurrencyCap: 2\ninteractivity:',
     );
     const p = writeAgentFixture('fanout-agent', withFanout);
     const original = loadAgentDefinition(p);

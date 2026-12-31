@@ -11,7 +11,6 @@ runtime:
   sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Autonomous — implements the plan and iterates until the checks pass.
 allowed-tools: [Read, Grep, Glob, Edit, Write, Bash]
 disallowed-tools: [WebFetch, WebSearch, Task, Agent]

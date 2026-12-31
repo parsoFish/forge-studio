@@ -50,7 +50,6 @@ function plantAgent(root: string, slug: string, composition: Composition = {}): 
 name: ${slug}
 description: Agent ${slug}.
 purpose: Usage-index fixture.
-brainAccess: none
 interactivity: Fully autonomous.
 runtime:
   sdk: claude

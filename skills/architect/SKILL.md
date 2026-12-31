@@ -13,7 +13,6 @@ runtime:
   sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: mandatory
 interactivity: Operator-driven; blocks on interview answers and the PLAN-gate verdict.
 allowed-tools: [Read, Grep, Glob, Bash]
 disallowed-tools: [Write, Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, Task, Agent]

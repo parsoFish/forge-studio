@@ -28,7 +28,7 @@ Fill in the essentials, then press **Save agent**:
 Everything else has a default under **Advanced**:
 
 - **Capabilities & Constraints**: drag skills, tools, MCP servers, guards and hooks from the **Component Library** into their zones.
-- **Runtime**: the SDK, **Model Strategy**, **Loop strategy** and **Knowledge Access**.
+- **Runtime**: the SDK, **Model Strategy** and **Loop strategy**.
 - The tool fence. The tools an agent may call are shown read-only under **Tool permissions**. You change them in the agent's SKILL.md, and a save carries them through unchanged.
 
 **Readiness** lists what is missing: a purpose, at least one skill, an observability guard, a process, interactivity, a configured runtime and, when you bind tools or MCP servers, that those are ready. **Used in Flows** shows which flows use the agent.

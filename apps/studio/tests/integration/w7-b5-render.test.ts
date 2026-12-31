@@ -309,10 +309,8 @@ const CATALOG = {
 test('agents-17: the Fixed/Range strategy segments expose data-active like the loop-strategy segments (one convention)', () => {
   const html = render(RuntimePicker, {
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
-    brainAccess: 'none',
     catalog: CATALOG,
     onRuntimeChange: () => {},
-    onBrainAccessChange: () => {},
     onToast: () => {},
   });
   const fixedTag = openTagContaining(html, 'id="seg-fixed"');
@@ -321,23 +319,17 @@ test('agents-17: the Fixed/Range strategy segments expose data-active like the l
   expect(rangeTag).not.toContain('data-active');
 });
 
-test('agents-41: brain options are role=radio with aria-checked inside a radiogroup; sdk cards and model chips carry roles + checked state', () => {
+test('agents-41: sdk cards and model chips carry roles + checked state', () => {
   const html = render(RuntimePicker, {
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
-    brainAccess: 'advisory',
     catalog: CATALOG,
     onRuntimeChange: () => {},
-    onBrainAccessChange: () => {},
     onToast: () => {},
   });
-  expect(html).toContain('role="radiogroup" aria-label="Knowledge access"');
-  const advisory = windowAround(html, 'data-access="advisory"');
-  expect(advisory).toContain('role="radio"');
-  expect(advisory).toContain('aria-checked="true"');
-  const mandatory = windowAround(html, 'data-access="mandatory"');
-  expect(mandatory).toContain('aria-checked="false"');
+  expect(html).toContain('role="radiogroup" aria-label="SDK"');
   const sdkCard = windowAround(html, 'data-sdk-id="claude"');
   expect(sdkCard).toContain('role="radio"');
+  expect(sdkCard).toContain('aria-checked="true"');
   const chip = windowAround(html, 'data-model-id="claude-sonnet-4-6"');
   expect(chip).toContain('role="checkbox"');
   expect(chip).toContain('aria-checked="true"');

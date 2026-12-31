@@ -383,11 +383,6 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
     // UI sends `process` for the body field
     const body_text = typeof b['process'] === 'string' ? b['process'] : existing?.body ?? '';
     const interactivity = typeof b['interactivity'] === 'string' ? b['interactivity'] : existing?.interactivity ?? '';
-    const brainAccess = (['mandatory', 'advisory', 'none'] as const).includes(
-      b['brainAccess'] as 'mandatory' | 'advisory' | 'none',
-    )
-      ? (b['brainAccess'] as 'mandatory' | 'advisory' | 'none')
-      : existing?.brainAccess ?? 'none';
 
     // Composition: merge from body, fall back to existing
     const rawComp = b['composition'];
@@ -527,7 +522,6 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
       // fanout-editing UI yet, so this is always inherited from disk.
       fanout: existing?.fanout,
       materials,
-      brainAccess,
       interactivity,
       budgets: existing?.budgets ?? {},
       allowedTools,

@@ -26,7 +26,6 @@ function fullState(): AgentBuilderState {
     process: 'First line.\nSecond line with <b>markup</b> & "quotes".',
     interactivity: 'Never runs on the flow path.',
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-haiku-4-5-20251001', range: [] },
-    brainAccess: 'advisory',
     materials: ['images'],
     allowedTools: ['Read'],
     disallowedTools: ['Bash', 'Task'],

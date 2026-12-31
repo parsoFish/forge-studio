@@ -59,7 +59,6 @@ function makeAgentSkillMd(): string {
     // also guards the bridge PUT save path).
     'surface: unattended',
     'purpose: Write tests to validate the PUT routes.',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills:',
@@ -115,7 +114,6 @@ function makePutAgentBody(overrides: Record<string, unknown> = {}): Record<strin
     purpose: 'Updated purpose for the write-route tests.',
     process: 'Updated process body.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: {
       skills: ['tdd-workflow', 'coding-standards'],
       tools: ['Read'],
@@ -670,7 +668,6 @@ function makeFanoutAgentSkillMd(): string {
     'phase: developer',
     'surface: unattended',
     'purpose: Exercise the fanout-preservation regression (D7).',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills: []',
@@ -706,7 +703,6 @@ test('PUT changing only process preserves an existing fanout: block byte-for-byt
     purpose: 'Exercise the fanout-preservation regression (D7).',
     process: 'Updated process body only.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
     runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
   });
@@ -741,7 +737,6 @@ test('PUT with only process changed on the seeded real developer-ralph bytes →
     purpose: data.purpose,
     process: newProcess,
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: data.composition,
     runtime: data.runtime,
   });
@@ -774,7 +769,6 @@ test('a PUT that legitimately changes a frontmatter field still reloads with the
     name: data.name,
     purpose: 'A legitimately DIFFERENT purpose for this AT.',
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: data.composition,
     runtime: data.runtime,
   });
@@ -1002,7 +996,6 @@ function makeHookedAgentSkillMd(): string {
     '# A frontmatter comment block that must survive byte-for-byte when the',
     '# verbatim fast path engages (D5) — this is the exact loss vector these',
     '# byte-preservation ATs exist to pin.',
-    'brainAccess: advisory',
     'interactivity: none',
     'allowed-tools:',
     '  - Read',
@@ -1052,7 +1045,6 @@ test('byte-preservation WITH hooks present: PUT changing only process while RESE
     purpose: data.purpose,
     process: 'Updated process only — hooks byte-preservation probe.',
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: data.composition,
     runtime: data.runtime,
   });
@@ -1084,7 +1076,6 @@ test('byte-preservation WITH hooks present: PUT that OMITS composition.hooks cle
     purpose: data.purpose,
     process: 'Updated process only.',
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: compositionWithoutHooks,
     runtime: data.runtime,
   });

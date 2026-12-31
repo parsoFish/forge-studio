@@ -35,7 +35,6 @@ function skillMd(slug: string, opts: { fanout?: boolean; phase?: string } = {}):
     'library: true',
     ...(opts.phase === undefined ? [] : [`phase: ${opts.phase}`]),
     `purpose: Does ${slug} things.`,
-    'brainAccess: none',
     'interactivity: none',
     'composition:',
     '  skills: []',

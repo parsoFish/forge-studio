@@ -25,7 +25,6 @@ function makeAgentSkillMd(name: string): string {
     `description: Minimal agent "${name}" for the multi-root test.`,
     'phase: architect',
     'purpose: Run tests.',
-    'brainAccess: none',
     'interactivity: none',
     'composition:',
     '  skills: []',

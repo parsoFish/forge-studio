@@ -55,7 +55,6 @@ function studioAgent(slug: string, opts: { loopStrategy?: string } = {}): string
 name: ${slug}
 description: fixture agent for the W7-B5 run-lifecycle tests
 purpose: exercise the agent-run routes
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:

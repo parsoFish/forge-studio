@@ -50,7 +50,6 @@ name: ${slug}
 description: A test ${band} agent.
 library: true
 purpose: Does ${band} things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []

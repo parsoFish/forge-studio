@@ -46,7 +46,6 @@ function writePlainAgentSkill(tmp: string, slug: string): AgentDefinition {
     '  sdk: claude',
     '  strategy: fixed',
     '  model: claude-sonnet-4-6',
-    'brainAccess: none',
     'interactivity: Fully autonomous; never blocks on the operator.',
     'allowed-tools: [Read]',
     'disallowed-tools: [Edit, MultiEdit, NotebookEdit, Bash, WebFetch, WebSearch, Task, Agent]',

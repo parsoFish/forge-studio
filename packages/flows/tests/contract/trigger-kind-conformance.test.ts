@@ -56,7 +56,6 @@ function makeAgent(overrides: Partial<AgentDefinition> = {}): AgentDefinition {
     purpose: 'Do things.',
     composition: { skills: ['demo'], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],

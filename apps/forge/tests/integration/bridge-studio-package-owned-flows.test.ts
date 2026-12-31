@@ -66,7 +66,6 @@ function makeAgentSkillMd(name: string): string {
     `description: Package-owned agent "${name}" for the SEAM F1 test.`,
     'phase: architect',
     'purpose: Run tests.',
-    'brainAccess: none',
     'interactivity: none',
     'composition:',
     '  skills: []',

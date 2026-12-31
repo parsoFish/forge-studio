@@ -15,7 +15,6 @@ runtime:
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: one-shot
-brainAccess: mandatory
 interactivity: Fully autonomous; never blocks on the operator.
 allowed-tools: [Read, Grep, Glob, Write, Edit]
 disallowed-tools: [Bash, NotebookEdit, WebFetch, WebSearch, Task, Agent]

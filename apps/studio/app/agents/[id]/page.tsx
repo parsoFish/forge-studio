@@ -10,7 +10,7 @@
  *   Server AgentDefinition: composition.{skills,tools,mcps,guards} + body
  *   UI flat state: skills/tools/mcps/guards arrays + process (= body)
  *   On load: server composition.* → flat arrays; body → process
- *   On save: flat → PUT {composition:{...}, process, name, purpose, interactivity, brainAccess, runtime}
+ *   On save: flat → PUT {composition:{...}, process, name, purpose, interactivity, runtime}
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -763,13 +763,11 @@ export default function AgentBuilderPage() {
                   </div>
                 </div>
 
-                {/* Runtime (SDK + strategy + models + brain access) */}
+                {/* Runtime (SDK + strategy + models) */}
                 <RuntimePicker
                   runtime={state.runtime}
-                  brainAccess={state.brainAccess}
                   catalog={catalog}
                   onRuntimeChange={(rt) => patchState({ runtime: rt })}
-                  onBrainAccessChange={(v) => patchState({ brainAccess: v })}
                   onToast={(msg) => pushToast(msg)}
                 />
 

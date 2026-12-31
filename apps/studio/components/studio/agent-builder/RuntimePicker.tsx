@@ -3,16 +3,13 @@
 import type { Catalog, CatalogItem, AgentRuntime } from '@/lib/studio-client';
 
 // ---------------------------------------------------------------------------
-// RuntimePicker — SDK cards, strategy toggle, model chips, sub-agent model,
-// brain-access cards
+// RuntimePicker — SDK cards, strategy toggle, model chips, loop strategy
 // ---------------------------------------------------------------------------
 
 type Props = {
   runtime: AgentRuntime;
-  brainAccess: string;
   catalog: Catalog;
   onRuntimeChange: (runtime: AgentRuntime) => void;
-  onBrainAccessChange: (value: string) => void;
   onToast: (msg: string) => void;
 };
 
@@ -34,10 +31,8 @@ function sdkAvailable(sdk: CatalogItem): boolean {
 
 export function RuntimePicker({
   runtime,
-  brainAccess,
   catalog,
   onRuntimeChange,
-  onBrainAccessChange,
   onToast,
 }: Props) {
   const sdks = catalog.sdks ?? [];
@@ -214,21 +209,6 @@ export function RuntimePicker({
           Ralph = iterate write→test→review until green. One-shot = a single pass.
         </div>
       </div>
-
-      {/* Brain / Knowledge access */}
-      <div>
-        <div className="field-label" style={{ marginBottom: 8 }}>Knowledge Access</div>
-        <div className="brain-options" id="brain-options" role="radiogroup" aria-label="Knowledge access">
-          {(['mandatory', 'advisory', 'none'] as const).map((access) => (
-            <BrainAccessCard
-              key={access}
-              access={access}
-              selected={brainAccess === access}
-              onSelect={onBrainAccessChange}
-            />
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
@@ -281,43 +261,6 @@ function ModelChipRow({ models, selectedIds, onToggle }: ModelChipRowProps) {
           </div>
         );
       })}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// BrainAccessCard
-// ---------------------------------------------------------------------------
-
-const BRAIN_LABELS: Record<string, string> = {
-  mandatory: 'Mandatory',
-  advisory:  'Advisory',
-  none:      'None',
-};
-const BRAIN_DESCS: Record<string, string> = {
-  mandatory: 'must query the knowledge base before acting — planners',
-  advisory:  'may consult project knowledge — supplemental',
-  none:      'works only from its inputs — the work item is the single source of intent',
-};
-
-function BrainAccessCard({ access, selected, onSelect }: { access: string; selected: boolean; onSelect: (v: string) => void }) {
-  return (
-    <div
-      className={`brain-option${selected ? ' selected' : ''}`}
-      data-access={access}
-      data-action={`access-${access}`}
-      // W7-B5 (agents-41): one of a mutually-exclusive radiogroup (the
-      // wrapper carries role=radiogroup) — announced with its checked state
-      // instead of being a bare focusable div.
-      role="radio"
-      aria-checked={selected}
-      aria-label={BRAIN_LABELS[access] ?? access}
-      tabIndex={0}
-      onClick={() => onSelect(access)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(access); } }}
-    >
-      <div className="brain-option-label">{BRAIN_LABELS[access] ?? access}</div>
-      <div className="brain-option-desc">{BRAIN_DESCS[access] ?? ''}</div>
     </div>
   );
 }

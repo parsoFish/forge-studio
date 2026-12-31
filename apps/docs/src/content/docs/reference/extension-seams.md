@@ -39,7 +39,6 @@ Agent `SKILL.md` front matter:
 | `runtime.model` | string | none | Model id; required for `fixed`. |
 | `runtime.range` | list | none | Model tiers for `range`. |
 | `runtime.loopStrategy` | `one-shot` or `ralph` | none | `one-shot` is a single pass. `ralph` is the iterate-until-green loop. |
-| `brainAccess` | `mandatory`, `advisory`, `none` | required | How strongly the agent must read Knowledge. |
 | `interactivity` | string | required | How much the agent blocks on you. |
 | `allowed-tools`, `disallowed-tools` | list | required | Tool fence handed to the SDK. |
 | `budgets` | map | required, may be `{}` | See Agent cost ceilings. |

@@ -65,7 +65,6 @@ name: ${slug}
 description: A test agent for the hooks/guards symmetric-enforcement lint.
 library: true
 purpose: Prove the real forge studio lint entry point surfaces hook-library findings.
-brainAccess: none
 interactivity: none
 composition:
   skills: []

@@ -20,7 +20,6 @@ runtime:
   sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Fully autonomous; never blocks on the operator. Runs at most once per architect session, at FINALIZE.
 allowed-tools: []
 disallowed-tools: [Read, Write, Edit, MultiEdit, NotebookEdit, Bash, Grep, Glob, WebFetch, WebSearch, Task, Agent]

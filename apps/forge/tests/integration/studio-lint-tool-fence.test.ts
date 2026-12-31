@@ -78,7 +78,6 @@ name: ${slug}
 description: A test agent for the tool-fence sweep.
 library: true
 purpose: Prove the real forge studio lint entry point surfaces skill-tool-fence findings.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -108,7 +107,6 @@ name: ${slug}
 description: A test agent that declares no tool frontmatter at all.
 library: true
 purpose: Prove skills declaring neither allowed-tools nor disallowed-tools are out of scope.
-brainAccess: none
 interactivity: none
 composition:
   skills: []

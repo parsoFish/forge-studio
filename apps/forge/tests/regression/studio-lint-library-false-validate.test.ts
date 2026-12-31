@@ -52,7 +52,6 @@ name: ${slug}
 description: A test agent.
 library: true
 purpose: Does things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -142,7 +141,6 @@ name: ${internalSlug}
 description: An internal/system agent, dispatched directly, never composed into a flow.
 library: false
 purpose: Does internal things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []

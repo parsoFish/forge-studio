@@ -113,7 +113,6 @@ name: ${slug}
 description: A fixture agent still declaring the old composition.hooks field.
 library: true
 purpose: Prove the legacy-hooks load-time guard fires.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -264,7 +263,6 @@ name: ${slug}
 description: A fixture agent declaring a typo'd composition.guards id.
 library: true
 purpose: Prove composition/guard-unknown fires through the real lint entry point.
-brainAccess: none
 interactivity: none
 composition:
   skills: []

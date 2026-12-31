@@ -84,7 +84,6 @@ export type Agent = {
   interactivity?: string;
   process?: string;
   runtime?: AgentRuntime;
-  brainAccess?: string;
   phase?: string;
   allowedTools?: string[];
   disallowedTools?: string[];
@@ -229,9 +228,9 @@ function parseAllowedTiers(raw: unknown): ModelTier[] | undefined {
 /**
  * Map a raw AgentDefinition (server shape) to the client Agent type.
  * Server: slug, composition.{skills,tools,mcps,guards}, body, name, purpose,
- *         interactivity, brainAccess, runtime, phase, allowedTools, disallowedTools, capability
+ *         interactivity, runtime, phase, allowedTools, disallowedTools, capability
  * Client: id, skills, tools, mcps, guards, process, name, purpose,
- *         interactivity, brainAccess, runtime, phase, allowedTools, disallowedTools, capability
+ *         interactivity, runtime, phase, allowedTools, disallowedTools, capability
  */
 export function parseAgentDefinition(raw: unknown): Agent {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -249,7 +248,6 @@ export function parseAgentDefinition(raw: unknown): Agent {
     hooks:          Array.isArray(comp['hooks'])   ? (comp['hooks']   as string[]) : [],
     process:        typeof r['body']          === 'string' ? r['body']          : '',
     interactivity:  typeof r['interactivity'] === 'string' ? r['interactivity'] : '',
-    brainAccess:    typeof r['brainAccess']   === 'string' ? r['brainAccess']   : 'none',
     phase:          typeof r['phase']         === 'string' ? r['phase']         : undefined,
     // agents-15 (forge-6gv.5.1): SKILL.md-authored metadata, same
     // "declared-or-absent, never fabricated" discipline as `phase` above.

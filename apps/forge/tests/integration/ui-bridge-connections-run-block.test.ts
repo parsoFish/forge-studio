@@ -44,7 +44,6 @@ function studioAgent(slug: string, tools: string[] = [], mcps: string[] = []): s
 name: ${slug}
 description: fixture agent for the connection-readiness run-block test
 purpose: exercise the pre-spawn connection-readiness refusal
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:

@@ -23,7 +23,6 @@ runtime:
 fanout:
   drivingArtifact: work-items
   concurrencyCap: 1
-brainAccess: advisory
 interactivity: Fully autonomous; never blocks on the operator.
 allowed-tools: [Read, Write, Edit, MultiEdit, Bash, Grep, Glob]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Task, Agent]

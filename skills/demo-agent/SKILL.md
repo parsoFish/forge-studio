@@ -15,7 +15,6 @@ runtime:
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: one-shot
-brainAccess: advisory
 interactivity: One unattended turn inside the integrate band, for a class whose profile captures checkpoints. No tools; the reply is the plan.
 allowed-tools: []
 disallowed-tools: [Bash, Read, Write, Edit, NotebookEdit, WebFetch, WebSearch, Task, Agent]

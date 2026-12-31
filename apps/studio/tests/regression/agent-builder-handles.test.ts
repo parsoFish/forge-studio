@@ -267,10 +267,10 @@ test('the runtime pickers and the run panel carry the remaining named handles', 
   await mountBuilder();
   await press('starter-blank');
 
-  // Runtime: SDK / model / loop strategy / brain access (S5.md's own table).
+  // Runtime: SDK / model / loop strategy.
   expect(q('[data-action="sdk-claude"]')).not.toBeNull();
-  // The model chips are the fourth of that table's four picks, and they were
-  // the ONE handle the first version of this file left unasserted — the
+  // The model chips were the ONE handle the first version of this file left
+  // unasserted — the
   // mutation pass caught it: deleting `data-action` from the model chip left
   // all eight tests green. A control that is green either way is not a
   // control (§15.68).
@@ -278,9 +278,6 @@ test('the runtime pickers and the run panel carry the remaining named handles', 
   expect(q('[data-action="model-claude-opus-4-1"]')).not.toBeNull();
   expect(q('[data-action="loop-ralph"]')).not.toBeNull();
   expect(q('[data-action="loop-one-shot"]')).not.toBeNull();
-  for (const access of ['mandatory', 'advisory', 'none']) {
-    expect(q(`[data-action="access-${access}"]`), `brain access "${access}"`).not.toBeNull();
-  }
 
   // The run surface: the project to run against and the ceiling for the run.
   // Both were bespoke boolean markers with no `fill` handle before this bead.

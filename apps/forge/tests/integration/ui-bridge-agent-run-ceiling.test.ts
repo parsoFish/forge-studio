@@ -200,7 +200,6 @@ function studioAgent(slug: string, surface: string, loopStrategy?: string): stri
 name: ${slug}
 description: fixture agent for the kickoff cost-ceiling test
 purpose: exercise the /run route's ceiling validation
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: ${surface}
 composition:

@@ -77,7 +77,6 @@ function makePutBody(disallowedTools: string[]): Record<string, unknown> {
     purpose: 'PUT tool-fence regression fixture.',
     process: 'Do the fixture thing.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
     runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
     allowedTools: [],

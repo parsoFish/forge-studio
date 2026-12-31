@@ -70,7 +70,6 @@ function makeAgentSkillMd(): string {
     'description: Minimal agent for the oracle test.',
     'phase: architect',
     'purpose: Run tests.',
-    'brainAccess: none',
     'interactivity: none',
     'composition:',
     '  skills: [tdd-workflow]',

@@ -165,7 +165,6 @@ export function writeSkillAgent(root: string, slug: string, opts: { libraryFalse
     purpose: 'Fixture purpose.',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
     interactivity: 'Fixture.',
     'allowed-tools': [],
     'disallowed-tools': [],

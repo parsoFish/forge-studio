@@ -206,7 +206,6 @@ test('brain-ingest agent loads and validateAgent returns zero errors', () => {
   const brainIngest = agents.find((a) => a.slug === 'brain-ingest');
 
   assert.ok(brainIngest !== undefined, 'brain-ingest must be discoverable as a studio agent');
-  assert.strictEqual(brainIngest.brainAccess, 'mandatory', 'brain-ingest brainAccess must be mandatory');
   assert.strictEqual(brainIngest.runtime.strategy, 'fixed', 'brain-ingest runtime strategy must be fixed');
   assert.ok(brainIngest.composition.skills.includes('brain-query'), 'brain-ingest must compose brain-query');
 

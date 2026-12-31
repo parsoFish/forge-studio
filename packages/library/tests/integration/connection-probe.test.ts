@@ -145,7 +145,6 @@ function makeAgentDef(slug: string, tools: string[], mcps: string[]): AgentDefin
     purpose: 'Test purpose.',
     composition: { skills: [], tools, mcps, hooks: [], guards: [] },
     runtime: { sdk: 'claude', strategy: 'fixed' },
-    brainAccess: 'none',
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],

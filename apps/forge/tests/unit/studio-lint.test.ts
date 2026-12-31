@@ -61,7 +61,6 @@ name: ${slug}
 description: A test agent.
 library: true
 purpose: Does things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -569,7 +568,6 @@ name: adversarial-review
 description: A test review-band agent.
 library: true
 purpose: Does review-band things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -733,7 +731,7 @@ test('all 6 real brain kb.yaml descriptors load with the migrated binding contra
 });
 
 // ---------------------------------------------------------------------------
-// Test 7: one corrupt studio SKILL.md (bad brainAccess) + one valid agent
+// Test 7: one corrupt studio SKILL.md (bad runtime.strategy) + one valid agent
 //         → exactly one agent:<bad> load error; valid agent still resolves;
 //           flow referencing the valid agent produces no agent-ref error
 // ---------------------------------------------------------------------------
@@ -747,7 +745,7 @@ test('corrupt studio SKILL.md produces per-skill error; valid sibling still lint
   mkdirSync(goodDir, { recursive: true });
   writeFileSync(join(goodDir, 'SKILL.md'), validSkillMd(goodSlug));
 
-  // Bad agent — has runtime (so isStudioAgent → true) but invalid brainAccess value
+  // Bad agent — has runtime (so isStudioAgent → true) but an invalid runtime.strategy value
   const badSlug = 'bad-agent';
   const badDir = join(root, 'skills', badSlug);
   mkdirSync(badDir, { recursive: true });
@@ -758,7 +756,6 @@ name: ${badSlug}
 description: A corrupt agent.
 library: true
 purpose: Does bad things.
-brainAccess: bogus
 interactivity: none
 composition:
   skills: []
@@ -767,7 +764,7 @@ composition:
   guards: []
 runtime:
   sdk: claude-agent-sdk
-  strategy: fixed
+  strategy: bogus
   model: claude-sonnet-4-6
 budgets: {}
 allowed-tools: []

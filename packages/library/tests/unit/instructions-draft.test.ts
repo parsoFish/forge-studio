@@ -3,7 +3,7 @@
  *
  * NEW MODULE — does not exist yet. `composeInstructionsDraft(input)` is a
  * DETERMINISTIC composition of an instructions draft from the definition's
- * own fields (purpose, composition, brainAccess, interactivity) — never an
+ * own fields (purpose, composition, interactivity) — never an
  * LLM call. Consumed by the (also new) POST
  * /api/studio/agents/:slug/instructions-draft route, which writes nothing to
  * disk (D9: the draft is never auto-saved).
@@ -11,7 +11,7 @@
  * AMBIGUITY (see final report): T2's spec does not pin the exact `input`
  * shape beyond "the definition's own fields" — this file models `input` as
  * the subset of AgentDefinition fields the draft prose actually needs
- * (purpose, composition, brainAccess, interactivity), matching the fields the
+ * (purpose, composition, interactivity), matching the fields the
  * route receives from the builder's unsaved state (D8). The `derivation`
  * shape (`{ sources: [{field, present}] }`) is likewise this test's best-
  * effort rendering of "the derivation names itself" — the implementer may
@@ -38,7 +38,6 @@ function baseInput(overrides: Record<string, unknown> = {}): Record<string, unkn
       guards: ['event-log', 'wi-contract'],
       hooks: [],
     },
-    brainAccess: 'mandatory',
     interactivity: 'Fully autonomous; never blocks on the operator.',
     ...overrides,
   };
@@ -57,7 +56,7 @@ describe('composeInstructionsDraft', () => {
     assert.notEqual(result.derivation, null);
   });
 
-  it('embeds the real purpose, bound skills, guards, hooks, brainAccess and interactivity', () => {
+  it('embeds the real purpose, bound skills, guards, hooks and interactivity', () => {
     const input = baseInput({
       composition: {
         skills: ['brain-query', 'tdd-workflow'],
@@ -107,59 +106,6 @@ describe('composeInstructionsDraft', () => {
       draft,
       /not declared|not yet declared|no purpose declared/i,
       'an empty purpose must surface an explicit not-declared marker in the draft, never silence or a made-up purpose',
-    );
-  });
-
-  it('brain policy is encoded honestly: brainAccess:none states the do-not-read-the-brain rule', () => {
-    const { draft } = composeInstructionsDraft(baseInput({ brainAccess: 'none' }));
-    assert.match(
-      draft,
-      /do(?:es)? not (?:read|query) the (?:forge )?brain/i,
-      'brainAccess:none must state the SPEC §4 do-not-read-the-brain rule, not merely omit brain talk',
-    );
-  });
-
-  it('brain policy is encoded honestly: brainAccess:mandatory states brain-first', () => {
-    const { draft } = composeInstructionsDraft(baseInput({ brainAccess: 'mandatory' }));
-    assert.match(
-      draft,
-      /brain[- ]first|query the brain (?:first|before)/i,
-      'brainAccess:mandatory must state the SPEC §4 brain-first rule, not merely omit brain talk',
-    );
-  });
-
-  // -------------------------------------------------------------------------
-  // 2026-08-05 adversarial-review round 2, finding D/10: an INVALID
-  // brainAccess value ('bogus-not-a-real-value', not one of
-  // none|mandatory|advisory) currently makes the draft and the derivation
-  // DISAGREE — the draft correctly falls through to "Brain access not
-  // declared." (there is no SPEC §4 policy for an unrecognised value), but
-  // `derivation.sources` computes `present: brainAccessRaw.length > 0`,
-  // which is true for ANY non-empty string including a bogus one. A caller
-  // trusting `present` to mean "the draft says something real" is lied to.
-  // -------------------------------------------------------------------------
-
-  it('an INVALID brainAccess value: draft and derivation must AGREE, and the draft must never state a brain policy it cannot justify', () => {
-    const input = baseInput({ brainAccess: 'bogus-not-a-real-value' });
-    const { draft, derivation } = composeInstructionsDraft(input);
-    const brainSource = derivation.sources.find((s) => s.field === 'brainAccess');
-    assert.ok(brainSource !== undefined, 'derivation must report on brainAccess');
-
-    const statesNotDeclared = /brain access not declared|brain policy not declared/i.test(draft);
-    const statesAJustifiedPolicy =
-      /do(?:es)? not (?:read|query) the (?:forge )?brain/i.test(draft) ||
-      /brain[- ]first/i.test(draft) ||
-      /may consult the brain/i.test(draft);
-
-    assert.ok(
-      !statesAJustifiedPolicy,
-      'the draft must never state one of the three real SPEC §4 policies (none/mandatory/advisory wording) for a value that is none of the three',
-    );
-    assert.ok(statesNotDeclared, 'an unrecognised brainAccess value has no valid policy to state — the draft must say so explicitly');
-    assert.equal(
-      brainSource!.present,
-      false,
-      'the derivation must AGREE with the draft: today it reports present:true for the same invalid value the draft calls "not declared"',
     );
   });
 

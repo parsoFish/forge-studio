@@ -122,7 +122,6 @@ function makePutAgentBody(overrides: Record<string, unknown> = {}): Record<strin
     purpose: 'Prove the bridge rejects an unknown composition.guards id.',
     process: 'Process body.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
     runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
     // forge-q4sz: every save now declares tool frontmatter (serializeAgentDefinition

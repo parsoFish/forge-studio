@@ -84,7 +84,6 @@ function makeSkillMd(): string {
     'description: A test agent for provenance pins.',
     'phase: architect',
     'purpose: Testing purposes only.',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills: []',

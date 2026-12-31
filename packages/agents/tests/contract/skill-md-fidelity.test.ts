@@ -44,7 +44,6 @@ function minimalDef(overrides: Partial<AgentDefinition> = {}): AgentDefinition {
     purpose: 'Prove allowed-tools/disallowed-tools are emitted together.',
     composition: { skills: [], tools: [], mcps: [], guards: [], hooks: [] },
     runtime: { sdk: 'claude', strategy: 'fixed' },
-    brainAccess: 'none',
     interactivity: 'none',
     allowedTools: [],
     disallowedTools: [],

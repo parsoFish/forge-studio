@@ -45,7 +45,6 @@ composition:
   tools: []
   mcps: []
   guards: []
-brainAccess: advisory
 interactivity: Fully autonomous.
 allowed-tools: [Read, Write, Edit, Bash]
 disallowed-tools: [NotebookEdit]

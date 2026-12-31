@@ -8,7 +8,7 @@
  * WHAT IS GENERIC AND WHAT IS NOT. Reading a frontmatter document is generic
  * and lives in `@forge/kernel`; deciding what a valid one
  * MEANS is this kind's, so every field name below stays here —
- * `runtime`, `library`, `provenance`, `quarantined`, `brainAccess`,
+ * `runtime`, `library`, `provenance`, `quarantined`,
  * `composition`, `budgets`, `fanout`, `materials`. Kernel names none of them,
  * and its own test asserts that against its source.
  */
@@ -27,11 +27,10 @@ import type {
 } from '@forge/contracts';
 
 
-const BRAIN_ACCESS = ['mandatory', 'advisory', 'none'] as const;
 const MODEL_STRATEGIES = ['fixed', 'range'] as const;
 // R2-01-F5: the ONLY four `surface` values seen across the real roster
 // (verified 2026-07-18). Checked at LINT time (validateAgent), not load time —
-// unlike BRAIN_ACCESS/MODEL_STRATEGIES above, a bad value here should report
+// unlike MODEL_STRATEGIES above, a bad value here should report
 // with full lint context (agent:<slug>) instead of crashing the loader,
 // mirroring the kb.backend / flow.kickoff.kind precedent. Exported so
 // validate.ts (the enum check) and derive.ts (the execution-path mapping)
@@ -108,7 +107,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
   const phase = optString(d, 'phase');
   const surface = optString(d, 'surface');
   const purpose = reqString(d, 'purpose', skillMdPath);
-  const brainAccess = oneOf(reqString(d, 'brainAccess', skillMdPath), BRAIN_ACCESS, skillMdPath, 'brainAccess');
   const interactivity = reqString(d, 'interactivity', skillMdPath);
 
   const rawComposition = d['composition'];
@@ -194,7 +192,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
     runtime,
     ...(fanout ? { fanout } : {}),
     ...(materials !== undefined ? { materials } : {}),
-    brainAccess,
     interactivity,
     budgets,
     allowedTools,

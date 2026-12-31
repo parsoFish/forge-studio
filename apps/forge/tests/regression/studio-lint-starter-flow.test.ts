@@ -88,7 +88,6 @@ test('a starter-agent-backed node is resolvable (no finding) — the materialisa
         '  sdk: claude',
         '  strategy: fixed',
         '  model: claude-sonnet-4-6',
-        'brainAccess: none',
         'interactivity: autonomous',
         'budgets: {}',
         '---',

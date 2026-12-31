@@ -95,7 +95,6 @@ function makeSeedSkillMd(name: string, compositionBlock: string[]): string {
     'phase: developer',
     'surface: unattended',
     'purpose: Prove the bridge round-trips composition.guards.',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills: []',
@@ -170,7 +169,6 @@ test('E1a: PUT /api/studio/agents/:slug with composition.guards round-trips thro
     purpose: 'Prove the bridge round-trips composition.guards.',
     process: 'Updated process body.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: {
       skills: [],
       tools: [],
@@ -198,7 +196,6 @@ test('E1b (part 1) SUPERSEDED: PUT against a legacy-hooks on-disk SKILL.md now s
     purpose: 'Prove the bridge PUT path fails loud on a legacy on-disk file.',
     process: 'Updated process body.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
     runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
   };

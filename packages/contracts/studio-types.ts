@@ -2,7 +2,6 @@
 
 import type { ManifestClass } from './manifest-types.ts';
 
-export type BrainAccess = 'mandatory' | 'advisory' | 'none';
 export type ModelStrategy = 'fixed' | 'range';
 
 export type AgentComposition = {
@@ -110,7 +109,6 @@ export type AgentDefinition = {
    * on-disk shapes round-trip differently through serializeAgentDefinition.
    */
   materials?: string[];
-  brainAccess: BrainAccess;
   interactivity: string;
   budgets: AgentBudgets;
   allowedTools: string[]; // frontmatter `allowed-tools`

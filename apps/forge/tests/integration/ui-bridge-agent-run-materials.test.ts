@@ -68,7 +68,6 @@ function studioAgent(slug: string, materialsInline?: string): string {
 name: ${slug}
 description: fixture agent for the materials contract test (R6-04-F2)
 purpose: exercise the materials-gated dispatch route
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:

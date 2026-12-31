@@ -27,7 +27,6 @@ const AGENT_MD = `---
 name: test-runnable
 description: fixture agent for the LOW-5 dispatch-in-flight mapping test
 purpose: exercise the dispatch route
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:

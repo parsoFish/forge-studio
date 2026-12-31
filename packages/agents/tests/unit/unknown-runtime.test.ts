@@ -31,7 +31,6 @@ composition:
   tools: []
   mcps: []
   guards: []
-brainAccess: advisory
 interactivity: Fully autonomous.
 allowed-tools: [Read]
 disallowed-tools: []

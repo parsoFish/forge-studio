@@ -665,7 +665,6 @@ function fixtureAgent(slug: string, hooks: string[]): AgentDefinition {
       '  strategy: fixed',
       '  model: claude-haiku-4-5-20251001',
       "  loopStrategy: 'one-shot'",
-      'brainAccess: none',
       'interactivity: Fully autonomous.',
       'allowed-tools: [Read]',
       'disallowed-tools: [Bash]',

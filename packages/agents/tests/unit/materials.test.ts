@@ -42,7 +42,6 @@ function fixtureDef(materials?: string[]): AgentDefinition {
     purpose: 'Testing materials gating.',
     composition: { skills: [], tools: [], mcps: [], guards: [], hooks: [] },
     runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],

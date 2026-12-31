@@ -48,7 +48,6 @@ export type AgentBuilderState = {
   process: string;
   interactivity: string;
   runtime: AgentRuntime;
-  brainAccess: string;
   /** R2-09 — the closed upload-kind vocabulary this agent accepts. */
   materials: string[];
   // read-only (SKILL.md-authored)
@@ -118,7 +117,6 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
       // R4-01-F2: loopStrategy is load-bearing declared dispatch (SPEC §1).
       loopStrategy: rt.loopStrategy,
     },
-    brainAccess: raw.brainAccess ?? 'none',
     materials: raw.materials ?? [],
     allowedTools: ((raw as Record<string, unknown>).allowedTools as string[] | undefined) ?? [],
     disallowedTools: ((raw as Record<string, unknown>).disallowedTools as string[] | undefined) ?? [],
@@ -159,7 +157,6 @@ export function buildAgentPutBody(state: AgentBuilderState, opts: { create: bool
     purpose: state.purpose,
     process: state.process, // server maps process → body
     interactivity: state.interactivity,
-    brainAccess: state.brainAccess,
     materials: state.materials,
     allowedTools: state.allowedTools,
     disallowedTools: state.disallowedTools,
@@ -235,7 +232,6 @@ export const EMPTY_STATE: AgentBuilderState = {
   process: '',
   interactivity: '',
   runtime: { ...DEFAULT_AGENT_RUNTIME },
-  brainAccess: 'none',
   materials: [],
   allowedTools: [],
   disallowedTools: [],
@@ -283,7 +279,6 @@ export const BLANK_STATE: AgentBuilderState = {
   ...EMPTY_STATE,
   guards: ['event-log'],
   runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
-  brainAccess: 'none',
   // A2: a sensible, editable starting point for interactivity — not a blank box.
   interactivity: 'Autonomous — runs to completion without human input.',
   disallowedTools: [...TOOL_FENCE_REQUIRED_NAMES],
