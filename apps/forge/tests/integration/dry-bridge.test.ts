@@ -119,11 +119,11 @@ test('reflect answer is stub-actions (bookkeeping proceeds; only the reflector r
   assert.equal(row?.guard, undefined, 'suppression is inline (dryBridgeAgentTurnMarker), not a spawn-helper mkdir/spawn pair');
 });
 
-test('KB maintenance op=fix-agent is refuse/spawn-agent; op=lint|fix-auto|index is exempt-local', () => {
+test('KB maintenance op=fix-agent is refuse/spawn-agent; op=index is exempt-local', () => {
   const fixAgent = classify('POST', '/api/studio/kbs/:id/maintenance (op=fix-agent)');
   assert.equal(fixAgent?.classification, 'refuse');
   assert.equal(fixAgent?.action, 'spawn-agent');
-  const rest = classify('POST', '/api/studio/kbs/:id/maintenance (op=lint|fix-auto|index)');
+  const rest = classify('POST', '/api/studio/kbs/:id/maintenance (op=index)');
   assert.equal(rest?.classification, 'exempt-local');
 });
 

@@ -342,12 +342,8 @@ test('per-KB routes: GET /api/studio/kbs lists "trafficGame" AND every per-KB ro
 
   const drain = await get('/api/studio/kbs/trafficGame/drain');
   assert.notEqual(drain.status, 400, `drain → ${drain.status} ${JSON.stringify(drain.body)}`);
-  const consolidate = await get('/api/studio/kbs/trafficGame/consolidate/active');
-  assert.notEqual(consolidate.status, 400, `consolidate/active → ${consolidate.status} ${JSON.stringify(consolidate.body)}`);
   const maint = await get('/api/studio/kbs/trafficGame/maintenance');
   assert.notEqual(maint.status, 400, `maintenance → ${maint.status} ${JSON.stringify(maint.body)}`);
-  const ingest = await get('/api/studio/kbs/trafficGame/ingest-activity');
-  assert.notEqual(ingest.status, 400, `ingest-activity → ${ingest.status} ${JSON.stringify(ingest.body)}`);
 });
 
 test('per-KB routes: traversal shapes are still refused (the rule widens case, not path safety)', async () => {

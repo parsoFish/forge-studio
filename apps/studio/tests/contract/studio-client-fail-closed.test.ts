@@ -87,7 +87,6 @@ const ROWS: Row[] = [
   { name: 'fetchStudioProjects', call: () => sc.fetchStudioProjects(), path: '/api/studio/projects', okBody: { projects: [{ id: 'p', name: 'P' }] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },
   { name: 'fetchStudioKbs', call: () => sc.fetchStudioKbs(), path: '/api/studio/kbs', okBody: { kbs: [{ id: 'k', name: 'K' }] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },
   { name: 'fetchStudioSessions', call: () => sc.fetchStudioSessions(), path: '/api/studio/sessions?active=1', okBody: { sessions: [{ kind: 'demo', sessionId: 's1' }] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },
-  { name: 'fetchKbIngestActivity', call: () => sc.fetchKbIngestActivity('k'), path: '/api/studio/kbs/k/ingest-activity', okBody: { events: [{ kb: 'k', freshThemes: 1, impl: 'x', cycleId: 'c' }] }, positive: (v) => expect((v as unknown[]).length).toBe(1), mode: 'throws', on404: 'throws' },
   { name: 'fetchStudioCatalog', call: () => sc.fetchStudioCatalog(), path: '/api/studio/catalog', okBody: { catalog: { skills: [{ id: 'x' }] } }, positive: (v) => expect((v as { skills: unknown[] }).skills.length).toBe(1), mode: 'throws', on404: 'throws' },
   { name: 'fetchLatestStandaloneRun', call: () => sc.fetchLatestStandaloneRun('agent-x'), path: '/api/agents/agent-x/history', okBody: { ok: true, rows: [{ id: 'r1', linkKind: 'standalone', status: 'running', when: '2026-08-18T00:00:00Z' }] }, positive: (v) => expect((v as { id: string }).id).toBe('r1'), mode: 'throws', on404: 'throws' },
   // W7-B5 (agents-39): the aggregate recent-runs read — fail-closed like
@@ -118,7 +117,6 @@ const ROWS: Row[] = [
   // W7-B2 — the action-group gate + KB run-history reads (both status-shaped).
   { name: 'fetchKbActiveJob', call: () => sc.fetchKbActiveJob('k'), path: '/api/studio/kbs/k/active-job', okBody: { ok: true, job: null }, positive: (v) => expect((v as { ok: boolean }).ok).toBe(true), mode: 'status-shaped', on404: 'status-shaped' },
   { name: 'fetchKbRuns', call: () => sc.fetchKbRuns('k'), path: '/api/studio/kbs/k/runs', okBody: { ok: true, runs: [] }, positive: (v) => expect((v as { ok: boolean }).ok).toBe(true), mode: 'status-shaped', on404: 'status-shaped' },
-  { name: 'fetchActiveOrLatestConsolidate', call: () => sc.fetchActiveOrLatestConsolidate('k'), path: '/api/studio/kbs/k/consolidate/active', okBody: { ok: true, runId: 'c1', state: 'running', cleared: false }, positive: (v) => expect((v as { runId: string }).runId).toBe('c1'), mode: 'status-shaped', on404: 'status-shaped' },
   { name: 'fetchActiveOnboarding', call: () => sc.fetchActiveOnboarding('p'), path: '/api/studio/projects/p/onboarding/active', okBody: { ok: true, sessionId: 's', runId: 'r', phase: 'running' }, positive: (v) => expect((v as { sessionId: string }).sessionId).toBe('s'), mode: 'status-shaped', on404: 'status-shaped' },
   // ---- W7-FIX-A1 A1-10: the three dispatch-status polls. A failed READ is
   // `{ok:false, state:'unknown', error}` — never a fabricated 'running' (fix

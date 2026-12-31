@@ -73,7 +73,6 @@ const PINNED: ReadonlyArray<readonly [string, string]> = [
   ['GET', '/api/studio/kbs/:id/nodes/:nodeId'],
   ['GET', '/api/studio/kbs/:id'],
   ['POST', '/api/studio/kbs'],
-  ['POST', '/api/studio/kbs/:id/guidance'],
   ['GET', '/api/studio/kbs/:id/fix-agent/:runId'],
   ['POST', '/api/studio/kbs/:id/maintenance'],
   ['POST', '/api/studio/kbs/:id/drain/cancel'],
@@ -95,7 +94,6 @@ const CARVED: ReadonlySet<string> = new Set([
   'GET /api/studio/kbs/:id/nodes/:nodeId',
   'GET /api/studio/kbs/:id',
   'POST /api/studio/kbs',
-  'POST /api/studio/kbs/:id/guidance',
   'GET /api/studio/kbs/:id/fix-agent/:runId',
   'POST /api/studio/kbs/:id/maintenance',
   'POST /api/studio/kbs/:id/drain/cancel',
@@ -169,7 +167,7 @@ test('routes-table: the maintenance route is ONE row valued stub-actions — two
 test('routes-table: cli/dry-bridge.ts KEEPS its two op-scoped maintenance rows — it classifies, it does not dispatch, so the finer grain is not the table\'s to flatten', () => {
   const manifest = readFileSync(new URL('../../../../apps/forge/dry-bridge.ts', import.meta.url), 'utf8');
   for (const row of ['/api/studio/kbs/:id/maintenance (op=fix-agent)',
-                     '/api/studio/kbs/:id/maintenance (op=lint|fix-auto|index)']) {
+                     '/api/studio/kbs/:id/maintenance (op=index)']) {
     assert.ok(manifest.includes(row),
       `cli/dry-bridge.ts lost its \`${row}\` row. Ruling 29 (ii): the ONE table row and the TWO ` +
       `manifest rows are not in tension — the manifest classifies per op, the table dispatches per ` +

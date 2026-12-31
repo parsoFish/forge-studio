@@ -406,7 +406,8 @@ test('POST /api/studio/kbs: YAML-special desc value round-trips correctly', asyn
 });
 
 // ---------------------------------------------------------------------------
-// DELETE /api/studio/kbs/:id (R1-5)
+// The bridge's own policy for a DELETE on a KB URL. No KB delete route exists:
+// what is pinned here is the host's CORS answer and its CSRF refusal.
 // ---------------------------------------------------------------------------
 
 async function del(path: string, nocsrf = false): Promise<{ status: number; json: Record<string, unknown> }> {
@@ -415,11 +416,6 @@ async function del(path: string, nocsrf = false): Promise<{ status: number; json
   const res = await fetch(`${bridgeUrl}${path}`, { method: 'DELETE', headers });
   return { status: res.status, json: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
-
-test('DELETE an unknown kb → 404', async () => {
-  const { status } = await del('/api/studio/kbs/no-such-brain');
-  assert.equal(status, 404);
-});
 
 test('CORS preflight (OPTIONS) advertises DELETE — else the browser blocks the delete', async () => {
   const res = await fetch(`${bridgeUrl}/api/studio/kbs/anything`, { method: 'OPTIONS' });

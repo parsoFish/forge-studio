@@ -42,7 +42,7 @@ role would be inventing an authority it does not have.
 
 ## Routes are a table, and order is the contract
 
-`routes.ts` holds seventeen routes as an ordered, first-match-wins `RouteTable` that
+`routes.ts` holds the package's routes as an ordered, first-match-wins `RouteTable` that
 `apps/forge/routes.ts` assembles. The patterns genuinely overlap — `…/drain/cancel` also
 matches `…/drain/:runId`; `resolve-node/:nodeId` sits under the prefix the bare `:id` arm
 claims — and a table iterated in the wrong order dispatches the **wrong handler and still

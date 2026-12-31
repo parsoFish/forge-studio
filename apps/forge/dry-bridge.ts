@@ -195,7 +195,7 @@ export const HAND_ROUTE_CLASSIFICATION: readonly RouteClassification[] = [
   // exact-match the bare RouteEntry path). ------------------------------------
   { method: 'POST', route: '/api/studio/kbs/:id/maintenance (op=fix-agent)', classification: 'refuse', action: 'spawn-agent', guard: 'route',
     reason: 'spawnBrainFix dispatches a real agent-fix turn' },
-  { method: 'POST', route: '/api/studio/kbs/:id/maintenance (op=lint|fix-auto|index)', classification: 'exempt-local', reason: 'local brain lint/fix/index only' },
+  { method: 'POST', route: '/api/studio/kbs/:id/maintenance (op=index)', classification: 'exempt-local', reason: 'local brain index only' },
 
   // ---- exempt-local: no RouteEntry (still if-chain arms) -------------------
   { method: 'POST', route: '/api/develop/start', classification: 'exempt-local', reason: 'manifest move only' },

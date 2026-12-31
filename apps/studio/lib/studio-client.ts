@@ -1150,23 +1150,6 @@ export async function fetchKbNode(id: string, nodeId: string): Promise<KbNodeArt
   return body?.node ?? null;
 }
 
-/** R6-08 WI-2 — one real `reflect.kb-ingest` event, read-only. */
-export type KbIngestEvent = {
-  kb: string;
-  freshThemes: number;
-  impl: string;
-  cycleId: string;
-};
-
-/** Fetch a KB's read-only ingest-activity feed (R6-08 WI-2). GET-only — this
- *  never triggers an ingest; it only lists past `reflect.kb-ingest` events. */
-export async function fetchKbIngestActivity(id: string): Promise<KbIngestEvent[]> {
-  const body = await studioRead<{ events?: KbIngestEvent[] }>(
-    `/api/studio/kbs/${encodeURIComponent(id)}/ingest-activity`,
-  );
-  return body.events ?? [];
-}
-
 /** Fetch the studio catalog. */
 export async function fetchStudioCatalog(): Promise<Catalog> {
   const body = await studioRead<{ catalog?: Catalog }>('/api/studio/catalog');
@@ -1216,39 +1199,10 @@ export async function createSkill(
   return { ok: r.ok, id: typeof r.data?.id === 'string' ? r.data.id : undefined, error: r.error };
 }
 
-/** Reattach discovery for a KB's most recent `op:'consolidate'` run (W6-B14):
- *  `GET /api/studio/kbs/:id/consolidate/active`. A consolidate runId is
- *  minted server-side (`\`${kbId}-consolidate-<stamp>\``) and its terminal
- *  state already lives on disk (`_logs/_brainfix-<runId>/events.jsonl`,
- *  `readBrainFixState` — the SAME reader {@link getAgentFixStatus}'s route
- *  uses); this is the one piece that was missing: a way to REDISCOVER that
- *  runId after a client forgot it (nav-away, reload). `runId: null` means
- *  this kb has never consolidated. The returned `state`/`cleared` are the
- *  SAME shape `getAgentFixStatus` returns, so the caller feeds this
- *  straight into {@link pollAgentFix} to resume live polling. */
-export async function fetchActiveOrLatestConsolidate(
-  kbId: string,
-): Promise<{ ok: boolean; runId: string | null; state: AgentFixStatus['state'] | null; cleared: boolean; error?: string }> {
-  const r = await studioGet<{ ok?: boolean; runId?: string | null; state?: AgentFixStatus['state'] | null; cleared?: boolean }>(
-    `/api/studio/kbs/${encodeURIComponent(kbId)}/consolidate/active`,
-  );
-  if (!r.ok) return { ok: false, runId: null, state: null, cleared: false, error: r.error };
-  return {
-    ok: r.data.ok !== false,
-    runId: r.data.runId ?? null,
-    state: r.data.state ?? null,
-    cleared: r.data.cleared === true,
-  };
-}
-
-/** Run a manual brain-maintenance op on a KB (K3): 'lint', 'index', or
- *  'consolidate' (R1-06 WI-3 — drains the FULL agent-tier finding set as one
- *  async session; dispatched the same way as 'index'/'lint', but its `data`
- *  carries a `runId` pollable via the existing `getAgentFixStatus` helper
- *  below, which already targets the shared GET .../fix-agent/:runId route). */
+/** Run the KB's one manual, spawn-free maintenance op (K3): rebuild its index. */
 export async function runKbMaintenance(
   id: string,
-  op: 'lint' | 'index' | 'consolidate',
+  op: 'index',
 ): Promise<{ ok: boolean; error?: string; data?: Record<string, unknown> }> {
   const r = await studioPost(`/api/studio/kbs/${encodeURIComponent(id)}/maintenance`, { op });
   return { ok: r.ok, error: r.error, data: r.data };
@@ -1905,26 +1859,6 @@ export async function preflightFixStatus(projectId: string, runId: string): Prom
 }
 
 /**
- * Pin a human guidance note to a KB.
- *
- * Posts to POST /api/studio/kbs/:id/guidance {text, targetNode?}.
- * On success, the guidance file is written under brain/<kb-id>/_guidance/
- * and will appear as an amber-diamond node in the KB graph on the next fetch.
- * brain-ingest consumes and deletes it on the next ingest pass.
- */
-export async function pinGuidance(
-  kbId: string,
-  text: string,
-  targetNode?: string,
-): Promise<{ ok: boolean; file?: string; error?: string }> {
-  const body: Record<string, unknown> = { text };
-  if (targetNode) body['targetNode'] = targetNode;
-  const r = await studioPost(`/api/studio/kbs/${encodeURIComponent(kbId)}/guidance`, body);
-  if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, file: typeof r.data?.file === 'string' ? (r.data.file as string) : undefined };
-}
-
-/**
  * Resolve which KB owns a given node id.
  * Calls GET /api/studio/kbs/resolve-node/:nodeId → { kbId: string }.
  * Returns null if the node is not found or the bridge is offline.
@@ -1982,22 +1916,6 @@ export async function startKbCleanup(
     return { ok: false, error: 'malformed kb-cleanup start response: missing sessionId/project' };
   }
   return { ok: true, sessionId, project };
-}
-
-/** Delete a knowledge base (removes its brain/<id>/ dir). The forge-owned core
- *  brains (cycles, forge-dev) are server-guarded against deletion. */
-export async function deleteKb(id: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const res = await bridgeFetch(`/api/studio/kbs/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: { 'x-forge-csrf': '1' },
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    if (!res.ok) return { ok: false, error: data.error ?? `HTTP ${res.status}` };
-    return { ok: data.ok !== false };
-  } catch (err) {
-    return { ok: false, error: String(err) };
-  }
 }
 
 // ---------------------------------------------------------------------------

@@ -22,9 +22,8 @@
  *
  * `dryClassification` — three provenances, stated separately because they are
  * NOT the same kind of claim:
- *   · The drain POSTs, `POST /api/studio/kbs` and the guidance POST are
- *     carried from `apps/forge/dry-bridge.ts` VERBATIM, all `exempt-local`
- *     there.
+ *   · The drain POSTs and `POST /api/studio/kbs` are carried from
+ *     `apps/forge/dry-bridge.ts` VERBATIM, all `exempt-local` there.
  *   · The GETs are NOT in that table and never were — it is a mutating-route
  *     table. They are `exempt-local` here by CONSTRUCTION, not by lookup:
  *     each reads on-disk state and nothing else — no spawn, no remote call,
@@ -50,7 +49,7 @@ import {
   handleKbNode,
   handleKbGet,
 } from './bridge-studio-kb-routes-read.ts';
-import { createKbCreateHandler, handleKbGuidance, type KbCreateDeps } from './bridge-studio-kb-routes-lifecycle.ts';
+import { createKbCreateHandler, type KbCreateDeps } from './bridge-studio-kb-routes-lifecycle.ts';
 import { handleKbFixAgentStatus, createKbMaintenanceHandler } from './bridge-studio-kb-routes-maintenance.ts';
 import {
   handleKbDrainCancel,
@@ -90,7 +89,6 @@ const m = {
   resolveNode: new RegExp(String.raw`^${KB}/resolve-node/(.+)$`),
   node: new RegExp(`^${KB}/([^/]+)/nodes/([^/]+)$`),
   one: new RegExp(`^${KB}/([^/]+)$`),
-  guidance: new RegExp(`^${KB}/([^/]+)/guidance$`),
   fixAgent: new RegExp(`^${KB}/([^/]+)/fix-agent/([^/]+)$`),
   maintenance: new RegExp(`^${KB}/([^/]+)/maintenance$`),
   drainCancel: new RegExp(`^${KB}/([^/]+)/drain/cancel$`),
@@ -184,14 +182,6 @@ export function knowledgeRoutes(deps: KnowledgeRouteDeps): RouteTable<KnowledgeR
     // dry-bridge.ts:265 — 'creates a local KB directory'.
     dryClassification: 'exempt-local',
     handler: handleKbCreate,
-  },
-  {
-    method: 'POST',
-    path: '/api/studio/kbs/:id/guidance',
-    // dry-bridge.ts — 'writes a local guidance markdown file'.
-    dryClassification: 'exempt-local',
-    handler: handleKbGuidance,
-    matches: (url) => m.guidance.test(pathOf(url)),
   },
   {
     method: 'GET',

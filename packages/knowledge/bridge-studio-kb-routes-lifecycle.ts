@@ -1,55 +1,23 @@
 /**
- * The KB LIFECYCLE routes — create and the guidance note — plus the helpers
- * that exist only for them: the guidance size cap and the guarded resolution
- * of a path nested under a kb dir. Split out of `bridge-studio-kbs.ts` in
+ * The KB LIFECYCLE route — create. Split out of `bridge-studio-kbs.ts` in
  * M4 PR 4b.
  */
 import type { SessionStatusIoPort } from './kb-drain-model.ts';
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   resolveGuardedPath,
   defaultConfigPath,
   loadConfig,
   resolveProjectsDir,
-  type PathGuardResult,
-  decodeUrlPart,
   discoverProjects,
 } from '@forge/kernel';
 import { loadKbDescriptor, serializeKbDescriptor } from './studio/kb-descriptor.ts';
 import { tryGetKbBackend } from './kb-backend.ts';
 import { KB_BINDING_KINDS, type KbBinding } from '@forge/contracts';
 import { KB_ID_RE, isReservedId, sendJson, allowedOrigin, sanitizeError, pathOnly, type RouteContext } from '@forge/kernel';
-import { KB_SEEDING_ANCHOR_PREFIX, loadKbDescriptors, mintProjectBrainSeedingSession, requireValidKbId } from './bridge-studio-kbs.ts';
-
-// ---------------------------------------------------------------------------
-// Guidance size cap
-// ---------------------------------------------------------------------------
-
-const GUIDANCE_MAX_BYTES = 8 * 1024; // 8 KiB
-
-/**
- * Guarded resolution of a path NESTED under a kb dir that
- * `resolveKbBrainDir` already identity-verified (bd `forge-wze`).
- *
- * Every "path traversal detected" check this file used to carry was
- * `resolve(base, id).startsWith(base + sep)` on an UNRESOLVED path — VACUOUS,
- * structurally incapable of failing for a `KB_ID_RE`-valid id, because
- * `resolve()` normalizes `..` before the comparison and a symlink's own
- * location is lexically inside the root even when it points elsewhere. A
- * guard that cannot fail is not a guard; they are replaced, not supplemented.
- *
- * `kbDir` is split back into its trusted base + its own id rather than passed
- * as the guard's `root`, so the id re-enters as a `segments[]` element and is
- * identity-checked — the root-folding prohibition in the CONTRACT section of
- * `./studio-path-guard.ts`. Returns the raw guard result because the write
- * routes need `exists` to distinguish create-mode from edit-mode.
- */
-function guardKbTail(kbDir: string, ...tail: readonly string[]): PathGuardResult {
-  return resolveGuardedPath(dirname(kbDir), [basename(kbDir), ...tail]);
-}
-
+import { KB_SEEDING_ANCHOR_PREFIX, mintProjectBrainSeedingSession } from './bridge-studio-kbs.ts';
 
 /**
  * POST /api/studio/kbs — create a knowledge base (M5-4).
@@ -307,154 +275,4 @@ export function createKbCreateHandler(deps: KbCreateDeps) {
 
   return false;
   };
-}
-
-/**
- * POST /api/studio/kbs/:id/guidance — write a KB guidance note (M5-3).
- *
- * Size-capped at GUIDANCE_MAX_BYTES and path-guarded through guardKbTail,
- * whose header records why the lexical `startsWith` guard it replaced was
- * structurally incapable of failing.
- *
- * Returns false for a non-matching URL (passthrough), never throws.
- */
-export async function handleKbGuidance(
-  req: IncomingMessage,
-  res: ServerResponse,
-  ctx: RouteContext,
-  rawUrl: string,
-  method: string,
-): Promise<boolean> {
-  // Normalisation rationale: `bridge-studio-kb-routes-lifecycle.ts`'s first copy.
-  const url = pathOnly(rawUrl);
-  const origin = allowedOrigin(req);
-
-  // ---- POST /api/studio/kbs/:id/guidance (M5-3) -------------------------
-  const guidanceMatch = url.match(/^\/api\/studio\/kbs\/([^/]+)\/guidance$/);
-  if (guidanceMatch && method === 'POST') {
-    const kbId = decodeUrlPart(guidanceMatch[1]);
-    try {
-
-      // 1. Slug-guard kbId before any fs operation (blocks path traversal)
-      if (!requireValidKbId(kbId, res, origin)) return true;
-
-      // 2. Containment: resolve the kb dir through the guarded choke point —
-      // the KbBackend seam's `rootDir()` (M7-C KN1, bead forge-8vfn.5.25.3),
-      // needed here as a real path for `guardKbTail` below. This replaces a
-      // vacuous `resolve(brainBase, kbId).startsWith(...)` check AND fixes a
-      // second, latent bug it was hiding — that check built `brain/<id>`
-      // unconditionally, so guidance for a per-project brain
-      // (`brain/projects/<id>`, SPEC §4) was written to the wrong directory.
-      const kbDir = tryGetKbBackend(ctx.forgeRoot, kbId)?.rootDir() ?? null;
-      if (!kbDir) {
-        sendJson(res, 404, { error: `unknown kb: ${kbId}` }, origin);
-        return true;
-      }
-
-      // 3. Resolve kb (must have a kb.yaml — use loadKbDescriptors to find it)
-      const kbs = loadKbDescriptors(ctx.forgeRoot);
-      const kb = kbs.find((k) => k.id === kbId);
-      if (!kb) {
-        sendJson(res, 404, { error: `unknown kb: ${kbId}` }, origin);
-        return true;
-      }
-
-      // 4. Parse request body
-      let body: unknown;
-      try {
-        body = await ctx.readBody();
-      } catch {
-        sendJson(res, 400, { error: 'invalid JSON body' }, origin);
-        return true;
-      }
-      if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-        sendJson(res, 400, { error: 'body must be a JSON object' }, origin);
-        return true;
-      }
-      const b = body as Record<string, unknown>;
-
-      // 5. Validate text (non-empty)
-      const text = typeof b['text'] === 'string' ? b['text'].trim() : '';
-      if (!text) {
-        sendJson(res, 400, { error: 'text is required and must be non-empty' }, origin);
-        return true;
-      }
-
-      // 5b. Guidance length cap (Fix #2)
-      if (Buffer.byteLength(text, 'utf8') > GUIDANCE_MAX_BYTES) {
-        sendJson(res, 400, { error: 'guidance text too large' }, origin);
-        return true;
-      }
-
-      // 6. Validate targetNode if present (charset + path guard)
-      const targetNodeRaw = b['targetNode'];
-      let targetNode: string | undefined;
-      if (targetNodeRaw !== undefined && targetNodeRaw !== null && targetNodeRaw !== '') {
-        if (typeof targetNodeRaw !== 'string') {
-          sendJson(res, 400, { error: 'targetNode must be a string' }, origin);
-          return true;
-        }
-        // Node ids may have 'raw:' prefix — allow alphanumeric, dash, underscore, colon, dot
-        const NODE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9:._-]*$/;
-        if (!NODE_ID_RE.test(targetNodeRaw)) {
-          sendJson(res, 400, { error: 'invalid targetNode — must be a valid node id' }, origin);
-          return true;
-        }
-        targetNode = targetNodeRaw;
-      }
-
-      // 7. Resolve `_guidance/` with a real per-segment identity check.
-      // THIS IS THE ARBITRARY-FILE-WRITE FIX (bd `forge-wze`): a genuinely
-      // real `brain/<id>/` whose `_guidance` is a SYMLINK pointing outside
-      // `brain/` was confirmed live writing an attacker-supplied payload to an
-      // attacker-chosen location, 200 OK. The two checks removed here compared
-      // a string against itself and could never fire.
-      const guidanceGuard = guardKbTail(kbDir, '_guidance');
-      if (!guidanceGuard.ok) {
-        // Fixed, generic message — the guard's own `reason` names which
-        // segment failed, which is a fingerprinting aid for an attacker
-        // iterating on it, so it is never forwarded to the client.
-        sendJson(res, 400, { error: 'path traversal detected in guidance dir' }, origin);
-        return true;
-      }
-      const guidanceDir = guidanceGuard.realPath;
-
-      // 8. Mkdir _guidance/ if absent (create-mode: the guard proved the tail
-      // does not exist yet, so it cannot currently be a symlink or hardlink).
-      if (!guidanceGuard.exists) {
-        mkdirSync(guidanceDir, { recursive: true });
-      }
-
-      // 9. Build filename: ISO-timestamp slug (e.g. 2026-06-13T14-30-00-000Z.md)
-      const ts = new Date().toISOString().replace(/[:.]/g, '-');
-      const filename = `${ts}.md`;
-
-      // Re-guard the full tail now that `_guidance/` exists — closes a planted
-      // symlink/hardlink AT the leaf, not merely at its parent.
-      const fileGuard = guardKbTail(kbDir, '_guidance', filename);
-      if (!fileGuard.ok) {
-        sendJson(res, 400, { error: 'path traversal detected in guidance file' }, origin);
-        return true;
-      }
-      const filePath = fileGuard.realPath;
-
-      // 10. Write frontmatter + body
-      const frontmatterLines = [
-        '---',
-        `created_at: "${new Date().toISOString()}"`,
-        ...(targetNode ? [`target_node: "${targetNode}"`] : []),
-        '---',
-        '',
-        text,
-      ];
-      writeFileSync(filePath, frontmatterLines.join('\n'), 'utf8');
-
-      sendJson(res, 200, { ok: true, file: `brain/${kbId}/_guidance/${filename}` }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
-
-  return false;
 }

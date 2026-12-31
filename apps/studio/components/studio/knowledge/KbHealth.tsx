@@ -189,7 +189,7 @@ export function KbHealth({ health }: Props) {
             borderRadius: 'var(--radius-sm)', fontSize: 12, color: 'var(--amber)', lineHeight: 1.5,
           }}>
             <strong style={{ color: 'var(--amber)' }}>Suggested action:</strong>{' '}
-            {staleRaw} raw incident{staleRaw !== 1 ? 's' : ''} ready to distil into the theme layer.
+            none here; ingest runs at reflection. {staleRaw} raw incident{staleRaw !== 1 ? 's are' : ' is'} older than 30 days.
           </div>
         )}
       </div>

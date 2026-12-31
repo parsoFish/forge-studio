@@ -50,7 +50,7 @@ and write goes through **`KbBackend`** (`kb-backend.ts`) — `SPEC.md` §4, narr
 to a guarantee that is true and asserted rather than one enforced nowhere. Cross-brain
 navigation sits above the seam, deliberately and in writing.
 
-`routes.ts` is the package's HTTP surface: seventeen carved routes as an ordered,
+`routes.ts` is the package's HTTP surface: its carved routes as an ordered,
 first-match-wins table that `apps/forge/routes.ts` assembles. Order is part of the
 contract — several patterns genuinely overlap — so `tests/contract/routes-table.test.ts`
 pins each colliding URL to the entry that must claim it.

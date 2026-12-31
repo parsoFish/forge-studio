@@ -94,43 +94,6 @@ async function get(path: string): Promise<{ status: number; json: Record<string,
   return drive(path, 'GET');
 }
 
-test('POST /api/studio/kbs/:id/guidance: normal text → 200', async () => {
-  const { status, json } = await post('/api/studio/kbs/cycles/guidance', {
-    text: 'Short guidance note.',
-  });
-  assert.equal(status, 200, JSON.stringify(json));
-  assert.equal(json['ok'], true);
-});
-
-test('POST /api/studio/kbs/:id/guidance: oversized text → 400 guidance text too large', async () => {
-  // 9 KiB of text — over the 8 KiB cap
-  const oversized = 'x'.repeat(9 * 1024);
-  const { status, json } = await post('/api/studio/kbs/cycles/guidance', {
-    text: oversized,
-  });
-  assert.equal(status, 400, JSON.stringify(json));
-  assert.ok(typeof json['error'] === 'string');
-  assert.ok((json['error'] as string).includes('guidance text too large'));
-});
-
-test('POST /api/studio/kbs/:id/guidance: exactly 8192 bytes → 200 (at-cap is allowed)', async () => {
-  // Exactly 8 KiB (8192 bytes) — should pass (> not >=)
-  const atCap = 'a'.repeat(8192);
-  const { status, json } = await post('/api/studio/kbs/cycles/guidance', {
-    text: atCap,
-  });
-  assert.equal(status, 200, JSON.stringify(json));
-});
-
-test('POST /api/studio/kbs/:id/guidance: 8193 bytes → 400', async () => {
-  const overCap = 'a'.repeat(8193);
-  const { status, json } = await post('/api/studio/kbs/cycles/guidance', {
-    text: overCap,
-  });
-  assert.equal(status, 400, JSON.stringify(json));
-  assert.ok((json['error'] as string).includes('guidance text too large'));
-});
-
 test('GET /api/studio/kbs/resolve-node/:nodeId: finds node in cycles KB', async () => {
   // 'test-theme' was written to cycles/themes/test-theme.md
   const { status, json } = await get('/api/studio/kbs/resolve-node/test-theme');
