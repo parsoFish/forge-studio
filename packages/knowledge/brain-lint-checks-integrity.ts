@@ -126,14 +126,13 @@ export function checkSourceLinks(forgeRoot: string): Finding[] {
  *   `_logs/`, `_queue/`, `.forge/` — runtime state, not source. `.forge/` is
  *                         gitignored in this repo, so it is present on a
  *                         developer's checkout and absent on a fresh clone
- *   `_interactive-library/`, `_skill-staging/` — the authoring session's landing
- *                         root and the skill installer's staging root. The
- *                         PRODUCT creates them (`packages/library/bridge-studio-authoring-types.ts`
- *                         `INTERACTIVE_LIBRARY_DIRNAME`; SEC-05 q80's staging
- *                         root), both gitignored, so they exist on any checkout
+ *   `_interactive-library/` — the authoring session's landing
+ *                         root. The
+ *                         PRODUCT creates it (`packages/library/bridge-studio-authoring-types.ts`
+ *                         `INTERACTIVE_LIBRARY_DIRNAME`), gitignored, so it exists on any checkout
  *                         where forge has been RUN and nowhere else — the
  *                         `.forge/` case exactly. Excluded by NAME rather than
- *                         by widening the check: a citation under either would
+ *                         by widening the check: a citation under it would
  *                         flag on an operator's machine and not in CI
  */
 const FORGE_INTERNAL_PREFIXES = [
@@ -162,7 +161,6 @@ export const STALENESS_PREFIX_EXCLUSIONS = [
   '_queue',
   '.forge',
   '_interactive-library',
-  '_skill-staging',
 ] as const;
 
 /** Every prefix a forge citation may resolve against. Exported for the coverage test. */
