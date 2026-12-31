@@ -1,6 +1,6 @@
 /**
- * `forge studio` (canonical) / `forge watch` (deprecated alias) — the
- * foreground launcher that brings up the operator UI (D-12, M7-6).
+ * `forge studio` — the foreground launcher that brings up the operator UI
+ * (D-12, M7-6).
  *
  * Spawns two children:
  *   1. The forge-ui bridge (apps/forge/ui-bridge.ts) — WebSocket + HTTP API.
@@ -402,7 +402,7 @@ export async function probeBridgeIdentity(
 
 /**
  * Fixed default ports so the operator can pin one browser tab open at
- * `http://localhost:4124` and let it auto-reconnect across `forge watch`
+ * `http://localhost:4124` and let it auto-reconnect across `forge studio`
  * / `forge-ui:demo` re-runs. If a previous forge process is still
  * listening on these ports, we take it over (kill + bind) on startup.
  *
@@ -411,6 +411,7 @@ export async function probeBridgeIdentity(
  */
 import { DEFAULT_BRIDGE_PORT } from '@forge/contracts';
 const DEFAULT_UI_PORT = 4124;
+const LOG_LABEL = '[forge studio]';
 
 export type WatchOptions = {
   forgeRoot: string;
@@ -438,9 +439,6 @@ export type WatchOptions = {
   /** F1 — escape hatch: always take the port over even if a healthy forge
    *  bridge is already there. `--force-takeover`. */
   forceTakeover?: boolean;
-  /** Log prefix — `[forge studio]` (canonical) or `[forge watch]`
-   *  (deprecated alias). Defaults to `[forge studio]`. */
-  logLabel?: string;
   /** Test seam (M7-E row 205): overrides the real `superviseServe` so this
    *  file's own tests never spawn a real detached `forge serve`. Defaults to
    *  the real implementation from `./serve-supervisor.ts`. */
@@ -449,7 +447,6 @@ export type WatchOptions = {
 
 export async function runWatch(opts: WatchOptions): Promise<void> {
   const { forgeRoot } = opts;
-  const label = opts.logLabel ?? '[forge studio]';
   const uiDir = resolve(forgeRoot, 'apps', 'studio');
   const bridgePort = opts.bridgePort ?? DEFAULT_BRIDGE_PORT;
   const uiPort = opts.uiPort ?? DEFAULT_UI_PORT;
@@ -472,7 +469,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
 
   if (strategy === 'attach-unavailable') {
     console.error(
-      `${label} --attach given but no healthy forge bridge is listening on :${bridgePort}. ` +
+      `${LOG_LABEL} --attach given but no healthy forge bridge is listening on :${bridgePort}. ` +
         `Start one with \`forge studio\`, or use \`--force-takeover\` to rebind.`,
     );
     process.exit(1);
@@ -485,13 +482,13 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
     // browser at the running UI and let this launcher exit; the owning session
     // keeps the foreground.
     console.log(
-      `${label} attaching read-only to existing bridge (pid ${identity?.pid}) at ${bridgeBase} — ` +
+      `${LOG_LABEL} attaching read-only to existing bridge (pid ${identity?.pid}) at ${bridgeBase} — ` +
         `not taking over (use --force-takeover to replace it)`,
     );
     if (!opts.bridgeOnly && !opts.noOpen) {
       openBrowser(uiUrl).catch((err) => {
-        console.error(`${label} could not open browser: ${err.message}`);
-        console.log(`${label} open ${uiUrl} manually.`);
+        console.error(`${LOG_LABEL} could not open browser: ${err.message}`);
+        console.log(`${LOG_LABEL} open ${uiUrl} manually.`);
       });
     }
     return;
@@ -501,9 +498,9 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
   //     on it) and start. Fixed ports + takeover let the operator keep a
   //     browser tab pinned at http://localhost:4124 across re-runs and
   //     have it auto-reconnect via the bridge-client backoff.
-  takeoverPort(bridgePort, 'bridge', label);
+  takeoverPort(bridgePort, 'bridge');
   // forge-nk1y.28: clear a brain-write lease a dead holder left (a SIGKILLed bridge or daemon); a live one is named, never touched.
-  for (const r of reapDeadBrainWriteLease(forgeRoot)) console.log(`${label} brain-write-lease.${r.action === 'reaped' ? `reaped — holder pid ${r.pid} is dead; removed` : `reap-refused — ${r.reason}:`} ${r.lockPath}`);
+  for (const r of reapDeadBrainWriteLease(forgeRoot)) console.log(`${LOG_LABEL} brain-write-lease.${r.action === 'reaped' ? `reaped — holder pid ${r.pid} is dead; removed` : `reap-refused — ${r.reason}:`} ${r.lockPath}`);
   // M7-E row 205: the bridge's own GET /api/health reports serve's live
   // status (D-12) via a GETTER, not a snapshot — the supervisor is
   // created a few lines below, AFTER the bridge is already listening, so the
@@ -511,7 +508,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
   // current status is, including before it exists (unsupervised).
   let currentServeStatus: () => ServeSupervisorStatus = () => UNSUPERVISED_SERVE_STATUS;
   const bridge = await startBridge({ forgeRoot, port: bridgePort, getServeStatus: () => currentServeStatus() });
-  console.log(`${label} bridge at ${bridge.url}`);
+  console.log(`${LOG_LABEL} bridge at ${bridge.url}`);
 
   // M7-E row 205: Studio supervises `forge serve` exactly the way it
   // supervises the bridge and the UI — adopt a live one or spawn fresh, then
@@ -522,7 +519,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
   let serveSupervisor: ServeSupervisorHandle | null = null;
   if (!isDryBridge()) {
     const superviseServeFn = opts.superviseServeImpl ?? superviseServe;
-    serveSupervisor = superviseServeFn({ forgeRoot, logLabel: label });
+    serveSupervisor = superviseServeFn({ forgeRoot });
     currentServeStatus = serveSupervisor.getStatus;
   }
 
@@ -538,7 +535,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
   const shutdown = async (code = 0): Promise<void> => {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.log(`\n${label} shutting down...`);
+    console.log(`\n${LOG_LABEL} shutting down...`);
     // Capture the child ONCE (review finding #2): the build child's own 'exit' listener nulls the shared
     // `uiProc` on the same event `terminateChild` awaits, so re-reading it after the await threw and
     // skipped `bridge.close()`/`process.exit(0)`.
@@ -557,15 +554,15 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
 
   if (!opts.bridgeOnly) {
     if (!existsSync(resolve(uiDir, 'package.json'))) {
-      console.log(`${label} forge-ui workspace not present yet (apps/studio/package.json missing).`);
-      console.log(`${label} running bridge-only — install the workspace then re-run.`);
+      console.log(`${LOG_LABEL} forge-ui workspace not present yet (apps/studio/package.json missing).`);
+      console.log(`${LOG_LABEL} running bridge-only — install the workspace then re-run.`);
     } else {
-      takeoverPort(uiPort, 'ui', label);
+      takeoverPort(uiPort, 'ui');
       const uiEnv = { ...process.env, FORGE_BRIDGE_URL: bridge.url };
       const mode = opts.dev ? 'dev' : 'prod';
 
       if (opts.dev) {
-        console.log(`${label} ui at ${uiUrl} (starting next dev…)`);
+        console.log(`${LOG_LABEL} ui at ${uiUrl} (starting next dev…)`);
         uiProc = spawn('npm', devUiSpawnArgs(uiPort), { cwd: forgeRoot, env: uiEnv, stdio: 'inherit', detached: true });
         uiLaunched = true;
       } else {
@@ -578,10 +575,10 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
         const newestSourceMs = scanNewestSourceMtime(uiDir);
         const fresh = isBuildFresh(readBuildStampMs(uiDir), newestSourceMs);
         if (fresh) {
-          console.log(`${label} production build is up to date — skipping next build.`);
+          console.log(`${LOG_LABEL} production build is up to date — skipping next build.`);
         } else {
           console.log(
-            `${label} building forge-ui for production (first run or source changed — this can take a minute)…`,
+            `${LOG_LABEL} building forge-ui for production (first run or source changed — this can take a minute)…`,
           );
           // Delete any stale stamp BEFORE the build starts (review finding
           // #1): if THIS attempt fails or is interrupted, no stamp must
@@ -592,7 +589,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
           uiProc = buildProc;
           const buildExitCode = await new Promise<number | null>((resolveBuild) => {
             buildProc.on('error', (err) => {
-              console.error(`${label} forge-ui production build failed to start: ${err.message}`);
+              console.error(`${LOG_LABEL} forge-ui production build failed to start: ${err.message}`);
               resolveBuild(1);
             });
             buildProc.on('exit', (code) => resolveBuild(code));
@@ -601,7 +598,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
           if (shuttingDown) return; // Ctrl-C landed during the build; shutdown() above owns the exit.
           if (buildExitCode !== 0) {
             console.error(
-              `${label} forge-ui production build failed (exit code ${buildExitCode ?? 'signal'}) — aborting.`,
+              `${LOG_LABEL} forge-ui production build failed (exit code ${buildExitCode ?? 'signal'}) — aborting.`,
             );
             // A build failure is a real exit path too — stop serve, not just the bridge.
             await runExitSequence(1, {
@@ -615,7 +612,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
           // other half of the "stamp only on proven success" property.
           writeBuildStamp(uiDir, newestSourceMs);
         }
-        console.log(`${label} ui at ${uiUrl} (starting next start…)`);
+        console.log(`${LOG_LABEL} ui at ${uiUrl} (starting next start…)`);
         uiProc = spawn('npm', startUiSpawnArgs(uiPort), { cwd: forgeRoot, env: uiEnv, stdio: 'inherit', detached: true });
         uiLaunched = true;
       }
@@ -626,7 +623,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
       // returned above).
       const launchedProc = uiProc as ChildProcess;
       launchedProc.on('error', (err) => {
-        console.error(`${label} forge-ui ${mode} server failed to start: ${err.message}`);
+        console.error(`${LOG_LABEL} forge-ui ${mode} server failed to start: ${err.message}`);
         // A failed spawn is a real failure, not a clean exit — code 1.
         if (!shuttingDown) void shutdown(1);
       });
@@ -635,7 +632,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
       // forever in the never-resolving Promise below with an orphaned bridge.
       launchedProc.on('exit', (code, signal) => {
         if (!shuttingDown) {
-          console.error(`${label} forge-ui ${mode} server exited unexpectedly (code=${code ?? signal})`);
+          console.error(`${LOG_LABEL} forge-ui ${mode} server exited unexpectedly (code=${code ?? signal})`);
           void shutdown();
         }
       });
@@ -647,19 +644,19 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
   //    ready signal. No dependency on Next.js's "Ready in" log wording.
   const bridgeReady = await pollUntilReady(`${bridge.url}/api/health`, { timeoutMs: 30_000 });
   if (!bridgeReady) {
-    console.warn(`${label} bridge did not answer /api/health within 30s — emitting ready signal anyway`);
+    console.warn(`${LOG_LABEL} bridge did not answer /api/health within 30s — emitting ready signal anyway`);
   }
   if (uiLaunched) {
     const uiReady = await pollUntilReady(`${uiUrl}/`, { timeoutMs: 60_000 });
     if (!uiReady) {
-      console.warn(`${label} UI did not answer at ${uiUrl} within 60s — emitting ready signal anyway`);
+      console.warn(`${LOG_LABEL} UI did not answer at ${uiUrl} within 60s — emitting ready signal anyway`);
     }
   }
 
   const info: ReadyInfo = { bridgeUrl: bridge.url, uiUrl };
   if (opts.readyFile) {
     try { writeReadyFile(opts.readyFile, info); }
-    catch (err) { console.error(`${label} could not write ready file ${opts.readyFile}: ${(err as Error).message}`); }
+    catch (err) { console.error(`${LOG_LABEL} could not write ready file ${opts.readyFile}: ${(err as Error).message}`); }
   }
   // The single deterministic, greppable ready line (emitted exactly once).
   console.log(formatReadySignal(info));
@@ -667,8 +664,8 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
   // 5. Open the browser AFTER verified readiness (no blind 2s sleep).
   if (uiLaunched && !opts.noOpen) {
     openBrowser(uiUrl).catch((err) => {
-      console.error(`${label} could not open browser: ${err.message}`);
-      console.log(`${label} open ${uiUrl} manually.`);
+      console.error(`${LOG_LABEL} could not open browser: ${err.message}`);
+      console.log(`${LOG_LABEL} open ${uiUrl} manually.`);
     });
   }
 
@@ -687,7 +684,7 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
  * (netlink-based, reliable on Linux/WSL2) and finally `fuser`.
  *
  * Surfaced 2026-05-31: a stale forge-ui `next-server` held :4124 and every
- * `forge watch` died with EADDRINUSE because the lsof-only takeover found
+ * `forge studio` died with EADDRINUSE because the lsof-only takeover found
  * nothing to kill — directly blocking the UI, forge's sole operator surface.
  *
  * Returns a de-duplicated list of PID strings; empty when the port is free
@@ -723,7 +720,7 @@ export function findListenerPids(port: number): string[] {
 }
 
 /**
- * Kill any process listening on the given TCP port so `forge watch` re-runs
+ * Kill any process listening on the given TCP port so `forge studio` re-runs
  * can rebind a fixed port and the operator's pinned browser tab
  * auto-reconnects. Discovery is multi-tool (see {@link findListenerPids}) so
  * it works on WSL2 where lsof is blind to sockets.
@@ -731,10 +728,10 @@ export function findListenerPids(port: number): string[] {
  * If no available tool can see a listener (port free), this is a no-op — the
  * later bind surfaces any unexpected conflict via EADDRINUSE.
  */
-export function takeoverPort(port: number, label: string, logLabel = '[forge studio]'): void {
+export function takeoverPort(port: number, label: string): void {
   const pids = findListenerPids(port);
   if (pids.length === 0) return;
-  console.log(`${logLabel} ${label}: taking over port ${port} from ${pids.length} existing process(es)`);
+  console.log(`${LOG_LABEL} ${label}: taking over port ${port} from ${pids.length} existing process(es)`);
 
   // SIGTERM all listeners. Node servers trap SIGTERM and exit cleanly,
   // releasing the socket.
@@ -758,7 +755,7 @@ export function takeoverPort(port: number, label: string, logLabel = '[forge stu
     }
     try { execSync('sleep 0.1'); } catch { /* */ }
   }
-  console.warn(`${logLabel} ${label}: port ${port} still occupied after 3s; the bind below may EADDRINUSE`);
+  console.warn(`${LOG_LABEL} ${label}: port ${port} still occupied after 3s; the bind below may EADDRINUSE`);
 }
 
 async function openBrowser(url: string): Promise<void> {

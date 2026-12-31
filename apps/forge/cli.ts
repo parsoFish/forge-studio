@@ -281,9 +281,8 @@ async function cmdStudio(rest: string[]): Promise<void> {
   process.exit(2);
 }
 
-/** Parse the shared launcher flags and bring up the operator UI. Used by the
- *  canonical `forge studio` and the deprecated `forge watch` alias. */
-async function cmdStudioLauncher(rest: string[], logLabel = '[forge studio]'): Promise<void> {
+/** Parse the launcher flags and bring up the operator UI. */
+async function cmdStudioLauncher(rest: string[]): Promise<void> {
   // Preflight (J1): warn on a missing API key, scaffold the queue/log layout,
   // and write forge.config.json if this tree lacks one (forge-8vfn.6.11.46). Idempotent, never throws.
   assertEnv('warn');
@@ -291,7 +290,7 @@ async function cmdStudioLauncher(rest: string[], logLabel = '[forge studio]'): P
     ensureLayoutDirs(FORGE_ROOT);
     ensureDefaultConfig(FORGE_ROOT);
   } catch (err) {
-    console.warn(`${logLabel} preflight layout check skipped: ${(err as Error).message}`);
+    console.warn(`[forge studio] preflight layout check skipped: ${(err as Error).message}`);
   }
 
   const { runWatch, isValidPort } = await import('./forge-watch.ts');
@@ -342,7 +341,7 @@ async function cmdStudioLauncher(rest: string[], logLabel = '[forge studio]'): P
       process.exit(2);
     }
   }
-  await runWatch({ forgeRoot: FORGE_ROOT, logLabel, ...opts });
+  await runWatch({ forgeRoot: FORGE_ROOT, ...opts });
 }
 
 function cmdStudioLint(): void {

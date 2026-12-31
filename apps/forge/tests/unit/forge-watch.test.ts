@@ -101,7 +101,7 @@ test('probeBridgeIdentity: nothing listening (fetch rejects) → null', async ()
 /**
  * Regression for the 2026-05-31 forge-ui blocker: on WSL2 `lsof` cannot
  * enumerate listening sockets, so the lsof-only `takeoverPort` found nothing
- * to kill and every `forge watch` died with EADDRINUSE on a stale port —
+ * to kill and every `forge studio` died with EADDRINUSE on a stale port —
  * blocking the UI, forge's sole operator surface. `findListenerPids` now falls
  * back to `ss`/`fuser`.
  *

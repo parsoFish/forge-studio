@@ -56,53 +56,28 @@ export function defaultConfigJson(): string {
   );
 }
 
-export type LayoutDirsResult = {
-  /** Dirs newly created this run. */
-  created: string[];
-  /** Dirs already present (skipped). */
-  skipped: string[];
-};
-
-export type ConfigResult = {
-  /** Absolute path to forge.config.json. */
-  path: string;
-  /** True when this call wrote the file (it was absent). */
-  written: boolean;
-};
-
 /**
  * Materialise the queue/log/worktrees/projects directories only — never
  * touches forge.config.json (forge-8vfn.6.11.46: a caller that only needs
  * scaffolding must not be able to write operator config as a side effect).
  * Idempotent. Cheap enough to run on every `forge studio` launch as a
- * preflight.
+ * preflight. `created` lists the dirs this call made.
  */
-export function ensureLayoutDirs(forgeRoot: string): LayoutDirsResult {
-  const created: string[] = [];
-  const skipped: string[] = [];
-
-  for (const dir of layoutDirs(forgeRoot)) {
-    if (existsSync(dir)) {
-      skipped.push(dir);
-    } else {
-      mkdirSync(dir, { recursive: true });
-      created.push(dir);
-    }
-  }
-
-  return { created, skipped };
+export function ensureLayoutDirs(forgeRoot: string): { created: string[] } {
+  const created = layoutDirs(forgeRoot).filter((dir) => !existsSync(dir));
+  for (const dir of created) mkdirSync(dir, { recursive: true });
+  return { created };
 }
 
 /**
  * Write the default forge.config.json when the tree has none. Idempotent —
  * an existing config is never overwritten (forge-8vfn.6.11.46: named for
- * what it does, so a caller that writes operator config says so).
+ * what it does, so a caller that writes operator config says so). `written`
+ * is true when this call wrote the file.
  */
-export function ensureDefaultConfig(forgeRoot: string): ConfigResult {
+export function ensureDefaultConfig(forgeRoot: string): { written: boolean } {
   const path = join(resolve(forgeRoot), 'forge.config.json');
-  if (existsSync(path)) {
-    return { path, written: false };
-  }
+  if (existsSync(path)) return { written: false };
   writeFileSync(path, defaultConfigJson(), 'utf8');
-  return { path, written: true };
+  return { written: true };
 }
