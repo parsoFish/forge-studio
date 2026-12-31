@@ -146,4 +146,5 @@ forge studio lint
 - The conformance test does not check that an adapter cancels an in-flight iteration when a node's wedge timer fires. `claude` does.
 - The only Knowledge backend is the filesystem one, and there is no registration point for another: `getKbBackend` always returns the filesystem backend. A new backend is a code change to `packages/knowledge/kb-backend.ts`.
 - A flow whose `fanOut` names an agent without a `fanout` block fails lint.
+- A flow with a node whose agent does not exist fails lint. If you run it anyway, it stops before its first node, and the error names the node and the agent.
 - Flow ids must be unique across `studio/flows/` and every package's `flows/` directory.

@@ -43,7 +43,7 @@
  * (`runFlow`/`resolveNodeKind`/`flowPathForId`/`readOnDiskFlowVersion`/
  * `checkFlowVersionSeam`/`triggeredRunContextLine`) re-exposes it, and
  * `runFlow`'s own injectable seam (`FlowRunArgs.nodeExecutors`) is keyed by
- * `NodeKind` ('architect'|'review'|'agent'|'unknown'), a coarser grain than
+ * `NodeKind` ('architect'|'review'|'agent'), a coarser grain than
  * `BandGuardId` — overriding it replaces `execAgent` wholesale rather than
  * observing what it would have looked up. The only way to OBSERVE the table
  * without an export or source-scraping would be to drive each band's real
@@ -88,7 +88,7 @@
  * included, so a `roster` scoped to the single top-level root was pinning a
  * dispatch state production never has: every package-owned agent (e.g.
  * forge-docs's `docs-writer`/`docs-review`/`docs-integrate`) resolved
- * `resolvedKind: 'unknown'` in the `flows` table below, when the real runner
+ * `resolvedKind: null` in the `flows` table below, when the real runner
  * dispatches them as `'agent'`. `roster` now matches `runFlow`'s own call
  * exactly, so `allDefinitions` (18) and `roster` (14) are deliberately
  * DIFFERENT counts over deliberately DIFFERENT root sets, not a drifted pair.

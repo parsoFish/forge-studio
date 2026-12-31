@@ -59,7 +59,7 @@ import { readOperatorStopRequest, OperatorStopError } from './operator-stop.ts';
 
 import type { PhaseExecutor, ProjectGate } from '@forge/kernel';
 import type { NodeExecContext, NodeRunState } from './flow-node-context.ts';
-import { resolveNodeKind } from './flow-node-kind.ts';
+import { requireNodeKind, resolveNodeKind } from './flow-node-kind.ts';
 import { hasWorkItemFiles } from './work-item.ts';
 
 /**
@@ -571,17 +571,20 @@ export async function runFlow({
   );
 
   // R2-01-F2: the run's agent roster, built once per run (cheap — a handful
-  // of skill dirs). Node-kind resolution reads `AgentDefinition.executor` off
-  // this map instead of a hardcoded slug table.
+  // of skill dirs). Node-kind resolution reads this map, never a slug table.
   const agents = new Map<string, AgentDefinition>(
     listAgentDefinitions(skillRoots(FORGE_ROOT)).map((a) => [a.slug, a]),
   );
+
+  // Every node must resolve before the first one runs, so a flow that cannot
+  // finish spends nothing.
+  for (const node of flow.nodes) requireNodeKind(flow.id, node, agents);
 
   for (const nodeId of order) {
     const node = nodeById.get(nodeId);
     if (!node) continue; // defensive
 
-    const kind = resolveNodeKind(node, agents);
+    const kind = requireNodeKind(flow.id, node, agents);
 
     // M3-3: Rate-limit gate — before every node spawn, wait if a prior
     // rate-limit recorded a resetsAt. No-op when nothing is recorded.

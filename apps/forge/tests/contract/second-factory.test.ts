@@ -105,7 +105,7 @@ test('every station dispatches through the ONE installed executor: no unknown ki
   const bands = new Set(registeredBandIds());
   for (const node of flow.nodes) {
     const kind = resolveNodeKind(node, agents);
-    assert.notEqual(kind, 'unknown', `node ${node.id} resolves to no executor`);
+    assert.notEqual(kind, null, `node ${node.id} resolves to no executor`);
     if (!node.agent) continue; // the verdict node is a gate, not an agent
     const def = agents.get(node.agent);
     assert.ok(def, `node ${node.id} names agent ${node.agent}, which the roster does not hold`);

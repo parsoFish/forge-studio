@@ -528,26 +528,6 @@ const execOnboardPreflight: NodeExecutor = async (ctx) => {
 };
 
 /**
- * unknown: a genuinely unresolvable node — no agent def for `node.agent`, or
- * an invalid declared `executor` (R2-01-F2). This is now an ERROR, not a
- * quiet skip (AC #4): the flow proceeds (the DAG walk itself is not aborted
- * here — the node just performs no work), but the event is loud so a
- * misconfigured flow surfaces instead of silently doing nothing.
- */
-const execUnknown: NodeExecutor = async (ctx) => {
-  ctx.nodeLogger.emit({
-    initiative_id: ctx.input.initiativeId,
-    phase: 'orchestrator',
-    skill: 'flow-runner',
-    event_type: 'error',
-    input_refs: [],
-    output_refs: [],
-    message: 'flow-runner.unknown-node-skipped',
-    metadata: { node_id: ctx.nodeId, agent: ctx.node.agent, gate: ctx.node.gate },
-  });
-};
-
-/**
  * Assemble a minimal prompt for a generic execAgent run: the agent's own
  * SKILL.md process intent (`def.body`) followed by a small "## Run context"
  * section naming the project, initiative, and any inbound artifact refs.
@@ -597,9 +577,7 @@ export function triggeredRunContextLine(input: CycleInput): string | null {
 
 /**
  * agent: the generic F1 runAgent path (R2-01-F2, AC #1). Resolves ONLY when
- * `resolveNodeKind` picked 'agent' — a real roster def with no declared
- * `executor` (R4-01-F2/SPEC §1 retired 'pm'/'dev'/'reflect' onto declared dispatch;
- * R4-01-F4 retired the last one, 'unifier' — no phase executors remain). No gate, no
+ * `resolveNodeKind` picked 'agent' — a real roster def. No gate, no
  * runWithWedge (runAgent takes no AbortSignal — abort-chaining is R2-03-F4's
  * job; wedge budgets are inert in production regardless, D-15 forbids the
  * primitive running its own gate).
@@ -669,7 +647,6 @@ const DEFAULT_NODE_EXECUTORS: Readonly<Record<NodeKind, NodeExecutor>> = {
   architect: execArchitect,
   review: execReview,
   agent: execAgent,
-  unknown: execUnknown,
 };
 
 /**
@@ -725,8 +702,7 @@ export function createPhaseExecutor(opts: {
   const executors: Record<NodeKind, NodeExecutor> = { ...DEFAULT_NODE_EXECUTORS, ...(opts.overrides ?? {}) };
   return {
     async run(_nodeId, ctx) {
-      const nodeExecutor = executors[ctx.kind] ?? execUnknown;
-      await nodeExecutor({ ...ctx, deps });
+      await executors[ctx.kind]({ ...ctx, deps });
       return ctx.state.cycleOutcome;
     },
   };
