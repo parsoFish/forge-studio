@@ -46,7 +46,7 @@ test('deriveArtifacts: artifacts/verdict.json ⇒ verdict present (view) — the
       join(logDir, 'artifacts', 'verdict.json'),
       JSON.stringify({ kind: 'approve', initiative_id: INIT, decidedBy: 'operator', rationale: 'ok' }),
     );
-    const artifacts = deriveArtifacts(logDir, root, 'complete', INIT);
+    const artifacts = deriveArtifacts(logDir, root, INIT);
     assert.equal(artifacts['verdict'], 'view');
   } finally {
     cleanup();
@@ -57,7 +57,7 @@ test('deriveArtifacts: legacy _queue/<state>/<init>.verdict-response.md still de
   const { root, logDir, cleanup } = makeRoot();
   try {
     writeFileSync(join(root, '_queue', 'done', `${INIT}.verdict-response.md`), 'approved');
-    const artifacts = deriveArtifacts(logDir, root, 'complete', INIT);
+    const artifacts = deriveArtifacts(logDir, root, INIT);
     assert.equal(artifacts['verdict'], 'view');
   } finally {
     cleanup();
@@ -67,7 +67,7 @@ test('deriveArtifacts: legacy _queue/<state>/<init>.verdict-response.md still de
 test('deriveArtifacts: no verdict.json and no queue file ⇒ verdict honestly absent', () => {
   const { root, logDir, cleanup } = makeRoot();
   try {
-    const artifacts = deriveArtifacts(logDir, root, 'gated', INIT);
+    const artifacts = deriveArtifacts(logDir, root, INIT);
     assert.equal(artifacts['verdict'], undefined);
   } finally {
     cleanup();

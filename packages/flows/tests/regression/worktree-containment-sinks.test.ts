@@ -5,9 +5,7 @@
  * and asserts the sink was not reached: the directory (and the git branch) is
  * still there, or the probe was never called.
  *
- * (The band-agent standalone reader is held in
- * `packages/agents/tests/integration/band-agent-run.test.ts`; the bridge and
- * finalize readers by their own containment regressions.)
+ * (The bridge and finalize readers are held by their own containment regressions.)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

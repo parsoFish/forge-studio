@@ -212,8 +212,8 @@ test('aggregateRun: task-group-unit-tests real fixture — status gated, phases 
     );
 
     // Artifacts ready
-    assert.equal(run.artifactsReady['demo'], 'gate', 'demo artifact should be gate mode when gated');
-    assert.equal(run.artifactsReady['pr'], 'gate', 'pr artifact should be gate mode when gated');
+    assert.equal(run.artifactsReady['demo'], 'view', 'the demo page never takes a verdict');
+    assert.equal(run.artifactsReady['pr'], 'view', 'the PR page never takes a verdict');
     assert.equal(run.artifactsReady['work-items'], 'view', 'work-items should be view');
 
   } finally {
@@ -293,7 +293,7 @@ test('aggregateRun: complete-release-definition real fixture — status gated, 5
 
     // plan artifact present
     assert.equal(run.artifactsReady['plan'], 'view');
-    assert.equal(run.artifactsReady['demo'], 'gate');
+    assert.equal(run.artifactsReady['demo'], 'view');
 
   } finally {
     cleanup(root);
@@ -364,7 +364,7 @@ test('aggregateRun: active in-flight run — status active, dev phase active', (
 // Synthetic: gated (ready-for-review → gate review)
 // ---------------------------------------------------------------------------
 
-test('aggregateRun: gated — gate=review, demo+pr artifactsReady gate mode', () => {
+test('aggregateRun: gated — gate=review, demo+pr stay view-only (the verdict page alone decides)', () => {
   const root = makeTmp();
   try {
     const initId = 'INIT-2026-01-01-gated';
@@ -398,8 +398,8 @@ test('aggregateRun: gated — gate=review, demo+pr artifactsReady gate mode', ()
     assert.equal(run.origin, 'human-directed');
     assert.equal(run.gate, 'review');
     assert.ok(run.gateNote?.includes('My PR') || run.gateNote?.includes('Awaiting'), 'gateNote set');
-    assert.equal(run.artifactsReady['demo'], 'gate');
-    assert.equal(run.artifactsReady['pr'], 'gate');
+    assert.equal(run.artifactsReady['demo'], 'view');
+    assert.equal(run.artifactsReady['pr'], 'view');
     assert.equal(run.phases['review'], 'complete', 'review-loop ended so review node complete');
   } finally {
     cleanup(root);

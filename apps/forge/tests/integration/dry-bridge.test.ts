@@ -100,7 +100,6 @@ function classify(method: string, route: string): (typeof BRIDGE_ROUTE_CLASSIFIC
 
 test('verdict routes are stub-actions, not full refuse', () => {
   assert.equal(classify('POST', '/api/verdict')?.classification, 'stub-actions');
-  assert.equal(classify('POST', '/api/runs/:id/gates/verdict')?.classification, 'stub-actions');
 });
 
 test('recovery abandon/requeue, runs resume, PUT project are refuse', () => {
@@ -119,11 +118,11 @@ test('reflect answer is stub-actions (bookkeeping proceeds; only the reflector r
   assert.equal(row?.guard, undefined, 'suppression is inline (dryBridgeAgentTurnMarker), not a spawn-helper mkdir/spawn pair');
 });
 
-test('KB maintenance op=fix-agent is refuse/spawn-agent; op=lint|fix-auto|index is exempt-local', () => {
+test('KB maintenance op=fix-agent is refuse/spawn-agent; op=index is exempt-local', () => {
   const fixAgent = classify('POST', '/api/studio/kbs/:id/maintenance (op=fix-agent)');
   assert.equal(fixAgent?.classification, 'refuse');
   assert.equal(fixAgent?.action, 'spawn-agent');
-  const rest = classify('POST', '/api/studio/kbs/:id/maintenance (op=lint|fix-auto|index)');
+  const rest = classify('POST', '/api/studio/kbs/:id/maintenance (op=index)');
   assert.equal(rest?.classification, 'exempt-local');
 });
 
@@ -134,7 +133,6 @@ test('the NO_SPAWN-guarded spawn routes are stub-actions via the spawn-helper me
     ['POST', '/api/architect/start'],
     ['POST', '/api/architect/answer'],
     ['POST', '/api/plan-verdict'],
-    ['POST', '/api/runs/:id/gates/plan'],
     ['POST', '/api/project-brain/brief'],
     ['POST', '/api/project-brain/approve'],
     ['POST', '/api/studio/projects/:id/preflight/fix-agent'],

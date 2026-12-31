@@ -8,7 +8,7 @@
  * `.forge/project.json` — the sole cycle-time demo input — once it passes the
  * drive rule `forge preflight`'s DEMO-SKILL clause applies.
  *
- * THE NAME TRAP, which is real and load-bearing (`AgentRunnerEntry.kindDir`'s
+ * THE NAME TRAP, which is real and load-bearing (`SessionKindRunner.kindDir`'s
  * own doc calls it out): the operator types the agent-id `demo-builder`, but
  * the SESSION KIND is `demo` and its on-disk dir is `_demo`. So the registry
  * KEY is `demo-builder` while `demoKind.id` is `demo` — which is what drives

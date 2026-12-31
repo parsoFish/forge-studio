@@ -133,7 +133,7 @@ test('listAgentDefinitions returns the studio agent roster', () => {
       'brain-ingest',
       // W6-CR-3 once added community-refresh here — the FIRST interactive
       // session-kind agent to declare `library: true` (unlike creation-agent/
-      // brain-maintenance/demo-builder/instructions-creator/project-brain-
+      // demo-builder/instructions-creator/project-brain-
       // builder, which all opt out with `library: false`), a deliberate
       // choice making it operator-discoverable as a real forge capability
       // rather than an internal bridge-dispatched setup helper. W8-B5b

@@ -2,13 +2,11 @@
  * Tests for the new POST write endpoints in bridge-studio.ts (M3-4):
  *   POST /api/runs                         — start a planned run
  *   POST /api/runs/:id/resume              — resume a failed run
- *   POST /api/runs/:id/gates/verdict       — review gate (approve / send-back)
- *   POST /api/runs/:id/gates/plan          — plan gate (approve / revise / reject)
- *   POST /api/runs/:id/gates/<unknown>     — 404
+ *   POST /api/verdict                      — review verdict (approve)
+ *   POST /api/plan-verdict                 — plan verdict (id guards)
  *
  * Also verifies:
  *   - CSRF guard (403 when header absent)
- *   - Alias equivalence: POST /api/verdict still works (old shape)
  *
  * Bridge started via startBridge() — no real `gh` process; mergePr / finalizeAfterMerge injected.
  */
@@ -146,8 +144,8 @@ test('POST /api/runs without CSRF header → 403', async () => {
   assert.equal(status, 403);
 });
 
-test('POST /api/runs/:id/gates/verdict without CSRF header → 403', async () => {
-  const { status } = await post(bridgeUrl, '/api/runs/INIT-2026-01-01-foo/gates/verdict', {}, true);
+test('POST /api/verdict without CSRF header → 403', async () => {
+  const { status } = await post(bridgeUrl, '/api/verdict', {}, true);
   assert.equal(status, 403);
 });
 
@@ -256,83 +254,11 @@ test('R5-01-F1: FORGE_DRY_BRIDGE=1 refuses resume with the typed 409, manifest s
 });
 
 // ---------------------------------------------------------------------------
-// POST /api/runs/:id/gates/verdict
+// POST /api/verdict
 // ---------------------------------------------------------------------------
 
-test('POST /api/runs/:id/gates/verdict approve → calls mergePr, 200', async () => {
-  const id = 'INIT-2026-01-01-gate-approve';
-  // H2: the worktree must be the initiative's own <forgeRoot>/_worktrees/<id>
-  // or the bounds check rejects it.
-  const wt = join(forgeRoot, '_worktrees', id);
-  mkdirSync(wt, { recursive: true });
-  try {
-    writeFileSync(join(forgeRoot, '_queue', 'ready-for-review', `${id}.md`), makeManifest(wt, id));
-    stubs.mergeCallCount = 0;
-
-    const { status, json } = await post(bridgeUrl, `/api/runs/${id}/gates/verdict`, {
-      verdict: 'approve',
-      rationale: 'looks good',
-    });
-
-    assert.equal(status, 200);
-    const b = json as Record<string, unknown>;
-    assert.equal(b.ok, true);
-    assert.equal(stubs.mergeCallCount, 1);
-  } finally {
-    rmSync(wt, { recursive: true, force: true });
-  }
-});
-
-test('POST /api/runs/:id/gates/verdict send-back → dispatches to verdict handler, non-403', async () => {
-  const id = 'INIT-2026-01-01-gate-sendback';
-  const wt = mkdtempSync(join(tmpdir(), 'gwtb-'));
-  try {
-    writeFileSync(join(forgeRoot, '_queue', 'ready-for-review', `${id}.md`), makeManifest(wt, id));
-
-    const { status } = await post(bridgeUrl, `/api/runs/${id}/gates/verdict`, {
-      verdict: 'send-back',
-      rationale: 'needs more work',
-      acceptanceCriteria: [{ given: 'a user', when: 'clicking submit', then: 'data is saved' }],
-    });
-
-    // CSRF check passes (not 403). The exact outcome (200/409/500) depends on
-    // the worktree state — what matters is the gate endpoint was reached.
-    assert.notEqual(status, 403, 'CSRF must pass');
-    assert.notEqual(status, 404, 'gate route must be found');
-  } finally {
-    rmSync(wt, { recursive: true, force: true });
-  }
-});
-
-test('POST /api/runs/:id/gates/verdict with bad id → 4xx (no 200)', async () => {
-  // A path with `..` won't match the gate regex (only [A-Za-z0-9_-] allowed in
-  // capture groups), so falls through to 404 with an empty body.
-  const res = await fetch(`${bridgeUrl}/api/runs/../escape/gates/verdict`, {
-    method: 'POST',
-    headers: { 'x-forge-csrf': '1', 'content-type': 'application/json' },
-    body: JSON.stringify({ verdict: 'approve', rationale: 'x' }),
-  });
-  assert.ok(res.status >= 400, `expected 4xx, got ${res.status}`);
-});
-
-// ---------------------------------------------------------------------------
-// POST /api/runs/:id/gates/<unknown>
-// ---------------------------------------------------------------------------
-
-test('POST /api/runs/:id/gates/unknown-gate → 404', async () => {
-  const { status, json } = await post(bridgeUrl, '/api/runs/INIT-2026-01-01-foo/gates/no-such-gate', {
-    verdict: 'approve',
-  });
-  assert.equal(status, 404);
-  assert.ok((json as Record<string, unknown>).error);
-});
-
-// ---------------------------------------------------------------------------
-// Alias equivalence: POST /api/verdict (old shape) still works
-// ---------------------------------------------------------------------------
-
-test('POST /api/verdict approve alias → 200 (old shape unchanged)', async () => {
-  const id = 'INIT-2026-01-01-alias-approve';
+test('POST /api/verdict approve → calls mergePr, 200', async () => {
+  const id = 'INIT-2026-01-01-verdict-approve';
   // H2: the worktree must be the initiative's own <forgeRoot>/_worktrees/<id>.
   const wt = join(forgeRoot, '_worktrees', id);
   mkdirSync(wt, { recursive: true });
@@ -343,7 +269,7 @@ test('POST /api/verdict approve alias → 200 (old shape unchanged)', async () =
     const { status, json } = await post(bridgeUrl, '/api/verdict', {
       initiativeId: id,
       kind: 'approve',
-      rationale: 'alias test',
+      rationale: 'looks good',
     });
     assert.equal(status, 200);
     assert.equal((json as Record<string, unknown>).ok, true);
@@ -354,7 +280,7 @@ test('POST /api/verdict approve alias → 200 (old shape unchanged)', async () =
 });
 
 // ---------------------------------------------------------------------------
-// Security: C1 — initiativeId path traversal blocked (applyReviewVerdict + alias)
+// Security: C1 — initiativeId path traversal blocked (applyReviewVerdict)
 // ---------------------------------------------------------------------------
 
 test('C1: POST /api/verdict with path-traversal initiativeId → 400, no fs write', async () => {
@@ -372,19 +298,6 @@ test('C1: POST /api/verdict with path-traversal initiativeId → 400, no fs writ
     !existsSync(join(forgeRoot, '..', 'etc', 'passwd')),
     'no traversal file created',
   );
-});
-
-test('C1: POST /api/runs/:id/gates/verdict with path-traversal initiativeId → 400', async () => {
-  // The gate route captures [A-Za-z0-9_-]+ so `..` doesn't even reach applyReviewVerdict —
-  // but a slug-shaped traversal like `INIT-2026-01-01-x` followed by a forged id
-  // must be caught by INIT_ID_RE.  Use a plain invalid id to verify the 400.
-  const { status, json } = await post(bridgeUrl, '/api/runs/not-an-init-id/gates/verdict', {
-    verdict: 'approve',
-    rationale: 'should be blocked',
-  });
-  assert.equal(status, 400, `expected 400 from C1 guard via gate route, got ${status}`);
-  const b = json as Record<string, unknown>;
-  assert.ok(typeof b.error === 'string', 'error message present');
 });
 
 // ---------------------------------------------------------------------------
@@ -423,102 +336,6 @@ test('C2: POST /api/plan-verdict with valid slug project + real sessionId format
   });
   // Guard passes → 404 (session dir does not exist) rather than 400.
   assert.equal(status, 404, `expected 404 (session not found), got ${status} — guard may have blocked a valid id`);
-});
-
-// ---------------------------------------------------------------------------
-// POST /api/studio/kbs/:id/guidance (M5-3)
-// ---------------------------------------------------------------------------
-
-test('POST /api/studio/kbs/:id/guidance — writes _guidance file → 200 {ok, file}', async () => {
-  // Set up a minimal brain with a kb.yaml so loadKbDescriptors can find it
-  const brainDir = join(forgeRoot, 'brain', 'test-kb');
-  mkdirSync(join(brainDir, 'themes'), { recursive: true });
-  writeFileSync(join(brainDir, 'kb.yaml'), 'id: test-kb\nname: Test KB\nbinding: { kind: unique }\ndesc: Test.\n');
-
-  const { status, json } = await post(bridgeUrl, '/api/studio/kbs/test-kb/guidance', {
-    text: 'The worktree traps theme should be split.',
-  });
-
-  assert.equal(status, 200);
-  const b = json as Record<string, unknown>;
-  assert.equal(b.ok, true);
-  assert.ok(typeof b.file === 'string', 'response should include file path');
-  assert.ok((b.file as string).includes('_guidance'), 'file path should reference _guidance');
-
-  // Verify the file was actually written
-  const guidanceDir = join(brainDir, '_guidance');
-  assert.ok(existsSync(guidanceDir), '_guidance dir should be created');
-  const { readdirSync } = await import('node:fs');
-  const files = readdirSync(guidanceDir);
-  assert.equal(files.length, 1, 'should have written 1 guidance file');
-});
-
-test('POST /api/studio/kbs/:id/guidance with targetNode — written to frontmatter', async () => {
-  const brainDir = join(forgeRoot, 'brain', 'test-kb');
-  if (!existsSync(brainDir)) {
-    mkdirSync(join(brainDir, 'themes'), { recursive: true });
-    writeFileSync(join(brainDir, 'kb.yaml'), 'id: test-kb\nname: Test KB\nbinding: { kind: unique }\ndesc: Test.\n');
-  }
-
-  const { status, json } = await post(bridgeUrl, '/api/studio/kbs/test-kb/guidance', {
-    text: 'Add cwd resolution section.',
-    targetNode: 'theme-alpha',
-  });
-  assert.equal(status, 200);
-  assert.equal((json as Record<string, unknown>).ok, true);
-
-  // Verify the target_node is in the written file
-  const guidanceDir = join(brainDir, '_guidance');
-  const { readdirSync, readFileSync } = await import('node:fs');
-  const files = readdirSync(guidanceDir).filter((f: string) => f.endsWith('.md'));
-  const contents = files.map((f: string) => readFileSync(join(guidanceDir, f), 'utf8'));
-  const targetted = contents.find((c: string) => c.includes('target_node'));
-  assert.ok(targetted, 'at least one file should have target_node in frontmatter');
-  assert.ok(targetted?.includes('theme-alpha'), 'target_node value should be theme-alpha');
-});
-
-test('POST /api/studio/kbs/:id/guidance with empty text → 400', async () => {
-  const { status, json } = await post(bridgeUrl, '/api/studio/kbs/test-kb/guidance', {
-    text: '   ',
-  });
-  assert.equal(status, 400);
-  assert.ok((json as Record<string, unknown>).error);
-});
-
-test('POST /api/studio/kbs/:id/guidance with unknown kb → 404', async () => {
-  const { status, json } = await post(bridgeUrl, '/api/studio/kbs/no-such-kb-xyz/guidance', {
-    text: 'Some guidance text.',
-  });
-  assert.equal(status, 404);
-  assert.ok((json as Record<string, unknown>).error);
-});
-
-test('POST /api/studio/kbs/:id/guidance with invalid id (traversal) → 400', async () => {
-  const { status } = await post(bridgeUrl, '/api/studio/kbs/..%2Fetc/guidance', {
-    text: 'Traversal attempt.',
-  });
-  // The route won't match (%2F decodes to / which doesn't fit the capture group),
-  // or the slug guard returns 400
-  assert.ok(status >= 400, `expected 4xx, got ${status}`);
-});
-
-test('POST /api/studio/kbs/:id/guidance with invalid targetNode → 400', async () => {
-  const { status, json } = await post(bridgeUrl, '/api/studio/kbs/test-kb/guidance', {
-    text: 'Valid guidance text.',
-    targetNode: '../escape/path',
-  });
-  assert.equal(status, 400);
-  assert.ok((json as Record<string, unknown>).error);
-});
-
-test('POST /api/studio/kbs/:id/guidance without CSRF header → 403', async () => {
-  const { status } = await post(
-    bridgeUrl,
-    '/api/studio/kbs/test-kb/guidance',
-    { text: 'Some guidance.' },
-    true, // nocsrf
-  );
-  assert.equal(status, 403);
 });
 
 // ---------------------------------------------------------------------------

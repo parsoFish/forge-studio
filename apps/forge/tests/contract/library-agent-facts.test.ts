@@ -73,7 +73,7 @@ interactivity: Fully autonomous.
 allowed-tools: []
 disallowed-tools: []
 budgets:
-  iterationCap: 5
+  maxTurns: 5
 ---
 
 Process body.

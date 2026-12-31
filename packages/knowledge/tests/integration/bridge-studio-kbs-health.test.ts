@@ -18,14 +18,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dispatchRoute } from '@forge/kernel';
 import { knowledgeRoutes, type KnowledgeRouteContext } from '../../routes.ts';
 
-import { CHECK_NAMES, checkReflectorLoss } from '../../brain-lint.ts';
+import { CHECK_NAMES, checkReflectorLoss, type Finding } from '../../brain-lint.ts';
+import { collectKbFindings, runBrainLintFullFresh } from '../../kb-lint-summary.ts';
 
 import {
   CYCLES_KB_YAML,
   HEALTH_KB_ID,
   setupSharedForge,
   makeIsolatedForge,
-  postAt,
   seedProjectBrain,
 } from './test-fixtures/bridge-studio-kbs.ts';
 
@@ -41,7 +41,7 @@ after(async () => {
 });
 
 /**
- * `post`/`get`/`getAt` drive the CARVED HANDLERS directly — no bridge
+ * `get`/`getAt` drive the CARVED HANDLERS directly — no bridge
  * (COMMON §5: a package test never boots one). The `{status, json}` shape is
  * preserved so every assertion below is byte-for-byte what it was over HTTP.
  * Not tested here any more, deliberately: origin/CSRF/404-fallthrough — the
@@ -89,15 +89,16 @@ async function drive(root: string, path: string, method: string, body: unknown =
   return { status: captured.status ?? 0, json: JSON.parse(captured.body || '{}') as Record<string, unknown> };
 }
 
-async function post(path: string, body?: Record<string, unknown>): Promise<{ status: number; json: Record<string, unknown> }> {
-  return drive(forgeRoot, path, 'POST', body ?? {});
-}
-
 async function get(path: string): Promise<{ status: number; json: Record<string, unknown> }> {
   return drive(forgeRoot, path, 'GET');
 }
 
-/** GET against an isolated root (mirrors `postAt`'s style/pairing). Used by
+/** The KB-scoped lint read every KB route shares — the fixture oracle. */
+function kbLintFindings(root: string, kbId: string): Finding[] {
+  return collectKbFindings(root, kbId, runBrainLintFullFresh(root).findings);
+}
+
+/** GET against an isolated root. Used by
  *  the R6-08 WI-1 health-itemization RED pins below, which each need their
  *  OWN forge-root (a fresh 'cycles' with exactly one seeded defect, or the
  *  isolated alpha/alpha-two/throwkb fixtures) rather than the shared file-level
@@ -123,18 +124,14 @@ type CheckHealthEntry = { check: string; status: string; errorCount: number; fla
 // RED today: GET health for r1-06-health reports lintFlags=0 (not 3).
 // ---------------------------------------------------------------------------
 test('R1-06 WI-3 MAJOR 1 red-pin: GET health for a project KB reports the REAL checkProjectBrainIndexes count (not 0) — RED today', async () => {
-  // Fixture precondition, asserted BEFORE the verdict: op=lint (which already
-  // scopes correctly) sees exactly 3 checkProjectBrainIndexes findings for this
-  // project KB, so a health count of 0 is a mis-scope, not an empty corpus.
-  const lint = await post(`/api/studio/kbs/${HEALTH_KB_ID}/maintenance`, { op: 'lint' });
-  assert.equal(lint.status, 200, JSON.stringify(lint.json));
-  const projectFindings = (lint.json['findings'] as Array<{ check?: string; category?: string }>).filter(
-    (f) => f.check === 'checkProjectBrainIndexes',
-  );
+  // Fixture precondition, asserted BEFORE the verdict: the KB-scoped lint
+  // read sees exactly 3 checkProjectBrainIndexes findings for this project
+  // KB, so a health count of 0 is a mis-scope, not an empty corpus.
+  const projectFindings = kbLintFindings(forgeRoot, HEALTH_KB_ID).filter((f) => f.check === 'checkProjectBrainIndexes');
   assert.equal(
     projectFindings.length,
     3,
-    `fixture precondition failed: expected 3 checkProjectBrainIndexes findings via op=lint, got ${projectFindings.length}`,
+    `fixture precondition failed: expected 3 checkProjectBrainIndexes findings from the KB-scoped lint, got ${projectFindings.length}`,
   );
 
   // Verdict: the health object's lintFlags must reflect those same 3 findings
@@ -177,7 +174,7 @@ test('R6-08 WI-1 RED-A: GET health.checks itemizes EXACTLY the full-scope checks
   assert.deepEqual(
     names,
     expected,
-    `health.checks must itemize exactly the full-scope checks (checkCleanupCandidates excluded — cleanup-dry-run only). Expected ${JSON.stringify(expected)}, got ${JSON.stringify(names)}`,
+    `health.checks must itemize exactly the full-scope checks. Expected ${JSON.stringify(expected)}, got ${JSON.stringify(names)}`,
   );
 });
 
@@ -262,14 +259,10 @@ test('R6-08 WI-1 RED-C (risk #5, sibling-leak guard): checks[checkProjectBrainIn
     seedProjectBrain(iso.root, 'alpha', ['a-one', 'a-two']);
     seedProjectBrain(iso.root, 'alpha-two', ['b-one']);
 
-    // Fixture precondition (before any verdict): the pre-existing, already
-    // correctly-scoped op=lint read really does see 2 findings for alpha,
-    // independent of alpha-two.
-    const lintAlpha = await postAt(iso.root, '/api/studio/kbs/alpha/maintenance', { op: 'lint' });
-    const alphaFindings = (lintAlpha.json['findings'] as Array<{ check?: string }>).filter(
-      (f) => f.check === 'checkProjectBrainIndexes',
-    );
-    assert.equal(alphaFindings.length, 2, `precondition: alpha must have 2 checkProjectBrainIndexes findings via op=lint, got ${alphaFindings.length}`);
+    // Fixture precondition (before any verdict): the KB-scoped lint read
+    // really does see 2 findings for alpha, independent of alpha-two.
+    const alphaFindings = kbLintFindings(iso.root, 'alpha').filter((f) => f.check === 'checkProjectBrainIndexes');
+    assert.equal(alphaFindings.length, 2, `precondition: alpha must have 2 checkProjectBrainIndexes findings from the KB-scoped lint, got ${alphaFindings.length}`);
 
     const detail = await getAt(iso.root, '/api/studio/kbs/alpha');
     assert.equal(detail.status, 200, JSON.stringify(detail.json));

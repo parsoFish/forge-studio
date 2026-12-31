@@ -48,7 +48,6 @@ export const EXCLUDED = [
   { path: 'brain/cycles/_raw/**', owner: 'W8 (Brain-1 workstream)', reason: 'history — cycle archives' },
   { path: 'brain/_raw/**', owner: 'W8 (Brain-1 workstream)', reason: 'history — raw archives' },
   { path: 'brain/forge-dev/**', owner: 'W8 (Brain-1 workstream)', reason: 'Brain 1 forge-engineering knowledge' },
-  { path: 'brain/packs/**', owner: 'W8 (Brain-1 workstream)', reason: 'Brain-1 packs' },
   { path: 'packages/kernel/tests/test-fixtures/spawn-capture/pm.json', owner: 'W8 (Brain-1 workstream)', reason: 'captures the Brain-1 index text verbatim; clears when W8 moves Brain 1 out' },
   { path: 'packages/kernel/tests/test-fixtures/spawn-capture/reflector.json', owner: 'W8 (Brain-1 workstream)', reason: 'captures the Brain-1 index text verbatim; clears when W8 moves Brain 1 out' },
   { path: 'scripts/hooks/guard-paths.mjs', owner: 'W1', reason: 'the hook that blocks recreating the retired records names their path by necessity' },

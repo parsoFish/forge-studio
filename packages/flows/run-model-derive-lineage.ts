@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { EventLogEntry } from '@forge/kernel';
-import type { RunStatus, Run } from '@forge/contracts';
+import type { Run } from '@forge/contracts';
 
 // ---------------------------------------------------------------------------
 // Artifact detection
@@ -14,17 +14,15 @@ import type { RunStatus, Run } from '@forge/contracts';
 export function deriveArtifacts(
   logDir: string,
   root: string,
-  runStatus: RunStatus,
   initiativeId: string,
   hasReflectionEvents = false,
 ): Run['artifactsReady'] {
   const artifacts: Run['artifactsReady'] = {};
   const artifactsDir = join(logDir, 'artifacts');
-  const mode = (runStatus === 'gated') ? 'gate' : 'view';
 
   // plan: PLAN.html in artifacts/
   if (existsSync(join(artifactsDir, 'PLAN.html'))) {
-    artifacts['plan'] = 'view'; // plan is always view-only
+    artifacts['plan'] = 'view';
   }
 
   // work-items: work-items-snapshot/ non-empty
@@ -43,12 +41,12 @@ export function deriveArtifacts(
     existsSync(join(artifactsDir, 'pr-description.md')) ||
     existsSync(join(logDir, 'pr-description.md'))
   ) {
-    artifacts['pr'] = mode;
+    artifacts['pr'] = 'view';
   }
 
   // demo: artifacts/demo.json
   if (existsSync(join(artifactsDir, 'demo.json'))) {
-    artifacts['demo'] = mode;
+    artifacts['demo'] = 'view';
   }
 
   // verdict: the cycle's own artifacts/verdict.json — the durable artifact

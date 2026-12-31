@@ -3,11 +3,11 @@
  * `runInteractiveTurn(descriptor, ctx)` is the ONE spine every future
  * `turnSpec`-bearing session kind runs through instead of a bespoke
  * `orchestrator/*-runner.ts` (architect-runner.ts / instructions-runner.ts /
- * demo-builder-runner.ts / kinds/project-brain.ts — all four stay
+ * demo-builder-runner.ts — all three stay
  * byte-for-byte untouched; SPEC §5's dispatch fork lives in
  * `apps/forge/agent-run.ts`, NOT here).
  *
- * Owns, ONCE, everything those four duplicate:
+ * Owns, ONCE, everything those three duplicate:
  *   - the SEC-04 containment preamble: `resolveGuardedPath(projectRoot,
  *     [turnSpec.kindDir, sessionId])` -> `guardedReadSessionStatus`;
  *   - the SPEC §1 spec/model/prompt derivation:
@@ -24,8 +24,7 @@
  *     `style: structured`; `noop`; `finalize` via the named finalizer;
  *     `terminal`) -> advance to `next`.
  *
- * Modeled on `packages/sessions/kinds/project-brain.ts` and
- * `packages/sessions/instructions-runner.ts` (the closest analogues); reuses their
+ * Modeled on `packages/sessions/instructions-runner.ts` (the closest analogue); reuses its
  * shared helpers in `packages/sessions/interactive-session.ts` rather than
  * re-implementing them.
  *
@@ -78,10 +77,9 @@
  *      pinned-suite fixture (AT-3, `interactive-runner.test.ts`) that shares
  *      exactly this fixture shape with Finding 5(c) and is affected by it.
  *
- * `result.artifacts` is deliberately always `{}` — SPEC §5's signature
- * (`Record<string, unknown>`) states no key contract, and the pinned test
- * suite (`interactive-runner.test.ts`) explicitly leaves it unasserted
- * rather than guessing one.
+ * `result.artifacts` is what a finalizer reported beyond the files it wrote
+ * (`FinalizerContext.artifacts`) and `{}` otherwise. Today one key exists:
+ * `unindexed`, the themes `commitToCentralBrain` could not file (D-44).
  */
 
 import { join, resolve } from 'node:path';
@@ -239,7 +237,7 @@ export async function runInteractiveTurn(
 
     case 'agent': { // factored so a same-turn fall-through hop (below) reuses the primary call's turn-cost/unpriced emitters.
       const runAgentPhase = (row: TurnSpecPhase, st: InteractiveTurnStatus) => runAgentStyleStep({
-        descriptor, turnSpec, phaseRow: row, ctx, logsRoot, sessionDir, dirSegments, status: st,
+        descriptor, turnSpec, phaseRow: row, ctx, logsRoot, forgeRoot, sessionDir, dirSegments, status: st,
         queryFn: ctx.queryFn, logger, onToolUse: sink.onToolUse, onHeartbeat, onText, onThinking,
         // Row 193b — the same per-call cap every `runKindTurn` kind gets (`turn-budget.ts`).
         turnBudgetUsd: () => turnBudgetUsd({
@@ -300,7 +298,8 @@ export async function runInteractiveTurn(
     input_refs: [],
     output_refs: result.wrote,
     message: `interactive turn end (kind=${descriptor.id}, phase=${result.phase})`,
-    metadata: { session_id: ctx.sessionId, session_kind: descriptor.id, phase: result.phase },
+    // What a finalizer reported (commitToCentralBrain's unindexed themes, D-44) rides the end row.
+    metadata: { session_id: ctx.sessionId, session_kind: descriptor.id, phase: result.phase, ...(Object.keys(result.artifacts).length > 0 ? { artifacts: result.artifacts } : {}) },
   });
   return result;
 }

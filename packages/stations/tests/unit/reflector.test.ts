@@ -2,7 +2,7 @@
  * Tests for packages/stations/phases/reflector.ts.
  *
  * Covers:
- *   - S6A: brain-lint trigger + retention tagging.
+ *   - S6A: brain-lint trigger.
  *   - REF-1: user-questions.json derivation from user-questions.md (post-exit).
  *   - REF-4: brain index regeneration after agent exits.
  *
@@ -627,32 +627,6 @@ test('runReflector: M5-5 — reflection.json write failure does NOT break cycle 
     // Must close regardless — best-effort write cannot gate the cycle.
     assert.equal(result.reflection_status, 'closed');
     assert.equal(result.lint_status, 'clean');
-  } finally {
-    h.cleanup();
-  }
-});
-
-test('runReflector: emits retention-assigned event on successful close', async () => {
-  // Even when no themes are written by the stub agent, the retention
-  // heuristic still runs and emits an event (defaults to 'routine' with
-  // an empty cited_by — confirms the wiring fires).
-  const h = setupHarness({ suffix: 'retention-evt' });
-  try {
-    const result = await runReflector(makeInput(h), h.logger, {
-      sdkQuery: fakeSdkQueryClean,
-      brainLint: makeCleanLintStub(),
-    });
-    assert.equal(result.reflection_status, 'closed');
-    const events = h.events();
-    const retentionEvent = events.find(
-      (e) => e.message === 'reflector.retention-assigned',
-    );
-    assert.ok(retentionEvent, 'expected reflector.retention-assigned event');
-    assert.ok(
-      ['load-bearing', 'interesting', 'routine'].includes(
-        String(retentionEvent!.metadata?.['retention']),
-      ),
-    );
   } finally {
     h.cleanup();
   }

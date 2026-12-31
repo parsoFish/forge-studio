@@ -293,9 +293,8 @@ export type FilePackageArtifact = {
   files: FilePackageFile[];
 };
 
-// R4-19-F2: "cleanup-plan" — the kb-cleanup session's brain-maintenance
-// artifact (studio/session-kinds.yaml's `id: kb-cleanup`, `agent:
-// brain-maintenance`). Mirrors packages/sessions/studio/session-transcript.ts's
+// R4-19-F2: "cleanup-plan" — the kb-cleanup session's
+// artifact (studio/session-kinds.yaml's `id: kb-cleanup`). Mirrors packages/sessions/studio/session-transcript.ts's
 // CleanupPlanAction/CleanupPlanArtifact exactly (hand-mirrored, per this
 // file's convention — never a cross-boundary import of the orchestrator
 // type).

@@ -314,37 +314,18 @@ export const DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS = 6;
 export const DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS = 24;
 
 /**
- * Resolve the review send-back loop's caps. Precedence per field (mirrors
- * `resolvePostMergeCiConfig`):
- *   1. `FORGE_REVIEW_MAX_SEND_BACK_ROUNDS` / `FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS` env vars
- *   2. `review.{maxSendBackRounds,maxTotalFixWorkItems}` from `forge.config.json`
- *   3. `DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS` (6) / `DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS` (24)
- *
- * Non-finite / non-integer / < 1 values are ignored (fall through) at every
- * level — a cap below 1 would park an initiative before its first send-back
- * round, and a fractional round/item count has no meaning here.
+ * Resolve the review send-back loop's caps: `review.{maxSendBackRounds,maxTotalFixWorkItems}`
+ * from `forge.config.json`, else the defaults above. Non-integer / < 1 values are ignored — a
+ * cap below 1 would park an initiative before its first send-back round.
  */
 export function resolveReviewLoopCaps(
   cfg: ForgeConfig = loadConfig(),
 ): { maxSendBackRounds: number; maxTotalFixWorkItems: number } {
-  const isValidCap = (value: number): boolean => Number.isFinite(value) && Number.isInteger(value) && value >= 1;
-  const pick = (envName: string, cfgValue: number | undefined, fallback: number): number => {
-    const fromEnv = Number(process.env[envName]);
-    if (isValidCap(fromEnv)) return fromEnv;
-    if (typeof cfgValue === 'number' && isValidCap(cfgValue)) return cfgValue;
-    return fallback;
-  };
+  const pick = (cfgValue: number | undefined, fallback: number): number =>
+    typeof cfgValue === 'number' && Number.isInteger(cfgValue) && cfgValue >= 1 ? cfgValue : fallback;
   return {
-    maxSendBackRounds: pick(
-      'FORGE_REVIEW_MAX_SEND_BACK_ROUNDS',
-      cfg.review?.maxSendBackRounds,
-      DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS,
-    ),
-    maxTotalFixWorkItems: pick(
-      'FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS',
-      cfg.review?.maxTotalFixWorkItems,
-      DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS,
-    ),
+    maxSendBackRounds: pick(cfg.review?.maxSendBackRounds, DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS),
+    maxTotalFixWorkItems: pick(cfg.review?.maxTotalFixWorkItems, DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS),
   };
 }
 

@@ -7,8 +7,8 @@
  * `loadSkillTurnPrompt` / `splitSkillTurnSections` loader contract that WI-1
  * lands in `orchestrator/skill-path.ts`).
  *
- * Today (base `c45e3892`), `runAnalyzeStep` in
- * `packages/sessions/kinds/project-brain.ts` loads the ENTIRE
+ * At base `c45e3892`, `runAnalyzeStep` in the project-brain runner (since
+ * deleted: the kind runs on the generic turn runner) loaded the ENTIRE
  * `skills/project-brain-builder/SKILL.md` verbatim via a private, fail-open
  * `loadSkillPrompt()` and then hand-composes the real task instructions
  * (headers, the write contract, the evidence-source sentence) as TypeScript
@@ -43,7 +43,7 @@
  *
  * These are IMMUTABLE acceptance tests for WI-3 — an implementer may not
  * weaken, skip, or delete any assertion here to make the suite pass; the
- * fix belongs in `packages/sessions/kinds/project-brain.ts` and
+ * fix belongs in the code that composes the turn and
  * `skills/project-brain-builder/SKILL.md`.
  */
 import { test } from 'node:test';
@@ -53,11 +53,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FORGE_ROOT } from '@forge/kernel';
 
-import {
-  runProjectBrainTurn,
-  projectBrainSessionDir,
-  type ProjectBrainStatus,
-} from '../../kinds/project-brain.ts';
+import { runProjectBrain, projectBrainSessionDir, type ProjectBrainStatus } from '../test-fixtures/project-brain-turn.ts';
 import { type QueryFn } from '../../interactive-session.ts';
 import { writeSessionStatus } from '../../interactive-session.ts';
 import { cyclesRawDir } from '@forge/knowledge';
@@ -68,9 +64,10 @@ import { splitSkillTurnSections } from '@forge/agents';
 // were already right). A hand-counted `..` chain from `import.meta.dirname` is
 // depth-coupled to wherever the test happens to sit; `FORGE_ROOT` is the repo
 // root by construction, so a later re-bucket cannot silently re-point these at
-// a file that does not exist. The runner it reads is now the ported kind
-// module (`packages/sessions/kinds/project-brain.ts`).
-const RUNNER_TS_PATH = resolve(FORGE_ROOT, 'packages', 'sessions', 'kinds', 'project-brain.ts');
+// a file that does not exist. The source it reads is the module that composes
+// the analyze turn's prompt (`buildAnalyzePlan`), now that the kind runs on the
+// generic turn runner and has no runner module of its own.
+const RUNNER_TS_PATH = resolve(FORGE_ROOT, 'packages', 'knowledge', 'project-brain-build.ts');
 const SKILL_MD_PATH = resolve(FORGE_ROOT, 'skills', 'project-brain-builder', 'SKILL.md');
 
 function normalizeWs(s: string): string {
@@ -156,7 +153,7 @@ function writeTwoTurnFixture(dir: string): string {
 
 /**
  * Each entry's `text` is verified present in
- * packages/sessions/kinds/project-brain.ts TODAY (grep evidence in the
+ * the project-brain runner at base `c45e3892` (grep evidence in the
  * WI-3 handoff report — every line number cited was checked with
  * `grep -nF` against base `c45e3892` before this file was written). After
  * WI-3, each must have MOVED: gone from the .ts, present in SKILL.md.
@@ -215,7 +212,7 @@ test('AT-1: moved instruction prose is present in SKILL.md and absent from the r
     const needle = normalizeWs(text);
     assert.ok(
       !runnerSrc.includes(needle),
-      `${label}: instruction prose "${text}" must have LEFT packages/sessions/kinds/project-brain.ts (still found there — it must live in SKILL.md only)`,
+      `${label}: instruction prose "${text}" must have LEFT packages/knowledge/project-brain-build.ts (still found there — it must live in SKILL.md only)`,
     );
     assert.ok(
       skillMd.includes(needle),
@@ -232,7 +229,7 @@ test('AT-2: no fail-open remains — the private loadSkillPrompt() and its hardc
   const runnerSrc = readRunnerSource();
   assert.ok(
     !/function\s+loadSkillPrompt\s*\(/.test(runnerSrc),
-    'a private loadSkillPrompt(...) function must no longer exist in kinds/project-brain.ts — the analyze-step prompt must load through the shared skill-turn loader instead',
+    'a private loadSkillPrompt(...) function must not exist in packages/knowledge/project-brain-build.ts — the analyze-step prompt must load through the shared skill-turn loader instead',
   );
   assert.ok(
     !runnerSrc.includes('You are the forge project-brain builder.'),
@@ -255,10 +252,9 @@ test('AT-3: analyze-step selects analyze-project-repo (ordinary branch) vs analy
     const ordinary = setupSession({ forgeRoot, project: 'demoproj' });
     const staging1 = join(ordinary.sessionDir, 'themes');
     const cap1: { prompt?: string; cwd?: unknown } = {};
-    await runProjectBrainTurn({
+    await runProjectBrain({
       sessionId: ordinary.sessionId,
       project: ordinary.project,
-      projectRoot: ordinary.projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       skillPromptPath,
@@ -292,10 +288,9 @@ test('AT-3: analyze-step selects analyze-project-repo (ordinary branch) vs analy
     });
     const staging2 = join(band.sessionDir, 'themes');
     const cap2: { prompt?: string; cwd?: unknown } = {};
-    await runProjectBrainTurn({
+    await runProjectBrain({
       sessionId: band.sessionId,
       project: band.project,
-      projectRoot: band.projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       skillPromptPath,
@@ -334,7 +329,7 @@ test('AT-3: analyze-step selects analyze-project-repo (ordinary branch) vs analy
 // skill and the turn id it needed.
 // ---------------------------------------------------------------------------
 
-test('AT-4: fail-loud — a skillPromptPath fixture with no turn markers makes runProjectBrainTurn THROW, naming the skill + turn id (never a silent default prompt)', async () => {
+test('AT-4: fail-loud — a skillPromptPath fixture with no turn markers makes the turn THROW, naming the skill + turn id (never a silent default prompt)', async () => {
   const forgeRoot = mkdtempSync(join(tmpdir(), 'pbrain-skillprompt-noturn-'));
   try {
     const skillPromptPath = join(forgeRoot, 'no-markers-skill-fixture.md');
@@ -344,10 +339,9 @@ test('AT-4: fail-loud — a skillPromptPath fixture with no turn markers makes r
     const ordinary = setupSession({ forgeRoot, project: 'demoproj' });
     let ordinaryThrew = false;
     try {
-      await runProjectBrainTurn({
+      await runProjectBrain({
         sessionId: ordinary.sessionId,
         project: ordinary.project,
-      projectRoot: ordinary.projectRoot,
         forgeRoot,
         logsRoot: join(forgeRoot, '_logs'),
         skillPromptPath,
@@ -361,7 +355,7 @@ test('AT-4: fail-loud — a skillPromptPath fixture with no turn markers makes r
     }
     assert.ok(
       ordinaryThrew,
-      'runProjectBrainTurn must THROW (fail loud) for the ordinary branch when the skillPromptPath fixture has no turn sections — it must never fall back to a silent default prompt',
+      'the turn must THROW (fail loud) for the ordinary branch when the skillPromptPath fixture has no turn sections — it must never fall back to a silent default prompt',
     );
 
     // -- band branch (wants turn id analyze-cycle-archives) — same contract,
@@ -373,10 +367,9 @@ test('AT-4: fail-loud — a skillPromptPath fixture with no turn markers makes r
     });
     let bandThrew = false;
     try {
-      await runProjectBrainTurn({
+      await runProjectBrain({
         sessionId: band.sessionId,
         project: band.project,
-      projectRoot: band.projectRoot,
         forgeRoot,
         logsRoot: join(forgeRoot, '_logs'),
         skillPromptPath,
@@ -390,7 +383,7 @@ test('AT-4: fail-loud — a skillPromptPath fixture with no turn markers makes r
     }
     assert.ok(
       bandThrew,
-      'runProjectBrainTurn must THROW (fail loud) for the band branch too, naming its own turn id (analyze-cycle-archives) — never a silent default prompt',
+      'the turn must THROW (fail loud) for the band branch too, naming its own turn id (analyze-cycle-archives) — never a silent default prompt',
     );
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
@@ -414,10 +407,9 @@ test('AT-5: data-half preserved — Project / working-dir / staging-dir / operat
     const ordinary = setupSession({ forgeRoot, project: 'demoproj', prompt: '' });
     const staging1 = join(ordinary.sessionDir, 'themes');
     const cap1: { prompt?: string } = {};
-    await runProjectBrainTurn({
+    await runProjectBrain({
       sessionId: ordinary.sessionId,
       project: ordinary.project,
-      projectRoot: ordinary.projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       skillPromptPath,
@@ -451,10 +443,9 @@ test('AT-5: data-half preserved — Project / working-dir / staging-dir / operat
     });
     const staging2 = join(withGuidance.sessionDir, 'themes');
     const cap2: { prompt?: string } = {};
-    await runProjectBrainTurn({
+    await runProjectBrain({
       sessionId: withGuidance.sessionId,
       project: withGuidance.project,
-      projectRoot: withGuidance.projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       skillPromptPath,
@@ -477,10 +468,9 @@ test('AT-5: data-half preserved — Project / working-dir / staging-dir / operat
     });
     const staging3 = join(band.sessionDir, 'themes');
     const cap3: { prompt?: string } = {};
-    await runProjectBrainTurn({
+    await runProjectBrain({
       sessionId: band.sessionId,
       project: band.project,
-      projectRoot: band.projectRoot,
       forgeRoot,
       logsRoot: join(forgeRoot, '_logs'),
       skillPromptPath,
@@ -735,17 +725,16 @@ test('AT-7 (Round-2, Part B): the theme-CATEGORY guidance concept reaches BOTH a
 // ---------------------------------------------------------------------------
 
 test('AT-8 (Round-2, Part C): the analyze-cycle-archives composed prompt must not call the Cycle-archives data line "above" — it is emitted below the turn section (expected RED today)', async () => {
-  const { project, projectRoot, forgeRoot, sessionDir, sessionId } = setupRealSkillSession({
+  const { project, forgeRoot, sessionDir, sessionId } = setupRealSkillSession({
     project: 'review-insights-proj',
     kb_binding: { kind: 'flow', ref: 'forge-develop', band: 'review-band' },
   });
   const staging = join(sessionDir, 'themes');
   const cap: { prompt?: string } = {};
 
-  await runProjectBrainTurn({
+  await runProjectBrain({
     sessionId,
     project,
-    projectRoot,
     forgeRoot,
     logsRoot: join(forgeRoot, '_logs'),
     // NO skillPromptPath — this drives the REAL skills/project-brain-builder/SKILL.md.

@@ -23,6 +23,7 @@ allowed-tools: [Read, Grep, Glob, Write]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Bash, Edit, Task, Agent]
 budgets:
   maxBudgetUsd: 3
+  maxTurns: 30
 ---
 
 # Project-Brain Builder

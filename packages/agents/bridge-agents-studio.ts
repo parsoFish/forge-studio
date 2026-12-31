@@ -433,7 +433,7 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
 
     // materials (R2-09 D2/D7 + 2026-08-05 adversarial-review round 2,
     // findings C/8 and C/9): the SAME inherit-when-omitted convention as
-    // `phase`/`surface`/`executor` above — omitted from the PUT body ⇒
+    // `phase`/`surface` above — omitted from the PUT body ⇒
     // inherited from disk (`existing?.materials`); explicitly `[]` (or any
     // other array, up to the vocabulary-derived length cap) in the body ⇒
     // replaces it, including clearing to empty. The presence test is now
@@ -516,10 +516,6 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
       // is preserved verbatim, never backfilled.
       phase: existing ? existing.phase : slug,
       surface: existing?.surface,
-      // R4-01 review: preserve the declared executor row — dropping it on a
-      // builder save would silently strip developer-unifier's dispatch (the
-      // one remaining executor, held until R4-01-F4 retirement).
-      executor: existing?.executor,
       purpose,
       composition,
       runtime,
@@ -527,7 +523,7 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
       // fanout-capable agent (e.g. developer-ralph) through the builder
       // silently stripped its `fanout:` block and flipped its
       // `fanoutCapable` descriptor false. Same inherit-when-omitted
-      // convention as `phase`/`surface`/`executor` — the PUT body has no
+      // convention as `phase`/`surface` — the PUT body has no
       // fanout-editing UI yet, so this is always inherited from disk.
       fanout: existing?.fanout,
       materials,

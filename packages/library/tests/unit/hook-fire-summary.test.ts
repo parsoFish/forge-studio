@@ -84,7 +84,7 @@ describe('deriveHookFireSummary', () => {
 
 // ---------------------------------------------------------------------------
 // T2 review of 95cb287f (forge-8vfn.5.16) — the unbounded request-path scan
-// class #834 (forge-hqkm/omk0) fixed for ingest-activity/standalone-history
+// class #834 (forge-hqkm/omk0) fixed for standalone-history
 // applies here too: GET /api/studio/hooks/:id must never open every cycle's
 // events.jsonl. `scanHookFireSummary` is the bounded-read engine a route
 // wires with real guarded IO and a test wires with COUNTING fakes; the

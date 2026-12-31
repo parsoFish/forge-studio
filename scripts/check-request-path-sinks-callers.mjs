@@ -63,10 +63,6 @@ export const DESIGNATED_UNGUARDED_FUNCTIONS = {
     defModule: 'packages/sessions/kinds/instructions.ts',
     why: 'Bare join of projectRoot + "_instructions" + request-derived sessionId; no per-segment containment.',
   },
-  projectBrainSessionDir: {
-    defModule: 'packages/sessions/kinds/project-brain.ts',
-    why: 'Bare join of projectRoot + "_project-brain" + request-derived sessionId; no per-segment containment.',
-  },
   demoSessionDir: {
     defModule: 'packages/sessions/kinds/demo-builder.ts',
     why: 'Bare join of projectRoot + "_demo" + request-derived sessionId; no per-segment containment.',

@@ -11,15 +11,12 @@
  *      surfaces the outcome on a new sibling `lint_status` field of
  *      `CycleResult` (per CONTRACTS.md C8 — NOT a new `reflection_status`
  *      enum value);
- *   2. tags the cycle archive (`brain/cycles/_raw/<id>.md`) with a
- *      `retention` tier + `cited_by` list so plan 01's cleanup pass has
- *      a load-bearing signal for which archives to keep vs. summarise;
- *   3. derives `user-questions.json` from the agent-written
+ *   2. derives `user-questions.json` from the agent-written
  *      `user-questions.md` so the in-UI /reflect screen can render the
  *      structured questions without the agent needing to write two files
  *      (REF-1 fix: the agent only ever wrote the .md; the .json is
  *      derived here post-exit);
- *   4. calls `regenerateBrainIndex` after theme writes so the brain index
+ *   3. calls `regenerateBrainIndex` after theme writes so the brain index
  *      stays current without a separate operator step.
  */
 
@@ -297,7 +294,7 @@ async function reflectFromStart(
   try {
     brainWrites = await runReflectorBrainWrites({
       input, logger, deps, startEventId: start.event_id, forgeRoot, cycleId,
-      projectName, systemPrompt, prompt, cycleArchivePath, themesDir, startedAtMs,
+      projectName, systemPrompt, prompt, startedAtMs,
       agentDef: def,
     });
   } finally {
@@ -312,7 +309,7 @@ async function reflectFromStart(
     }
     return { reflection_status: 'failed', lint_status: 'skipped' };
   }
-  const { costUsd, durationMs, resultSubtype, retention, toolUseSummary } = brainWrites;
+  const { costUsd, durationMs, resultSubtype, toolUseSummary } = brainWrites;
   if (foldBefore) emitFoldOutcome(logger, { initiativeId: input.initiativeId, parentEventId: start.event_id, skill: def.slug, feedbackPath }, foldBefore);
 
   // S6A — brain-lint trigger. Run AFTER themes + archive are written (and after
@@ -361,7 +358,7 @@ async function reflectFromStart(
   writeReflectionDocBestEffort({
     cycleLogDir,
     retroPath: resolve(cycleLogDir, 'retro.md'),
-    freshThemeSlugs: freshThemes.map((t) => basename(t.path, '.md')),
+    freshThemeSlugs: freshThemes.map((path) => basename(path, '.md')),
   });
 
   logger.emit({
@@ -382,7 +379,6 @@ async function reflectFromStart(
       result_subtype: resultSubtype,
       tool_use: toolUseSummary,
       lint_status: lintStatus,
-      retention: retention.retention,
       questions: questionCount,
     },
   });

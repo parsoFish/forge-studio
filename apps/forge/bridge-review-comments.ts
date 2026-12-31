@@ -163,7 +163,7 @@ export async function handleReviewCommentRoutes(
       const body = await readJson(req);
       const b = (body ?? {}) as Record<string, unknown>;
       // forge-mfv5.1.28: qualityGateCmd / filesInScope are validated in
-      // applyReviewVerdict, the one boundary both send-back doors share.
+      // applyReviewVerdict, the one boundary check.
       await applyReviewVerdict(req, res, ctx, {
         initiativeId: typeof b['initiativeId'] === 'string' ? b['initiativeId'] : '',
         kind: (b['kind'] as 'approve' | 'send-back') ?? 'send-back',

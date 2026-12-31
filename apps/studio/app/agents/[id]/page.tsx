@@ -867,7 +867,7 @@ export default function AgentBuilderPage() {
             onRunDispatched={() => setHistoryNonce((n) => n + 1)} onRunSettled={() => setHistoryNonce((n) => n + 1)}
           />
 
-          <YamlPreview definition={buildAgentPreviewModel(state)} catalog={catalog} />
+          <YamlPreview definition={buildAgentPreviewModel(state)} />
           <ReadinessPanel state={readinessState} />
           {/* W7-C1 (agents-27): the dispatch-provenance note keeps an agent
               dispatched OUTSIDE the flow graph (release-finalizer's merge

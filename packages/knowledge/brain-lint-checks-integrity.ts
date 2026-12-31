@@ -2,13 +2,13 @@
  * Content-integrity checks — do a theme's own claims still hold? Its links
  * (`checkSourceLinks`), its citations of forge paths (`checkStaleness`), its
  * reachability from an index (`checkOrphans`), its length
- * (`checkLengthSoftCap`), its retention (`checkCleanupCandidates`), and the
- * reflector queue's own losses (`checkReflectorLoss`).
+ * (`checkLengthSoftCap`), and the reflector queue's own losses
+ * (`checkReflectorLoss`).
  *
  * Split out of `brain-lint.ts` (M4 step 4, the 800-line cap).
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import { cyclesRawDir } from './brain-paths.ts';
@@ -126,14 +126,13 @@ export function checkSourceLinks(forgeRoot: string): Finding[] {
  *   `_logs/`, `_queue/`, `.forge/` — runtime state, not source. `.forge/` is
  *                         gitignored in this repo, so it is present on a
  *                         developer's checkout and absent on a fresh clone
- *   `_interactive-library/`, `_skill-staging/` — the authoring session's landing
- *                         root and the skill installer's staging root. The
- *                         PRODUCT creates them (`packages/library/bridge-studio-authoring-types.ts`
- *                         `INTERACTIVE_LIBRARY_DIRNAME`; SEC-05 q80's staging
- *                         root), both gitignored, so they exist on any checkout
+ *   `_interactive-library/` — the authoring session's landing
+ *                         root. The
+ *                         PRODUCT creates it (`packages/library/bridge-studio-authoring-types.ts`
+ *                         `INTERACTIVE_LIBRARY_DIRNAME`), gitignored, so it exists on any checkout
  *                         where forge has been RUN and nowhere else — the
  *                         `.forge/` case exactly. Excluded by NAME rather than
- *                         by widening the check: a citation under either would
+ *                         by widening the check: a citation under it would
  *                         flag on an operator's machine and not in CI
  */
 const FORGE_INTERNAL_PREFIXES = [
@@ -162,7 +161,6 @@ export const STALENESS_PREFIX_EXCLUSIONS = [
   '_queue',
   '.forge',
   '_interactive-library',
-  '_skill-staging',
 ] as const;
 
 /** Every prefix a forge citation may resolve against. Exported for the coverage test. */
@@ -336,103 +334,6 @@ export function checkLengthSoftCap(forgeRoot: string): Finding[] {
         check: 'checkLengthSoftCap',
       });
     }
-  }
-  return findings;
-}
-
-// ---------- checkCleanupCandidates (S6A — retention-aware) ----------
-
-/**
- * S6A — surface cleanup candidates by reading each cycle archive's
- * `retention` frontmatter (written by the reflector + post-processed by
- * `packages/knowledge/cycle-retention.ts`). Tiers:
- *
- *   - `routine`     ⇒ Tier B (archive-and-summarise eligible if older
- *                     than CLEANUP_ROUTINE_MIN_AGE_DAYS).
- *   - `load-bearing` ⇒ Tier C (never auto). Surfaced as info-level so the
- *                     operator can see it in cleanup-dry-run output.
- *   - `interesting` ⇒ tier-A-ish (keep verbatim; not a cleanup candidate).
- *   - missing       ⇒ "pre-S6A archive, manual triage".
- *
- * Only fires when scope is `cleanup-dry-run` (caller-filtered in
- * `filterFindingsByScope`). All findings are `flag` category — this check
- * never errors.
- */
-const CLEANUP_ROUTINE_MIN_AGE_DAYS = 30;
-
-export function checkCleanupCandidates(forgeRoot: string): Finding[] {
-  const findings: Finding[] = [];
-  const cyclesDir = cyclesRawDir(forgeRoot);
-  if (!existsSync(cyclesDir)) return findings;
-  let entries: string[];
-  try {
-    entries = readdirSync(cyclesDir);
-  } catch {
-    return findings;
-  }
-  const nowMs = Date.now();
-  const ageMs = CLEANUP_ROUTINE_MIN_AGE_DAYS * 24 * 60 * 60 * 1000;
-  for (const file of entries) {
-    if (!file.endsWith('.md')) continue;
-    const full = join(cyclesDir, file);
-    let raw: string;
-    try {
-      raw = readFileSync(full, 'utf8');
-    } catch {
-      continue;
-    }
-    let mtimeMs: number;
-    try {
-      mtimeMs = statSync(full).mtimeMs;
-    } catch {
-      mtimeMs = nowMs;
-    }
-    const fmEnd = raw.indexOf('\n---', 4);
-    if (fmEnd === -1) {
-      findings.push({
-        category: 'flag',
-        file: full,
-        message: 'cleanup: pre-S6A archive, manual triage (no frontmatter)',
-        check: 'checkCleanupCandidates',
-      });
-      continue;
-    }
-    const fmBlock = raw.slice(4, fmEnd);
-    let retention: string | null = null;
-    for (const line of fmBlock.split(/\r?\n/)) {
-      const m = line.match(/^retention:\s*(.*)$/);
-      if (m) {
-        retention = m[1].trim();
-        break;
-      }
-    }
-    if (!retention || retention === 'auto') {
-      findings.push({
-        category: 'flag',
-        file: full,
-        message: 'cleanup: pre-S6A archive or placeholder retention, manual triage',
-        check: 'checkCleanupCandidates',
-      });
-      continue;
-    }
-    if (retention === 'load-bearing') {
-      findings.push({
-        category: 'flag',
-        file: full,
-        message: 'cleanup: tier-C (load-bearing — never auto)',
-        check: 'checkCleanupCandidates',
-      });
-      continue;
-    }
-    if (retention === 'routine' && nowMs - mtimeMs > ageMs) {
-      findings.push({
-        category: 'flag',
-        file: full,
-        message: `cleanup: tier-B (routine, > ${CLEANUP_ROUTINE_MIN_AGE_DAYS} days old — archive-and-summarise eligible)`,
-        check: 'checkCleanupCandidates',
-      });
-    }
-    // `interesting` and recent `routine`: not surfaced.
   }
   return findings;
 }

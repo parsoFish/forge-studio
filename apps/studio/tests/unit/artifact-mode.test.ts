@@ -21,14 +21,13 @@ function run(over: Partial<Run>): Run {
   };
 }
 
-test('inferArtifactMode: artifactsReady gate/view drives plan/demo/pr; verdict gate = the queue state alone (gated)', () => {
-  expect(inferArtifactMode('plan', run({ status: 'gated', artifactsReady: { plan: 'gate' } }))).toBe('gate');
-  expect(inferArtifactMode('plan', run({ status: 'complete', artifactsReady: { plan: 'view' } }))).toBe('view');
-  expect(inferArtifactMode('workitems', run({ artifactsReady: { 'work-items': 'gate' } }))).toBe('gate');
-  expect(inferArtifactMode('verdict', run({ status: 'gated' }))).toBe('gate');
+test('inferArtifactMode: the verdict page is the only one that arms, from the queue state alone', () => {
+  const gated = run({ status: 'gated', artifactsReady: { plan: 'view', 'work-items': 'view', pr: 'view', demo: 'view', verdict: 'view' } });
+  expect(inferArtifactMode('verdict', gated)).toBe('gate');
+  for (const type of ['plan', 'workitems', 'pr', 'demo', 'reflection'] as const) expect(inferArtifactMode(type, gated), type).toBe('view');
   expect(inferArtifactMode('verdict', run({ status: 'complete', artifactsReady: { verdict: 'view' } }))).toBe('view');
   expect(inferArtifactMode('verdict', run({ status: 'complete' }))).toBe('view');
-  expect(inferArtifactMode('plan', null)).toBe('view');
+  expect(inferArtifactMode('verdict', null)).toBe('view');
 });
 
 // W7-B7 (artifact-plan-11/-14): verdict-gate arming, both directions.
@@ -51,14 +50,15 @@ test('?mode=gate on a run that is NOT gated for that artifact → view (artifact
   expect(resolveArtifactMode('gate', 'plan', null, opts)).toBe('view');
 });
 
-test('?mode=gate on a run that IS gated for that artifact → gate; ?mode=view always wins; absent → inferred', () => {
-  const gated = run({ status: 'gated', artifactsReady: { demo: 'gate', pr: 'gate' } });
+test('a gated run: ?mode=gate arms the verdict page and never the demo or PR page; ?mode=view always wins; absent or unknown → inferred', () => {
+  const gated = run({ status: 'gated', artifactsReady: { demo: 'view', pr: 'view' } });
   const opts = { architect: false, architectArmed: false };
-  expect(resolveArtifactMode('gate', 'demo', gated, opts)).toBe('gate');
   expect(resolveArtifactMode('gate', 'verdict', gated, opts)).toBe('gate');
-  expect(resolveArtifactMode('view', 'demo', gated, opts)).toBe('view');
-  expect(resolveArtifactMode(null, 'demo', gated, opts)).toBe('gate');
-  expect(resolveArtifactMode('bogus', 'demo', gated, opts)).toBe('gate');
+  expect(resolveArtifactMode('view', 'verdict', gated, opts)).toBe('view');
+  expect(resolveArtifactMode(null, 'verdict', gated, opts)).toBe('gate');
+  expect(resolveArtifactMode('bogus', 'verdict', gated, opts)).toBe('gate');
+  expect(resolveArtifactMode('gate', 'demo', gated, opts)).toBe('view');
+  expect(resolveArtifactMode('gate', 'pr', gated, opts)).toBe('view');
 });
 
 // artifact-plan-43 (W8-A2): `?mode=gate` is STILL never HONOURED for an
@@ -130,42 +130,20 @@ test('?run=nope stays NotFound for every type (an unknown id with nothing on dis
 });
 
 // ---------------------------------------------------------------------------
-// W7-FIX-A3 (round-2 finding 1) — the GATE is keyed on the INITIATIVE id.
-// `POST /api/runs/<id>/gates/<gateId>` (both `plan` and `verdict`) validates
-// its id against INIT_ID_RE (packages/flows/bridge-studio-runs.ts:162 / :788), so a gate
-// posted with a CYCLE id 400s. A3-03 re-keyed the run page's "artifacts →"
-// link onto the run's own id (the cycle id once claimed), which put a cycle id
-// in `?run=` — and GateBar was still passing that raw URL handle straight to
-// `postGate`, so the demo gate's Approve/Send-back reached from that link
-// could not be submitted at all. ReviewVerdictForm (the verdict gate's own
-// form, same page) already resolves `run?.initiativeId ?? runId`; the gate bar
-// must use the SAME handle. Source pin: there is no jsdom/@testing-library in
-// this repo and `app/artifact/page.tsx` is a `useSearchParams` client page
-// that `renderToStaticMarkup` cannot mount (the documented gap in
-// ./flow-run-detail-render.test.ts), so the prop wiring is pinned on the
-// page source — the same precedent as ./knowledge-page-tabs.test.ts.
+// W7-FIX-A3 (round-2 finding 1) — a verdict is keyed on the INITIATIVE id.
+// `POST /api/verdict` validates its id against INIT_ID_RE, so a verdict posted
+// with a CYCLE id 400s, and A3-03 puts a cycle id in `?run=`. Source pin:
+// there is no jsdom/@testing-library in this repo and `app/artifact/page.tsx`
+// is a `useSearchParams` client page that `renderToStaticMarkup` cannot mount
+// (the documented gap in ./flow-run-detail-render.test.ts), so the prop wiring
+// is pinned on the page source — the same precedent as
+// ./knowledge-page-tabs.test.ts.
 // ---------------------------------------------------------------------------
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ARTIFACT_PAGE_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', 'artifact', 'page.tsx');
-
-/** The `<GateBar …/>` JSX element as written in the page source. */
-function gateBarElement(): string {
-  const src = readFileSync(ARTIFACT_PAGE_PATH, 'utf8');
-  const start = src.indexOf('<GateBar');
-  expect(start, '<GateBar> must be rendered by the artifact page').toBeGreaterThan(-1);
-  const end = src.indexOf('/>', start);
-  expect(end, '<GateBar> must be a self-closing element').toBeGreaterThan(start);
-  return src.slice(start, end);
-}
-
-test('GateBar is keyed on the run\'s initiative id (never the raw ?run= handle, which is a cycle id since A3-03)', () => {
-  const el = gateBarElement();
-  expect(el).toMatch(/runId=\{gateInitiativeId\}/);
-  expect(el, 'the raw URL handle must not reach postGate — it 400s at INIT_ID_RE').not.toMatch(/runId=\{runId\}/);
-});
 
 test('ONE id-resolution rule: gateInitiativeId rides lib/initiative-id.ts and every verdict surface receives it', () => {
   // W7-B7 (artifact-plan-18/25) strengthened the A3 invariant this pin used

@@ -84,7 +84,7 @@ function writeSessionKindsYaml(root: string): void {
     yaml.dump([
       {
         id: 'kb-cleanup',
-        agent: 'brain-maintenance',
+        agent: 'brain-fix',
         title: 'KB cleanup session',
         legacyRoutes: [],
         stages: ['brain'],
@@ -115,9 +115,8 @@ function writeSessionKindsYaml(root: string): void {
 }
 
 /** A real, minimal `brain/<id>/kb.yaml` — mirrors
- *  packages/sessions/bridge-studio-sessions.test.ts's own `writeResolvableKb` (that file's
- *  sibling `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts` AT-3/AT-4/AT-5 already prove
- *  this exact shape is sufficient for `computeAgentCleanupFindings`'s live
+ *  packages/sessions/bridge-studio-sessions.test.ts's own `writeResolvableKb`
+ *  (this exact shape is sufficient for `computeAgentCleanupFindings`'s live
  *  brain-lint pass to complete without throwing). */
 function writeResolvableKb(root: string, id: string): void {
   const dir = join(root, 'brain', id);
@@ -223,7 +222,7 @@ before(async () => {
     ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   writeSessionKindsYaml(forgeRoot);
-  writeSkillAgent(forgeRoot, 'brain-maintenance');
+  writeSkillAgent(forgeRoot, 'brain-fix');
   writeSkillAgent(forgeRoot, 'creation-agent');
 
   const projectsRoot = join(forgeRoot, 'projects');

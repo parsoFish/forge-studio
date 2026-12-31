@@ -261,7 +261,7 @@ export function writeSessionKindsYaml(root: string): void {
       // added the same way by R4-17).
       {
         id: 'kb-cleanup',
-        agent: 'brain-maintenance',
+        agent: 'brain-fix',
         title: 'KB cleanup session',
         legacyRoutes: [],
         stages: ['brain'],
@@ -310,8 +310,7 @@ export function writeCleanupSessionWithUnresolvableKb(logsRoot: string, project:
 }
 
 /** Writes a minimal, real `brain/<id>/kb.yaml` (+ themes/ + _raw/) directly on
- *  disk — mirrors `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts`'s own `writeKb` fixture
- *  idiom verbatim (that file's own AT-3/AT-4/AT-5 prove this exact minimal
+ *  disk (this exact minimal
  *  shape is sufficient for `computeAgentCleanupFindings`'s live
  *  `runBrainLint` pass to complete without throwing — no INDEX.md or other
  *  KBs required). This is what makes `KB_CLEANUP_RESOLVABLE_KB_ID` actually

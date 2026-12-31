@@ -169,7 +169,7 @@ import matter from 'gray-matter';
 import { type SessionKindDescriptor } from '../../../studio/session-kinds.ts';
 // R4-19-F2 — the constraint test (SPEC §5's whole point): a new interactive
 // session kind must ride the EXISTING generic runInteractiveTurn spine, never
-// a new AGENT_RUNNERS entry. Imported directly from the real production
+// a new bespoke dispatch row. Imported directly from the real production
 // registry (apps/forge/agent-run.ts), not re-derived, so the assertion below is
 // against the actual dispatch table a "just add a fifth runner"
 // implementation would touch. `cli/` importing FROM `orchestrator/studio/` is

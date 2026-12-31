@@ -15,8 +15,7 @@ import { isSafeRunId, decodeUrlPart } from '@forge/kernel';
 import { tryGetKbBackend } from './kb-backend.ts';
 import { createLogger } from '@forge/kernel';
 import { requireValidKbId } from './bridge-studio-kbs.ts';
-import { enqueueConsolidate } from './bridge-studio-kb-consolidate.ts';
-import { deriveKbActiveJob, activeJobReason, KB_DRAIN_STALE_MS } from './kb-job-state.ts';
+import { deriveKbActiveJob, activeJobReason, enqueueConsolidate, KB_DRAIN_STALE_MS } from './kb-job-state.ts';
 import { sendJson, allowedOrigin, sanitizeError, pathOnly, type StudioContext } from '@forge/kernel';
 import { withReadableDraftSessions, type SessionReadabilityProbe } from './kb-drain-model.ts';
 import {
@@ -312,18 +311,7 @@ export async function handleKbDrainStart(
         sendJson(res, 409, { error: 'a drain run is already active for this kb', runId: active.runId }, origin);
         return true;
       }
-      // W7-B2 (knowledge-05): a live CONSOLIDATE also blocks a new drain —
-      // queueing behind it invisibly is exactly the confusion the action
-      // group exists to end; the 409 carries the same reason the UI shows.
-      const otherJob = deriveKbActiveJob(ctx.forgeRoot, kbId);
-      if (otherJob && otherJob.kind !== 'drain') {
-        sendJson(res, 409, { error: activeJobReason(otherJob), runId: otherJob.runId }, origin);
-        return true;
-      }
-
-      // Server-minted, kbId-prefixed — mirrors consolidate's own
-      // `${kbId}-consolidate-${Date.now().toString(36)}` runId shape
-      // (packages/knowledge/bridge-studio-kbs.ts).
+      // Server-minted, kbId-prefixed.
       const runId = `${kbId}-drain-${Date.now().toString(36)}`;
 
       // Write the initial 'running' snapshot SYNCHRONOUSLY, before queuing —

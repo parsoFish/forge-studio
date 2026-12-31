@@ -19,7 +19,8 @@
  *       (explicitly the phase named in the WI-0 brief).
  *   - demo-builder-runner.ts     runDemoBuilderTurn       phase: generating
  *       (explicitly the phase named in the WI-0 brief).
- *   - kinds/project-brain.ts       runProjectBrainTurn      phase: analyzing
+ *   - project-brain (no runner of its own: the generic turn runner, with
+ *     the kind's row of studio/session-kinds.yaml)   phase: analyzing
  *       (explicitly the phase named in the WI-0 brief).
  *
  * Injection seam: `queryFn` + `skillPromptPath` (every runner's own
@@ -73,8 +74,9 @@
  *   - interactive-project-brain.json: a fork that routes a `_project-brain`
  *     session turn through a different runner, or that changes the analyze
  *     prompt (`buildAnalyzePlan`'s ordinary project-repo-read branch), the
- *     model, `allowedTools`/`disallowedTools`/`maxTurns`/`cwd`, or the
- *     `RunProjectBrainTurnResult` shape or `status.json`.
+ *     model, `allowedTools`/`disallowedTools`/`maxTurns`/`cwd`, the write
+ *     fence (`Write` leaves `allowedTools` and goes through `canUseTool`), or
+ *     the turn result shape or `status.json`.
  *
  * Normalized (genuinely volatile, not a behavioural signal):
  *   - the mkdtemp root (appears in `cwd`, in every session/status/wrote path,
@@ -108,7 +110,7 @@ import {
   DEMO_HTML_REL_PATH,
   type DemoBuilderStatus,
 } from '../../kinds/demo-session-store.ts';
-import { runProjectBrainTurn, projectBrainSessionDir, type ProjectBrainStatus } from '../../kinds/project-brain.ts';
+import { runProjectBrain, projectBrainSessionDir, type ProjectBrainStatus } from '../test-fixtures/project-brain-turn.ts';
 import { type QueryFn } from '../../interactive-session.ts';
 import { writeSessionStatus } from '../../interactive-session.ts';
 import { createLogger } from '@forge/kernel';
@@ -469,10 +471,10 @@ test('runDemoBuilderTurn (generating): pins the exact {prompt, options} spawn ca
 });
 
 // ---------------------------------------------------------------------------
-// kinds/project-brain.ts — runProjectBrainTurn, phase: analyzing
+// project-brain on the generic turn runner — phase: analyzing
 // ---------------------------------------------------------------------------
 
-test('runProjectBrainTurn (analyzing): pins the exact {prompt, options} spawn call + result + statusAfter (characterization)', async () => {
+test('project-brain turn (analyzing): pins the exact {prompt, options} spawn call + result + statusAfter (characterization)', async () => {
   const forgeRoot = mkdtempSync(join(tmpdir(), 'golden-project-brain-'));
   try {
     const projectRoot = join(forgeRoot, 'projects', 'testproj');
@@ -512,10 +514,9 @@ test('runProjectBrainTurn (analyzing): pins the exact {prompt, options} spawn ca
       return gen();
     };
 
-    const result = await runProjectBrainTurn({
+    const result = await runProjectBrain({
       sessionId: SESSION_ID,
       project: 'testproj',
-      projectRoot,
       forgeRoot,
       queryFn,
       logsRoot,

@@ -3,8 +3,8 @@
  * sessions-kinds-32, historical origin: the operator's stuck community-refresh
  * session 2026-08-18T12-54-32-abdfd26b gave this fixture its shape — that
  * session kind is retired (W8-B5b WI-3), so the fixture is re-pointed at
- * `kb-cleanup`, a surviving generic-panel kind, to keep pinning live behavior
- * rather than a route that now 404s):
+ * `authoring`, a surviving generic-panel kind an operator starts, to keep
+ * pinning live behavior rather than a route that now 404s):
  *
  *  - a crashed session renders the runner's own error verbatim (A2's
  *    contract, re-pinned here against THIS fixture), and
@@ -30,19 +30,19 @@ const CRASHED_SESSION: SessionLifecycle = {
   state: 'crashed',
   needsYou: true,
   error:
-    'InteractiveRunnerError: runInteractiveTurn: session kind "kb-cleanup" phase "gathering" declares writes: [staging], but the turn produced no files there — refusing to advance the session with an empty package',
+    'InteractiveRunnerError: runInteractiveTurn: session kind "authoring" phase "gathering" declares writes: [staging], but the turn produced no files there — refusing to advance the session with an empty package',
   idleMs: 2_100_000,
   cancellable: true,
 };
 
-function render(lifecycle: SessionLifecycle, kind = 'kb-cleanup', phase = 'gathering'): string {
+function render(lifecycle: SessionLifecycle, kind = 'authoring', phase = 'gathering'): string {
   return renderToStaticMarkup(
     React.createElement(SessionLifecycleBar, {
       lifecycle,
       phase,
       kind,
       sessionId: '2026-08-18T12-54-32-abdfd26b',
-      project: '.kb-forge-dev',
+      project: 'gitpulse',
     }),
   );
 }
@@ -52,7 +52,7 @@ test('crashed session: error verbatim + a start-new-session link to the kind kic
   expect(html).toContain('data-lifecycle-state="crashed"');
   expect(html).toContain('produced no files there');
   expect(html).toContain('data-action="start-new-session"');
-  expect(html).toContain('href="/sessions/kb-cleanup/new"');
+  expect(html).toContain('href="/sessions/authoring/new"');
 });
 
 test('working session renders NO start-new-session link (crash/stall/terminal only — never noise on a healthy run)', () => {
@@ -63,6 +63,15 @@ test('working session renders NO start-new-session link (crash/stall/terminal on
 test('terminal session offers the start-new-session way forward too', () => {
   const html = render({ state: 'terminal', needsYou: false, error: null, idleMs: null, cancellable: false });
   expect(html).toContain('data-action="start-new-session"');
+});
+
+test('a kind no operator starts (kb-cleanup, minted by the KB drain) offers no start-new-session link, in any state', () => {
+  for (const state of ['terminal', 'crashed', 'stalled'] as const) {
+    const html = render({ state, needsYou: state !== 'terminal', error: null, idleMs: null, cancellable: state !== 'terminal' }, 'kb-cleanup', state === 'terminal' ? 'applied' : 'awaiting-approval');
+    expect(html, state).toContain(`data-lifecycle-state="${state}"`);
+    expect(html, state).not.toContain('data-action="start-new-session"');
+    expect(html, state).not.toContain('/sessions/kb-cleanup/new');
+  }
 });
 
 // ---------------------------------------------------------------------------

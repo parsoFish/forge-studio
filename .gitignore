@@ -195,7 +195,7 @@ mockups/studio-endstate-v2/journeys/
 .beads-credential-key
 .beads/proxieddb/
 
-# wave-5/wave-6 session-local state: tiered-orchestration AND scripts/perf-snapshot.mjs's _wave6/perf/ output.
+# wave-5/wave-6 session-local state: tiered-orchestration campaign output.
 _wave5/
 _wave6/
 _wave7/

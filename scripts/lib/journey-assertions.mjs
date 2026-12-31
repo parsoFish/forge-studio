@@ -12,7 +12,7 @@
  * screenshot helper) to enable the drawer-open helper's held-open capture; omit
  * it and the helper still asserts, just without a frame. Pass an `onCheck`
  * callback to additionally observe every check as it fires (e.g. to wire checks
- * into `journey-runtime.mjs`'s beat tracker) — optional and purely additive;
+ * into a beat tracker) — optional and purely additive;
  * existing callers that omit it behave identically.
  *
  * The phase-cost / hex-drawer helpers target the Studio flow monitor

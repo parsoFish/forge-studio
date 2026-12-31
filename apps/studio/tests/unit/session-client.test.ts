@@ -991,7 +991,7 @@ test('R4-17 AT-115: parseSessionArtifact: contract-buildout "sourcesScanned" or 
 });
 
 // ===========================================================================
-// R4-19-F2 — "cleanup-plan" (the kb-cleanup session's brain-maintenance
+// R4-19-F2 — "cleanup-plan" (the kb-cleanup session's
 // artifact, packages/sessions/studio/session-transcript.ts's CleanupPlanArtifact/
 // CleanupPlanAction) — AT-116..124.
 //

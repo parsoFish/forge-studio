@@ -11,7 +11,7 @@
  *   (b) every studio SKILL.md `runtime.sdk` is a registered adapter id.
  *   (c) the bridge default for a body with no `runtime.sdk` (and no existing
  *       agent) resolves to a registered id.
- *   (d) resolveSdkId unit behaviour incl. the unavailable-fallback log callback.
+ *   (d) resolveSdkId unit behaviour: an unknown runtime id throws by name.
  *
  * Resolves paths from the repo root (process.cwd()), same precedent as
  * seed-data.test.ts. Auto-run by the orchestrator/studio/*.test.ts glob.
@@ -26,7 +26,6 @@ import { loadCatalog } from '@forge/library';
 import { readdirSync } from 'node:fs';
 import {
   getAdapter,
-  isSdkAvailable,
   resolveSdkId,
 } from '@forge/agents';
 import { registeredSdkIds } from '@forge/agents/testing';
@@ -117,25 +116,9 @@ test('resolveSdkId("claude") === "claude"', () => {
   assert.equal(resolveSdkId('claude'), 'claude');
 });
 
-test('resolveSdkId("gemini", spy) falls back to "claude" and fires the log callback', () => {
-  // gemini is registered but available:false in CI — the unavailable-fallback path.
-  assert.equal(isSdkAvailable('gemini'), false, 'precondition: gemini is unavailable in CI');
-
-  const events: Array<{ type: string; sdk?: string }> = [];
-  const spy = (event: { type: string; sdk?: string }) => events.push(event);
-
-  const resolved = resolveSdkId('gemini', spy);
-  assert.equal(resolved, 'claude');
-  assert.equal(events.length, 1, 'log callback must fire exactly once on fallback');
-  assert.equal(events[0].type, 'sdk.unavailable-fallback');
-  assert.equal(events[0].sdk, 'gemini');
-});
-
-test('resolveSdkId of a registered, available id does NOT fire the log callback', () => {
-  const events: Array<{ type: string; sdk?: string }> = [];
-  const spy = (event: { type: string; sdk?: string }) => events.push(event);
-
-  const resolved = resolveSdkId('claude', spy);
-  assert.equal(resolved, 'claude');
-  assert.equal(events.length, 0, 'available id must not log a fallback');
-});
+for (const id of ['gemini', 'aider', 'example', 'no-such-runtime']) {
+  test(`resolveSdkId("${id}") throws, naming the id — never a silent switch to claude`, () => {
+    // The message names the requested runtime and the ones that do run.
+    assert.throws(() => resolveSdkId(id), new RegExp(`unknown runtime "${id}".*: claude`));
+  });
+}

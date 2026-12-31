@@ -45,8 +45,8 @@
  * 16/17) needs no code change here. The on-disk session dir is derived as
  * `<projectsRoot>/<project>/_<kind>/<sessionId>` — `_<kind>` built from
  * `descriptor.id`, the same shape `architectSessionDir` / `instructionsSessionDir`
- * / `projectBrainSessionDir` already use (apps/forge/ui-bridge.ts:1416,
- * packages/sessions/kinds/instructions.ts, kinds/project-brain.ts).
+ * already use (apps/forge/ui-bridge.ts:1416,
+ * packages/sessions/kinds/instructions.ts).
  *
  * Security (the part reviewers attack hardest — a standing brief after 3
  * consecutive lexical-check failures in this campaign):

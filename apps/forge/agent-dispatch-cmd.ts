@@ -7,15 +7,6 @@
  * count: everything here serves the DISPATCH verb — one-shot, non-interactive,
  * any roster agent by slug — while what stays behind serves `forge agent run`,
  * the interactive turn path over the session kinds.
- *
- * WHY THE FORK STAYED PUT. `agent-run.ts` keeps `AGENT_RUNNERS` and the
- * `AGENT_RUNNERS[id] ?? SESSION_KIND_RUNNERS[id]` resolution even though the
- * table is now EMPTY, because it is load-bearing in a way its size hides:
- * `packages/sessions/tests/contract/session-kinds-panel.test.ts` imports it and asserts it
- * gains no `kb-cleanup` key, which is the tripwire keeping SPEC §5's
- * dispatch fork from re-opening the per-runner cap park, and `knownAgentIds`
- * derives the operator's usage line from the UNION of both tables so a ported
- * kind cannot go invisible (COMMON §15.77). Neither is this lane's to collapse.
  */
 
 import { existsSync, realpathSync, statSync } from 'node:fs';
@@ -24,8 +15,7 @@ import { guardedReadFile, resolveGuardedPath } from '@forge/kernel';
 import { guardedWriteSessionStatus } from '@forge/sessions';
 import { beginStudioTransaction } from '@forge/projects';
 import {
-  dispatchAgentRun, isSafeRunId, isStandaloneBandAgent, dispatchStandaloneBand,
-  installDispatchSignalGuard, recordDispatchTerminal, type BandAgentDeps,
+  dispatchAgentRun, isSafeRunId, installDispatchSignalGuard, recordDispatchTerminal,
 } from '@forge/agents';
 import { defaultConfigPath, loadConfig, resolveProjectsDir } from '@forge/kernel';
 import { skillRoots } from '@forge/kernel';
@@ -316,7 +306,6 @@ function checkLogsRootFlag(forgeRoot: string, rawLogsRoot: string): { ok: true; 
 
 export type AgentDispatchDeps = {
   dispatch?: typeof dispatchAgentRun;
-  band?: BandAgentDeps;
   /**
    * Ports a ported session kind needs that this package may not import
    * (M4 ruling 79/81): architect reads and writes initiative manifests, whose
@@ -362,8 +351,8 @@ function loadFlowRosterBestEffort(forgeRoot: string): Array<Pick<FlowDefinition,
  * `forge agent dispatch <slug> --run-id <id> [--project <name>] [--input k=v]
  * [--session-dir <abs>] [--cost-ceiling-usd <usd>]` — the generic
  * standalone-run path for a NON-interactive roster agent (R2-01-F3 dispatch
- * half). Unlike `forge agent run` (the four bespoke interactive
- * turn-runners in `AGENT_RUNNERS`), this resolves ANY studio agent def by
+ * half). Unlike `forge agent run` (the interactive session-kind
+ * turns), this resolves ANY studio agent def by
  * slug and runs it once through the F1 `runAgent` primitive via
  * `dispatchAgentRun`. This is the CLI the bridge's `POST /api/agents/:slug/run`
  * spawns detached (mirroring `spawnAgentTurn`), so the run's events/cost land
@@ -391,9 +380,6 @@ function loadFlowRosterBestEffort(forgeRoot: string): Array<Pick<FlowDefinition,
  * mirrors `RunContext.queryFn`/`ctx.probeConnection`'s existing seam
  * (`packages/agents/run-agent.ts`). Defaults to the real `dispatchAgentRun`;
  * every production call site omits it, so behaviour is unchanged.
- * `deps.band` — the band pipelines + queue/manifest readers, bound at
- * `apps/forge/cli.ts` (all three live above this package's rank). Absent, the
- * two band slugs are REFUSED, never downgraded to the bare spawn.
  */
 
 export async function cmdAgentDispatch(rest: string[], forgeRoot: string, deps?: AgentDispatchDeps): Promise<void> {
@@ -462,20 +448,6 @@ export async function cmdAgentDispatch(rest: string[], forgeRoot: string, deps?:
   const uninstallSignalGuard = installDispatchSignalGuard({ runId, slug, forgeRoot, ...(writePhase ? { writePhase } : {}) });
 
   try {
-    // R4-10-F3 isolation surface: the two band-guard node agents (demo-agent /
-    // adversarial-review) run standalone through their FLOW pipeline (parity),
-    // against an existing initiative's worktree — NOT the bare `runAgent` spawn
-    // the generic dispatch uses (which would skip the pipeline bands entirely).
-    // Its policy (usage, the missing-binding refusal, the summary line) lives
-    // with the band module — see `dispatchStandaloneBand`.
-    if (isStandaloneBandAgent(slug)) {
-      const band = await dispatchStandaloneBand({ slug, initiativeId: inputs.initiative, runId, forgeRoot }, deps?.band);
-      if (!band.ok) { console.error(`forge agent dispatch: ${band.usage}`); process.exit(2); return; }
-      console.log(band.summary);
-      if (sessionDir) writeSessionTerminalPhase(forgeRoot, sessionDir, 'complete', trustedLogsRoot);
-      return;
-    }
-
     // forge-mfv5.1.12 — a project-bound run commits its edits to forge-studio on
     // success; a failed run's stay dirty, where the Save refusal names them.
     const studioTx = project ? beginStudioTransaction(project.repoPath) : undefined;

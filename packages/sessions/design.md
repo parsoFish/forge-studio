@@ -20,7 +20,7 @@ dissolves shared plumbing, not identity*.
 
 | driver | drives | keyed by | dispatch table |
 |---|---|---|---|
-| `kinds/kind-turn.ts` | the four session kinds — architect, instructions, demo-builder, project-brain | a session DIRECTORY: `projectRoot` + `kindDir` + `sessionId` + `status.json` + a phase | `kinds/registry.ts` (`SESSION_KIND_RUNNERS`), reached by `forge agent run <agent-id> <session-id>` |
+| `kinds/kind-turn.ts` | the three session kinds — architect, instructions, demo-builder (project-brain was the fourth; it is data now, a `turnSpec` table the generic runner walks) | a session DIRECTORY: `projectRoot` + `kindDir` + `sessionId` + `status.json` + a phase | `kinds/registry.ts` (`SESSION_KIND_RUNNERS`), reached by `forge agent run <agent-id> <session-id>` |
 | `kinds/fix-turn.ts` | the two session-LESS fix kinds — brain-fix, preflight-fix | a `runId` alone | `kinds/fix-registry.ts` (`FIX_KIND_RUNNERS`), reached by `forge brain fix` / `forge preflight fix` |
 
 `kind-turn.ts` owns fifteen behaviours and permits **exactly two** optional hooks
@@ -117,9 +117,9 @@ the same realpath-checked reader the rest of the transcript layer uses.
 
 ## The two dispatch tables are a UNION
 
-`AT-7` — the tripwire for a descriptor silently gaining a `turnSpec` and bypassing its runner — read
-`AGENT_RUNNERS` alone, so each kind would have dropped out of it at the exact moment it ported
-(§15.77). **Anything enumerating "every session-kind runner" must read `SESSION_KIND_RUNNERS` AND
+`AT-7` — the tripwire for a descriptor silently gaining a `turnSpec` and bypassing its runner — once read
+a single table that kinds were leaving, so each kind would have dropped out of it at the exact moment it
+ported (§15.77). **Anything enumerating "every session-kind runner" must read `SESSION_KIND_RUNNERS` AND
 `FIX_KIND_RUNNERS`.** They are separate files rather than one because `registry.ts` statically
 imports all four session kinds, and a `forge brain fix` that resolved through it would load
 `kinds/architect.ts` + `architect-plan.ts` (~2,400 lines) to run a single theme repair.

@@ -58,22 +58,6 @@ import {
   // of exporting small pure derivation helpers alongside the `Flow` type
   // they read (parseCapability/parseFanout/buildTriggerDeclaration/etc.).
   deriveKbBandOptions,
-  // R4-19-F2 T3: does not exist yet — same "not yet exported" RED convention
-  // as AT-F1-1/fetchContractStages above: a missing named export resolves to
-  // `undefined` under this repo's vitest module runner (not a collection-time
-  // throw), so only the tests that actually CALL these two go red. These are
-  // the typed client caller for the kb-cleanup session's kickoff route
-  // (`POST /api/studio/kbs/:id/cleanup/start`, apps/forge/ui-bridge.ts) — placed
-  // alongside runKbMaintenance/deleteKb/createKb (this module) rather than
-  // bridge-client.ts's startAuthoring/finalizeAuthoring, because every OTHER
-  // `/api/studio/kbs/:id/...` route caller already lives here, and this one
-  // nests under that same resource-id + action path shape. W6-B9 (reviewer
-  // finding on W6-B8): the sibling `applyKbCleanup` (`.../cleanup/apply`) is
-  // DELETED — kb-cleanup migrated onto the generic session shell (W6-B8),
-  // whose approve affordance goes through the generic write route, and once
-  // its one caller (SessionCleanupPanel.tsx) was deleted, this client
-  // function had no production caller left.
-  startKbCleanup,
   // W6-B13: the KB drain-to-green client (packages/knowledge/bridge-studio-kb-drain.ts's
   // routes) — dispatch + the two read routes (specific-run poll and
   // active-or-latest reattach).
@@ -848,7 +832,7 @@ test('parseRun: FIELD-PARITY PIN — every field declared on the client Run type
     prUrl: 'https://github.com/parsoFish/gitpulse/pull/12',
     reviewRound: 2,
     // W6-SW-3 (sweep C8#1): declared on Run and carried by parseRun, so `Required<Run>` demands it
-    // here — the pin is only a FIELD-PARITY pin if it enumerates every field (GateBar needs this one).
+    // here — the pin is only a FIELD-PARITY pin if it enumerates every field.
     project: 'gitpulse',
     // W8-A2 (ON-7, bead forge-6gv.3.4): the derived budget-stop outcome.
     // `Required<Run>` demands it the moment the field is declared, which is
@@ -1074,92 +1058,9 @@ test('fetchStudioSessions() REJECTS with BridgeReadError{status:500, message:"bo
 });
 
 // ---------------------------------------------------------------------------
-// R4-19-F2 T3 — startKbCleanup: the typed client caller for the kb-cleanup
-// session's kickoff route (apps/forge/ui-bridge.ts):
-//   POST /api/studio/kbs/:id/cleanup/start  -> {ok:true, sessionId, project}
-// (route body verified by direct reading of apps/forge/ui-bridge.ts's own
-// kbCleanupStartMatch handler — the sendJson shapes pinned below are its
-// REAL success/error bodies, not invented ones).
-//
-// THE GAP this block kills: without this exported function, NO client code
-// anywhere can reach the route — a kb-cleanup launcher wired up in
-// forge-ui/app/knowledge/page.tsx (next to the existing kb-lint/kb-index/
-// kb-maintain-session/kb-delete buttons) would have to hand-roll a fetch, or
-// worse, silently have no way to start a cleanup session at all.
-//
-// W6-B9 (reviewer finding on W6-B8): this block used to ALSO cover
-// `applyKbCleanup` (`POST /api/studio/kbs/:id/cleanup/apply`) — that route
-// is DELETED (kb-cleanup migrated onto the generic session shell, W6-B8;
-// approving now goes through the generic write route, and once its one
-// caller — SessionCleanupPanel.tsx — was deleted, the bespoke apply route
-// had no production caller left). Its three tests (AT-F2-4..6) are deleted
-// with it.
-//
-// Uses the SAME fetch-mocking harness as AT-F1-1 immediately above
-// (`vi.mock('../../lib/bridge-client.ts', ...)` at this file's top resolves
-// resolveBridgeUrl() to BRIDGE_BASE; `vi.stubGlobal('fetch', fetchSpy)` +
-// this file's `afterEach(() => vi.unstubAllGlobals())` per-test).
-//
-// HOME: studio-client.ts, alongside runKbMaintenance/deleteKb/createKb —
-// every OTHER `/api/studio/kbs/:id/...` route caller already lives in this
-// module. bridge-client.ts's startAuthoring/finalizeAuthoring is the OTHER
-// viable per-session-kind precedent, but that module's callers are for
-// session kinds with no natural resource-id (authoring/architect/
-// instructions/demo-builder/project-brain all key off `project` + a
-// server-minted `sessionId` alone) — kb-cleanup nests under an existing KB
-// resource id exactly like maintenance/delete/create already do.
-// ---------------------------------------------------------------------------
-
-test('R4-19-F2 AT-F2-1: startKbCleanup is not exported from ./studio-client yet — the zero-caller gap that leaves a kb-cleanup launcher with no route to call', () => {
-  expect(
-    typeof startKbCleanup,
-    'startKbCleanup is not exported from ./studio-client yet',
-  ).toBe('function');
-});
-
-test('R4-19-F2 AT-F2-2: startKbCleanup(id) issues EXACTLY ONE POST to /api/studio/kbs/:id/cleanup/start with the x-forge-csrf header, and returns {ok:true, sessionId, project} from a real 200 body — BOTH fields matter: a launcher navigating to the session page needs "project" for its ?project=<anchor> query param, not just "sessionId" (kb-cleanup sessions for a non-project-bound KB anchor under a ".kb-<id>" scratch project, cli/ui-bridge.ts\'s KB_SEEDING_ANCHOR_PREFIX carve-out — a launcher that re-derives "project" from the kbId itself, rather than using what this route returns, would silently mis-anchor every non-project KB\'s session URL', async () => {
-  const fetchSpy = vi.fn(async (..._args: FetchArgs) => ({
-    ok: true,
-    status: 200,
-    json: async () => ({ ok: true, sessionId: '2026-08-14T08-34-38-a34fff82', project: '.kb-forge-dev' }),
-  }));
-  vi.stubGlobal('fetch', fetchSpy);
-
-  const result = await startKbCleanup('forge-dev');
-
-  expect(fetchSpy).toHaveBeenCalledTimes(1);
-  expect(fetchSpy.mock.calls[0][0]).toBe(`${BRIDGE_BASE}/api/studio/kbs/forge-dev/cleanup/start`);
-  const init = fetchSpy.mock.calls[0][1] as { method?: string; headers?: Record<string, string> } | undefined;
-  expect(init?.method).toBe('POST');
-  expect(init?.headers?.['x-forge-csrf']).toBe('1');
-
-  expect(result).toEqual({ ok: true, sessionId: '2026-08-14T08-34-38-a34fff82', project: '.kb-forge-dev' });
-});
-
-test('R4-19-F2 AT-F2-3: startKbCleanup(id): a real 404 "unknown kb" body round-trips the server\'s error message VERBATIM as {ok:false, error} — never a generic "failed" string — and carries no sessionId/project', async () => {
-  const fetchSpy = vi.fn(async (..._args: FetchArgs) => ({
-    ok: false,
-    status: 404,
-    json: async () => ({ error: 'unknown kb: bogus' }),
-  }));
-  vi.stubGlobal('fetch', fetchSpy);
-
-  const result = await startKbCleanup('bogus');
-  // `expect(result.ok).toBe(false)` does not NARROW the union for the reads
-  // below — assert-then-narrow, so a future {ok:true} regression fails here
-  // rather than at an `any`-shaped property read.
-  if (result.ok) throw new Error(`expected a failure result, got ${JSON.stringify(result)}`);
-  expect(result.ok).toBe(false);
-  expect(result.error).toBe('unknown kb: bogus');
-  expect((result as { sessionId?: string }).sessionId).toBeUndefined();
-  expect((result as { project?: string }).project).toBeUndefined();
-});
-
-// ---------------------------------------------------------------------------
 // W6-B13: KB drain-to-green client (dispatchKbDrain / fetchKbDrainRun /
 // fetchActiveOrLatestKbDrain) — the ONE-button, server-owned counterpart to
-// the retired LintResolutionPanel scan/apply-all loop. Mirrors the
-// startKbCleanup/applyKbCleanup fetch-assertion style directly above.
+// the retired LintResolutionPanel scan/apply-all loop.
 // ---------------------------------------------------------------------------
 
 test('W6-B13: dispatchKbDrain(id) issues EXACTLY ONE POST to /api/studio/kbs/:id/drain with the x-forge-csrf header, and returns {ok:true, runId} from a real 200 body', async () => {

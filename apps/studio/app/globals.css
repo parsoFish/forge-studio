@@ -1061,7 +1061,7 @@ html { scroll-behavior: smooth; }
   gap: 0;
 }
 
-/* YAML preview */
+/* definition preview */
 .preview-block { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .preview-block pre {
   font-family: var(--font-mono);
@@ -1073,10 +1073,6 @@ html { scroll-behavior: smooth; }
   white-space: pre-wrap;
   word-break: break-word;
 }
-.preview-block pre .yaml-key  { color: var(--steel); }
-.preview-block pre .yaml-val  { color: var(--text); }
-.preview-block pre .yaml-list { color: var(--violet); }
-.preview-block pre .yaml-sect { color: var(--ember); font-weight: 600; }
 
 /* readiness */
 .readiness-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

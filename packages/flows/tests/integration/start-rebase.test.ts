@@ -89,7 +89,7 @@ function fixtureFlow(): FlowDefinition {
     id: 'test-start-flow', name: 'Test Start Flow', version: 1,
     goal: 'a single-node fixture flow — the fixture never runs a real phase',
     project: null, kb: null, costCeilingUsd: 0, origin: 'seed', accepts: ['code'],
-    nodes: [{ id: 'only-node' }], edges: [], triggers: [], path: '',
+    nodes: [{ id: 'only-node', gate: 'contract' }], edges: [], triggers: [], path: '',
   };
 }
 

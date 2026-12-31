@@ -37,7 +37,6 @@ test('no main on this route grows past the viewport', () => {
 test.each([
   ['the explore body', 'data-tab-body="explore"', /overflow: 'hidden'/],
   ['the health body', 'data-tab-body="health"', /overflowY: 'auto'/],
-  ['the ingest-activity body', 'data-component="ingest-activity"', /overflowY: 'auto'/],
 ])('%s takes the space left and scrolls inside it', (_name, marker, overflow) => {
   const [tag] = tagsWith(marker);
   expect(tag, `${marker} on a tag`).toBeDefined();

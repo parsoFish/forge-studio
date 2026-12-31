@@ -100,7 +100,7 @@ function descriptor(id: string, binding: KbDescriptor['binding'], readers?: KbRe
           lint: { builtin: 'forge-brain-lint' },
           ingest: { builtin: 'reflector-ingest' },
           consolidate: { builtin: 'brain-fix' },
-          usage: { readSurface: 'navigation-index', readers },
+          usage: { readers },
         }
       : undefined,
     path: `/tmp/${id}/kb.yaml`,

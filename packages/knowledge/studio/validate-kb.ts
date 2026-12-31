@@ -12,7 +12,6 @@
  */
 
 import type { KbDescriptor } from '@forge/contracts';
-import { KB_BACKENDS } from '@forge/contracts';
 import { type Finding, err } from '@forge/kernel';
 import { KB_ID_RE } from '@forge/kernel';
 
@@ -22,14 +21,6 @@ export function validateKb(kb: KbDescriptor): Finding[] {
 
   if (!KB_ID_RE.test(kb.id)) {
     findings.push(err(obj, 'slug', `KB id "${kb.id}" does not match ${KB_ID_RE}`));
-  }
-
-  // backend (optional) must be a known storage backend. Loader parses it leniently
-  // so a typo is a lint error here, not a load crash.
-  if (kb.backend !== undefined && !(KB_BACKENDS as readonly string[]).includes(kb.backend)) {
-    findings.push(
-      err(obj, 'backend', `KB backend "${kb.backend}" must be one of ${KB_BACKENDS.join('|')}`),
-    );
   }
 
   // Note: the `binding` shape (kind enum + ref presence) is already

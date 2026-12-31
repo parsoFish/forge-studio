@@ -315,7 +315,8 @@ test('TemplateEditor surfaces a save error verbatim', () => {
 
 test('sessionEntryHrefForAgent derives /sessions/<kind>/new from the ONE kickoff table', () => {
   expect(sessionEntryHrefForAgent('creation-agent')).toBe('/sessions/authoring/new');
-  expect(sessionEntryHrefForAgent('brain-maintenance')).toBe('/sessions/kb-cleanup/new');
+  // brain-fix backs kb-cleanup, which the KB drain mints: no entry route.
+  expect(sessionEntryHrefForAgent('brain-fix')).toBeNull();
   expect(sessionEntryHrefForAgent('instructions-creator')).toBe('/sessions/instructions/new');
   expect(sessionEntryHrefForAgent('demo-builder')).toBe('/sessions/demo/new');
   expect(sessionEntryHrefForAgent('project-brain-builder')).toBe('/sessions/project-brain/new');

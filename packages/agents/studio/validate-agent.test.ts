@@ -9,7 +9,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { AgentDefinition } from '@forge/contracts';
-import { SURFACE_KINDS, PHASE_EXECUTOR_KINDS } from './agent-registry.ts';
+import { SURFACE_KINDS } from './agent-registry.ts';
 import { MATERIAL_KINDS } from './materials.ts';
 import { validateAgent } from './validate-agent.ts';
 
@@ -95,36 +95,6 @@ describe('validateAgent — readiness/guard', () => {
   });
 });
 
-describe('validateAgent — fanout/isolation (R2-03)', () => {
-  it('shipped provider (worktree) → no fanout/isolation finding', () => {
-    const findings = validateAgent(
-      makeAgent({ fanout: { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1 } }),
-    );
-    assert.ok(!findings.some((x) => x.check === 'fanout/isolation'));
-  });
-
-  it('none provider → no fanout/isolation finding', () => {
-    const findings = validateAgent(
-      makeAgent({ fanout: { drivingArtifact: 'work-items', isolation: 'none' } }),
-    );
-    assert.ok(!findings.some((x) => x.check === 'fanout/isolation'));
-  });
-
-  it('typo provider (worktre) → flag (soft, not error)', () => {
-    const findings = validateAgent(
-      makeAgent({ fanout: { drivingArtifact: 'work-items', isolation: 'worktre' } }),
-    );
-    const f = findings.find((x) => x.check === 'fanout/isolation');
-    assert.ok(f, 'expected fanout/isolation finding');
-    assert.equal(f.level, 'flag', 'isolation ref is open — an unknown value warns, never errors');
-  });
-
-  it('no fanout block → no fanout/isolation finding', () => {
-    const findings = validateAgent(makeAgent());
-    assert.ok(!findings.some((x) => x.check === 'fanout/isolation'));
-  });
-});
-
 describe('validateAgent — readiness/process', () => {
   it('blank body → error readiness/process', () => {
     const findings = validateAgent(makeAgent({ body: '' }));
@@ -190,39 +160,6 @@ describe('validateAgent — surface/enum', () => {
   it('blank/whitespace-only surface → no surface/enum finding (treated as absent)', () => {
     const findings = validateAgent(makeAgent({ surface: '   ' }));
     assert.ok(!findings.some((x) => x.check === 'surface/enum'));
-  });
-});
-
-// ---------------------------------------------------------------------------
-// validateAgent — executor/enum (R2-01-F2 review finding)
-// ---------------------------------------------------------------------------
-
-describe('validateAgent — executor/enum', () => {
-  for (const value of PHASE_EXECUTOR_KINDS) {
-    it(`valid executor "${value}" → no executor/enum finding`, () => {
-      const findings = validateAgent(makeAgent({ executor: value }));
-      assert.ok(!findings.some((x) => x.check === 'executor/enum'));
-    });
-  }
-
-  it('absent executor → no executor/enum finding', () => {
-    const findings = validateAgent(makeAgent({ executor: undefined }));
-    assert.ok(!findings.some((x) => x.check === 'executor/enum'));
-  });
-
-  it('unknown executor value → blocking executor/enum finding', () => {
-    const findings = validateAgent(makeAgent({ executor: 'xyz' }));
-    const f = findings.find((x) => x.check === 'executor/enum');
-    assert.ok(f, 'expected executor/enum finding');
-    assert.equal(f.level, 'error');
-    assert.ok(f.object.startsWith('agent:'));
-    assert.match(f.message, /unknown executor "xyz"/);
-    assert.match(f.message, new RegExp(PHASE_EXECUTOR_KINDS.join('\\|')));
-  });
-
-  it('blank/whitespace-only executor → no executor/enum finding (treated as absent)', () => {
-    const findings = validateAgent(makeAgent({ executor: '   ' }));
-    assert.ok(!findings.some((x) => x.check === 'executor/enum'));
   });
 });
 

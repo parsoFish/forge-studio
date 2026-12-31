@@ -83,8 +83,8 @@ export const RUNNER_SKILL = 'interactive-runner';
 
 /** Generic over any `{ phase: string, … }` JSON — mirrors how
  *  `guardedReadSessionStatus<S>` is generic in interactive-session.ts. Every
- *  real session-kind status shape (InstructionsStatus, ProjectBrainStatus,
- *  a future turnSpec-driven status) satisfies this structurally. An optional
+ *  real session-kind status shape (InstructionsStatus, a project-brain
+ *  session's status, any turnSpec-driven status) satisfies this structurally. An optional
  *  `modelTier` (SPEC §5, wave-6) rides here structurally too —
  *  the bridge's kickoff route already validated it before it ever reached
  *  disk (see `resolveKickoffModelTier`, apps/forge/ui-bridge.ts), so this module
@@ -122,6 +122,21 @@ export type RunInteractiveTurnCtx = {
   logger?: EventLogger;
   /** Call-time seam, never a turnSpec field: picks a loadSkillTurnPrompt turn section instead of the whole SKILL.md. */
   turnId?: (args: { descriptor: SessionKindDescriptor; phaseRow: TurnSpecPhase; status: InteractiveTurnStatus }) => string | undefined;
+  /** Call-time seam: where this turn's agent works and what it is told, for a kind whose agent reads somewhere
+   *  other than its session dir (project-brain: the project repo or the cycle archives, from one turn section of
+   *  its SKILL.md). Undefined ⇒ the session dir and the generic prompt. A plan may carry `verify`: called once
+   *  the turn has staged its declared writes, it throws to refuse the turn (project-brain: a revise round that
+   *  changed no staged theme); the session then stays where it is and feedback.md is kept for the retry. */
+  turnPlan?: (args: {
+    descriptor: SessionKindDescriptor;
+    status: InteractiveTurnStatus;
+    forgeRoot: string;
+    logsRoot: string;
+    sessionId: string;
+    writeRoots: readonly string[];
+    feedback: string | null;
+    skillFor: (turnId: string) => string;
+  }) => { cwd: string; prompt: string; verify?: () => void } | undefined;
   /** Extra prompt lines a caller injects (seed matching + provenance footer); appended after operator feedback. */
   promptContext?: (args: { descriptor: SessionKindDescriptor; phaseRow: TurnSpecPhase; status: InteractiveTurnStatus }) => readonly string[];
   /** promoteToQueue's manifest ports, bound at apps/forge (see QueuePorts). Absent ⇒ promoteToQueue refuses. */
@@ -203,6 +218,8 @@ export async function runAgentStyleStep(args: {
   ctx: RunInteractiveTurnCtx;
   /** Resolved `<forgeRoot>/_logs` — the containment root of `dirSegments`. */
   logsRoot: string;
+  /** Resolved forge install root — handed to `ctx.turnPlan`. */
+  forgeRoot: string;
   sessionDir: string;
   dirSegments: string[];
   status: InteractiveTurnStatus;
@@ -255,6 +272,8 @@ export async function runAgentStyleStep(args: {
   const skill = readSkillPrompt(descriptor.agent, ctx.turnId?.({ descriptor, phaseRow, status }));
   const extraContext = ctx.promptContext?.({ descriptor, phaseRow, status }) ?? [];
   let doneOutput: Record<string, unknown> | null = null; // set by the structured branch; read by the tail's doneField/ceiling check.
+  let feedbackToClear = false; // set by the agent branch; feedback.md goes only once the turn has something to show for it.
+  let verifyPlan: (() => void) | undefined; // set by the agent branch: the plan's own check of what the turn staged.
 
   if (turnSpec.style === 'agent') {
     // bead forge-eip (W6-CR-3) — a REAL write-root fence, derived from THIS
@@ -273,7 +292,11 @@ export async function runAgentStyleStep(args: {
     // and crash the session with "produced no files".
     const writeRoots = resolveWriteRoots(sessionDir, phaseRow.writes ?? []);
     const operatorFeedback = readOperatorFeedback(sessionDir);
-    const prompt = buildTurnPrompt(descriptor, phaseRow, status, skill, writeRoots, operatorFeedback, extraContext);
+    const plan = ctx.turnPlan?.({
+      descriptor, status, forgeRoot: args.forgeRoot, logsRoot, sessionId: ctx.sessionId, writeRoots, feedback: operatorFeedback,
+      skillFor: (turnId) => loadSkillTurnPrompt({ name: descriptor.agent, turnId }),
+    });
+    const prompt = plan?.prompt ?? buildTurnPrompt(descriptor, phaseRow, status, skill, writeRoots, operatorFeedback, extraContext);
     // W7-B3 (community-13): the turn budget comes from the agent's OWN
     // SKILL.md `budgets.maxTurns` — the same declared field every unattended
     // agent already carries (run-agent.ts reads it for one-shot spawns). A
@@ -285,7 +308,7 @@ export async function runAgentStyleStep(args: {
       queryFn,
       maxBudgetUsd: args.turnBudgetUsd?.(),
       prompt,
-      cwd: sessionDir,
+      cwd: plan?.cwd ?? sessionDir,
       model,
       allowedTools: agentSpec.allowedTools,
       disallowedTools: agentSpec.disallowedTools,
@@ -311,8 +334,11 @@ export async function runAgentStyleStep(args: {
     // that wrote them also recorded them on its own verdicts.json record
     // (cli/bridge-studio-affordances.ts), which is what the transcript renders
     // per round. Deleted only AFTER the turn actually folded them into a
-    // prompt — a turn that threw leaves the note in place for the retry.
-    if (operatorFeedback !== null) clearOperatorFeedback(sessionDir);
+    // prompt AND produced its declared writes (below) — a turn that threw,
+    // staged nothing, or was refused by its plan leaves the note in place for
+    // the retry.
+    feedbackToClear = operatorFeedback !== null;
+    verifyPlan = plan?.verify;
   } else if (turnSpec.style === 'structured') {
     // bead 8vfn.6.6 item 1 — resolve against TURN_SCHEMAS; fail LOUD (never
     // fabricate/fall back) on an undeclared or unresolvable schema id, the
@@ -372,6 +398,8 @@ export async function runAgentStyleStep(args: {
       `runInteractiveTurn: session kind "${descriptor.id}" phase "${phaseRow.phase}" declares writes: [${(phaseRow.writes ?? []).join(', ')}], but the turn produced no files there — refusing to advance the session with an empty package rather than persisting a ghost turn to status.json.`,
     );
   }
+  verifyPlan?.();
+  if (feedbackToClear) clearOperatorFeedback(sessionDir);
   // Finding 1 fix: validate `next` BEFORE persisting it — see
   // assertNextPhaseKnown's own doc comment.
   assertNextPhaseKnown(descriptor, turnSpec, phaseRow);
@@ -472,8 +500,10 @@ export async function runFinalizeStep(args: {
   // an earlier `agent`-step row names the dir it writes INTO. Omitted
   // (never defaulted) when the row doesn't declare one — a finalizer that
   // needs it (copyStagingToLibrary) refuses loudly at that point instead.
+  const artifacts: Record<string, unknown> = {};
   const finalizerCtx: FinalizerContext = {
     sessionDir,
+    artifacts,
     forgeRoot,
     libraryRoot,
     status: statusRecord,
@@ -497,7 +527,7 @@ export async function runFinalizeStep(args: {
   if (phaseRow.next) {
     writeStatus(logsRoot, dirSegments, { ...status, phase: phaseRow.next });
   }
-  return { phase: nextPhase, wrote, artifacts: {} };
+  return { phase: nextPhase, wrote, artifacts };
 }
 
 // ---------------------------------------------------------------------------
@@ -631,8 +661,7 @@ function listWrittenFiles(sessionDir: string, writesDirs: readonly string[]): st
 }
 
 /** Read `skills/<agentId>/SKILL.md` from the real forge install (default
- *  root — see header note). Falls back to a generic prompt if unreadable,
- *  matching `kinds/project-brain.ts`'s own skill-prompt load. */
+ *  root — see header note). Falls back to a generic prompt if unreadable. */
 function readSkillPrompt(agentId: string, turnId?: string): string {
   if (turnId !== undefined) return loadSkillTurnPrompt({ name: agentId, turnId }); // mode-conditional turn id (ctx.turnId).
   const path = skillPath(agentId);

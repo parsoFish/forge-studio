@@ -195,7 +195,7 @@ if (!REAL_DANGLING_TARGET_MATCH) {
   throw new Error(`R4-19-F2-fix fixture drift: could not extract the edge.dangling action's target from: ${REAL_DANGLING_TARGET_LINE}`);
 }
 /** e.g. "brain/forge-dev/themes/exploration-vs-implementation-initiatives.md"
- *  — repo-relative, exactly as skills/brain-maintenance/SKILL.md mandates. */
+ *  — repo-relative, as a cleanup plan names its targets. */
 export const REAL_DANGLING_TARGET_RELATIVE = REAL_DANGLING_TARGET_MATCH[1];
 if (!REAL_FINDING_DANGLING.file.endsWith(`/${REAL_DANGLING_TARGET_RELATIVE}`)) {
   throw new Error(

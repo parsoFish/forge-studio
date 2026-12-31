@@ -1,6 +1,6 @@
 /**
  * bridge-agent-dispatch — the detached-runner spawn machinery (architect /
- * instructions / demo-builder / project-brain / authoring / kb-cleanup turns,
+ * instructions / demo-builder / project-brain / authoring turns,
  * plus the generic `forge agent dispatch` spawn) and the one architect route
  * that stayed host-side.
  *
@@ -25,7 +25,7 @@
  * is a dependency measurement rather than an ownership opinion: `ctx.mergePr`,
  * `ctx.finalizeAfterMerge` and `ctx.queueRoot` appear in this whole function
  * only inside this arm, and the handler it delegates to is flows' own
- * (`applyPlanVerdict`), which also serves `/api/runs/:id/gates/plan`.
+ * (`applyPlanVerdict`).
  *
  * Mirrors the architect spawn: an operator-driven, file-checkpointed runner
  * authoring a managed project's AGENTS.md (Stage A, instructions), DEMO.html
@@ -51,7 +51,7 @@ import { isSafeRunId } from '@forge/agents';
 import { SAFE_AGENT_SLUG_RE } from '@forge/agents';
 import { sessionLogDirName, isTurnAlive } from '@forge/sessions';
 import type { SpawnTurnOutcome } from '@forge/sessions';
-import { applyPlanVerdict, type StudioPostContext } from '@forge/flows';
+import { applyPlanVerdict } from '@forge/flows';
 import { peekInstalledFactory } from './factory-wiring.ts';
 import { readJson } from './bridge-http.ts';
 
@@ -76,27 +76,14 @@ export const SAFE_INPUT_KEY_RE = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
 // `apps/forge/routes.ts`) keeps one import.
 export { newRunStamp };
 
-/** The 5 detached-runner turn families the bridge spawns — each `argvPrefix`
- *  is prepended to `<sid> --project <project>` to build the full argv passed
- *  to `apps/forge/cli.ts`, and `logPrefix` names the `_logs/_<logPrefix>-
- *  <sid>/` capture dir. `demo-builder` is the one legacy case where verb and
- *  log prefix diverge (verb `demo-builder`, log prefix `demo`) — preserved
- *  exactly from the pre-collapse per-agent functions.
+/** The session kinds the bridge spawns a detached turn for. Every one is born
+ *  as `forge agent run <agent-id> <sid> --project <project>` — the one
+ *  dispatch road (`apps/forge/agent-run.ts`'s `cmdAgentRun`), so the table
+ *  holds no argv: the key IS the agent-id. `logPrefix` names the
+ *  `_logs/_<logPrefix>-<sid>/` capture dir; `demo-builder` is the one row
+ *  where the two differ (agent-id `demo-builder`, log prefix `demo`).
  *
- *  R4-21 phase 2, WI-2 (D5's sibling concern): `authoring` is the first row
- *  that does NOT go through a bespoke `<verb> run <sid> --project <p>` CLI
- *  command — it rides the GENERIC `forge agent run <agent-id> <sid> --project
- *  <p>` dispatch fork (SPEC §5, `apps/forge/agent-run.ts`'s `cmdAgentRun`), so its
- *  argvPrefix is `['agent', 'run', 'authoring']` rather than `['<verb>',
- *  'run']`. The 4 legacy rows carry an EXPLICIT argv prefix instead of the
- *  former `{verb}` + implicit `'run'` shape specifically so this one row can
- *  differ in SHAPE (3 tokens, not 2) while the legacy rows stay
- *  byte-equivalent to their pre-existing argv — `['architect','run']`,
- *  `['instructions','run']`, `['demo-builder','run']`,
- *  `['project-brain','run']` are the SAME tokens the old `{verb}+'run'`
- *  construction produced, just spelled as a literal array.
- *
- *  W6-B2 review fix (MEDIUM 1) — exported (with SPAWN_AGENT_SPECS below) so
+ *  W6-B2 review fix (MEDIUM 1) — exported so
  *  apps/forge/tests/contract/session-tail-kind-parity.test.ts can import the real table directly
  *  and assert, for every studio/session-kinds.yaml descriptor with a
  *  corresponding entry here, that `logPrefix === descriptor.id` — the
@@ -105,18 +92,14 @@ export { newRunStamp };
  *  future rename of either side drifts silently: ensureSessionTail just
  *  no-ops (ensureTailFor's existsSync guard swallows the miss), so a
  *  session's WS tail would quietly stop activating with no error anywhere. */
-export type SpawnableAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring' | 'kb-cleanup';
+export type SpawnableAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring';
 
-export const SPAWN_AGENT_SPECS: Record<SpawnableAgentId, { argvPrefix: readonly string[]; logPrefix: string }> = {
-  architect: { argvPrefix: ['architect', 'run'], logPrefix: 'architect' },
-  instructions: { argvPrefix: ['instructions', 'run'], logPrefix: 'instructions' },
-  'demo-builder': { argvPrefix: ['demo-builder', 'run'], logPrefix: 'demo' },
-  'project-brain': { argvPrefix: ['project-brain', 'run'], logPrefix: 'project-brain' },
-  authoring: { argvPrefix: ['agent', 'run', 'authoring'], logPrefix: 'authoring' },
-  // R4-19-F2 — the kb-cleanup session, riding the SAME generic
-  // runInteractiveTurn spine as authoring (SPEC §5): `forge agent run
-  // kb-cleanup <sid> --project <p>`.
-  'kb-cleanup': { argvPrefix: ['agent', 'run', 'kb-cleanup'], logPrefix: 'kb-cleanup' },
+export const SPAWN_AGENT_SPECS: Record<SpawnableAgentId, { logPrefix: string }> = {
+  architect: { logPrefix: 'architect' },
+  instructions: { logPrefix: 'instructions' },
+  'demo-builder': { logPrefix: 'demo' },
+  'project-brain': { logPrefix: 'project-brain' },
+  authoring: { logPrefix: 'authoring' },
 };
 
 /** Spawn one `<agentId>`-runner turn as a detached child (the scheduler-daemon
@@ -129,10 +112,8 @@ export const SPAWN_AGENT_SPECS: Record<SpawnableAgentId, { argvPrefix: readonly 
  *  `_logs/_<logPrefix>-<sid>/stderr.log` so stalls are diagnosable via the
  *  existing GET /api/<family>/file/<project>/<sid>/stderr.log endpoints.
  *
- *  R2-01-F3b: collapses the 4 near-byte-identical `spawn<X>Turn` helpers
- *  (architect/instructions/demo-builder/project-brain) that differed only in
- *  the CLI verb and the log-dir prefix — same guard, same detached-spawn
- *  shape, same argv per agent as before the collapse.
+ *  One helper for every kind: same guard, same detached-spawn shape, and one
+ *  argv, `agent run <agentId> <sid> --project <project>`.
  *
  *  R2-01 final-review fix (e): guard `sessionId` against path traversal
  *  before it's used to build the `_logs/_<logPrefix>-<sessionId>/` dir name
@@ -245,7 +226,7 @@ export function spawnClaimedAgentTurn(forgeRoot: string, agentId: SpawnableAgent
  *  calls this) and `spawnClaimedAgentTurn` (assumes the claim already
  *  held) — ONE spawn mechanism, never two copies drifting apart. */
 function spawnUnderHeldAgentTurnClaim(forgeRoot: string, agentId: SpawnableAgentId, project: string, sessionId: string): SpawnTurnOutcome {
-  const { argvPrefix, logPrefix } = SPAWN_AGENT_SPECS[agentId];
+  const { logPrefix } = SPAWN_AGENT_SPECS[agentId];
   const logDirName = `_${logPrefix}-${sessionId}`;
   try {
     const logDir = join(forgeRoot, '_logs', logDirName);
@@ -253,7 +234,7 @@ function spawnUnderHeldAgentTurnClaim(forgeRoot: string, agentId: SpawnableAgent
     const stderrFd = openSync(join(logDir, 'stderr.log'), 'a');
     const proc = spawn(
       process.execPath,
-      ['--experimental-strip-types', 'apps/forge/cli.ts', ...argvPrefix, sessionId, '--project', project],
+      ['--experimental-strip-types', 'apps/forge/cli.ts', 'agent', 'run', agentId, sessionId, '--project', project],
       { cwd: forgeRoot, detached: true, stdio: ['ignore', 'ignore', stderrFd] },
     );
     closeSync(stderrFd);
@@ -458,7 +439,7 @@ export function spawnClaimedAgentDispatch(
  * dependency measurement rather than an ownership opinion: `ctx.mergePr`,
  * `ctx.finalizeAfterMerge` and `ctx.queueRoot` appear in this whole function
  * only inside this arm, and the handler it delegates to is flows'
- * (`applyPlanVerdict`), which also serves `/api/runs/:id/gates/plan`.
+ * (`applyPlanVerdict`).
  */
 export async function handleArchitect(
   req: IncomingMessage,
@@ -472,7 +453,7 @@ export async function handleArchitect(
   if (method === 'POST' && url === '/api/plan-verdict') {
     try {
       const body = (await readJson(req)) as Record<string, unknown>;
-      const planCtx: StudioPostContext = {
+      await applyPlanVerdict(req, res, {
         readBody: async () => body,
         forgeRoot: ctx.forgeRoot,
         logsRoot: ctx.logsRoot,
@@ -482,13 +463,11 @@ export async function handleArchitect(
         finalizeAfterMerge: ctx.finalizeAfterMerge,
         broadcastArchitectChanged: ctx.broadcastArchitectChanged, singleWiAllowedFor: (c: string) => peekInstalledFactory()?.singleWiAllowed(c) ?? null,
         spawnArchitectTurnFn: (forgeRoot, project, sessionId) => spawnAgentTurn(forgeRoot, 'architect', project, sessionId),
-      };
-      await applyPlanVerdict(req, res, planCtx, {
+      }, {
         project: typeof body['project'] === 'string' ? body['project'] : '',
         sessionId: typeof body['sessionId'] === 'string' ? body['sessionId'] : '',
         kind: (body['kind'] as 'approve' | 'revise' | 'reject') ?? 'reject',
         rationale: typeof body['rationale'] === 'string' ? body['rationale'] : undefined,
-        entryRoute: '/api/plan-verdict',
       });
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);

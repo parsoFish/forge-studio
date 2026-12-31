@@ -1,6 +1,6 @@
 /**
  * sweep.test.ts — the crash-safe sweep, ported from the old harness's one
- * genuinely load-bearing guard (`scripts/lib/journey-residue.mjs`).
+ * genuinely load-bearing guard.
  *
  * THE MEASURED INCIDENT it exists for (2026-08-24): a run SIGKILLed at beat 6
  * left `_queue/in-flight/…`, `_queue/failed/…`, a `_logs/` dir and a

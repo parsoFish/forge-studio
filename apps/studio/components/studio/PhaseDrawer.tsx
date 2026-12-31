@@ -276,8 +276,7 @@ function DrawerBody({
   const livenessText = useLivenessText(lastProgressAt, status);
 
   // Artifact chips
-  const artifactsReady = run.artifactsReady;
-  const artifactEntries = Object.entries(artifactsReady) as Array<[string, 'view' | 'gate']>;
+  const artifactTypes = Object.keys(run.artifactsReady);
 
   // The inbound artifact this node was handed (the edge feeding it) — its input.
   const inboundArtifact = flow.edges.find((e) => e.to === nodeId)?.artifact;
@@ -458,16 +457,11 @@ function DrawerBody({
       })()}
 
       {/* ---- ARTIFACTS ---- */}
-      {artifactEntries.length > 0 && (
+      {artifactTypes.length > 0 && (
         <DrawerSection title="Artifacts">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-            {artifactEntries.map(([type, mode]) => (
-              <ArtifactChip
-                key={type}
-                type={type}
-                mode={mode}
-                cycleId={cycleId}
-              />
+            {artifactTypes.map((type) => (
+              <ArtifactChip key={type} type={type} cycleId={cycleId} />
             ))}
           </div>
         </DrawerSection>
@@ -697,77 +691,20 @@ function DeliveredStat({ value, label }: { value: string | number; label: string
   );
 }
 
-function ArtifactChip({
-  type,
-  mode,
-  cycleId,
-}: {
-  type: string;
-  mode: 'view' | 'gate';
-  cycleId: string;
-}) {
-  const isGate = mode === 'gate';
-  const pageType = ARTIFACT_PAGE_TYPE[type] ?? type;
-
-  // Both gate + view chips open the in-UI artifact viewer (a gate chip lands on
-  // the verdict gate; a view chip renders the artifact). Never the raw file route.
-  // 7.6.62 — the gate branch hardcoded `type=verdict` and threw away the
-  // `pageType` it was handed, sending a plan-gated run to a verdict it has not.
-  const href = `/artifact?run=${encodeURIComponent(cycleId)}&type=${pageType}&mode=${isGate ? 'gate' : 'view'}`;
-
-  const sharedStyle: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 5,
-    padding: '4px 11px',
-    borderRadius: 5,
-    fontFamily: 'var(--font-mono)',
-    fontSize: 11,
-    textDecoration: 'none',
-  };
-
-  if (!href) {
-    // not-ready or no link
-    return (
-      <span
-        style={{
-          ...sharedStyle,
-          border: '1px solid var(--line-2)',
-          color: 'var(--dim)',
-          cursor: 'default',
-          opacity: 0.6,
-        }}
-      >
-        {type}
-      </span>
-    );
-  }
-
-  if (isGate) {
-    return (
-      <Link
-        href={href}
-        style={{
-          ...sharedStyle,
-          color: 'var(--ember)',
-          borderColor: 'rgba(255,158,74,0.5)',
-          background: 'rgba(255,158,74,0.1)',
-          border: '1px solid rgba(255,158,74,0.5)',
-          animation: 'ember-pulse-chip 1.6s ease-in-out infinite',
-        }}
-      >
-        ⚑ {type} — needs you
-      </Link>
-    );
-  }
-
-  // Same destination shape as the gate chip above (/artifact?run=…&type=…) —
-  // same-tab client-side routing, not a new-tab hard navigation (W6-IA-6).
+/** Opens the in-UI artifact viewer, same tab (W6-IA-6) — never the raw file route. */
+function ArtifactChip({ type, cycleId }: { type: string; cycleId: string }) {
   return (
     <Link
-      href={href}
+      href={`/artifact?run=${encodeURIComponent(cycleId)}&type=${ARTIFACT_PAGE_TYPE[type] ?? type}&mode=view`}
       style={{
-        ...sharedStyle,
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 5,
+        padding: '4px 11px',
+        borderRadius: 5,
+        fontFamily: 'var(--font-mono)',
+        fontSize: 11,
+        textDecoration: 'none',
         color: 'var(--c-artifact)',
         border: '1px solid rgba(251,191,36,0.4)',
         background: 'rgba(251,191,36,0.07)',

@@ -82,7 +82,7 @@ export class BandGuardDispatchRefusedError extends Error {}
  * hand-crafted request can't drive an interactive agent through the generic
  * host. Both the CLI and the bridge route surface this same message.
  *
- * BAND-GUARD REFUSAL (forge-zlu): refuses EVERY band-guard def uniformly, including adversarial-review — its own intended standalone path is the separate `/api/agents/band-run` gate (`STANDALONE_BAND_SLUGS`, band-agent-run.ts), which never calls this resolver, so refusing it here too cannot touch that path and avoids re-deriving the same exception list.
+ * BAND-GUARD REFUSAL (forge-zlu): refuses EVERY band-guard def uniformly, including adversarial-review — a band runs only through the flow that carries it.
  */
 export function resolveDispatchableAgent(slug: string, defs: AgentDefinition[]): AgentDefinition {
   const def = defs.find((d) => d.slug === slug);
@@ -100,7 +100,7 @@ export function resolveDispatchableAgent(slug: string, defs: AgentDefinition[]):
   if (band !== undefined) {
     throw new BandGuardDispatchRefusedError(
       `dispatchAgentRun: agent "${slug}" declares band guard "${band}" — band-guard agents run through their ` +
-        `flow band's pipeline (WI validation / checkpointing / retention), never as a bare standalone dispatch. ` +
+        `flow band's pipeline (WI validation / checkpointing / brain lint), never as a bare standalone dispatch. ` +
         `Dispatch it through the flow that carries that band instead.`,
     );
   }
@@ -116,7 +116,7 @@ export function resolveDispatchableAgent(slug: string, defs: AgentDefinition[]):
  * `skills/architect/SKILL.md` declares no `surface:` at all and
  * `skills/project-brain-builder/SKILL.md` declares `surface: unattended`, so an
  * interactive-only host would refuse two of the four session kinds it was meant
- * to admit; and `AGENT_RUNNERS`' keys (`architect`, `instructions`,
+ * to admit; and the session-kind dispatch table's keys (`architect`, `instructions`,
  * `demo-builder`, `project-brain`) are session-kind ids, not agent slugs, so
  * there is no 1:1 roster lookup to perform in the first place. See the SPEC §5
  * amendment. `resolveDispatchableAgent` above — which HAS production callers and

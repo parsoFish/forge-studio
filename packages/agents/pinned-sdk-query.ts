@@ -178,7 +178,7 @@ export function withRunMarker(query: StreamQueryFn, token: string): StreamQueryF
  *
  * `injected` is TEST-INJECTION ONLY (`RunContext.queryFn`'s own contract, and
  * every production phase leaves it undefined — `adversarial-review`,
- * `demo-agent`, `band-agent-run` and `reflector` all declare it optional and
+ * `demo-agent` and `reflector` all declare it optional and
  * pass nothing). Returning it UNWRAPPED is what keeps the five spawn-capture
  * goldens byte-identical: a capturing stub records the phase's own option bag,
  * not the runtime's env delta. `productionQuery` is a parameter with a real

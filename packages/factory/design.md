@@ -68,9 +68,8 @@ make out loud.
 
 `phases/reflector.ts`'s `runReflectorBrainWrites` is every brain write
 `runReflector` makes: the SDK spawn (which writes theme files directly) plus
-the two orchestrator-side brain writes that follow it (the retention
-frontmatter patch, per-KB health's ingest/consolidate). It is extracted, not
-inlined, so `runReflector` can wrap exactly this span — and nothing before or
+the orchestrator-side brain write that follows it (per-KB health's
+ingest/consolidate). It is extracted, not inlined, so `runReflector` can wrap exactly this span — and nothing before or
 after it — in the brain-write lease (`packages/knowledge/brain-write-lease.ts`);
 everything past this function's return (lint with `fix:false`,
 user-questions.json, reflection.json, the final event) reads or writes only

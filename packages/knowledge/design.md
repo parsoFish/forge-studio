@@ -42,7 +42,7 @@ role would be inventing an authority it does not have.
 
 ## Routes are a table, and order is the contract
 
-`routes.ts` holds seventeen routes as an ordered, first-match-wins `RouteTable` that
+`routes.ts` holds the package's routes as an ordered, first-match-wins `RouteTable` that
 `apps/forge/routes.ts` assembles. The patterns genuinely overlap — `…/drain/cancel` also
 matches `…/drain/:runId`; `resolve-node/:nodeId` sits under the prefix the bare `:id` arm
 claims — and a table iterated in the wrong order dispatches the **wrong handler and still
@@ -68,10 +68,6 @@ knowledge concern — the lint, the scoping, the edit-soundness gate — and the
 still cross into `packages/sessions` are listed in `_1.0/handoffs.md` file-for-file
 rather than closed by reaching into a package this one may not import (siblings at rank 2
 never import each other; a shared symbol goes down to `kernel` or `contracts`).
-
-`POST /api/studio/kbs/:id/cleanup/start` looks like a KB route and is not one: it mints
-an interactive session and rides the generic turn spine. It is handed off for the same
-reason.
 
 ## The session-status port, and why it stays generic
 
@@ -135,7 +131,7 @@ absent-probe refusal helper to guard against.
 ## Brain-write lease (forge-ler4)
 
 `brain-write-lease.ts` is the ONE lock a brain-writing turn takes, so the
-daemon's reflector and a Studio KB job (drain / consolidate / `forge brain
+daemon's reflector and a Studio KB job (drain / `forge brain
 fix`) can never have their writes to the SAME `brain/` tree misattributed to
 each other.
 
@@ -162,9 +158,9 @@ stale-mtime constants mirror `community-registry-lock.ts`'s exactly, for the
 same reasons stated there.
 
 **Scope.** The lease wraps ONE brain-writing turn at a time: the reflector's
-own SDK spawn plus its post-exit brain writes (retention frontmatter patch,
-per-KB health), and — the shared choke point for the drain's round loop,
-`runBrainConsolidateNow`, and `forge brain fix` alike — `runBrainFixTurn`
+own SDK spawn plus its post-exit brain write (per-KB health), and — the
+shared choke point for the drain's round loop, the per-finding fix route and
+`forge brain fix` alike — `runBrainFixTurn`
 (`packages/sessions/kinds/brain-fix.ts`). W8-F1's own precedent: "guarding a
 call site closes a door; guarding the turn closes the class." It does NOT
 additionally wrap the drain's own extra re-audit around its injectable
@@ -280,11 +276,6 @@ names, never a caller-supplied path). Exported: `findLiveDrain` and
 `kb-drain-store.ts`'s `findKbDrainRuns` both used to carry their own copy of
 this exact filter — one implementation, both callers.
 
-**`consolidateRunIdsFor` (`kb-job-state.ts`).** Consolidate run ids matching
-`_brainfix-<kbId>-consolidate-*` (`__<i>` sub-runs excluded). Shared by
-`deriveKbActiveJob` and `kb-drain-store.ts`'s `listKbRuns` — one filter, not
-two copies.
-
 **`kbDrainEventFields` (`bridge-studio-kb-drain.ts`).** The 4 fields every
 kb-drain JSONL event shares — `phase`/`skill` classify it in the event log,
 `input_refs`/`output_refs` are always empty (a kb-drain event never traces
@@ -327,4 +318,4 @@ exact scan — one implementation, both callers.
 
 - **Untrusted refs.** `evidence:` and body spans are theme-authored text. Every ref reaches the filesystem only through `resolveGuardedPath(projects/, [project, ...segments])`; a refused ref is dropped before `existsSync` or `git log` sees it. A non-string `evidence:` entry (a bare number, an object) is dropped the same way — never counted, never thrown on, so one malformed frontmatter value cannot crash the whole lint pass.
 - **`--literal-pathspecs`.** `wasEverTracked` runs `git -C <checkout> --literal-pathspecs log --all -- <ref>` (a global option, so it precedes `log`). Without it a wildcard or `:`-magic ref (`src/*.ts`, `:(glob)**/x`) gets pathspec expansion, a never-tracked ref glob-matches a real commit, and history-backed staleness reads a false positive.
-- **Memo lifetime.** `projectTruthRows` memoises per `cwd` so `checkThemeTruth` and the caller's following `brainTruthRates` share one git-backed computation. The bridge lints in-process (`runBrainLintFullMemoized`/`Fresh`, `bridge-studio-kb-consolidate.ts`), so a process-lifetime memo served the first pass's rows forever, including to the "fresh" re-lint after a consolidate. `runBrainLint` — the one entry point every full-scope pass funnels through — calls `resetProjectTruthRowsCache()` first, scoping the memo to exactly one pass.
+- **Memo lifetime.** `projectTruthRows` memoises per `cwd` so `checkThemeTruth` and the caller's following `brainTruthRates` share one git-backed computation. The bridge lints in-process (`runBrainLintFullMemoized`/`Fresh`, `kb-lint-summary.ts`), so a process-lifetime memo served the first pass's rows forever, including to the "fresh" re-lint after a consolidate. `runBrainLint` — the one entry point every full-scope pass funnels through — calls `resetProjectTruthRowsCache()` first, scoping the memo to exactly one pass.

@@ -10,8 +10,7 @@ interface Props {
 
 /**
  * Read-only list of a KB's theme-layer nodes (R6-08 WI-3, F1) — a text
- * alternative to picking a theme off the force-graph, and the reader the
- * `?theme=` deep-link alias (RULING 1) drives an operator toward. Reuses the
+ * alternative to picking a theme off the force-graph. Reuses the
  * SAME `onSelectNode` callback the graph's node-click already calls — no
  * parallel selection machinery, just another way to invoke it.
  */

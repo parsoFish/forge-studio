@@ -395,10 +395,3 @@ test('bash-fence REAL authoring (creation-agent grants Bash; turnSpec opts in): 
   assert.equal(denied.behavior, 'deny', 'the forge-w08 shape: a Bash redirect outside writeRoots');
   assert.equal((await cut('Bash', { command: 'git commit -am x' }, {})).behavior, 'deny');
 });
-
-test('bash-fence REAL kb-cleanup (no opt-in): Bash is denied outright by the fence even for `ls`', async () => {
-  // community-refresh was a second non-opted-in real descriptor probed here
-  // (identical `deny` shape) until it was retired in W8-B5b.
-  const kb = await captureRealCanUseTool('kb-cleanup', { phase: 'drafting', kb_id: 'k', findings: [] }, 'plan');
-  assert.equal((await kb.cut('Bash', { command: 'ls' }, {})).behavior, 'deny');
-});

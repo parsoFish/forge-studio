@@ -1,7 +1,7 @@
 /**
  * kb-drain-view.ts (W6-B13) — pure, DOM-free derivation helpers for
- * `KbDrainPanel.tsx`, extracted the same way `run-panel-view.ts` /
- * `kb-consolidate.ts` extract RunPanel's/the maintenance panel's own async
+ * `KbDrainPanel.tsx`, extracted the same way `run-panel-view.ts`
+ * extracts RunPanel's own async
  * or derivation logic: no jsdom is installed in this repo (see
  * `RunPanel.tsx`'s own header comment), so a `.tsx` file with hooks can only
  * be verified by `tsc` + `next build`; anything decision-shaped belongs in a

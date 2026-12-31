@@ -98,8 +98,8 @@ test('POST /api/agents/<slug>/run: an interactive agent is refused → 400', asy
 //   listAgentDefinitions = isStudioAgent = has a `runtime:` block AND
 //   `library !== false` (`@forge/agents`).
 //
-//   - The four real `surface: interactive` agents WITH a runtime block
-//     (brain-maintenance, creation-agent, demo-builder, instructions-creator)
+//   - The three real `surface: interactive` agents WITH a runtime block
+//     (creation-agent, demo-builder, instructions-creator)
 //     every one declares `library: false` — deliberately, as bridge-dispatched
 //     setup helpers — so none of them enters the roster.
 //   - `cruft-sweep` is `library: true` + `surface: interactive` but has NO

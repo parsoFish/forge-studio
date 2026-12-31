@@ -378,7 +378,7 @@ test('per-node artifacts stay EMPTY even when the run has artifacts ready — th
   // artifact data in the run model; inventing a node→artifact mapping would
   // attribute run-level data to a node, the exact standing defect class.
   const run = archivedRun({
-    artifactsReady: { plan: 'view', pr: 'view', demo: 'view', verdict: 'gate' },
+    artifactsReady: { plan: 'view', pr: 'view', demo: 'view', verdict: 'view' },
   });
   const rows = deriveFlowRunTimeline(developFlow(), run);
 

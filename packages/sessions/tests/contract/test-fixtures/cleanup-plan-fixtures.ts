@@ -15,7 +15,7 @@ import type { SessionKindDescriptor } from '../../../studio/session-kinds.ts';
 export function kbCleanupDescriptor(overrides: Partial<SessionKindDescriptor> = {}): SessionKindDescriptor {
   return {
     id: 'kb-cleanup',
-    agent: 'brain-maintenance',
+    agent: 'brain-fix',
     title: 'KB cleanup session',
     legacyRoutes: [],
     stages: ['brain'],
@@ -36,8 +36,8 @@ export function writeCleanupPlanFile(sessionDir: string, body: string): void {
   mkdirSync(join(abs, '..'), { recursive: true });
   writeFileSync(abs, body, 'utf8');
 }
-/** A minimal caller-supplied finding, shaped like skills/brain-maintenance/
- *  SKILL.md's own documented input contract (`check`, `kind`, `file`,
+/** A minimal caller-supplied finding, in the session's own findings
+ *  shape (`check`, `kind`, `file`,
  *  `message`) — deliberately NOT imported from packages/knowledge/brain-lint.ts's real
  *  `Finding` type: this module stays a pure, fs-only derivation with no
  *  business importing the lint engine (mirrors `fixtureContractStages`'s own

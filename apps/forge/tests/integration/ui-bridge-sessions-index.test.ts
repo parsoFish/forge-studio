@@ -171,7 +171,7 @@ function writeSessionKindsYaml(root: string): void {
       },
       {
         id: 'kb-cleanup',
-        agent: 'brain-maintenance',
+        agent: 'brain-fix',
         title: 'KB cleanup session',
         legacyRoutes: [],
         stages: ['brain'],

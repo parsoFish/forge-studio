@@ -51,7 +51,8 @@ export const SESSION_KIND_META: readonly SessionKindMeta[] = [
   // left /sessions/onboarding/new a dead end).
   { id: 'onboarding', title: 'Onboarding session', agent: 'onboarding-agent', kickoffHref: '/sessions/onboarding/new' },
   { id: 'authoring', title: 'Authoring session', agent: 'creation-agent', kickoffHref: '/sessions/authoring/new' },
-  { id: 'kb-cleanup', title: 'KB cleanup session', agent: 'brain-maintenance', kickoffHref: '/sessions/kb-cleanup/new' },
+  // Minted by the KB drain only: no kickoff.
+  { id: 'kb-cleanup', title: 'KB cleanup session', agent: 'brain-fix', kickoffHref: null },
   // W8-B5b WI-3: the 'community-refresh' row (agent: 'community-refresh',
   // kickoffHref: '/sessions/community-refresh/new') was removed here — that
   // whole session kind is retired.
@@ -83,6 +84,12 @@ export function sessionKindAgent(kind: string): string | null {
  */
 export function sessionEntryHrefForAgent(slug: string): string | null {
   return SESSION_KIND_META.find((m) => m.agent === slug)?.kickoffHref ?? null;
+}
+
+/** False only for a kind the registry says no operator starts (kb-cleanup:
+ *  the KB drain mints it). An unknown kind stays true, as before. */
+export function sessionKindHasKickoff(kind: string): boolean {
+  return META_BY_ID.get(kind)?.kickoffHref !== null;
 }
 
 export type KickoffEntry = { kind: string; label: string; href: string };
@@ -122,9 +129,9 @@ export type KickoffKindSpec = {
   agentSlug: string;
   artifactLabel: string;
   /** 'none' (W6-CR-3, historical — the now-retired community-refresh kind
-   *  was the first with no project/KB selector at all): no project/KB
-   *  selector — the kind's `/start` route takes neither. */
-  selector: 'project' | 'kb' | 'none';
+   *  was the first with no project selector at all): no project
+   *  selector — the kind's `/start` route takes none. */
+  selector: 'project' | 'none';
   /** A free-text prompt field. `authoring`'s `/start` body REQUIRES one
    *  (`promptRequired: true`). Every other surviving kind's `/start` route
    *  needs no operator prose at kickoff (instructions/demo take their brief
@@ -154,12 +161,6 @@ export const KICKOFF_SPECS: Record<string, KickoffKindSpec> = {
     agentSlug: 'demo-builder',
     artifactLabel: 'Demo generations',
     selector: 'project',
-  },
-  'kb-cleanup': {
-    blurb: 'Reviews one knowledge base for structural and content problems and drafts a cleanup plan — nothing is applied until you approve it.',
-    agentSlug: 'brain-maintenance',
-    artifactLabel: 'Cleanup plan',
-    selector: 'kb',
   },
   authoring: {
     blurb: 'Turns your description into a working skill or hook package, iterating with you — the package lands in the library once you finalize it.',

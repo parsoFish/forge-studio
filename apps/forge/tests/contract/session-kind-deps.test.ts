@@ -42,6 +42,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   parseManifest,
@@ -51,7 +52,7 @@ import {
 import { promoteManifests } from '@forge/flows';
 import { isCanonicalInitiativeId } from '@forge/flows';
 
-import { architectManifestPorts, parseManifestPort } from '../../session-kind-deps.ts';
+import { AGENT_DISPATCH_DEPS, architectManifestPorts, parseManifestPort } from '../../session-kind-deps.ts';
 
 test('every architect manifest port is bound to the real flows function', () => {
   // Identity, not just callability: a wrapper could silently adapt a signature
@@ -108,4 +109,11 @@ test('the ports round-trip a manifest through the contract type', () => {
   assert.equal(round.phase, manifest.phase);
   assert.equal(round.origin, manifest.origin);
   assert.match(round.body, /# Conformance/);
+});
+
+test('ASSEMBLY: cli.ts hands the production deps to cmdAgent, the only production entry to `forge agent`', () => {
+  assert.equal(AGENT_DISPATCH_DEPS.sessionKind.manifestPorts, architectManifestPorts,
+    'AGENT_DISPATCH_DEPS must carry the architect manifest ports (M4 ruling 77/81)');
+  const src = readFileSync(new URL('../../cli.ts', import.meta.url), 'utf8');
+  assert.match(src, /cmdAgent\(args\.slice\(1\), FORGE_ROOT, AGENT_DISPATCH_DEPS\)/);
 });

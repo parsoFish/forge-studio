@@ -279,7 +279,7 @@ function buildRun(args: {
   const hasReflectionEvents = events.some((e) => e.phase === 'reflection');
 
   // --- Artifacts ---
-  const artifactsReady = deriveArtifacts(logDir, root, runStatus, manifest.initiative_id, hasReflectionEvents);
+  const artifactsReady = deriveArtifacts(logDir, root, manifest.initiative_id, hasReflectionEvents);
 
   // --- Review round (forge-8vfn.8.1.23) — see findReviewRound's own doc. ---
   const reviewRound = findReviewRound(events);

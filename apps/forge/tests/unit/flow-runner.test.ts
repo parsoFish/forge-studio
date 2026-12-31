@@ -1147,81 +1147,61 @@ describe('flow-runner trigger firing', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Test 7: a single-node flow with an unknown (non-phase) agent → graceful skip.
-// (M3-5 behaviour; previously fixtured on the retro-flow seed, retired in
-// the spine cleanup — now a SYNTHETIC flow so it depends on no shippable flow.)
+// Test 7: a flow that names an agent the roster does not hold stops before any
+// node runs. (A synthetic flow, so it depends on no shippable one.)
 // ---------------------------------------------------------------------------
 
-describe('single-node flow with an unknown agent — graceful skip', () => {
-  /** Synthetic disposable single-node flow whose agent has no roster def at
-   *  all — resolveNodeKind() → 'unknown' (the `!def` case) → execUnknown
-   *  emits an ERROR-severity event and continues (R2-01-F2 AC #4: execUnknown
-   *  now survives ONLY for genuinely unresolvable refs, at error severity —
-   *  not a quiet log). A real roster slug with no declared executor (e.g.
-   *  brain-ingest) now resolves to 'agent' instead — see the execAgent test
-   *  below (AC #1). */
-  function makeUnknownAgentFlow(): FlowDefinition {
+describe('a flow whose node resolves to no executor', () => {
+  function flowOf(nodes: FlowDefinition['nodes']): FlowDefinition {
     return {
-      id: 'unknown-agent-flow',
-      name: 'Unknown Agent Flow',
+      id: 'unresolvable-flow',
+      name: 'Unresolvable Flow',
       version: 1,
-      goal: 'A disposable single-node flow whose agent has no roster definition.',
+      goal: 'A flow with one node the runner cannot execute.',
       project: null,
       kb: null,
       costCeilingUsd: 0,
       origin: 'seed',
       accepts: ['code'],
       disposable: true,
-      nodes: [{ id: 'ingest', agent: 'totally-fake-nonexistent-agent' }],
-      edges: [],
-      triggers: [],
-      path: '/fake/unknown-agent-flow.yaml',
+      nodes,
+      edges: nodes.slice(1).map((n, i) => ({ from: nodes[i].id, to: n.id, artifact: 'result' })),
+      triggers: [{ on: 'flow-complete', target: { kind: 'flow', ref: 'forge-develop' } }],
+      path: '/fake/unresolvable-flow.yaml',
     };
   }
 
-  it('runFlow dispatches the unknown node as an error-severity skip + completes', async () => {
-    const flow = makeUnknownAgentFlow();
-    // No roster def for "totally-fake-nonexistent-agent" → resolveNodeKind() = 'unknown'
-    // → execUnknown logs flow-runner.unknown-node-skipped at error severity and
-    // continues; runFlow completes without throwing.
-    const input = makeInput();
-    const logger = makeLogger();
-    const enqueueCalls: string[] = [];
-
-    const deps: TestDepsPartial = {
-      enqueueFlowRun: (flowId, _opts) => { enqueueCalls.push(flowId); },
-      // No other deps needed — single node, no cycle executors involved.
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-    };
-
-    const result = await runFlowT({ flow, input, logger, deps });
-
-    // No gate/closure → cycleOutcome stays at its initial 'ready-for-review'.
-    assert.strictEqual(result.cycleOutcome, 'ready-for-review');
-
-    const events = (logger as ReturnType<typeof makeLogger>).events as Array<{
-      event_type?: string;
-      message?: string;
-      metadata?: Record<string, unknown>;
-    }>;
-    const unknownSkipEvents = events.filter(
-      (e) => e.message === 'flow-runner.unknown-node-skipped' && e.metadata?.['node_id'] === 'ingest',
+  async function runExpectingThrow(flow: FlowDefinition): Promise<{ message: string; ran: string[]; enqueued: string[] }> {
+    const ran: string[] = [];
+    const enqueued: string[] = [];
+    let message = '';
+    await assert.rejects(
+      () => runFlowT({
+        flow,
+        input: makeInput(),
+        logger: makeLogger(),
+        deps: { enqueueFlowRun: (flowId) => { enqueued.push(flowId); } },
+        nodeExecutors: { agent: async (ctx) => { ran.push(ctx.nodeId); } },
+      }),
+      (err: unknown) => { message = (err as Error).message; return err instanceof Error; },
     );
-    assert.ok(
-      unknownSkipEvents.length >= 1,
-      'a genuinely unresolvable agent node must be a flow-runner.unknown-node-skipped',
-    );
-    assert.ok(
-      unknownSkipEvents.every((e) => e.event_type === 'error'),
-      'AC #4: execUnknown must log at error severity, not a quiet log',
-    );
+    return { message, ran, enqueued };
+  }
 
-    // No triggers → enqueue not called.
-    assert.deepEqual(enqueueCalls, []);
+  it('an agent the roster does not hold: runFlow throws, naming the node and the agent, before an earlier node runs and without firing flow-complete', async () => {
+    const got = await runExpectingThrow(flowOf([
+      { id: 'first', agent: 'brain-ingest' },
+      { id: 'ingest', agent: 'totally-fake-nonexistent-agent' },
+    ]));
+    assert.match(got.message, /"unresolvable-flow".*node "ingest".*agent "totally-fake-nonexistent-agent"/);
+    assert.deepEqual(got.ran, [], 'no node may run in a flow that cannot finish');
+    assert.deepEqual(got.enqueued, [], 'a flow that did not complete fires no flow-complete trigger');
+  });
+
+  it('a gate with no executor and no agent: runFlow throws, naming the node and the gate', async () => {
+    const got = await runExpectingThrow(flowOf([{ id: 'sign-off', gate: 'not-a-real-gate' }]));
+    assert.match(got.message, /node "sign-off".*gate "not-a-real-gate"/);
+    assert.deepEqual(got.enqueued, []);
   });
 });
 
@@ -1290,10 +1270,6 @@ describe('single-node flow with a generic (non-legacy, no-executor) agent — ex
         message?: string;
       }>;
 
-      assert.ok(
-        !events.some((e) => e.message === 'flow-runner.unknown-node-skipped'),
-        'a real roster agent with no declared executor must NOT be treated as unknown',
-      );
 
       const start = events.find((e) => e.event_type === 'start' && e.skill === 'brain-ingest');
       assert.ok(start, 'expected execAgent to dispatch through runAgent, emitting a start event for brain-ingest');
@@ -1339,98 +1315,29 @@ function makeAgentDef(overrides: Partial<AgentDefinition> = {}): AgentDefinition
 }
 
 describe('flow-runner node-executor registry seam (SPEC §2)', () => {
-  it('resolveNodeKind maps gate/agent fields to kinds (gate wins over agent, declared executor drives the rest)', () => {
-    // Stub roster (R2-01-F2): resolution now reads `def.executor` off the
-    // agent definition rather than a hardcoded AGENT_KIND table — build a
-    // small agents map covering the four declared phase executors plus a
-    // generic (no-executor) library agent and an invalid-executor agent.
+  it('resolveNodeKind: a mapped gate wins over the agent, any agent in the roster is the agent kind, and a node nothing can execute is null', () => {
     const agents = new Map<string, AgentDefinition>([
       ['architect', makeAgentDef({ slug: 'architect', name: 'Architect' })],
-      // R4-01-F2: the PM no longer declares an executor either — its dispatch
-      // key is the wi-contract band hook (SPEC §1).
-      [
-        'project-manager',
-        makeAgentDef({
-          slug: 'project-manager',
-          name: 'PM',
-          composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log', 'wi-contract'] },
-        }),
-      ],
-      // R4-01-F2: the dev agent's dispatch key is its declared ralph loop
-      // (execAgent routes loopStrategy:'ralph' → the dev-loop pipeline).
-      [
-        'developer-ralph',
-        makeAgentDef({
-          slug: 'developer-ralph',
-          name: 'Dev',
-          runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
-        }),
-      ],
-      ['developer-unifier', makeAgentDef({ slug: 'developer-unifier', name: 'Unifier', executor: 'unifier' })],
-      // R4-01-F2: the reflector no longer declares an executor — its dispatch
-      // key is the reflection-close band hook (SPEC §1), so it resolves to
-      // the generic 'agent' kind and execAgent routes it to the band.
-      [
-        'reflector',
-        makeAgentDef({
-          slug: 'reflector',
-          name: 'Reflector',
-          composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log', 'reflection-close'] },
-        }),
-      ],
-      [
-        'legacy-reflect-executor',
-        makeAgentDef({ slug: 'legacy-reflect-executor', name: 'Legacy Reflect', executor: 'reflect' }),
-      ],
       ['generic-lib-agent', makeAgentDef({ slug: 'generic-lib-agent', name: 'Generic Lib Agent' })],
-      [
-        'bad-executor-agent',
-        makeAgentDef({ slug: 'bad-executor-agent', name: 'Bad Executor Agent', executor: 'not-a-kind' }),
-      ],
+      // Band guards and the ralph loop are dispatched further inside execAgent
+      // (SPEC §1); neither gives the node a kind of its own.
+      ['project-manager', makeAgentDef({
+        slug: 'project-manager',
+        composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log', 'wi-contract'] },
+      })],
+      ['developer-ralph', makeAgentDef({
+        slug: 'developer-ralph',
+        runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
+      })],
     ]);
 
     assert.equal(resolveNodeKind({ id: 'a', agent: 'architect', gate: 'plan' }, agents), 'architect');
     assert.equal(resolveNodeKind({ id: 'r', gate: 'verdict' }, agents), 'review');
-    assert.equal(
-      resolveNodeKind({ id: 'pm', agent: 'project-manager' }, agents),
-      'agent',
-      'PM (wi-contract band hook, no executor) ⇒ the generic agent kind',
-    );
-    assert.equal(
-      resolveNodeKind({ id: 'dev', agent: 'developer-ralph' }, agents),
-      'agent',
-      "dev (declared loopStrategy:'ralph', no executor) ⇒ the generic agent kind; execAgent routes the loop",
-    );
-    assert.equal(
-      resolveNodeKind({ id: 'u', agent: 'developer-unifier' }, agents),
-      'unknown',
-      "the retired executor:'unifier' row is no longer a valid declared executor (R4-01-F4)",
-    );
-    assert.equal(
-      resolveNodeKind({ id: 'rf', agent: 'reflector' }, agents),
-      'agent',
-      'reflector (band-hook dispatch, no executor) ⇒ the generic agent kind',
-    );
-    assert.equal(
-      resolveNodeKind({ id: 'lrf', agent: 'legacy-reflect-executor' }, agents),
-      'unknown',
-      "the retired executor:'reflect' row is no longer a valid declared executor",
-    );
-    assert.equal(
-      resolveNodeKind({ id: 'x', agent: 'totally-fake-nonexistent-agent' }, agents),
-      'unknown',
-      'no roster def at all ⇒ unknown',
-    );
-    assert.equal(
-      resolveNodeKind({ id: 'g', agent: 'generic-lib-agent' }, agents),
-      'agent',
-      'a real roster def with no declared executor ⇒ the generic F1 execAgent path',
-    );
-    assert.equal(
-      resolveNodeKind({ id: 'bad', agent: 'bad-executor-agent' }, agents),
-      'unknown',
-      'a declared executor outside PHASE_EXECUTOR_KINDS ⇒ unknown (also caught by lint)',
-    );
+    for (const agent of ['generic-lib-agent', 'project-manager', 'developer-ralph']) {
+      assert.equal(resolveNodeKind({ id: 'n', agent }, agents), 'agent', agent);
+    }
+    assert.equal(resolveNodeKind({ id: 'x', agent: 'totally-fake-nonexistent-agent' }, agents), null);
+    assert.equal(resolveNodeKind({ id: 'g', gate: 'not-a-real-gate' }, agents), null);
   });
 });
 

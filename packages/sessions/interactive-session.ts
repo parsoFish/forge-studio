@@ -114,7 +114,7 @@ export const REDACTED_THINKING_MARKER = '[thinking redacted]';
 //
 // Both sinks were duplicated across 7 runner files (interactive-runner.ts,
 // architect-runner.ts, instructions-runner.ts, demo-builder-runner.ts,
-// kinds/project-brain.ts, brain-fix-runner.ts,
+// the project-brain runner (since deleted), brain-fix-runner.ts,
 // preflight-fix-runner.ts) — 7 copies of the same per-block-cap logic is 7
 // future desyncs, so it moves here, next to the REDACTED_THINKING_MARKER
 // literal it already needs to stay in sync with. Two bugs fixed in this one
@@ -647,7 +647,7 @@ export async function runAgentTurn(args: {
   //   - `permissionMode: 'acceptEdits'` auto-accepts Write/Edit/MultiEdit/
   //     NotebookEdit at the SDK level;
   //   - `allowedTools` pre-approves every listed name, and every real
-  //     turnSpec agent (brain-maintenance / creation-agent SKILL.md) lists
+  //     turnSpec agent (creation-agent SKILL.md) lists
   //     `Write` there.
   // Live evidence: the operator's community-refresh 2026-08-18T12-54-32 turn
   // ran with a non-empty writeRoots and still wrote three files under

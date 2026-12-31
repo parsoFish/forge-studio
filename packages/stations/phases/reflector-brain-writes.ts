@@ -2,9 +2,8 @@
  * The reflector's brain-writing internals, split out of `reflector.ts` (its
  * 800-line ratchet) at the SAME seam `runReflector` wraps in the brain-write
  * lease: `runReflectorBrainWrites` is every brain write a reflect pass makes
- * (the SDK spawn, the retention patch, per-KB health) and the retention/
- * fresh-theme helpers it alone depends on. See `design.md`'s "Reflector
- * brain-write extraction (forge-ler4)" for the full rationale and
+ * (the SDK spawn, per-KB health), plus the fresh-theme listing. See
+ * `design.md`'s "Reflector brain-write extraction (forge-ler4)" for the full rationale and
  * `brain-write-lease.ts`'s own doc for the race the lease closes.
  *
  * `ReflectorDeps` stays defined in `reflector.ts` (its public surface); the
@@ -12,10 +11,10 @@
  * runtime circular dependency — `reflector.ts` is the only file that imports
  * a VALUE from here.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { errorEndMetadata, type EventLogger, type EventLogEntry } from '@forge/kernel';
+import { errorEndMetadata, type EventLogger } from '@forge/kernel';
 import { runAgent, makeToolEventSink } from '@forge/agents';
 import type { AgentDefinition } from '@forge/contracts';
 import { classifyCrash } from '@forge/agents';
@@ -28,13 +27,6 @@ import {
   REFLECTION_LOST_EVENT,
   type CycleInput,
 } from '@forge/flows';
-import {
-  assignRetention,
-  collectCitedBy,
-  patchArchiveFrontmatter,
-  type ThemeMeta,
-  type RetentionTag,
-} from '@forge/knowledge';
 import { runPostReflectionKbHealth } from '@forge/knowledge';
 import type { ReflectorDeps } from './reflector.ts';
 
@@ -82,13 +74,12 @@ type ReflectorBrainWriteOk = {
   costUsd: number;
   durationMs: number;
   resultSubtype: string | undefined;
-  retention: ReturnType<typeof computeAndApplyRetention>;
   toolUseSummary: ReflectorToolUseSummary;
 };
 type ReflectorBrainWriteParams = {
   input: CycleInput; logger: EventLogger; deps: ReflectorDeps;
   startEventId: string | undefined; forgeRoot: string; cycleId: string; projectName: string;
-  systemPrompt: string; prompt: string; cycleArchivePath: string; themesDir: string; startedAtMs: number;
+  systemPrompt: string; prompt: string; startedAtMs: number;
   /** Seam F4 — the executing node's own agent def; see `ReflectorDeps.agentDef`. */
   agentDef: AgentDefinition;
 };
@@ -97,7 +88,7 @@ export async function runReflectorBrainWrites(
 ): Promise<ReflectorBrainWriteOk | { ok: false }> {
   const {
     input, logger, deps, startEventId, forgeRoot, cycleId, projectName,
-    systemPrompt, prompt, cycleArchivePath, themesDir, startedAtMs, agentDef,
+    systemPrompt, prompt, startedAtMs, agentDef,
   } = opts;
   // Seam F4: this pass's own def (`reflector.ts` threads it) — used for the
   // spawn AND every emitted event's `skill`, never a hardcoded canonical one.
@@ -223,39 +214,11 @@ export async function runReflectorBrainWrites(
       initiativeId: input.initiativeId,
       parentEventId: startEventId,
       cause: 'brain-gate-failed',
-      detail: 'F-13 brain-first gate failed (zero brain reads) — reflection abandoned before retention/lint',
+      detail: 'F-13 brain-first gate failed (zero brain reads) — reflection abandoned before lint',
       skill: def.slug,
     });
     return { ok: false };
   }
-
-  // S6A — retention tagging. Compute retention tier from the cycle's events
-  // + the themes the reflector just wrote, then patch the archive's
-  // frontmatter (overwriting the agent's placeholder).
-  const retention = computeAndApplyRetention({
-    forgeRoot,
-    projectName,
-    cycleId,
-    cycleArchivePath,
-    themesDir,
-    logFilePath: logger.logFilePath,
-    sinceMs: startedAtMs,
-  });
-  logger.emit({
-    initiative_id: input.initiativeId,
-    parent_event_id: startEventId,
-    phase: 'reflection',
-    skill: def.slug,
-    event_type: 'log',
-    input_refs: [cycleArchivePath],
-    output_refs: [cycleArchivePath],
-    message: 'reflector.retention-assigned',
-    metadata: {
-      retention: retention.retention,
-      cited_by_count: retention.citedBy.length,
-      archive_patched: retention.patched,
-    },
-  });
 
   // R4-09-F5 — per-KB post-cycle health. Run each TOUCHED KB's declared
   // processes (ingest = regenerate the index so fresh themes are discoverable;
@@ -291,69 +254,11 @@ export async function runReflectorBrainWrites(
     });
   }
 
-  return { ok: true, costUsd, durationMs, resultSubtype, retention, toolUseSummary };
+  return { ok: true, costUsd, durationMs, resultSubtype, toolUseSummary };
 }
 
-/**
- * Compute retention + cited_by for this cycle and write them into the
- * archive frontmatter. Best-effort: a missing archive (the agent failed to
- * write it) is logged but does not block return — the retention value is
- * still useful telemetry on the reflector.end event.
- */
-function computeAndApplyRetention(opts: {
-  forgeRoot: string;
-  projectName: string;
-  cycleId: string;
-  cycleArchivePath: string;
-  themesDir: string;
-  logFilePath: string;
-  sinceMs: number;
-}): { retention: RetentionTag; citedBy: string[]; patched: boolean } {
-  const events = readEventLog(opts.logFilePath);
-  const themesWritten = listFreshThemes(opts.themesDir, opts.sinceMs);
-  const retention = assignRetention(events, themesWritten);
-  const citedBy = collectCitedBy({
-    forgeRoot: opts.forgeRoot,
-    projectName: opts.projectName,
-    cycleId: opts.cycleId,
-    sinceMs: opts.sinceMs,
-  });
-  const patched = patchArchiveFrontmatter(opts.cycleArchivePath, retention, citedBy);
-  return { retention, citedBy, patched };
-}
-
-/**
- * Read the structured event log and return parsed entries. Best-effort —
- * malformed lines are skipped, a missing file returns []. Same semantics
- * as the failure-classifier's reader (packages/flows/cycle.ts).
- */
-function readEventLog(logFilePath: string): EventLogEntry[] {
-  const out: EventLogEntry[] = [];
-  if (!existsSync(logFilePath)) return out;
-  let raw: string;
-  try {
-    raw = readFileSync(logFilePath, 'utf8');
-  } catch {
-    return out;
-  }
-  for (const line of raw.split('\n')) {
-    if (!line.trim()) continue;
-    try {
-      out.push(JSON.parse(line) as EventLogEntry);
-    } catch {
-      /* skip malformed line */
-    }
-  }
-  return out;
-}
-
-/**
- * List theme files the reflector wrote this pass (mtime >= sinceMs).
- * Returns minimal metadata for the retention heuristic. Exported: also used
- * by `reflector.ts`'s own post-write tail (reflection.json) so both agree on
- * ONE definition of "fresh".
- */
-export function listFreshThemes(themesDir: string, sinceMs: number): ThemeMeta[] {
+/** Paths of the theme files the reflector wrote this pass (mtime >= sinceMs), for reflection.json. */
+export function listFreshThemes(themesDir: string, sinceMs: number): string[] {
   if (!existsSync(themesDir)) return [];
   let entries: string[];
   try {
@@ -361,37 +266,15 @@ export function listFreshThemes(themesDir: string, sinceMs: number): ThemeMeta[]
   } catch {
     return [];
   }
-  const out: ThemeMeta[] = [];
+  const out: string[] = [];
   for (const file of entries) {
     if (!file.endsWith('.md')) continue;
     const full = resolve(themesDir, file);
     try {
-      const st = statSync(full);
-      if (st.mtimeMs < sinceMs) continue;
-      const raw = readFileSync(full, 'utf8');
-      out.push({ path: full, category: extractCategory(raw) });
+      if (statSync(full).mtimeMs >= sinceMs) out.push(full);
     } catch {
       /* skip */
     }
   }
   return out;
-}
-
-function extractCategory(themeBody: string): string | null {
-  // Minimal frontmatter extractor mirroring benchmarks/reflection/scoring.ts.
-  if (!themeBody.startsWith('---\n') && !themeBody.startsWith('---\r\n')) return null;
-  const end = themeBody.indexOf('\n---', 4);
-  if (end === -1) return null;
-  const block = themeBody.slice(4, end);
-  for (const line of block.split(/\r?\n/)) {
-    const m = line.match(/^category:\s*(.*)$/);
-    if (m) {
-      let v = m[1].trim();
-      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-        v = v.slice(1, -1);
-      }
-      return v || null;
-    }
-  }
-  return null;
 }

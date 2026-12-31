@@ -171,16 +171,22 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
   // guarantee itself is unweakened — it now has TWO declared exceptions
   // instead of one, and the other 5 kinds are still asserted turnSpec-less
   // exactly as before.
-  it('AT-R422-5 (W8-B5b: "community-refresh" retired): ADDITIVE-OPTIONAL, proven against the REAL repo — 5 of the 7 real session kinds still carry no turnSpec at all (loadSessionKinds/validateSessionKinds(REPO_ROOT) behaves EXACTLY as before for them); "authoring" and "kb-cleanup" are the TWO declared exceptions, each turnSpec deep-equaling its own ratified table exactly (kills an implementation that makes turnSpec required on every kind, that emits a finding merely for its absence on the OTHER 5, or that ships any exception with a turnSpec that drifts from its ratified table)', () => {
+  //
+  // UPDATED A THIRD TIME: "project-brain" left its bespoke runner for the
+  // generic turn runner, so it is the THIRD declared exception and its table
+  // is pinned below exactly like the other two. The other 4 kinds are still
+  // asserted turnSpec-less.
+  it('AT-R422-5 (W8-B5b: "community-refresh" retired): ADDITIVE-OPTIONAL, proven against the REAL repo — 4 of the 7 real session kinds still carry no turnSpec at all (loadSessionKinds/validateSessionKinds(REPO_ROOT) behaves EXACTLY as before for them); "authoring", "kb-cleanup" and "project-brain" are the THREE declared exceptions, each turnSpec deep-equaling its own ratified table exactly (kills an implementation that makes turnSpec required on every kind, that emits a finding merely for its absence on the OTHER 4, or that ships any exception with a turnSpec that drifts from its ratified table)', () => {
     const descs = loadSessionKinds(REPO_ROOT);
     assert.equal(descs.length, 7, `expected exactly 7 real session kinds (R4-16 "demo", R4-17 "onboarding", R4-21 "authoring", R4-19-F2 "kb-cleanup"; W6-CR-3's "community-refresh" was retired in W8-B5b), got ids: ${descs.map((d) => d.id).join(', ')}`);
-    // "authoring"/"kb-cleanup" are the turnSpec-bearing exceptions — excluded
-    // from the turnSpec-less loop below, so their real turnSpecs do not trip
-    // the negative-control assertion meant for the OTHER 5 kinds. W6-CR-3
+    // "authoring"/"kb-cleanup"/"project-brain" are the turnSpec-bearing
+    // exceptions — excluded from the turnSpec-less loop below, so their real
+    // turnSpecs do not trip the negative-control assertion meant for the
+    // OTHER 4 kinds. W6-CR-3
     // once added "community-refresh" as a third exception here; W8-B5b
     // retired that descriptor along with the kind.
     for (const d of descs) {
-      if (d.id === 'authoring' || d.id === 'kb-cleanup') continue;
+      if (d.id === 'authoring' || d.id === 'kb-cleanup' || d.id === 'project-brain') continue;
       assert.equal(
         (d as SessionKindDescriptor & { turnSpec?: unknown }).turnSpec,
         undefined,
@@ -201,7 +207,7 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
 
     // R4-19-F2 (this edit): the SECOND turnSpec consumer, kb-cleanup, gets
     // the exact same positive-control treatment as authoring above — its own
-    // ratified table (drafting→awaiting-approval→applied, mirroring the
+    // ratified table (awaiting-approval→applying→applied, mirroring the
     // literal shape pinned by this file's own "R4-19-F2 AT-1" below, kept as
     // an independent literal here rather than a cross-describe-block import
     // so this AT's assertion is not silently defeated by an unrelated edit
@@ -214,17 +220,14 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
         kindDir: '_kb-cleanup',
         style: 'agent',
         phases: [
-          { phase: 'drafting', step: 'agent', writes: ['plan'], next: 'awaiting-approval' },
-          // verdicts (W7-C2, superseding W6-B6's approve-only ruling): the
-          // full three-way branch — `revise` (feedback -> re-draft) and
-          // `reject` (-> the terminal `rejected` row below) joined per
-          // sessions-kinds-23. The approval gate ("no next" above) is
+          // verdicts: approve writes the parked draft; reject lands on the
+          // terminal `rejected` row below. The approval gate (no `next`) is
           // unchanged.
-          { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'revise', 'reject'] },
+          { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'reject'] },
           // W6-B4 adversarial-review fix: `applying` is the atomic-claim
           // marker `approveKbCleanup` (packages/knowledge/bridge-studio-kbs.ts) writes
           // SYNCHRONOUSLY before its one await, closing a live-reproduced
-          // double-drain race. Unreachable via `next` (same as `applied`
+          // double-apply race. Unreachable via `next` (same as `applied`
           // always has been) — `approveKbCleanup` is its only writer.
           { phase: 'applying', step: 'terminal' },
           { phase: 'applied', step: 'terminal' },
@@ -232,7 +235,7 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
           { phase: 'rejected', step: 'terminal' },
         ],
       },
-      `kb-cleanup's real turnSpec must deep-equal its ratified table (kindDir:_kb-cleanup, style:agent, drafting→awaiting-approval→applying→applied, plus a direct awaiting-approval→rejected terminal, with NO "next" on awaiting-approval — that absence is the approval gate), got: ${JSON.stringify(kbCleanup.turnSpec)}`,
+      `kb-cleanup's real turnSpec must deep-equal its ratified table (kindDir:_kb-cleanup, style:agent, awaiting-approval→applying→applied, plus a direct awaiting-approval→rejected terminal, with NO "next" on awaiting-approval — that absence is the approval gate), got: ${JSON.stringify(kbCleanup.turnSpec)}`,
     );
 
     const kbCleanupFindings = turnspecFindings(validateSessionKinds(REPO_ROOT)).filter((f) => f.object === 'session-kind:kb-cleanup');
@@ -240,7 +243,34 @@ describe('validateSessionKinds — turnSpec positive control + additive-optional
     // W6-CR-3 once added a THIRD turnSpec consumer here, "community-refresh"
     // (a 5-phase gathering→awaiting-review→committing→committed table with a
     // direct awaiting-review→rejected terminal). W8-B5b retired that
-    // descriptor along with the kind, so only the two consumers above remain.
+    // descriptor along with the kind.
+
+    // The THIRD turnSpec consumer, project-brain: its own table, as an
+    // independent literal. `briefing` and `awaiting-review` carry no `next`
+    // (the brief and the verdict are the operator's, written by the kind's
+    // routes); `analyzing` is the one agent step and declares the staging
+    // directory it may write; `committing` is the finalizer that files the
+    // themes in the central brain.
+    const projectBrain = byId(descs, 'project-brain');
+    assert.ok(projectBrain.turnSpec, 'expected the real "project-brain" descriptor to carry a turnSpec');
+    assert.deepEqual(
+      projectBrain.turnSpec,
+      {
+        kindDir: '_project-brain',
+        style: 'agent',
+        phases: [
+          { phase: 'briefing', step: 'noop', awaits: 'questions' },
+          { phase: 'analyzing', step: 'agent', writes: ['themes'], next: 'awaiting-review' },
+          { phase: 'awaiting-review', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'revise', 'reject'] },
+          { phase: 'committing', step: 'finalize', finalizer: 'commitToCentralBrain', next: 'committed' },
+          { phase: 'committed', step: 'terminal' },
+          { phase: 'abandoned', step: 'terminal' },
+        ],
+      },
+      `project-brain's real turnSpec must deep-equal its table, got: ${JSON.stringify(projectBrain.turnSpec)}`,
+    );
+    const projectBrainFindings = turnspecFindings(validateSessionKinds(REPO_ROOT)).filter((f) => f.object === 'session-kind:project-brain');
+    assert.deepEqual(projectBrainFindings, [], `expected zero turnspec-* findings for the real "project-brain" descriptor, got: ${JSON.stringify(projectBrainFindings)}`);
   });
 });
 

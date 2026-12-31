@@ -79,8 +79,7 @@ import { request as httpRequest } from 'node:http';
 import { URL } from 'node:url';
 
 import { startBridge } from '../../ui-bridge.ts';
-import { projectBrainSessionDir } from '../../../../packages/sessions/kinds/project-brain.ts';
-import type { ProjectBrainStatus } from '../../../../packages/sessions/kinds/project-brain.ts';
+import { projectBrainSessionDir, type ProjectBrainStatus } from '../../../../packages/sessions/tests/test-fixtures/project-brain-turn.ts';
 import { demoSessionDir } from '@forge/sessions';
 import type { DemoBuilderStatus } from '@forge/sessions';
 

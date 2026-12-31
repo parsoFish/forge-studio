@@ -50,9 +50,7 @@ function skillMd(slug: string, opts: { fanout?: boolean; phase?: string } = {}):
       ? [
           'fanout:',
           '  drivingArtifact: work-items',
-          '  isolation: worktree',
           '  concurrencyCap: 1',
-          '  perItemGate: item-declared',
         ]
       : []),
     'budgets: {}',

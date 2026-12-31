@@ -62,7 +62,6 @@ export type StudioPostContext = StudioContext & {
    */
   singleWiAllowedFor?: (changeClass: string) => boolean | null;
   broadcastArchitectChanged: () => void;
-  spawnArchitectTurnFn?: (forgeRoot: string, project: string, sessionId: string) => void;
 };
 
 /** The manifest-derived input the approve handler hands the release-finalize hook. */
@@ -83,7 +82,7 @@ export async function applyReviewVerdict(
     kind: 'approve' | 'send-back';
     rationale: string;
     acceptanceCriteria?: AcceptanceCriterion[];
-    /** forge-mfv5.1.43: the prose doors (blocking comments, gate notes) say so; any other send-back is typed and every criterion carries its check. */
+    /** forge-mfv5.1.43: the comment door (blocking review comments) says so; any other send-back is typed and every criterion carries its check. */
     derivedFrom?: 'comments';
     concernKind?: 'packaging' | 'code-fix';
     qualityGateCmd?: string[];
@@ -108,7 +107,7 @@ export async function applyReviewVerdict(
     sendJson(res, 400, { error: `unknown kind: ${kind}` }, origin);
     return;
   }
-  // forge-mfv5.1.28: both send-back doors' one boundary check, before any manifest or worktree access.
+  // forge-mfv5.1.28: the send-back's one boundary check, before any manifest or worktree access.
   const gateError = body.qualityGateCmd === undefined ? null : stringList('qualityGateCmd', body.qualityGateCmd, 64, 500);
   const scopeError = body.filesInScope === undefined ? null : stringList('filesInScope', body.filesInScope, 200, 500);
   const listError = gateError ?? scopeError;
@@ -426,7 +425,7 @@ export async function applyReviewVerdict(
     // Plan 2.7 — the structured send-back event. Appends to the SAME cycle's
     // events.jsonl the fix-loop drain re-claims (one lineage), carrying the
     // operator's feedback verbatim so send-backs are auditable from the event
-    // log alone. cycle-retention counts `reviewer.verdict.send-back`.
+    // log alone; a develop resume re-mints lost fix WIs from it.
     // Best-effort: the fix WIs are already compiled, so a logging failure must
     // not fail the verdict. The per-WI `pm.work-item-emitted` emits give the
     // run page its hex + drawer spec for each fix WI before dispatch

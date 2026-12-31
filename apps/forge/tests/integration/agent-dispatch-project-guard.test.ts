@@ -55,9 +55,7 @@ delete process.env.FORGE_PROJECTS_DIR;
  *  strings and `cmdAgentRun`'s own error text. */
 const CONTAINMENT_RE = /is not a valid project name|unsafe path segment|identity mismatch|containment|escapes/i;
 
-/** A slug that is NOT a standalone band agent (demo-agent / adversarial-review),
- *  so the dispatch reaches the injected `dispatch` seam rather than the
- *  band-agent standalone pipeline. */
+/** Any slug: the injected `dispatch` seam never looks it up in the roster. */
 const SLUG = 'some-agent';
 const RUN_ID = 'sec07-fixture-run';
 

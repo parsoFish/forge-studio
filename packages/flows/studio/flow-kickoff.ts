@@ -111,7 +111,7 @@ function headNode(nodes: readonly FlowNode[], edges: readonly FlowEdge[]): FlowN
 function headShape(head: FlowNode, agents: ReadonlyMap<string, AgentDefinition>): FlowHeadShape | null {
   const kind = resolveNodeKind(head, agents);
   if (kind === 'architect') return 'architect';
-  if (kind === 'unknown') return null;
+  if (kind === null) return null;
   const def = head.agent === undefined ? undefined : agents.get(head.agent);
   if (def?.phase === 'architect') return 'architect';
   if (def?.fanout?.drivingArtifact === 'work-items') return 'work-item-fanout';

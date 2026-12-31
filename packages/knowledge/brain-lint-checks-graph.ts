@@ -239,7 +239,7 @@ export function duplicateThemeFindings(files: string[]): Finding[] {
  * accumulated (e.g. the same lesson re-captured across cycles under a
  * slightly different title). Flag severity: a merge decision needs the fuller
  * content of both files, so this never gates — it only surfaces the pair for
- * a maintenance agent (`runBrainConsolidateNow`) to fold together.
+ * a fix turn or the operator to fold together.
  */
 export function checkDuplicateThemes(forgeRoot: string): Finding[] {
   const brainRoot = join(forgeRoot, 'brain');

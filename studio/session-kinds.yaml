@@ -105,6 +105,15 @@
 # legacyRoutes is deliberately [] as of W6-IA-8 — /project-brain/[sessionId]
 # moved to /sessions/project-brain/[sessionId] and its page directory is deleted
 # (see the "architect" descriptor above).
+#
+# turnSpec — the kind runs on the generic turn runner. `analyzing` is the one
+# agent turn: it reads the project repo (or, for a flow-and-band KB, the cycle
+# archives) and stages theme pages in `themes/`; `committing` files them into
+# the central brain. The operator's brief, verdicts and abandon are written by
+# this kind's own routes (packages/sessions/bridge-studio-project-brain.ts),
+# which the Studio panel calls: the generic affordance write route has no
+# handler for this kind and answers 501. `abandoned` is reached only through
+# the abandon route, never through a `next`.
 - id: project-brain
   agent: project-brain-builder
   title: Brain creation session
@@ -114,6 +123,16 @@
   artifact:
     kind: brain-structure
     label: Seeded structure
+  turnSpec:
+    kindDir: _project-brain
+    style: agent
+    phases:
+      - { phase: briefing, step: noop, awaits: questions }
+      - { phase: analyzing, step: agent, writes: [themes], next: awaiting-review }
+      - { phase: awaiting-review, step: noop, awaits: verdict, verdicts: [approve, revise, reject] }
+      - { phase: committing, step: finalize, finalizer: commitToCentralBrain, next: committed }
+      - { phase: committed, step: terminal }
+      - { phase: abandoned, step: terminal }
 
 # R4-16: id is "demo" — NOT "demo-builder" — because the bridge derives the
 # session dir as <projectsRoot>/<project>/_<descriptor.id>/<sessionId>, and
@@ -322,59 +341,42 @@
       # route's reject arm, never via any `next` edge).
       - { phase: rejected, step: terminal }
 
-# R4-19-F2 — the kb-cleanup session (brain-maintenance, cleanup-plan). Drafts
-# a reviewable cleanup plan from one KB's agent-tier brain-lint findings
-# (skills/brain-maintenance/SKILL.md) and stops for operator approval; a
-# separate route (POST /api/studio/kbs/:id/cleanup/apply) drains the
-# approved plan. legacyRoutes is deliberately [] — there was no predecessor
-# kb-cleanup session ROUTE at all before this initiative.
+# The kb-cleanup session (cleanup-plan). The KB drain mints it, already at
+# `awaiting-approval`, when a fix turn proposes a prose edit: the edit is
+# reverted, parked in the session as a draft with its diff, and waits for the
+# operator. Nothing else starts one. legacyRoutes is [] — it replaces no prior
+# Studio page.
+#
+# `agent: brain-fix` names the agent whose turn produced the parked edit.
 #
 # `id` MUST equal the `_<kindDir>` directory prefix without its leading
 # underscore (`kb-cleanup` <-> `_kb-cleanup`) — the bridge derives the
-# on-disk session dir as `<projectsRoot>/<project>/_<descriptor.id>/<sid>`
-# (cli/bridge-studio-sessions.ts) while the generic turn runner derives it
-# independently as `<projectRoot>/<turnSpec.kindDir>/<sid>`
-# (orchestrator/interactive-runner.ts's `resolveGuardedPath(projectRoot,
-# [turnSpec.kindDir, sessionId])`) — a mismatch here would silently split one
-# session across two different directories, one for reads and one for turns.
-#
-# `legacyRoutes: []` is legal per validateSessionKinds (an empty list is
-# never itself an error, AT-51) and, as above, honestly reflects that this
-# session replaces no prior Studio page.
+# on-disk session dir from the descriptor id while the generic turn runner
+# derives it independently from `turnSpec.kindDir`; a mismatch would silently
+# split one session across two directories.
 #
 # `awaiting-approval` deliberately declares NO `next` key at all — that
 # ABSENCE *is* the approval gate. The generic runner (runInteractiveTurn)
 # treats a `noop` phase as a true no-op: re-running the turn while a session
 # sits at `awaiting-approval` leaves `status.phase` (and the whole session
-# dir) byte-for-byte unchanged, so a duplicate/retried turn dispatch can
-# never auto-advance an unapproved plan into `applied`. `applied` is written
-# by exactly one caller — the dedicated apply route
-# (POST /api/studio/kbs/:id/cleanup/apply, and its generic W6-B4 sibling
-# POST /api/studio/sessions/kb-cleanup/:sid/awaiting-approval-verdict, both
-# funneling through the ONE shared `approveKbCleanup`,
-# cli/bridge-studio-kbs.ts) — after it independently checks
-# `phase === 'awaiting-approval'` itself; the ordinary turn-dispatch path
-# (`forge agent run kb-cleanup ...`) never writes it. Adding a `next` here
-# would silently defeat the whole approval-gate feature.
+# dir) byte-for-byte unchanged. `applied` is written by exactly one caller —
+# `approveKbCleanup` (packages/knowledge/bridge-studio-kbs.ts), reached through
+# POST /api/studio/sessions/kb-cleanup/:sid/awaiting-approval-verdict — after
+# it independently checks `phase === 'awaiting-approval'` itself. Adding a
+# `next` here would silently defeat the whole approval-gate feature.
 #
-# `applying` (W6-B4 adversarial-review fix, closing a live-reproduced
-# double-drain race): the ATOMIC CLAIM `approveKbCleanup` writes
-# SYNCHRONOUSLY — no `await` — the instant it observes `awaiting-approval`,
-# strictly BEFORE the awaited `enqueueConsolidate` drain runs. A second
-# concurrent approve then reads `applying`, not `awaiting-approval`, and
-# 409s instead of ALSO running the drain (the pre-fix repro: two concurrent
-# approves produced two independent `runBrainConsolidateNow` runs, two
-# `_brainfix-<runId>` log dirs). Like `applied`, this row is UNREACHABLE via
-# any `next` in this table (nothing points `next: applying` at it) —
-# `approveKbCleanup` is its only writer, exactly mirroring how `applied`
-# itself has always been written outside the `next` graph. `step: terminal`
-# here is not a claim that the session has finished (it has not — the very
-# next write is `applied`); it is the one TURN_STEPS value that makes
-# `deriveSessionAffordances` correctly derive ZERO affordances while a claim
-# is in flight, matching the row's real semantics ("nothing is currently
-# writable here") without inventing a fifth step kind.
+# `applying` (closing a live-reproduced double-apply race): the ATOMIC CLAIM
+# `approveKbCleanup` writes SYNCHRONOUSLY — no `await` — the instant it
+# observes `awaiting-approval`, strictly BEFORE the awaited draft write runs.
+# A second concurrent approve then reads `applying`, not `awaiting-approval`,
+# and 409s instead of ALSO applying. Like `applied`, this row is UNREACHABLE
+# via any `next` in this table — `approveKbCleanup` is its only writer.
+# `step: terminal` here is not a claim that the session has finished (it has
+# not — the very next write is `applied`); it is the one TURN_STEPS value that
+# makes `deriveSessionAffordances` correctly derive ZERO affordances while a
+# claim is in flight, without inventing a fifth step kind.
 - id: kb-cleanup
-  agent: brain-maintenance
+  agent: brain-fix
   title: KB cleanup session
   legacyRoutes: []
   stages: [brain]
@@ -386,16 +388,9 @@
     kindDir: _kb-cleanup
     style: agent
     phases:
-      - { phase: drafting, step: agent, writes: [plan], next: awaiting-approval }
-      # verdicts (W7-C2, sessions-kinds-23 — supersedes W6-B6's approve-only
-      # ruling): a cleanup plan the operator does not want now has real
-      # rejection semantics (`reject` -> the terminal `rejected` row below),
-      # and `revise` (feedback.md + phase -> drafting + the next
-      # brain-maintenance turn) lets a nearly-right plan be redrafted instead
-      # of applied-or-abandoned. The approval gate itself is unchanged —
-      # `awaiting-approval` still declares no `next`, and `applied` is still
-      # written only by approveKbCleanup.
-      - { phase: awaiting-approval, step: noop, awaits: verdict, verdicts: [approve, revise, reject] }
+      # verdicts: approve writes the parked draft; reject lands on the terminal
+      # `rejected` row below and writes nothing.
+      - { phase: awaiting-approval, step: noop, awaits: verdict, verdicts: [approve, reject] }
       - { phase: applying, step: terminal }
       - { phase: applied, step: terminal }
       # W7-C2 — reject's terminal landing row (generic write route only).

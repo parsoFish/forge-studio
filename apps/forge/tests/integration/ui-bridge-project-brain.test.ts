@@ -147,8 +147,8 @@ test('start without project → 400', async () => {
 });
 
 // ---------------------------------------------------------------------------
-// SPEC §5 amendment (wave-6 kickoff model-tier seam) — projectBrainAgentSpec
-// is strategy:fixed (sonnet), so the only legal modelTier is "sonnet".
+// SPEC §5 amendment (wave-6 kickoff model-tier seam) — the project-brain-builder
+// spec is strategy:fixed (sonnet), so the only legal modelTier is "sonnet".
 // ---------------------------------------------------------------------------
 
 test('POST /api/project-brain/start with modelTier:"sonnet" (equal to the fixed tier) is persisted into status.json', async () => {
@@ -177,7 +177,7 @@ test('POST /api/project-brain/start with an out-of-envelope modelTier ("opus") 4
 // reuse `invalidProjectRepoPath` (apps/forge/ui-bridge.ts, wrapping the shipped
 // SEC-02 guard `isContainedProjectRepoPath`). `project_repo_path` becomes the
 // `cwd` for a real agentic `runAgentTurn`
-// (packages/sessions/kinds/project-brain.ts). ATs below mirror
+// (packages/knowledge/project-brain-build.ts `buildAnalyzePlan`). ATs below mirror
 // EXACTLY the shape already pinned for the other three siblings (outside
 // path / symlinked-but-lexically-inside / relative / positive controls).
 //

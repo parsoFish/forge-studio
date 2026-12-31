@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 
 import { spawn } from 'node:child_process';
 
-import { spawnAgentTurn, spawnAgentDispatch } from '../../bridge-agent-dispatch.ts';
+import { spawnAgentTurn, spawnAgentDispatch, SPAWN_AGENT_SPECS, type SpawnableAgentId } from '../../bridge-agent-dispatch.ts';
 import { DispatchInFlight } from '@forge/kernel';
 
 let forgeRoot: string;
@@ -199,7 +199,7 @@ function writeEndedStubCli(root: string, aliveMs: number): void {
     [
       "import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';",
       "import { join } from 'node:path';",
-      "const sessionId = process.argv[4];", // argv: ['architect', 'run', sessionId, '--project', project]
+      "const sessionId = process.argv[5];", // argv: [node, cli.ts, 'agent', 'run', 'architect', sessionId, '--project', project]
       "const root = join(import.meta.dirname, '..', '..');",
       "writeFileSync(join(root, 'spawned.json'), JSON.stringify({ argv: process.argv.slice(2), pid: process.pid }));",
       "const logDir = join(root, '_logs', `_architect-${sessionId}`);",
@@ -222,7 +222,7 @@ function writeOpenStartStubCli(root: string): void {
     [
       "import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';",
       "import { join } from 'node:path';",
-      "const sessionId = process.argv[4];",
+      "const sessionId = process.argv[5];",
       "const root = join(import.meta.dirname, '..', '..');",
       "writeFileSync(join(root, 'spawned.json'), JSON.stringify({ argv: process.argv.slice(2), pid: process.pid }));",
       "const logDir = join(root, '_logs', `_architect-${sessionId}`);",
@@ -245,7 +245,7 @@ function writeDelayedStubCli(root: string, delayMs: number): void {
     [
       "import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';",
       "import { join } from 'node:path';",
-      "const sessionId = process.argv[4];",
+      "const sessionId = process.argv[5];",
       "const root = join(import.meta.dirname, '..', '..');",
       "writeFileSync(join(root, 'spawned.json'), JSON.stringify({ argv: process.argv.slice(2), pid: process.pid }));",
       "const logDir = join(root, '_logs', `_architect-${sessionId}`);",
@@ -392,4 +392,40 @@ test('row 206 (spawnAgentDispatch): two dispatches for one run id -> exactly one
 
   process.kill(spawnedPid, 'SIGTERM');
   await waitForExit(spawnedPid);
+});
+
+// ---------------------------------------------------------------------------
+// One dispatch road — every session kind the bridge can start is born as
+// `agent run <agent-id> <session-id> --project <name>`. Read off the REAL
+// child's own argv (the default stand-in writes it), over every key of the
+// real table, so a kind added tomorrow is held to the same road.
+// ---------------------------------------------------------------------------
+
+test('one dispatch road (REAL spawn): every spawnable agent is born as `agent run <agent-id> <session-id> --project <name>`', async () => {
+  const agentIds = Object.keys(SPAWN_AGENT_SPECS) as SpawnableAgentId[];
+  assert.ok(agentIds.length >= 5, `the table must hold every session kind the bridge starts, got ${agentIds.join(', ')}`);
+
+  const readSpawned = (): { argv: string[]; pid: number } | null => {
+    try { return JSON.parse(readFileSync(join(forgeRoot, 'spawned.json'), 'utf8')) as { argv: string[]; pid: number }; } catch { return null; }
+  };
+
+  for (const agentId of agentIds) {
+    const sessionId = `oneroad-${agentId}-${Date.now()}`;
+    rmSync(join(forgeRoot, 'spawned.json'), { force: true });
+
+    const outcome = spawnAgentTurn(forgeRoot, agentId, 'demoproj', sessionId);
+    assert.deepEqual(outcome, { ok: true, spawned: true }, `${agentId}: the dispatch must actually spawn, got ${JSON.stringify(outcome)}`);
+
+    await waitFor(() => readSpawned() !== null, 5000);
+    const spawned = readSpawned()!;
+    livePids.push(spawned.pid);
+    assert.deepEqual(
+      spawned.argv,
+      ['agent', 'run', agentId, sessionId, '--project', 'demoproj'],
+      `${agentId}: the child's own argv must be the one dispatch road, got ${JSON.stringify(spawned.argv)}`,
+    );
+
+    process.kill(spawned.pid, 'SIGTERM');
+    await waitForExit(spawned.pid);
+  }
 });

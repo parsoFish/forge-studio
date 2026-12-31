@@ -14,19 +14,17 @@
  * (frontmatter/category/links/index) scoped to fresh files, so it never touches
  * historical themes (no repo-wide lint-red) yet genuinely validates a project
  * KB's own writes (the shared `cycle-touched-themes` scan never walks
- * brain/projects/*). A KB that declares a `cmd`-shaped process instead gets the
- * R1-01-F1 invocation contract (KB root, run id, raw-material dir via env). The
+ * brain/projects/*). The
  * authoritative aggregate `lint_status` on the reflector result is still
  * produced by `runPostReflectionLint`, which runs AFTER this step so it
  * reflects the consolidate fixes.
  *
- * Every process is fail-loud, never fail-open: a non-zero cmd exit or a thrown
+ * Every process is fail-loud, never fail-open: a thrown
  * builtin surfaces as a `'failed'` status at `event_type: 'error'` (a declared
  * process that promises a guard must not silently report success), and one KB's
  * failure never aborts the others or the rest of the reflector pipeline.
  */
-import { execFileSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { lintThemeFiles, classify, type Finding } from './brain-lint.ts';
 import { applyAutoFixes } from './brain-fix-auto.ts';
@@ -59,8 +57,6 @@ export type KbHealthDeps = {
   regenerateBrainIndex?: (opts: { cwd: string }) => void;
   /** Load a KB descriptor; defaults to the real kb.yaml loader. */
   loadKbDescriptor?: (kbYamlPath: string) => KbDescriptor;
-  /** Run a `cmd`-shaped process (R1-01 invocation contract). */
-  runCmdProcess?: (cmd: string, ctx: CmdProcessContext) => number;
   /**
    * H8 — resolve a kbId to its `KbBackend`, the seam every per-KB read in this
    * module goes through (SPEC.md §4). Injected rather than imported-and-called
@@ -70,36 +66,9 @@ export type KbHealthDeps = {
   resolveBackend?: (forgeRoot: string, kbId: string) => KbBackend | null;
 };
 
-export type CmdProcessContext = {
-  /** Absolute KB root (the `brain/<id>` dir). */
-  kbRoot: string;
-  /** The reflect run's cycle id. */
-  runId: string;
-  /** The raw-material dir (`brain/cycles/_raw`). */
-  rawDir: string;
-  forgeRoot: string;
-};
-
 // The fresh-theme enumeration and the descriptor lookup that used to live here
 // are `KbBackend.freshThemeFiles` / `KbBackend.descriptorPath` (H8): both are
 // per-KB reads, and this module reaches a KB's store only through the seam.
-
-/** The default `cmd` process runner: exec with the R1-01-F1 invocation contract. */
-function defaultRunCmdProcess(cmd: string, ctx: CmdProcessContext): number {
-  const parts = cmd.trim().split(/\s+/);
-  const [bin, ...args] = parts;
-  try {
-    execFileSync(bin, args, {
-      cwd: ctx.forgeRoot,
-      env: { ...process.env, FORGE_KB_ROOT: ctx.kbRoot, FORGE_RUN_ID: ctx.runId, FORGE_RAW_DIR: ctx.rawDir },
-      stdio: 'ignore',
-    });
-    return 0;
-  } catch (err) {
-    const code = (err as { status?: number }).status;
-    return typeof code === 'number' ? code : 1;
-  }
-}
 
 /**
  * Run each touched KB's declared health processes. `candidateKbIds` are the KBs
@@ -117,15 +86,13 @@ export function runPostReflectionKbHealth(opts: {
   parentEventId?: string;
   deps?: KbHealthDeps;
 }): KbHealthResult {
-  const { forgeRoot, cycleId, candidateKbIds, sinceMs, logger, initiativeId, parentEventId } = opts;
+  const { forgeRoot, candidateKbIds, sinceMs, logger, initiativeId, parentEventId } = opts;
   const deps = opts.deps ?? {};
   const lintFn = deps.lintThemeFiles ?? lintThemeFiles;
   const autoFixFn = deps.applyAutoFixes ?? applyAutoFixes;
   const regenFn = deps.regenerateBrainIndex ?? ((o: { cwd: string }) => { regenerateBrainIndex(o); });
   const loadDescriptor = deps.loadKbDescriptor ?? loadKbDescriptor;
-  const runCmd = deps.runCmdProcess ?? defaultRunCmdProcess;
   const resolveBackend = deps.resolveBackend ?? tryGetKbBackend;
-  const rawDir = join(forgeRoot, 'brain', 'cycles', '_raw');
 
   const emit = (message: string, eventType: 'log' | 'error', metadata: Record<string, unknown>, outputRefs: string[] = []): void => {
     logger.emit({
@@ -179,31 +146,20 @@ export function runPostReflectionKbHealth(opts: {
         procs = null;
       }
     }
-    // `kbRoot` is only ever read by `runCmd`, and a `cmd`-shaped process can only
-    // be declared IN the descriptor — so when there is no descriptor there is no
-    // cmd process and no root to hand out. Deriving it from the descriptor's own
-    // location keeps the store's root from leaking out of the seam as a method.
-    const cmdCtx: CmdProcessContext = { kbRoot: yamlPath ? dirname(yamlPath) : '', runId: cycleId, rawDir, forgeRoot };
-    const builtinName = (impl: KbProcessImpl | undefined, dflt: string): string => (impl && 'builtin' in impl ? impl.builtin : dflt);
+    const builtinName = (impl: KbProcessImpl | undefined, dflt: string): string => impl?.builtin ?? dflt;
 
     // --- ingest ---
     let ingest: StepStatus = 'skipped';
     const ingestImpl = procs?.ingest;
-    if (ingestImpl && 'cmd' in ingestImpl) {
-      const rc = runCmd(ingestImpl.cmd, cmdCtx);
-      ingest = rc === 0 ? 'done' : 'failed';
-      emit('reflect.kb-ingest', ingest === 'failed' ? 'error' : 'log', { kb: kbId, impl: 'cmd', cmd: ingestImpl.cmd, exit: rc, fresh_themes: freshFiles.length });
-    } else {
-      try {
-        ensureIndexRegen();
-        ingest = indexRegenerated ? 'done' : 'failed';
-      } catch (err) {
-        ingest = 'failed';
-        emit('reflect.kb-ingest', 'error', { kb: kbId, impl: 'builtin', builtin: builtinName(ingestImpl, 'reflector-ingest'), error: err instanceof Error ? err.message : String(err) });
-      }
-      if (ingest !== 'failed') {
-        emit('reflect.kb-ingest', 'log', { kb: kbId, impl: 'builtin', builtin: builtinName(ingestImpl, 'reflector-ingest'), fresh_themes: freshFiles.length });
-      }
+    try {
+      ensureIndexRegen();
+      ingest = indexRegenerated ? 'done' : 'failed';
+    } catch (err) {
+      ingest = 'failed';
+      emit('reflect.kb-ingest', 'error', { kb: kbId, impl: 'builtin', builtin: builtinName(ingestImpl, 'reflector-ingest'), error: err instanceof Error ? err.message : String(err) });
+    }
+    if (ingest !== 'failed') {
+      emit('reflect.kb-ingest', 'log', { kb: kbId, impl: 'builtin', builtin: builtinName(ingestImpl, 'reflector-ingest'), fresh_themes: freshFiles.length });
     }
 
     // --- lint (real, per-fresh-file structural check) + consolidate ---
@@ -213,46 +169,31 @@ export function runPostReflectionKbHealth(opts: {
     let lint: LintStatus = 'skipped';
     const consolidateImpl = procs?.consolidate;
     const lintImpl = procs?.lint;
-    const cmdConsolidate = consolidateImpl && 'cmd' in consolidateImpl;
-    const cmdLint = lintImpl && 'cmd' in lintImpl;
 
-    // Builtin lint/consolidate share the structural findings; a cmd override
-    // for either replaces just that step.
+    // Lint and consolidate share the structural findings.
     let kbFindings: Finding[] | null = null;
     const computeFindings = (): Finding[] => lintFn(forgeRoot, freshFiles).map(classify);
 
     // consolidate
-    if (cmdConsolidate) {
-      const rc = runCmd((consolidateImpl as { cmd: string }).cmd, cmdCtx);
-      consolidate = rc === 0 ? 'done' : 'failed';
-      emit('reflect.kb-consolidate', consolidate === 'failed' ? 'error' : 'log', { kb: kbId, impl: 'cmd', cmd: (consolidateImpl as { cmd: string }).cmd, exit: rc });
-    } else {
-      try {
-        kbFindings = computeFindings();
-        const res = autoFixFn(forgeRoot, kbFindings);
-        consolidate = 'done';
-        emit('reflect.kb-consolidate', 'log', { kb: kbId, impl: 'builtin', builtin: builtinName(consolidateImpl, 'brain-fix'), applied: res.applied.length, skipped: res.skipped.length });
-      } catch (err) {
-        consolidate = 'failed';
-        emit('reflect.kb-consolidate', 'error', { kb: kbId, impl: 'builtin', builtin: builtinName(consolidateImpl, 'brain-fix'), error: err instanceof Error ? err.message : String(err) });
-      }
+    try {
+      kbFindings = computeFindings();
+      const res = autoFixFn(forgeRoot, kbFindings);
+      consolidate = 'done';
+      emit('reflect.kb-consolidate', 'log', { kb: kbId, impl: 'builtin', builtin: builtinName(consolidateImpl, 'brain-fix'), applied: res.applied.length, skipped: res.skipped.length });
+    } catch (err) {
+      consolidate = 'failed';
+      emit('reflect.kb-consolidate', 'error', { kb: kbId, impl: 'builtin', builtin: builtinName(consolidateImpl, 'brain-fix'), error: err instanceof Error ? err.message : String(err) });
     }
 
     // lint (final status, post-consolidate)
-    if (cmdLint) {
-      const rc = runCmd((lintImpl as { cmd: string }).cmd, cmdCtx);
-      lint = rc === 0 ? 'clean' : 'flagged';
-      emit('reflect.kb-lint', lint === 'flagged' ? 'error' : 'log', { kb: kbId, impl: 'cmd', cmd: (lintImpl as { cmd: string }).cmd, exit: rc });
-    } else {
-      try {
-        const post = computeFindings();
-        const errors = post.filter((f) => f.category === 'error').length;
-        lint = errors > 0 ? 'flagged' : 'clean';
-        emit('reflect.kb-lint', lint === 'flagged' ? 'error' : 'log', { kb: kbId, impl: 'builtin', builtin: builtinName(lintImpl, 'forge-brain-lint'), result: lint, error_findings: errors, fresh_themes: freshFiles.length });
-      } catch (err) {
-        lint = 'failed';
-        emit('reflect.kb-lint', 'error', { kb: kbId, impl: 'builtin', builtin: builtinName(lintImpl, 'forge-brain-lint'), error: err instanceof Error ? err.message : String(err) });
-      }
+    try {
+      const post = computeFindings();
+      const errors = post.filter((f) => f.category === 'error').length;
+      lint = errors > 0 ? 'flagged' : 'clean';
+      emit('reflect.kb-lint', lint === 'flagged' ? 'error' : 'log', { kb: kbId, impl: 'builtin', builtin: builtinName(lintImpl, 'forge-brain-lint'), result: lint, error_findings: errors, fresh_themes: freshFiles.length });
+    } catch (err) {
+      lint = 'failed';
+      emit('reflect.kb-lint', 'error', { kb: kbId, impl: 'builtin', builtin: builtinName(lintImpl, 'forge-brain-lint'), error: err instanceof Error ? err.message : String(err) });
     }
 
     emit('reflect.kb-health', lint === 'failed' || ingest === 'failed' || consolidate === 'failed' ? 'error' : 'log', { kb: kbId, fresh_themes: freshFiles.length, ingest, consolidate, lint });

@@ -9,8 +9,8 @@
  * against each other — so it is checked HERE instead, structurally, and this
  * file is the reason the header can make that trade.
  *
- * It is also the union half of the §15.77 lesson: `AT-7` read `AGENT_RUNNERS`
- * alone and each kind fell out of it at the moment it ported. The last clause
+ * It is also the union half of the §15.77 lesson: `AT-7` once read a single
+ * table and each kind fell out of it at the moment it ported. The last clause
  * asserts the two dispatch tables are DISJOINT and that their union is the
  * whole set of ported kinds, so a kind added to one and forgotten by an
  * enumerator over the other is visible here.
@@ -62,11 +62,13 @@ describe('FIX_KIND_RUNNERS conformance', () => {
     const overlap = fixIds.filter((id) => sessionIds.includes(id));
     assert.deepEqual(overlap, [], 'a kind in both tables would be dispatched twice, differently');
 
-    // The six kinds ruling 60 ports. This is the UNION an enumerator must read
+    // The kinds ruling 60 ported that still have a row: project-brain was the
+    // sixth and now runs on the generic turn runner, from its row of
+    // studio/session-kinds.yaml. This is the UNION an enumerator must read
     // — reading either table alone is the AT-7 failure mode.
     assert.deepEqual(
       [...sessionIds, ...fixIds].sort(),
-      ['architect', 'brain-fix', 'demo-builder', 'instructions', 'preflight-fix', 'project-brain'],
+      ['architect', 'brain-fix', 'demo-builder', 'instructions', 'preflight-fix'],
       'the union of the two tables is the ported set; a new kind joins exactly one',
     );
   });

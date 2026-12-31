@@ -92,8 +92,8 @@ export function deriveAgentSpec(skillPathFromRoot: string, root = FORGE_ROOT): P
     allowedTools: def.allowedTools,
     disallowedTools: def.disallowedTools,
     // SPEC §1: carry the SKILL.md runtime.sdk through to the spec so the
-    // orchestrator can spawn the phase on a non-claude runtime. Previously
-    // dropped here; resolveSdkId gates it at the dev-loop call site.
+    // spawn can refuse a runtime with no usable adapter. `resolveSdkId` does
+    // that in `runAgent` and in the developer loop.
     sdk: def.runtime.sdk,
     // SPEC §5: omit the key entirely for strategy:fixed (never
     // set to `undefined`) so the M0 frontmatter-regression literal-equality
@@ -160,7 +160,7 @@ export type AgentCapabilityDescriptor = {
    * R2-03-F2 — true iff the agent declares a `fanout:` block (dispatches one
    * instance per driving-artifact item). A surfaced FACT: lint rejects a node
    * whose `fanOut` targets a non-fanout-capable agent, and the builder gates
-   * the fanout toggle on it. The full fanout block (driving artifact, isolation,
+   * the fanout toggle on it. The full fanout block (driving artifact,
    * cap) rides on the AgentDefinition itself, already spread onto the wire.
    */
   fanoutCapable: boolean;

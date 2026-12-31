@@ -7,8 +7,7 @@
  * `renderToStaticMarkup`, so this file pins the extracted PURE gating
  * predicate instead — the same "pin the extracted pure/testable piece"
  * precedent as `./roadmap-develop-start-ceiling.ts`
- * (`resolveDevelopStartCeilingToSend`) and `./kb-consolidate.ts`
- * (`deriveKbBandOptions`).
+ * (`resolveDevelopStartCeilingToSend`).
  *
  * ═══════════════════════════════════════════════════════════════════════
  * ASSUMED EXPORTS from `./project-showcase.ts` (module does NOT exist yet —

@@ -48,12 +48,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/contract/band-agent-standalone-parity.test.ts",
-    "kind": "stem",
-    "cited": "agent-run.test",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/contract/bridge-studio-residual-containment.test.ts",
     "kind": "path",
     "cited": "cli/bridge-studio-kbs.test.ts",
@@ -183,18 +177,6 @@
     "file": "apps/forge/tests/integration/bridge-studio-hooks.test.ts",
     "kind": "stem",
     "cited": "skill-library",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/bridge-studio-kb-ingest-activity.test.ts",
-    "kind": "path",
-    "cited": "cli/bridge-studio-kbs.test.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/bridge-studio-kb-ingest-activity.test.ts",
-    "kind": "stem",
-    "cited": "bridge-studio-kbs.test",
     "count": 1
   },
   {
@@ -381,12 +363,6 @@
     "file": "apps/forge/tests/integration/ui-bridge-demo-generations.test.ts",
     "kind": "stem",
     "cited": "demo-builder-runner",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts",
-    "kind": "path",
-    "cited": "cli/bridge-studio-kbs.test.ts",
     "count": 1
   },
   {
@@ -981,12 +957,6 @@
     "file": "apps/studio/tests/contract/studio-client.test.ts",
     "kind": "path",
     "cited": "forge-ui/app/knowledge/new/page.tsx",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/studio-client.test.ts",
-    "kind": "path",
-    "cited": "forge-ui/app/knowledge/page.tsx",
     "count": 1
   },
   {
@@ -1590,12 +1560,6 @@
     "count": 1
   },
   {
-    "file": "packages/agents/design.md",
-    "kind": "path",
-    "cited": "packages/sessions/studio/session-kinds.test.ts",
-    "count": 1
-  },
-  {
     "file": "packages/agents/failure-classifier.ts",
     "kind": "path",
     "cited": "docs/adr/429-quota.md",
@@ -1809,12 +1773,6 @@
     "file": "packages/flows/bridge-studio-runs-review.ts",
     "kind": "stem",
     "cited": "demo-fix-loop",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/bridge-studio-runs.ts",
-    "kind": "stem",
-    "cited": "architect-runner",
     "count": 1
   },
   {
@@ -2241,7 +2199,7 @@
     "file": "packages/knowledge/bridge-studio-kb-routes-lifecycle.ts",
     "kind": "stem",
     "cited": "studio-path-guard",
-    "count": 2
+    "count": 1
   },
   {
     "file": "packages/knowledge/bridge-studio-kb-routes-maintenance.ts",
@@ -2270,12 +2228,6 @@
   {
     "file": "packages/knowledge/bridge-studio-kbs.ts",
     "kind": "path",
-    "cited": "cli/bridge-studio-affordances.ts",
-    "count": 3
-  },
-  {
-    "file": "packages/knowledge/bridge-studio-kbs.ts",
-    "kind": "path",
     "cited": "orchestrator/studio/registry.ts",
     "count": 1
   },
@@ -2289,12 +2241,6 @@
     "file": "packages/knowledge/bridge-studio-kbs.ts",
     "kind": "stem",
     "cited": "studio-path-guard",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/cycle-retention.ts",
-    "kind": "path",
-    "cited": "docs/planning/2026-05-20-refinement/06-reflect.md",
     "count": 1
   },
   {
@@ -2322,12 +2268,6 @@
     "count": 1
   },
   {
-    "file": "packages/knowledge/kb-job-state.ts",
-    "kind": "stem",
-    "cited": "brain-fix-runner",
-    "count": 1
-  },
-  {
     "file": "packages/knowledge/project-brain-build.ts",
     "kind": "path",
     "cited": "orchestrator/project-brain-builder-runner.ts",
@@ -2350,12 +2290,6 @@
     "kind": "path",
     "cited": "tests/contract/routes-table.test.ts",
     "count": 1
-  },
-  {
-    "file": "packages/knowledge/routes.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
   },
   {
     "file": "packages/knowledge/routes.ts",
@@ -2427,12 +2361,6 @@
     "file": "packages/knowledge/tests/integration/bridge-studio-kbs-maintenance.test.ts",
     "kind": "stem",
     "cited": "bridge-studio-kbs.test",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/tests/integration/bridge-studio-kbs-maintenance.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
     "count": 1
   },
   {
@@ -2782,12 +2710,6 @@
     "kind": "stem",
     "cited": "skill-library",
     "count": 2
-  },
-  {
-    "file": "packages/library/tests/integration/hook-runtime.test.ts",
-    "kind": "stem",
-    "cited": "agent-run.test",
-    "count": 1
   },
   {
     "file": "packages/library/tests/integration/hook-scan.test.ts",
@@ -3183,7 +3105,7 @@
     "file": "packages/sessions/interactive-runner.ts",
     "kind": "stem",
     "cited": "interactive-runner.test",
-    "count": 2
+    "count": 1
   },
   {
     "file": "packages/sessions/interactive-session.ts",
@@ -3255,12 +3177,6 @@
     "file": "packages/sessions/kinds/instructions.ts",
     "kind": "path",
     "cited": "packages/sessions/instructions-runner.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/kinds/project-brain.ts",
-    "kind": "path",
-    "cited": "orchestrator/project-brain-builder-runner.ts",
     "count": 1
   },
   {
@@ -3762,21 +3678,9 @@
     "count": 1
   },
   {
-    "file": "scripts/journey-residue-sweep.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/architect-runner.ts",
-    "count": 2
-  },
-  {
     "file": "scripts/lane-lsp.test.ts",
     "kind": "stem",
     "cited": "e2e-journey",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/boot-studio.mjs",
-    "kind": "stem",
-    "cited": "e2e-deadpaths",
     "count": 1
   },
   {
@@ -3798,60 +3702,6 @@
     "count": 1
   },
   {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "path",
-    "cited": "docs/known-gaps.md",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "orchestrator/architect-runner.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "orchestrator/initiative-id.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "scripts/e2e-journey.mjs",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "scripts/lib/journey-fixtures.mjs",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 3
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "stem",
-    "cited": "journey-fixtures",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-runtime.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 5
-  },
-  {
     "file": "scripts/lib/post-run-boundary.mjs",
     "kind": "stem",
     "cited": "e2e-journey",
@@ -3868,12 +3718,6 @@
     "kind": "path",
     "cited": "scripts/shared-ac.ts",
     "count": 1
-  },
-  {
-    "file": "scripts/perf-snapshot.mjs",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 2
   },
   {
     "file": "scripts/post-run-boundary.test.ts",
@@ -3927,18 +3771,6 @@
     "file": "scripts/stories/story-wait-schema.mjs",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "skills/brain-maintenance/brain-maintenance.test.ts",
-    "kind": "path",
-    "cited": "cli/brain-lint.ts",
-    "count": 3
-  },
-  {
-    "file": "skills/brain-maintenance/brain-maintenance.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/skill-path.ts",
     "count": 1
   },
   {

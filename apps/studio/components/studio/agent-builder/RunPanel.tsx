@@ -74,7 +74,7 @@ import { deriveRunGating, runStateOf } from '@/lib/run-panel-gating';
 // It renders first in `.col-right` (app/agents/[id]/page.tsx) and sticks
 // there, so the one control this page exists for cannot be scrolled away
 // behind the YAML preview and the readiness list. Same idiom as the
-// GateBar's fixed verdict bar and DemoReviewSurface's sticky verdict form —
+// DemoReviewSurface's sticky verdict form —
 // the existing prior art for "a control that would otherwise sit arbitrarily
 // far down normal flow", not a new pattern.
 //

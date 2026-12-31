@@ -22,8 +22,7 @@ import {
  * sessions-kinds-14). Rendered on /artifact when `runId='_architect-<sid>'`.
  *
  * ONE control set: the PlanGate (Approve / Send back / Reject) is the only gate
- * an architect plan renders, and only while the session awaits a verdict — the
- * page never mounts the generic GateBar for an architect id. Every other phase
+ * an architect plan renders, and only while the session awaits a verdict. Every other phase
  * renders an honest status line, a link back to the owning session (the
  * interview questions live there), and the plan itself read-only whenever the
  * session has one — a committed / rejected / drafting session is never an

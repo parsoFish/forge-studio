@@ -46,7 +46,7 @@ interactivity: Fully autonomous.
 allowed-tools: [Read, Grep]
 disallowed-tools: [Bash]
 budgets:
-  iterationCap: 15
+  maxTurns: 15
 ---
 
 Process body here.
@@ -83,7 +83,7 @@ interactivity: Fully autonomous.
 allowed-tools: [Read, Grep]
 disallowed-tools: [Bash]
 budgets:
-  iterationCap: 15
+  maxTurns: 15
 ---
 
 Process body here.
@@ -270,10 +270,10 @@ describe('loadAgentDefinition', () => {
     assert.deepEqual(def.disallowedTools, ['Bash']);
   });
 
-  it('parses budgets.iterationCap', () => {
+  it('parses budgets.maxTurns', () => {
     const p = writeAgentFixture('budgets-agent', AGENT_FIXTURE);
     const def = loadAgentDefinition(p);
-    assert.equal(def.budgets.iterationCap, 15);
+    assert.equal(def.budgets.maxTurns, 15);
   });
 
   it('parses body content', () => {
@@ -286,21 +286,6 @@ describe('loadAgentDefinition', () => {
     const p = writeAgentFixture('path-agent', AGENT_FIXTURE);
     const def = loadAgentDefinition(p);
     assert.equal(def.path, p);
-  });
-
-  it('parses executor when present', () => {
-    const p = writeAgentFixture(
-      'executor-agent',
-      AGENT_FIXTURE.replace('phase: tester', 'phase: tester\nexecutor: pm'),
-    );
-    const def = loadAgentDefinition(p);
-    assert.equal(def.executor, 'pm');
-  });
-
-  it('executor absent → undefined', () => {
-    const p = writeAgentFixture('no-executor-agent', AGENT_FIXTURE);
-    const def = loadAgentDefinition(p);
-    assert.equal(def.executor, undefined);
   });
 });
 
@@ -1232,17 +1217,17 @@ binding: { kind: flow, ref: forge-develop }
 desc: Accumulated cross-cycle patterns and retros.
 processes:
   lint: { builtin: forge-brain-lint }
-  ingest: { cmd: "./scripts/custom-ingest.sh" }
+  ingest: { builtin: custom-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: search, readers: [planner, reflector] }
+  usage: { readers: [planner, reflector] }
 `;
     const p = writeFixture('kb-full-processes.yaml', full);
     const kb = loadKbDescriptor(p);
     assert.deepEqual(kb.processes, {
       lint: { builtin: 'forge-brain-lint' },
-      ingest: { cmd: './scripts/custom-ingest.sh' },
+      ingest: { builtin: 'custom-ingest' },
       consolidate: { builtin: 'brain-fix' },
-      usage: { readSurface: 'search', readers: ['planner', 'reflector'] },
+      usage: { readers: ['planner', 'reflector'] },
     });
   });
 
@@ -1255,7 +1240,7 @@ processes:
   lint: { builtin: forge-brain-lint }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: navigation-index, readers: [planner] }
+  usage: { readers: [planner] }
   extra: { builtin: bogus }
 `;
     const p = writeFixture('kb-unknown-process-key.yaml', bad);
@@ -1269,7 +1254,7 @@ processes:
     );
   });
 
-  it('throws when a process obligation is neither {builtin} nor {cmd}', () => {
+  it('throws when a process obligation is not exactly {builtin} (a `cmd` beside it, or alone)', () => {
     const bad = `id: cycles
 name: Cycle Patterns
 binding: { kind: flow, ref: forge-develop }
@@ -1278,25 +1263,12 @@ processes:
   lint: { builtin: forge-brain-lint, cmd: also-here }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: navigation-index, readers: [planner] }
+  usage: { readers: [planner] }
 `;
     const p = writeFixture('kb-bad-process-shape.yaml', bad);
-    assert.throws(() => loadKbDescriptor(p));
-  });
-
-  it('throws when processes.usage.readSurface is invalid', () => {
-    const bad = `id: cycles
-name: Cycle Patterns
-binding: { kind: flow, ref: forge-develop }
-desc: Accumulated cross-cycle patterns and retros.
-processes:
-  lint: { builtin: forge-brain-lint }
-  ingest: { builtin: reflector-ingest }
-  consolidate: { builtin: brain-fix }
-  usage: { readSurface: bogus-surface, readers: [planner] }
-`;
-    const p = writeFixture('kb-bad-read-surface.yaml', bad);
-    assert.throws(() => loadKbDescriptor(p));
+    assert.throws(() => loadKbDescriptor(p), /processes\.lint must be exactly \{builtin\}/);
+    const cmdOnly = writeFixture('kb-cmd-process.yaml', bad.replace('{ builtin: forge-brain-lint, cmd: also-here }', '{ cmd: ./lint.sh }'));
+    assert.throws(() => loadKbDescriptor(cmdOnly), /processes\.lint must be exactly \{builtin\}/);
   });
 
   it('throws when processes.usage.readers contains an invalid role', () => {
@@ -1308,7 +1280,7 @@ processes:
   lint: { builtin: forge-brain-lint }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: navigation-index, readers: [planner, bogus-role] }
+  usage: { readers: [planner, bogus-role] }
 `;
     const p = writeFixture('kb-bad-reader-role.yaml', bad);
     assert.throws(() => loadKbDescriptor(p));
@@ -1327,7 +1299,7 @@ describe('resolveKbProcesses', () => {
       lint: { builtin: 'forge-brain-lint' },
       ingest: { builtin: 'reflector-ingest' },
       consolidate: { builtin: 'brain-fix' },
-      usage: { readSurface: 'navigation-index', readers: ['planner', 'reflector'] },
+      usage: { readers: ['planner', 'reflector'] },
     });
   });
 
@@ -1344,7 +1316,6 @@ desc: Project-scoped patterns.
     );
     const resolved = resolveKbProcesses(kb);
     assert.deepEqual(resolved.usage, {
-      readSurface: 'navigation-index',
       readers: ['planner', 'reflector', 'dev-loop', 'reviewer'],
     });
   });
@@ -1361,7 +1332,7 @@ desc: Forge engineering knowledge.
       ),
     );
     const resolved = resolveKbProcesses(kb);
-    assert.deepEqual(resolved.usage, { readSurface: 'navigation-index', readers: ['planner', 'reflector'] });
+    assert.deepEqual(resolved.usage, { readers: ['planner', 'reflector'] });
   });
 
   it('descriptor with explicit processes resolves to its own declared values, not defaults', () => {
@@ -1370,15 +1341,15 @@ name: Cycle Patterns
 binding: { kind: flow, ref: forge-develop }
 desc: Accumulated cross-cycle patterns and retros.
 processes:
-  lint: { cmd: ./custom-lint.sh }
+  lint: { builtin: custom-lint }
   ingest: { builtin: reflector-ingest }
   consolidate: { builtin: brain-fix }
-  usage: { readSurface: search, readers: [reflector] }
+  usage: { readers: [reflector] }
 `;
     const kb = loadKbDescriptor(writeFixture('kb-resolve-full.yaml', full));
     const resolved = resolveKbProcesses(kb);
-    assert.deepEqual(resolved.lint, { cmd: './custom-lint.sh' });
-    assert.deepEqual(resolved.usage, { readSurface: 'search', readers: ['reflector'] });
+    assert.deepEqual(resolved.lint, { builtin: 'custom-lint' });
+    assert.deepEqual(resolved.usage, { readers: ['reflector'] });
   });
 });
 
@@ -1420,9 +1391,9 @@ describe('serializeKbDescriptor round-trip', () => {
         desc: 'A test KB with explicit processes.',
         processes: {
           lint: { builtin: 'forge-brain-lint' },
-          ingest: { cmd: './custom-ingest.sh' },
+          ingest: { builtin: 'custom-ingest' },
           consolidate: { builtin: 'brain-fix' },
-          usage: { readSurface: 'search', readers: ['planner', 'dev-loop'] },
+          usage: { readers: ['planner', 'dev-loop'] },
         },
         path: '/unused',
       };
@@ -1434,20 +1405,6 @@ describe('serializeKbDescriptor round-trip', () => {
     });
   }
 
-  it('omits backend when undefined, includes it when present', () => {
-    const kb: KbDescriptor = {
-      id: 'test-backend',
-      name: 'Test Backend',
-      binding: { kind: 'unique' },
-      desc: 'A test KB.',
-      backend: 'filesystem',
-      path: '/unused',
-    };
-    const yamlStr = serializeKbDescriptor(kb);
-    assert.ok(yamlStr.includes('backend'));
-    const reloaded = loadKbDescriptor(writeFixture('kb-rt-backend.yaml', yamlStr));
-    assert.equal(reloaded.backend, 'filesystem');
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2049,11 +2006,11 @@ describe('R2-03-F2 fanout block round-trip', () => {
   it('parses a fanout: block and survives load → serialize → load', () => {
     const withFanout = AGENT_FIXTURE.replace(
       /^brainAccess:/m,
-      'fanout:\n  drivingArtifact: work-items\n  isolation: worktree\n  concurrencyCap: 2\n  perItemGate: item-declared\nbrainAccess:',
+      'fanout:\n  drivingArtifact: work-items\n  concurrencyCap: 2\nbrainAccess:',
     );
     const p = writeAgentFixture('fanout-agent', withFanout);
     const original = loadAgentDefinition(p);
-    assert.deepEqual(original.fanout, { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 2, perItemGate: 'item-declared' });
+    assert.deepEqual(original.fanout, { drivingArtifact: 'work-items', concurrencyCap: 2 });
 
     const rtDir = join(tmpDir, 'fanout-agent-rt');
     mkdirSync(rtDir, { recursive: true });
@@ -2072,7 +2029,7 @@ describe('R2-03-F2 fanout block round-trip', () => {
 describe('serializeAgentDefinition empty budgets round-trip', () => {
   it('agent without budget fields survives load→serialize→load with all budget fields undefined', () => {
     const noBudgets = AGENT_FIXTURE.replace(
-      /^budgets:\n  iterationCap: 15\n/m,
+      /^budgets:\n  maxTurns: 15\n/m,
       '',
     );
     const p = writeAgentFixture('no-budgets-agent', noBudgets);
@@ -2080,9 +2037,6 @@ describe('serializeAgentDefinition empty budgets round-trip', () => {
 
     // All budget fields should be undefined → deepEqual {}
     assert.deepEqual(original.budgets, {
-      iterationFloor: undefined,
-      iterationCap: undefined,
-      maxTurnsPerIteration: undefined,
       wedgeKillMs: undefined,
       maxTurns: undefined,
       maxBudgetUsd: undefined,

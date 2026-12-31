@@ -30,13 +30,11 @@ import assert from 'node:assert/strict';
 import {
   mkdirSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
   symlinkSync,
   linkSync,
-  existsSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -102,16 +100,6 @@ before(async () => {
     symlinksUnavailable = true;
   }
 
-  // ---- Shape (c): brain/guidkb/ REAL, _guidance/ -> outside dir (WRITE) ---
-  const guidkbOutsideGuidance = newOutsideDir('kb-guidkb-outside-guidance-');
-  mkdirSync(join(forgeRoot, 'brain', 'guidkb'), { recursive: true });
-  writeFileSync(join(forgeRoot, 'brain', 'guidkb', 'kb.yaml'), 'id: guidkb\nname: Guid KB\nbinding: { kind: unique }\ndesc: d\n');
-  try {
-    symlinkSync(guidkbOutsideGuidance, join(forgeRoot, 'brain', 'guidkb', '_guidance'), 'dir');
-  } catch {
-    symlinksUnavailable = true;
-  }
-
   // ---- Shape (d-file): brain/leafkb/ REAL, themes/planted.md -> outside file
   const leafkbOutsideFile = newOutsideDir('kb-leafkb-outside-file-');
   writeFileSync(join(leafkbOutsideFile, 'secret.md'), '# Planted\n\nSECRET-MARKER-LEAFKB-c88d2\n');
@@ -142,15 +130,6 @@ before(async () => {
   writeFileSync(join(forgeRoot, 'brain', 'dangkb', 'kb.yaml'), 'id: dangkb\nname: Dang KB\nbinding: { kind: unique }\ndesc: d\n');
   try {
     symlinkSync(dangkbTarget, join(forgeRoot, 'brain', 'dangkb', 'profile.md'));
-  } catch {
-    symlinksUnavailable = true;
-  }
-
-  // ---- Shape (d-cross-object): brain/evilalias -> brain/realkb (same root) --
-  mkdirSync(join(forgeRoot, 'brain', 'realkb'), { recursive: true });
-  writeFileSync(join(forgeRoot, 'brain', 'realkb', 'kb.yaml'), 'id: realkb\nname: Real KB\nbinding: { kind: unique }\ndesc: d\n');
-  try {
-    symlinkSync(join(forgeRoot, 'brain', 'realkb'), join(forgeRoot, 'brain', 'evilalias'), 'dir');
   } catch {
     symlinksUnavailable = true;
   }
@@ -290,33 +269,6 @@ test('(b) RED: GET /api/studio/kbs/testkb leaks an outside theme title through a
 });
 
 // ---------------------------------------------------------------------------
-// Shape (c): brain/guidkb/ REAL, _guidance/ -> outside dir — THE HEADLINE
-// WRITE REPRO. An arbitrary-file-write primitive via the guidance POST route.
-// ---------------------------------------------------------------------------
-
-test('(c) RED (headline repro): POST /api/studio/kbs/guidkb/guidance writes THROUGH the symlinked _guidance/ into the outside dir', async (t) => {
-  if (skipIfNoSymlinks(t)) return;
-  const guidkbOutsideGuidance = outsideDirs.find((d) => d.includes('kb-guidkb-outside-guidance-'))!;
-  const before_ = readdirSync(guidkbOutsideGuidance).sort();
-
-  const payload = 'ATTACKER-PAYLOAD-GUIDANCE-WRITE-71ac9';
-  const { status } = await post('/api/studio/kbs/guidkb/guidance', { text: payload });
-
-  const after_ = readdirSync(guidkbOutsideGuidance).sort();
-  assert.deepEqual(
-    after_,
-    before_,
-    `no new file may be created inside the outside directory the _guidance/ symlink points at — status was ${status}, before=${JSON.stringify(before_)}, after=${JSON.stringify(after_)}. Today: bridge-studio-kbs.ts's lexical path-guard (\`resolve(guidanceDir).startsWith(kbDir+sep)\`) is on the UNRESOLVED path and cannot detect that _guidance/ itself is a symlink; writeFileSync follows it straight through to the outside dir.`,
-  );
-
-  // Belt-and-suspenders: no file anywhere outside brain/ carries the payload.
-  for (const f of after_) {
-    const contents = readFileSync(join(guidkbOutsideGuidance, f), 'utf8');
-    assert.ok(!contents.includes(payload), `no outside file may carry the attacker payload — found in ${f}`);
-  }
-});
-
-// ---------------------------------------------------------------------------
 // Shape (d-file): brain/leafkb/themes/planted.md -> outside secret file
 // ---------------------------------------------------------------------------
 
@@ -354,33 +306,6 @@ test('(d-file) FIXED (amendment round): GET /api/studio/kbs/leafkb/nodes/planted
   );
 });
 
-
-// ---------------------------------------------------------------------------
-// Shape (d-cross-object): brain/evilalias -> brain/realkb (SAME root, real kb)
-// ---------------------------------------------------------------------------
-
-test('(d-cross-object) accidental-pass (regression lock, NOT a containment pin): POST guidance on evilalias does not write into realkb\'s _guidance/', async (t) => {
-  if (skipIfNoSymlinks(t)) return;
-  // ACCIDENT NAMED: identical dirent-type-filtering accident as shape (a) —
-  // `evilalias` is itself a symlinked top-level directory entry, so
-  // loadKbDescriptors' subDirs() filter (`e.isDirectory()` false for a
-  // symlink) excludes it; the guidance route's `kbs.find(k => k.id ===
-  // 'evilalias')` never matches and it 404s before the (also-vulnerable)
-  // lexical _guidance path-guard is ever reached. A plain "is the resolved
-  // path under brain/" check would NOT have caught this (it genuinely is,
-  // since evilalias resolves inside realkb which is inside brain/) — what
-  // actually blocks it here is an unrelated directory-listing accident, not
-  // any identity check.
-  const realkbGuidanceDir = join(forgeRoot, 'brain', 'realkb', '_guidance');
-  const before_ = existsSync(realkbGuidanceDir) ? readdirSync(realkbGuidanceDir).sort() : [];
-
-  const { status, text } = await post('/api/studio/kbs/evilalias/guidance', { text: 'cross-object payload' });
-  assert.equal(status, 404, `expected the accidental 404 (unknown kb: evilalias), got ${status}: ${text}`);
-
-  const after_ = existsSync(realkbGuidanceDir) ? readdirSync(realkbGuidanceDir).sort() : [];
-  assert.deepEqual(after_, before_, "realkb's _guidance/ must be untouched");
-});
-
 // ---------------------------------------------------------------------------
 // `..`-normalization across the KB routes — a regression lock on the FIRST
 // layer (SLUG_RE), not a containment pin (this layer is already closed).
@@ -401,11 +326,8 @@ test('".."-normalization: raw and percent-encoded ".." ids are rejected (400) on
     const getNode = await get(`/api/studio/kbs/${id}/nodes/x`);
     assert.ok(getNode.status === 400 || getNode.status === 404, `GET /kbs/${id}/nodes/x: expected 400/404, got ${getNode.status}`);
 
-    const guidance = await post(`/api/studio/kbs/${id}/guidance`, { text: 'x' });
-    assert.equal(guidance.status, 400, `POST /kbs/${id}/guidance: expected 400, got ${guidance.status}`);
 
-
-    const maintenance = await post(`/api/studio/kbs/${id}/maintenance`, { op: 'lint' });
+    const maintenance = await post(`/api/studio/kbs/${id}/maintenance`, { op: 'index' });
     assert.equal(maintenance.status, 400, `POST /kbs/${id}/maintenance: expected 400, got ${maintenance.status}`);
   }
 

@@ -21,10 +21,10 @@ silently guessing a default profile.
 the integrate band asks it how to show a change and validates the answer by
 name; with none bound the band keeps the checkpoints it derives.
 
-## API (12 values)
+## API (11 values)
 
 | the station executor | `createPhaseExecutor` · `createProjectGate` · `defaultRunClosure` · `registeredBandIds` |
-| bands the assembly binds statically | `reconcileReflectFeedback` · `rerunReflector` · `runAdversarialReview` · `runReflector` · `runReleaseFinalize` |
+| bands the assembly binds statically | `reconcileReflectFeedback` · `rerunReflector` · `runReflector` · `runReleaseFinalize` |
 | the docs class's merge-boundary verb | `runDocsGate` |
 | D-47 coverage the Kickoff gate re-reports | `uncoveredAcceptanceCriteria` |
 | D-47's runnable span, a verdict comment's gate (D-20) | `firstRunnableSpan` |
@@ -59,7 +59,8 @@ rather than route a demo-capture-heavy import through this package's main
 door.
 
 `@forge/stations/testing` exports `settleWiOutcome`/`assertOutcomesSettled`/
-`WiOutcome` (`phases/developer-loop.ts`), `runProjectManager`/`PmQueryFn`
+`WiOutcome` (`phases/developer-loop.ts`), `runAdversarialReview`
+(`phases/adversarial-review.ts`), `runProjectManager`/`PmQueryFn`
 (`phases/project-manager.ts`), `NodeExecutor`/`integrateDeliveryFailure`
 (`phases/executor-table.ts`, beyond what the main door already exports from
 that file), `deriveDemoModel` (`phases/derive-demo-model.ts`),

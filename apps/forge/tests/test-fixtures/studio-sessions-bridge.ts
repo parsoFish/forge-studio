@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { startBridge } from '../../ui-bridge.ts';
 import { serializeManifest } from '@forge/flows';
 import { guardedWriteSessionStatus } from '../../../../packages/sessions/session-status-io.ts';
-import type { ProjectBrainStatus } from '../../../../packages/sessions/kinds/project-brain.ts';
+import type { ProjectBrainStatus } from '../../../../packages/sessions/tests/test-fixtures/project-brain-turn.ts';
 
 /** The bridge's own mutable state. It lives HERE, with the `before()` that
  *  assigns it, because a module cannot assign through an import binding —
@@ -209,7 +209,7 @@ before(async () => {
   writeMalformedContractProjectFixture(projectsRoot, 'malformedcontractproj');
 
   // R4-19-F2 — the kb-cleanup read-branch's "kb_id no longer resolves" fixture.
-  writeSkillAgent(forgeRoot, 'brain-maintenance');
+  writeSkillAgent(forgeRoot, 'brain-fix');
   writeCleanupSessionWithUnresolvableKb(logsRoot, 'demoproj', KB_CLEANUP_UNRESOLVABLE_SESSION);
 
   // R4-19-F2 WI-4c BLOCKER fix — the companion RESOLVABLE-kb_id fixture (the

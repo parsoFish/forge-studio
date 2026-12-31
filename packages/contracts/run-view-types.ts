@@ -44,7 +44,7 @@ export type Run = {
   flowId: string;
   initiativeId: string;
   initiative: string;
-  project?: string;                  // the manifest's project slug (GateBar)
+  project?: string;                  // the manifest's project slug
   architectSessionId?: string;       // the architect session that produced this initiative
   status: RunStatus;
   origin: 'architect' | 'human-directed' | 'triggered';
@@ -58,7 +58,7 @@ export type Run = {
   completedAt?: string;              // the real cycle-completion instant (W6-RV-2)
   phases: Record<string, RunPhaseStatus>;
   phaseMeta: Record<string, RunPhaseMeta>;
-  artifactsReady: Partial<Record<'plan' | 'work-items' | 'pr' | 'demo' | 'verdict' | 'reflection', 'view' | 'gate'>>;
+  artifactsReady: Partial<Record<'plan' | 'work-items' | 'pr' | 'demo' | 'verdict' | 'reflection', 'view'>>;
   gate?: string;
   gateNote?: string;
   /** Parked at the Kickoff gate — `isAwaitingKickoff` (bead forge-mfv5.1.25), derived once here. */

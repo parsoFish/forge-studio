@@ -13,9 +13,8 @@
  * The subagent-spawn tool reaches a general-purpose subagent with full tools,
  * and it must be named under BOTH the SDK's own permission-machinery name
  * (`Task`) and the name this harness surfaces the same tool as (`Agent`, from
- * the JSON-Schema `AgentInput` type). `skills/brain-maintenance/SKILL.md` was
- * the first skill to work that out by hand; its frontmatter comment carries the
- * belt-and-braces rationale in full.
+ * the JSON-Schema `AgentInput` type). One skill worked that out by hand first;
+ * denying both names is belt and braces.
  *
  * WHY IT IS A LINT AND NOT JUST A SWEEP. W8-C2a added the two names to all 19
  * roster skills that were missing them. A hand sweep rots the moment skill #31
@@ -100,7 +99,7 @@ function toolFenceFinding(skillMdPath: string, id: string, objectId: string): Fi
     check: 'skill-tool-fence/task-agent-not-disallowed',
     message: `Skill "${id}" declares tool frontmatter but its disallowed-tools list omits ${missing
       .map((n) => `"${n}"`)
-      .join(' and ')} — allowed-tools is advisory only (no production spawn site sets options.tools), so disallowed-tools is the only real fence against this skill reaching the subagent-spawn tool. Add ${TOOL_FENCE_REQUIRED_NAMES.join(', ')} to "disallowed-tools:" in ${id}/SKILL.md, or, if this skill genuinely needs to spawn a subagent, leave it out and add a frontmatter comment explaining why (see skills/brain-maintenance/SKILL.md for the model), or set "tool-fence-exempt: true" when the SKILL.md is composer-managed and a comment would not survive re-serialization.`,
+      .join(' and ')} — allowed-tools is advisory only (no production spawn site sets options.tools), so disallowed-tools is the only real fence against this skill reaching the subagent-spawn tool. Add ${TOOL_FENCE_REQUIRED_NAMES.join(', ')} to "disallowed-tools:" in ${id}/SKILL.md, or, if this skill genuinely needs to spawn a subagent, leave it out and add a frontmatter comment explaining why, or set "tool-fence-exempt: true" when the SKILL.md is composer-managed and a comment would not survive re-serialization.`,
   };
 }
 
@@ -111,8 +110,7 @@ function toolFenceFinding(skillMdPath: string, id: string, objectId: string): Fi
  * — the only real fence against the subagent-spawn tool, since `allowed-
  * tools` is advisory-only and no spawn site sets the SDK's `tools` option.
  * Both names: `Task` (SDK permission-machinery name) and `Agent` (this
- * harness's external name for the same tool) — see
- * `skills/brain-maintenance/SKILL.md`'s frontmatter comment for the model.
+ * harness's external name for the same tool).
  * A skill that genuinely needs to spawn one stays out of this sweep with
  * its own comment explaining why — a human call this lint can't make; it
  * only keeps that pattern from silently regressing.

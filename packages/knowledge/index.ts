@@ -78,6 +78,7 @@ export {
   buildAnalyzePlan,
   commitProjectBrain,
   listStagedThemes,
+  projectBrainTurnPlan,
 } from './project-brain-build.ts';
 export type { ProjectBrainCommitInput } from './project-brain-build.ts';
 
@@ -86,10 +87,6 @@ export { acquireBrainWriteLease, BrainWriteLeaseContentionError, reapDeadBrainWr
 
 // --- KB validation (the studio-lint entry point) -----------------------------
 export { validateKb } from './studio/validate-kb.ts';
-
-// --- cycle retention --------------------------------------------------------
-export { assignRetention, collectCitedBy, patchArchiveFrontmatter } from './cycle-retention.ts';
-export type { RetentionTag, ThemeMeta } from './cycle-retention.ts';
 
 // --- the HTTP route table ---------------------------------------------------
 export { knowledgeRoutes } from './routes.ts';

@@ -203,12 +203,6 @@ describe('validateFlow — node-executor (R2-01-F2; descriptor-sourced R2-02-F3)
     assert.ok(!findings.some((x) => x.check === 'node-executor'));
   });
 
-  it('node references an interactive agent that DOES declare an executor (a phase agent) → no node-executor finding', () => {
-    const phaseAgent = makeAgent({ slug: 'my-agent', surface: 'interactive', executor: 'pm' });
-    const findings = validateFlow(makeFlow(), makeAgentMap(phaseAgent));
-    assert.ok(!findings.some((x) => x.check === 'node-executor'));
-  });
-
   it('node references an unknown agent slug → no node-executor finding (agent-ref already covers it)', () => {
     const flow = makeFlow({
       nodes: [{ id: 'step-a', agent: 'ghost-agent' }, { id: 'gate', gate: 'verdict' }],
@@ -382,7 +376,7 @@ describe('validateFlow — fan-out', () => {
   });
 
   it('node with fanOut and matching inbound artifact on a fanout-capable agent → no fan-out/capability finding', () => {
-    const fanoutAgent = makeAgent({ fanout: { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1 } });
+    const fanoutAgent = makeAgent({ fanout: { drivingArtifact: 'work-items', concurrencyCap: 1 } });
     const flow = makeFlow({
       nodes: [
         { id: 'pm', agent: 'my-agent' },

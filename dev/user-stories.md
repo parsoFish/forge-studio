@@ -79,7 +79,7 @@
 
 | id | tier | title | actor trigger | beats | outcome | surfaces | packages | evidence today | in S1–S9 |
 |---|---|---|---|---|---|---|---|---|---|
-| T-01 | 1 | Maintain a KB: lint → drain → consolidate → review the diff | "the KB has a backlog; show me what changed" | open KB → drain-to-green (lint → auto-fix → agent-fix per residual → re-lint) → consolidate / dedupe → rendered diff → merge or cancel | lint-clean, consolidated KB; never a silent write | `/knowledge` | knowledge | PR #164 drain-to-green; R4-19-F2 PR #132 (dup themes, dangling edges); `knowledge.mjs` maintain/cleanup beats real; `forge brain lint` 12 checks | S6 ("drain shows a rendered diff"); knowledge contract test ⚑ 5 sub-endpoints → one op |
+| T-01 | 1 | Maintain a KB: lint → drain → review the diff | "the KB has a backlog; show me what changed" | open KB → drain-to-green (lint → auto-fix → agent-fix per residual → re-lint) → rendered diff of each parked prose edit → approve or reject | lint-clean KB; never a silent write | `/knowledge` | knowledge | PR #164 drain-to-green; R4-19-F2 PR #132 (dup themes, dangling edges); `knowledge.mjs` maintain/cleanup beats real; `forge brain lint` 12 checks | S6 ("drain shows a rendered diff"); knowledge contract test ⚑ 5 sub-endpoints → one op |
 | T-02 | 1 | See last cycle's reflect theme change this cycle's plan | "prove learning compounds" | run N reflects (one-shot, optional by class) → theme written → run N+1 plan cites it → Studio shows the read | closed loop visible on one screen | `/artifact?type=reflection`, `/knowledge`, plan gate | factory, knowledge, apps/studio | R4-09 reflect implemented; planner read mandated by policy; the visible trace is M5's own exit criterion (unmet); `/artifact?type=reflection&mode=gate` operator interview ⚑ (spec §5: reflect is one-shot) | S6 (brain-index event) + S10 (reflect beat, run twice) + M5 exit table |
 | T-03 | 3 | Mark stale knowledge historical (never delete) | a one-shot note aged out | `status: historical` → stays queryable, deprioritised | noise down, history kept | none (script) | knowledge | M0 Lane C scripted sweep (172 files); a practice, not a feature | none |
 | T-04 | 1 | Edit a project's process clauses (test / demo / release) | tooling changed | contract page → edit clause → save → preflight re-runs | declared processes match reality, checked mechanically | `/projects/[id]` | projects | R1 partial (R1-03 in-progress, R1-04 planned) | S3 (regenerate) + S1 (onboard); projects contract test (preflight C1–C10) |
@@ -124,7 +124,7 @@ S1–S9 unchanged, plus **one** promotion:
 | sessions | demo-builder session kind `/sessions/demo/*` (R-11) | exists for the retired demo-agent; keep only if S1/S3's demoProcess fix beat needs it |
 | flows | R6-01 F2 liveness strip / F3 activity verdict | unbuilt; build only if an S4/S10 beat needs them |
 | flows | `/api/recovery/*` without a page + `docs/operator-journey.md` `/recovery` claim | keep routes, fix the doc (M0-C) |
-| knowledge | `/active-job`, `/consolidate/active`, `/ingest-activity`, `/cleanup/start`, `/maintenance` (T-01) | one drain/maintain operation in `routes.ts` |
+| knowledge | `/active-job`, `/maintenance` (T-01) | one drain/maintain operation in `routes.ts` |
 | knowledge | `KbBackend` plural (T-05) | H8 |
 | projects | `preflight/fix-agent` + `fix-auto` (R-12) | one `fix` with a mode |
 | projects | secrets UI, settings page (O-02, O-03) | never build — file conventions by design |

@@ -81,7 +81,6 @@ vi.mock('@/lib/studio-client', () => ({
   fetchStudioKbs: vi.fn(async () => []),
   fetchStudioSessions: vi.fn(async () => []),
   fetchRun: vi.fn(async () => null),
-  startKbCleanup: vi.fn(),
   startOnboardingSession: vi.fn(),
   KB_SEEDING_ANCHOR_PREFIX: '.kb-',
 }));

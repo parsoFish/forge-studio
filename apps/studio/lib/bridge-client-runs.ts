@@ -370,32 +370,9 @@ export async function fetchDemoModel(cycleId: string): Promise<DemoModel | null>
   return bridgeReadOr404<DemoModel>(`/api/artifact/${encodeURIComponent(cycleId)}/demo.json`);
 }
 
-// ---- Run + gate write endpoints (M3-4) ----------------------------------
+// ---- Run write endpoints (M3-4) -----------------------------------------
 
 /** Resume a failed run (wraps forge requeue --resume-from=integrate). */
 export async function resumeRun(runId: string): Promise<{ ok: boolean; error?: string }> {
   return bridgePost(`/api/runs/${encodeURIComponent(runId)}/resume`);
-}
-
-/** Post a gate verdict for a run (approve or send-back). */
-export async function postGate(
-  runId: string,
-  gateId: string,
-  verdict: 'approve' | 'send-back',
-  /**
-   * W6-SW-3 (sweep C8#1): `project` is required by the bridge for
-   * gateId==='plan' (applyPlanVerdict 400s without it) — GateBar passes it
-   * whenever it has one resolved for a plan gate.
-   *
-   * W6-SW-3 (reviewer HIGH): `kind` is required alongside `verdict:'send-back'`
-   * for gateId==='plan' — the route maps `kind` from `verdict` only for
-   * 'approve'|'revise'|'reject', so a bare send-back falls through to
-   * `kind:''` and 400s. See lib/gate-verdict-body.ts's `buildGateVerdictBody`.
-   */
-  options?: { notes?: string; rationale?: string; acceptanceCriteria?: unknown[]; project?: string; kind?: string; derivedFrom?: 'comments' },
-): Promise<{ ok: boolean; error?: string }> {
-  return bridgePost(`/api/runs/${encodeURIComponent(runId)}/gates/${encodeURIComponent(gateId)}`, {
-    verdict,
-    ...options,
-  });
 }

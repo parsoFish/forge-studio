@@ -1169,7 +1169,6 @@ function plantOrphanedProjectBrain(forgeRoot: string, id: string): void {
       name: `${id} (project)`,
       binding: { kind: 'project', ref: id },
       desc: `Per-project brain for ${id} — directly planted for a lint-measurement AT, no project.json anywhere.`,
-      backend: 'filesystem',
       path: '',
     }),
   );

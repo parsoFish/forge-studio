@@ -135,8 +135,8 @@ export type Agent = {
   /**
    * agents-15 (forge-6gv.5.1) — SKILL.md-authored metadata the Definition
    * Preview needs: the skill frontmatter `description`, studio-roster
-   * visibility `library`, launch `surface`, and declared flow-engine
-   * `executor` kind (mirrors `@forge/contracts`'s `AgentDefinition`).
+   * visibility `library` and launch `surface` (mirrors `@forge/contracts`'s
+   * `AgentDefinition`).
    * `description` is a REQUIRED server field but stays optional on this
    * client type — same "optional on the TYPE, always-real off the parser"
    * discipline `provenance` documents just above, so pre-existing hand-built
@@ -145,7 +145,6 @@ export type Agent = {
   description?: string;
   library?: boolean;
   surface?: string;
-  executor?: string;
   /**
    * agents-15 (forge-6gv.5.1) — the agent's full declared budgets block
    * (`@forge/contracts`'s `AgentBudgets`, reused rather than re-declared —
@@ -177,12 +176,10 @@ export function parseCapability(raw: unknown): AgentCapabilityDescriptor | undef
 /** R2-03-F2 — carry the raw AgentDefinition.fanout block through; undefined if absent/malformed. */
 export function parseFanout(raw: unknown): AgentFanout | undefined {
   const f = raw as Partial<AgentFanout> | undefined;
-  if (!f || typeof f.drivingArtifact !== 'string' || typeof f.isolation !== 'string') return undefined;
+  if (!f || typeof f.drivingArtifact !== 'string') return undefined;
   return {
     drivingArtifact: f.drivingArtifact,
-    isolation: f.isolation,
     ...(typeof f.concurrencyCap === 'number' ? { concurrencyCap: f.concurrencyCap } : {}),
-    ...(typeof f.perItemGate === 'string' ? { perItemGate: f.perItemGate } : {}),
   };
 }
 
@@ -201,9 +198,6 @@ export function parseBudgets(raw: unknown): AgentBudgets | undefined {
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const b = raw as Record<string, unknown>;
   return {
-    ...(typeof b['iterationFloor'] === 'number' ? { iterationFloor: b['iterationFloor'] } : {}),
-    ...(typeof b['iterationCap'] === 'number' ? { iterationCap: b['iterationCap'] } : {}),
-    ...(typeof b['maxTurnsPerIteration'] === 'number' ? { maxTurnsPerIteration: b['maxTurnsPerIteration'] } : {}),
     ...(typeof b['wedgeKillMs'] === 'number' ? { wedgeKillMs: b['wedgeKillMs'] } : {}),
     ...(typeof b['maxTurns'] === 'number' ? { maxTurns: b['maxTurns'] } : {}),
     ...(typeof b['maxBudgetUsd'] === 'number' ? { maxBudgetUsd: b['maxBudgetUsd'] } : {}),
@@ -262,7 +256,6 @@ export function parseAgentDefinition(raw: unknown): Agent {
     description:    typeof r['description']   === 'string'  ? r['description']   : '',
     library:        typeof r['library']       === 'boolean' ? r['library']       : undefined,
     surface:        typeof r['surface']       === 'string'  ? r['surface']       : undefined,
-    executor:       typeof r['executor']      === 'string'  ? r['executor']      : undefined,
     allowedTools:   Array.isArray(r['allowedTools'])    ? (r['allowedTools']    as string[]) : [],
     disallowedTools:Array.isArray(r['disallowedTools']) ? (r['disallowedTools'] as string[]) : [],
     capability:     parseCapability(r['capability']),
@@ -303,7 +296,7 @@ export function parseAgentDefinition(raw: unknown): Agent {
  * Exists because `/api/studio/agents`' roster (`fetchStudioAgents`) filters
  * out every `library: false` agent (`@forge/agents`'s
  * `isStudioAgent`) — every kickoff-only system agent (demo-builder,
- * instructions-creator, brain-maintenance, creation-agent,
+ * instructions-creator, creation-agent,
  * project-brain-builder) sets that flag, so NONE of them were ever
  * resolvable through the roster. This type/fetch pair resolves ONE agent
  * directly against the bridge's UNFILTERED per-slug capability route

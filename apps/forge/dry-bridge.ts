@@ -152,8 +152,6 @@ export const HAND_ROUTE_CLASSIFICATION: readonly RouteClassification[] = [
     reason: 'spawnArchitectTurn — StuckWarning re-run; re-spawns the existing session as-is (no round/answers mutation), the agent turn is skipped with marker + event' },
   { method: 'POST', route: '/api/plan-verdict', classification: 'stub-actions', guard: 'spawn-helper',
     reason: 'applyPlanVerdict → spawnArchitectTurn — marker on approve/revise (reject never spawns); no RouteEntry — still an if-chain arm' },
-  { method: 'POST', route: '/api/runs/:id/gates/plan', classification: 'stub-actions', guard: 'spawn-helper',
-    reason: 'same handler as /api/plan-verdict (applyPlanVerdict); no RouteEntry — still an if-chain arm' },
   // Row 206 (forge-8vfn.8.5.56) — the generic question-form/verdict
   // affordance route (`/api/studio/sessions/:kind/:id/:affordance`) is the
   // one dispatching write surface for instructions' briefing/answer/verdict
@@ -172,15 +170,11 @@ export const HAND_ROUTE_CLASSIFICATION: readonly RouteClassification[] = [
     reason: 'spawnAgentDispatch (R2-01-F3 generic run host) — validation + runId proceed; the agent dispatch is skipped with marker + event' },
   { method: 'POST', route: '/api/studio/authoring/start', classification: 'stub-actions', guard: 'spawn-helper',
     reason: 'spawnAgentTurn (R4-21 phase 2 — the authoring session, riding the generic runInteractiveTurn spine) — the session dir, status.json and prompt.md are REAL bookkeeping and still land; only the agent turn is skipped with marker + event, exactly as the generic run host above' },
-  { method: 'POST', route: '/api/studio/kbs/:id/cleanup/start', classification: 'stub-actions', guard: 'spawn-helper',
-    reason: 'spawnAgentTurn (R4-19-F2 — the kb-cleanup session, riding the generic runInteractiveTurn spine) — the session dir, status.json (kb_id/kb_binding/findings) are REAL bookkeeping and still land; only the agent turn is skipped with marker + event, exactly as the authoring row above' },
 
   // ---- stub-actions: verdict-approve / reflect-answer special cases — no
   // RouteEntry (still if-chain arms in apps/forge/ui-bridge.ts) --------------
   { method: 'POST', route: '/api/verdict', classification: 'stub-actions',
     reason: 'approve path proceeds (state transition + artifact writes) but skips runReleaseFinalize/mergePr/finalizeAfterMerge — the exact incident actions' },
-  { method: 'POST', route: '/api/runs/:id/gates/verdict', classification: 'stub-actions',
-    reason: 'same handler as /api/verdict (applyReviewVerdict)' },
   { method: 'POST', route: '/api/reflect/:cycleId/answer', classification: 'stub-actions', action: 'spawn-agent',
     reason: 'feedback bookkeeping proceeds; reflector rerun is the skipped agent turn' },
 
@@ -195,7 +189,7 @@ export const HAND_ROUTE_CLASSIFICATION: readonly RouteClassification[] = [
   // exact-match the bare RouteEntry path). ------------------------------------
   { method: 'POST', route: '/api/studio/kbs/:id/maintenance (op=fix-agent)', classification: 'refuse', action: 'spawn-agent', guard: 'route',
     reason: 'spawnBrainFix dispatches a real agent-fix turn' },
-  { method: 'POST', route: '/api/studio/kbs/:id/maintenance (op=lint|fix-auto|index)', classification: 'exempt-local', reason: 'local brain lint/fix/index only' },
+  { method: 'POST', route: '/api/studio/kbs/:id/maintenance (op=index)', classification: 'exempt-local', reason: 'local brain index only' },
 
   // ---- exempt-local: no RouteEntry (still if-chain arms) -------------------
   { method: 'POST', route: '/api/develop/start', classification: 'exempt-local', reason: 'manifest move only' },

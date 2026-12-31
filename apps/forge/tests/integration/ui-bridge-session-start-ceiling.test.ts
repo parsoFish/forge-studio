@@ -7,15 +7,15 @@
  * with `budgets: {}` and no ceiling field, so with FORGE_COST_CEILING_USD unset
  * nothing bounded them. `turnBudgetUsd` already caps every turn at
  * `status.costCeilingUsd` minus the session's spend, so stamping the status IS
- * the enforcement; these tests pin the stamp per start route (all seven session
- * kinds) and the refusal.
+ * the enforcement; these tests pin the stamp per start route (every session
+ * kind an operator starts) and the refusal.
  *
  * The bridge runs DRY (FORGE_DRY_BRIDGE + FORGE_ARCHITECT_NO_SPAWN) on a tmp
  * forge root, so nothing spawns even if a refusal were broken (M7 §6.16).
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -26,7 +26,6 @@ import { startBridge } from '../../ui-bridge.ts';
 const CSRF = { 'content-type': 'application/json', 'x-forge-csrf': '1' };
 const ENV = 'FORGE_COST_CEILING_USD';
 const PROJECT = 'demoproj';
-const KB = 'ceiling-kb';
 
 type StartRoute = {
   readonly kind: string;
@@ -43,7 +42,6 @@ const ROUTES: readonly StartRoute[] = [
   { kind: 'demo', slug: 'demo-builder', kindDir: '_demo', path: '/api/demo-builder/start', body: { project: PROJECT, mode: 'create' } },
   { kind: 'onboarding', slug: 'onboarding-agent', kindDir: '_onboarding', path: '/api/studio/onboarding/start', body: { project: PROJECT } },
   { kind: 'authoring', slug: 'creation-agent', kindDir: '_authoring', path: '/api/studio/authoring/start', body: { project: PROJECT, prompt: 'a skill that does x' } },
-  { kind: 'kb-cleanup', slug: 'brain-maintenance', kindDir: '_kb-cleanup', path: `/api/studio/kbs/${KB}/cleanup/start`, body: {} },
 ];
 
 let forgeRoot: string;
@@ -62,10 +60,6 @@ before(async () => {
   }
   mkdirSync(join(forgeRoot, '_logs'), { recursive: true });
   mkdirSync(join(forgeRoot, 'projects', PROJECT), { recursive: true });
-  const kbDir = join(forgeRoot, 'brain', KB);
-  mkdirSync(join(kbDir, 'themes'), { recursive: true });
-  mkdirSync(join(kbDir, '_raw'), { recursive: true });
-  writeFileSync(join(kbDir, 'kb.yaml'), `id: ${KB}\nname: Ceiling KB\nbinding: { kind: project, ref: ${PROJECT} }\ndesc: fixture\n`, 'utf8');
   ({ url, close } = await startBridge({ forgeRoot, port: 0 }));
 });
 
@@ -141,7 +135,6 @@ test('refusal: an agent with no budget and no env ceiling -> 409 by name, nothin
     }
     mkdirSync(join(refusalRoot, '_logs'), { recursive: true });
     mkdirSync(join(refusalRoot, 'projects', PROJECT), { recursive: true });
-    cpKb(refusalRoot);
     // Test seam: every agent reads as having no declared budget.
     const bridge = await startBridge({ forgeRoot: refusalRoot, port: 0, agentBudgetUsd: () => undefined });
     try {
@@ -158,10 +151,3 @@ test('refusal: an agent with no budget and no env ceiling -> 409 by name, nothin
     rmSync(refusalRoot, { recursive: true, force: true });
   }
 });
-
-function cpKb(root: string): void {
-  const kbDir = join(root, 'brain', KB);
-  mkdirSync(join(kbDir, 'themes'), { recursive: true });
-  mkdirSync(join(kbDir, '_raw'), { recursive: true });
-  writeFileSync(join(kbDir, 'kb.yaml'), `id: ${KB}\nname: Ceiling KB\nbinding: { kind: project, ref: ${PROJECT} }\ndesc: fixture\n`, 'utf8');
-}

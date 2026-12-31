@@ -17,7 +17,7 @@
  *
  *   (2) applyPlanVerdict (packages/flows/bridge-studio-runs.ts:586, `_architectSessionDir`
  *       at :91 = bare join, `_readStatus` at :95). Reached by POST
- *       /api/plan-verdict (and POST /api/runs/:id/gates/plan). CHARSET-gated
+ *       /api/plan-verdict. CHARSET-gated
  *       (SLUG_RE on project, SAFE_ID_RE on sessionId) — but charset does NOT
  *       catch a symlinked `_architect` DIR (AT-47): a valid-charset
  *       project+sessionId still resolves, through the symlink, to an

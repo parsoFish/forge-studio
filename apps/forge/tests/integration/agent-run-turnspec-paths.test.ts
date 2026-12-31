@@ -40,8 +40,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { AGENT_RUNNERS } from '../../agent-run.ts';
-import { loadSessionKinds } from '@forge/sessions';
+import { loadSessionKinds, SESSION_KIND_RUNNERS } from '@forge/sessions';
 import { writeSessionStatus, readSessionStatus } from '@forge/sessions';
 import { FORGE_ROOT } from '@forge/kernel';
 import {
@@ -67,7 +66,7 @@ import {
 // carries its turnSpec — the defect this WI-1 closes (defect 1 in the
 // unit-spec: "No descriptor carries turnSpec ⇒ the R4-22 spine is
 // unreachable from production"). RED today: the real "authoring" row has no
-// turnSpec, so this falls through to `AGENT_RUNNERS['authoring']`
+// turnSpec, so this falls through to the bespoke table's `['authoring']`
 // (undefined) and hits the unknown-agent-id bail-out.
 //
 // The REAL, checked-in studio/session-kinds.yaml is copied byte-for-byte
@@ -79,12 +78,12 @@ import {
 // caught here, not just in session-kinds.test.ts's structural pins (historical: now session-kinds-panel.test.ts).
 // ===========================================================================
 
-test('R4-21 phase 2, WI-1: cmdAgentRun(["authoring", sid, "--project", p]) reaches runInteractiveTurn and NOT AGENT_RUNNERS — driven by the REAL checked-in session-kinds.yaml through the REAL CLI entry point', async () => {
+test('R4-21 phase 2, WI-1: cmdAgentRun(["authoring", sid, "--project", p]) reaches runInteractiveTurn and NOT a bespoke runner — driven by the REAL checked-in session-kinds.yaml through the REAL CLI entry point', async () => {
   const repoRoot = FORGE_ROOT;
   const realYaml = readFileSync(join(repoRoot, 'studio', 'session-kinds.yaml'), 'utf8');
   // Fixture precondition, asserted before reading any verdict.
   assert.ok(realYaml.includes('id: authoring'), 'arrange: the real, checked-in studio/session-kinds.yaml must declare an "authoring" row');
-  assert.equal(AGENT_RUNNERS['authoring'], undefined, 'fixture precondition: "authoring" must NOT be an AGENT_RUNNERS key (there is no bespoke authoring-runner.ts)');
+  assert.equal(SESSION_KIND_RUNNERS['authoring'], undefined, 'fixture precondition: "authoring" must NOT be a bespoke dispatch id (there is no bespoke authoring runner)');
 
   const forgeRoot = mkdtempSync(join(tmpdir(), 'r421-phase2-agentrun-'));
   try {
@@ -125,12 +124,12 @@ test('R4-21 phase 2, WI-1: cmdAgentRun(["authoring", sid, "--project", p]) reach
     assert.ok(
       startEv,
       `expected a skill:'interactive-runner' start event for session ${sessionId} kind "authoring" anywhere under ` +
-        `${join(forgeRoot, '_logs')} — its absence means "authoring" fell through to AGENT_RUNNERS (undefined -> ` +
+        `${join(forgeRoot, '_logs')} — its absence means "authoring" fell through to the bespoke table (undefined -> ` +
         `unknown-agent-id) instead of reaching runInteractiveTurn (stdout: ${r.out}, stderr: ${r.err})`,
     );
     const metadata = (startEv as Record<string, unknown>).metadata as Record<string, unknown>;
     assert.equal(metadata.session_id, sessionId, 'CALL RECORD: ctx.sessionId must reach runInteractiveTurn unmodified');
-    assert.equal(metadata.session_kind, 'authoring', 'CALL RECORD: the real "authoring" descriptor.id must have been passed — NOT AGENT_RUNNERS');
+    assert.equal(metadata.session_kind, 'authoring', 'CALL RECORD: the real "authoring" descriptor.id must have been passed — NOT a bespoke runner');
     assert.equal(metadata.step, 'noop', 'sanity: the real authoring turnSpec\'s awaiting-review row declares step:noop');
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });

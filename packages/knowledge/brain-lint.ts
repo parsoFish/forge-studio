@@ -3,7 +3,7 @@
  *
  * CLI: `forge brain lint [--scope <s>] [--project <name>] [--file <path>] [--cycle <id>] [--fix]`
  *
- * Implements 14 checks (per `brain/LINT.md`):
+ * Implements 12 checks (per `brain/LINT.md`):
  *
  *   1. checkFrontmatter        — required fields + category whitelist
  *   2. checkIndexSync          — themes appear in their category index exactly once
@@ -11,7 +11,6 @@
  *   4. checkStaleness          — cited forge-internal paths still exist
  *   5. checkOrphans            — themes reachable from INDEX.md → category index → theme
  *   6. checkLengthSoftCap      — > 60 lines warn; > 100 lines error
- *   8. checkCleanupCandidates  — retention frontmatter triage (archived/stale themes)
  *   9. checkReflectorLoss      — advisory: `_queue/done/` initiatives missing a reflection archive
  *  10. checkProjectBrainIndexes — project-brain (Brain 3) category-index sync
  *  11. checkCategoryScope      — theme category routes to the brain sub-wiki it lives in
@@ -23,7 +22,7 @@
  * prints a human-readable report, and exits non-zero iff ≥1 error.
  *
  * Per CONTRACTS.md C7, scopes: `full | forge-only | project-only | single-file |
- * cycle-touched-themes | cleanup-dry-run`.
+ * cycle-touched-themes`.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -33,7 +32,6 @@ import { applyAutoFixes } from './brain-fix-auto.ts';
 
 import type {
   Finding,
-  FindingCategory,
   Resolution,
   RunBrainLintOptions,
   RunBrainLintResult,
@@ -53,7 +51,6 @@ import {
 } from './brain-lint-checks-filing.ts';
 import {
   extractLinks,
-  checkCleanupCandidates,
   checkLengthSoftCap,
   checkOrphans,
   checkReflectorLoss,
@@ -114,7 +111,6 @@ export {
 export {
   STALENESS_PREFIXES,
   STALENESS_PREFIX_EXCLUSIONS,
-  checkCleanupCandidates,
   checkLengthSoftCap,
   checkOrphans,
   checkReflectorLoss,
@@ -147,13 +143,7 @@ export type { ThemeTruth, BrainTruthRate } from './brain-lint-checks-truth.ts';
  * `runBrainLint` (below) can ITERATE this array to run the checks instead of
  * separately hand-typing the same 12 calls — the shape that let `CHECK_NAMES`
  * (adversarial-review MAJOR F3) drift from the checks `runBrainLint` actually
- * ran, with nothing forcing the two lists to match. `checkCleanupCandidates`
- * is deliberately EXCLUDED from this registry — it only ever contributes
- * findings under `scope:'cleanup-dry-run'` (see `runBrainLint`'s conditional
- * spread below), so a full-scope KB-health itemization has nothing to report
- * for it. Function declarations are hoisted, so referencing them here (above
- * their textual definitions later in this file) is safe both at runtime and
- * under `tsc`.
+ * ran, with nothing forcing the two lists to match.
  */
 const FULL_SCOPE_CHECKS: ReadonlyArray<readonly [name: string, fn: (cwd: string) => Finding[]]> = [
   ['checkFrontmatter', checkFrontmatter],
@@ -405,10 +395,6 @@ export function classifyFinding(f: Finding): { kind: string; resolution: Resolut
       return { kind: 'length.soft-cap', resolution: 'agent', fixHint: 'Condense the theme toward 60 body lines without losing substance.' };
     case 'checkCategoryScope':
       return { kind: 'category.mis-routed', resolution: 'auto' };
-    case 'checkCleanupCandidates':
-      if (/tier-C|load-bearing/.test(msg)) return { kind: 'cleanup.load-bearing', resolution: 'user' };
-      if (/tier-B/.test(msg)) return { kind: 'cleanup.routine', resolution: 'user' };
-      return { kind: 'cleanup.untriaged', resolution: 'user' };
     case 'checkReflectorLoss':
       return { kind: 'reflector.loss', resolution: 'user' };
     case 'checkProjectBrainIndexes':
@@ -490,9 +476,6 @@ function filterFindingsByScope(
       }
       return findings.filter((f) => touched.has(f.file));
     }
-    case 'cleanup-dry-run':
-      // Inventory-only: surface contamination + orphans + length warnings, no errors.
-      return findings;
     default:
       return findings;
   }
@@ -505,21 +488,9 @@ export function runBrainLint(opts: RunBrainLintOptions): RunBrainLintResult {
   // 10 checks, same order as before this refactor, now iterated from the ONE
   // array CHECK_NAMES is also derived from, so the two can never drift. The
   // scope filter is applied afterwards.
-  const allFindings: Finding[] = [
-    ...FULL_SCOPE_CHECKS.flatMap(([, fn]) => fn(opts.cwd)),
-    // S6A — cleanup-candidates only contributes when scope is
-    // `cleanup-dry-run`; filterFindingsByScope drops everything else.
-    ...(opts.scope === 'cleanup-dry-run' ? checkCleanupCandidates(opts.cwd) : []),
-  ];
+  const allFindings: Finding[] = FULL_SCOPE_CHECKS.flatMap(([, fn]) => fn(opts.cwd));
 
-  let findings = filterFindingsByScope(allFindings, opts).map(classify);
-
-  // cleanup-dry-run never errors — it is inventory.
-  if (opts.scope === 'cleanup-dry-run') {
-    findings = findings.map((f) =>
-      f.category === 'error' ? { ...f, category: 'flag' as FindingCategory } : f,
-    );
-  }
+  const findings = filterFindingsByScope(allFindings, opts).map(classify);
 
   // --fix mode: apply the deterministic AUTO-tier fixers to a FIXED POINT (one
   // fix can surface the next — e.g. a git-mv then needs an index re-link), then
@@ -629,7 +600,6 @@ function parseArgs(argv: string[]): RunBrainLintOptions {
         'project-only',
         'single-file',
         'cycle-touched-themes',
-        'cleanup-dry-run',
       ];
       if (!allowed.includes(v as Scope)) {
         throw new Error(`unknown --scope: ${v}`);

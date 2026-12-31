@@ -34,7 +34,6 @@ import { handleStudioSessionsRoutes } from './bridge-studio-sessions.ts';
 import { handleSessionCancelRoute } from './bridge-studio-session-cancel.ts';
 import { handleStudioAgentCapabilityRoute } from './bridge-studio-agent-capability.ts';
 import { handleStudioAffordanceRoutes } from './bridge-studio-sessions-affordances.ts';
-import type { approveKbCleanup } from '@forge/knowledge';
 
 /**
  * The bridge-instance state these routes need, declared HERE (ruling 59 §2) so
@@ -68,12 +67,6 @@ export type SessionsRouteDeps = {
   /** This bridge's projects directory. Per-instance, and absent from the shared
    *  `RouteContext`, so it is injected rather than read off the context. */
   readonly projectsRoot: string;
-  /** M4 ruling 86 — the real brain-fix turn. Knowledge (rank 2) DECLARES the
-   *  port and this package implements it; the binding is made at `apps/forge`,
-   *  which is why the type is derived from `approveKbCleanup`'s own parameter
-   *  rather than imported by name. The kb-cleanup approve arm consolidates
-   *  through it, so dropping the thread breaks a live operator path. */
-  readonly runFixTurn: NonNullable<Parameters<typeof approveKbCleanup>[3]>['runFixTurn'];
   readonly authoringSession: AuthoringSessionPort;
   /** Test injection only (forge-nk1y.5): the agent-budget read at session start. */
   readonly agentBudgetUsd?: (agentSlug: string) => number | undefined;
@@ -136,11 +129,9 @@ function familyContext(ctx: RouteContext, deps: SessionsRouteDeps) {
     servedFileHeaders: deps.servedFileHeaders,
     dryBridgeAgentTurnMarker: deps.dryBridgeAgentTurnMarker,
     isContainedProjectRepoPath: deps.isContainedProjectRepoPath,
-    // The two the generic affordance dispatch reads that nothing else did.
-    // `broadcastKindChanged` was already declared on the deps and simply never
-    // spread; `runFixTurn` is new above.
+    // The generic affordance dispatch reads this and nothing else did: it was
+    // already declared on the deps and simply never spread.
     broadcastKindChanged: deps.broadcastKindChanged,
-    runFixTurn: deps.runFixTurn,
     authoringSession: deps.authoringSession,
     agentBudgetUsd: deps.agentBudgetUsd,
   };
@@ -152,7 +143,6 @@ function familyContext(ctx: RouteContext, deps: SessionsRouteDeps) {
 const ARCHITECT_FILE_RE = /^\/api\/architect\/file\//;
 const PB_THEMES_RE = /^\/api\/project-brain\/themes\/([^/]+)\/([^/]+)$/;
 const ONBOARDING_ACTIVE_RE = /^\/api\/studio\/projects\/([^/]+)\/onboarding\/active$/;
-const KB_CLEANUP_START_RE = /^\/api\/studio\/kbs\/([^/]+)\/cleanup\/start$/;
 const DEMO_GENERATION_RE = /^\/api\/demo-builder\/generation\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/;
 
 export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext> {
@@ -297,18 +287,6 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'POST',
       path: '/api/studio/authoring/start',
       matches: (url) => pathOf(url) === '/api/studio/authoring/start',
-      dryClassification: 'stub-actions',
-      handler: kick,
-    },
-    {
-      // HANDOFF K10 (knowledge -> sessions). The 18th KB route, implemented
-      // inline in the host and so invisible to the KB seam's handler-file-derived
-      // list of 17. Anchored at a different segment count from knowledgeRoutes'
-      // own KB patterns; the contract test pins that disjointness against the
-      // ASSEMBLED table rather than assuming it.
-      method: 'POST',
-      path: '/api/studio/kbs/:kbId/cleanup/start',
-      matches: (url) => KB_CLEANUP_START_RE.test(pathOf(url)),
       dryClassification: 'stub-actions',
       handler: kick,
     },

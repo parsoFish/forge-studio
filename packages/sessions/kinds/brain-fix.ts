@@ -163,9 +163,9 @@ export const brainFixKind: FixTurnVariant<RunBrainFixInput, RunBrainFixResult, B
 
   finish: ({ input, pre, crashed }) => {
     // W8-B2 — the gate runs around the TURN, not at a call site. There are
-    // three production callers (the drain's round loop, `runBrainConsolidateNow`,
-    // and `forge brain fix`); the first cut guarded the drain alone, so the two
-    // paths an operator clicks by HAND could still land the 2026-08-22 edits.
+    // two production callers (the drain's round loop and `forge brain fix`);
+    // the first cut guarded the drain alone, so the
+    // path an operator clicks by HAND could still land the 2026-08-22 edits.
     // Guarding a call site closes a door; guarding the turn closes the class.
     // BEFORE the re-lint, deliberately: a refused edit is reverted, so the
     // finding is back on disk and the lint must see that. It runs on the CRASH
@@ -221,8 +221,8 @@ export const brainFixKind: FixTurnVariant<RunBrainFixInput, RunBrainFixResult, B
  * Run one brain-fix turn. The entry point's name and shape are unchanged.
  *
  * forge-ler4 — this is the SHARED choke point W8-B2's own header already
- * names (the drain's round loop, `runBrainConsolidateNow`, and `forge brain
- * fix` all reach a turn only through here), so it is where the brain-write
+ * names (the drain's round loop and `forge brain
+ * fix` both reach a turn only through here), so it is where the brain-write
  * lease is taken: one turn writes brain/ at a time, whether the caller is a
  * Studio KB job or — via the SAME lease target — the daemon's reflector
  * (`packages/stations/phases/reflector.ts`). A turn that cannot take the lease is
@@ -253,8 +253,8 @@ export async function runBrainFixTurn(input: RunBrainFixInput): Promise<RunBrain
  * W8-F1 — the gate is TOTAL and its verdict is folded into `cleared`.
  *
  * This used to `catch` and return `undefined`: the agent's writes stayed on
- * disk, the turn returned normally, and the two callers with no second gate
- * (`runBrainConsolidateNow`, `cmdBrainFix`) reported success. Omitting the
+ * disk, the turn returned normally, and the caller with no second gate
+ * (`cmdBrainFix`) reported success. Omitting the
  * audit is not the same as refusing the edit.
  *
  * `guardAgentKbEdits` no longer throws — it names what it could not dispose of

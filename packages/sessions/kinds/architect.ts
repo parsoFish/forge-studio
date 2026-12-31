@@ -79,10 +79,10 @@ const DEFAULT_MAX_INTERVIEW_ROUNDS = 4;
 
 // SPEC §1: this is the architect's bespoke turn spawn — it deliberately stays
 // outside flow-runner's node-executor registry (never resolveNodeKind /
-// PHASE_EXECUTOR_KINDS / execAgent). The architect is intentionally
+// execAgent). The architect is intentionally
 // out-of-cycle (ARCHITECTURE.md §2) — an interactive, file-checkpointed
 // runner invoked directly by the Studio bridge, not a flow DAG node — so it
-// is not, and should not become, an executor-enum consumer.
+// is not, and should not become, a node executor.
 /**
  * ARCH-6 idempotency: a rejected session is MOVED to `<kindDir>/_archived/`,
  * so a repeat reject turn finds no live `status.json`. That is not a refusal —

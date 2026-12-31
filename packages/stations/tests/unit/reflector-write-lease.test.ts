@@ -1,7 +1,7 @@
 /**
  * forge-ler4 — `runReflector`'s brain-writing window (the SDK spawn plus its
- * post-exit brain writes: retention frontmatter patch, per-KB health) must
- * take the SAME brain-write lease a KB job's turn takes
+ * post-exit brain write, per-KB health) must take the SAME brain-write lease a
+ * KB job's turn takes
  * (`packages/sessions/kinds/brain-fix.ts`), so the daemon and a Studio KB job
  * can never have their brain/ writes misattributed to each other.
  *

@@ -24,7 +24,7 @@
  * `forge agent dispatch`) — moved to `apps/forge/` (the assembly, which may
  * import any package), closing the two baselined `agents may not import
  * sessions` allow-graph violations those files carried. This door no longer
- * exports `cmdAgent`, `cmdAgentRun`, `AGENT_RUNNERS`, `cmdAgentDispatch` or
+ * exports `cmdAgent`, `cmdAgentRun`, `cmdAgentDispatch` or
  * `parseAgentDispatchArgs` — see `apps/forge/agent-run.ts` and
  * `apps/forge/agent-dispatch-cmd.ts`. The former "ordering is load-bearing"
  * constraint lived here only because those two files' exports had to sit
@@ -48,7 +48,6 @@ export { findSessionProject } from './find-session-project.ts';
 
 // ---- Bands: the develop flow's banded successors --------------------------
 export { resolveBandGuard, BAND_GUARD_IDS, PLATFORM_GUARD_IDS, BAND_CANONICAL_SLUG } from './agent-bands.ts';
-export { runBandAgentStandalone, isStandaloneBandAgent, dispatchStandaloneBand } from './band-agent-run.ts';
 
 // ---- The Ralph loop and its stop conditions -------------------------------
 export { run as runRalphLoop } from './ralph/runner.ts';
@@ -58,7 +57,6 @@ export { parseGateTestSummary } from './ralph/gate-test-summary.ts';
 // ---- The Agent kind of the studio object model ----------------------------
 export {
   loadAgentDefinition, listAgentDefinitions, isStudioAgent, isUnfilteredStudioAgent, listStarterAgents,
-  PHASE_EXECUTOR_KINDS,
 } from './studio/agent-registry.ts';
 export { deriveAgentSpec, agentCapabilityDescriptor, resolveModelTier } from './studio/derive.ts';
 export { serializeAgentDefinition } from './studio/skill-md-fidelity.ts';
@@ -119,7 +117,6 @@ export { agentsRoutes } from './routes.ts';
 
 // ---- Types ---------------------------------------------------------------
 export type { BandGuardId } from './agent-bands.ts';
-export type { BandAgentDeps } from './band-agent-run.ts';
 export type { StreamQueryFn } from './pinned-sdk-query.ts';
 export type { ModelTier, PhaseAgentSpec } from './phase-agent.ts';
 export type { AgentsRouteDeps } from './routes.ts';
