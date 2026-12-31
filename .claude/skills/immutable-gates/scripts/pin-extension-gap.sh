@@ -12,7 +12,7 @@
 # rather than the manifest what it has. Three instances found by accident in
 # one day (13 `scripts/check-*.test.ts` guard doors pinned by nobody beside
 # fully-pinned `check-*.mjs` guards; a docs file carrying provenance data
-# pinned by nobody; `scripts/stories/reproducible.sh`, the ONLY `.sh` in a
+# pinned by nobody; a since-deleted shell script in `scripts/stories/`, the ONLY `.sh` in a
 # directory whose `.mjs`/`.test.ts` were both globbed, unnoticed because its
 # class had no glob to drift) generalise to one shape: *.mjs drifts loudly
 # right next to a `.sh` that is silent, because THE APPARATUS LOOKS COMPLETE

@@ -3762,21 +3762,9 @@
     "count": 1
   },
   {
-    "file": "scripts/journey-residue-sweep.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/architect-runner.ts",
-    "count": 2
-  },
-  {
     "file": "scripts/lane-lsp.test.ts",
     "kind": "stem",
     "cited": "e2e-journey",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/boot-studio.mjs",
-    "kind": "stem",
-    "cited": "e2e-deadpaths",
     "count": 1
   },
   {
@@ -3798,60 +3786,6 @@
     "count": 1
   },
   {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "path",
-    "cited": "docs/known-gaps.md",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "orchestrator/architect-runner.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "orchestrator/initiative-id.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "scripts/e2e-journey.mjs",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "scripts/lib/journey-fixtures.mjs",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 3
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "stem",
-    "cited": "journey-fixtures",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-runtime.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 5
-  },
-  {
     "file": "scripts/lib/post-run-boundary.mjs",
     "kind": "stem",
     "cited": "e2e-journey",
@@ -3868,12 +3802,6 @@
     "kind": "path",
     "cited": "scripts/shared-ac.ts",
     "count": 1
-  },
-  {
-    "file": "scripts/perf-snapshot.mjs",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 2
   },
   {
     "file": "scripts/post-run-boundary.test.ts",

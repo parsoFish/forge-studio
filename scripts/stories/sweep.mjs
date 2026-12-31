@@ -1,5 +1,5 @@
 /**
- * sweep.mjs — the crash-safe sweep, ported from `scripts/lib/journey-residue.mjs`.
+ * sweep.mjs — the crash-safe sweep, ported from the old harness's residue sweep.
  *
  * WHY IT IS STRUCTURAL, not a cleanup step someone must remember. The runner
  * installs no signal handlers; Node terminates on SIGINT/SIGTERM without

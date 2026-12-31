@@ -703,7 +703,7 @@ test('flvq: quiet with the channel genuinely OPEN is still `channel-quiet`', () 
 });
 
 test('flvq: a state no constant knows about is still terminal — states come from DISK', () => {
-  // `journey-residue.mjs` exports a six-name QUEUE_STATES and this reads the
+  // A six-name state list would miss a seventh, so this reads the
   // directory instead, for `queue-claim.mjs`'s reason in its own words: a
   // constant cannot see a seventh state someone adds later, and the failure
   // mode of missing one is SILENCE. `abandoned/` is that seventh state.
