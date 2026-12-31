@@ -16,7 +16,7 @@
  * Thin client shell (mirrors `app/agents/[id]/run/[runId]/page.tsx`'s own
  * precedent): fetches the agent roster (`fetchStudioAgents`, the SAME
  * fetch `/library` already makes) and the merged "recent agent runs"
- * ledger (`lib/agents-index.ts`'s `fetchRecentAgentRunsWithMeta`) as two
+ * ledger (`fetchRecentAgentRunsAggregate`) as two
  * INDEPENDENT effects, then renders the pure `AgentsIndexView`
  * (`components/studio/AgentsIndexView.tsx`) with whatever has resolved so
  * far. `StudioNav` lives HERE, not inside the pure view, so the view stays
@@ -25,9 +25,8 @@
  * context bare SSR rendering cannot provide (the same reason `RunView.tsx`'s
  * own header documents for its sibling page).
  *
- * The runs fetch deliberately waits for the roster fetch to resolve first
- * (it needs the roster's agent ids to fan out per-agent history requests) —
- * see the second effect's `if (!ready) return;` guard below.
+ * The runs fetch waits for the roster fetch to resolve first — see the second
+ * effect's `if (!ready) return;` guard below.
  */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -36,8 +35,8 @@ import { AgentsIndexView } from '@/components/studio/AgentsIndexView';
 import { useDocumentTitle } from '@/lib/document-title';
 import { fetchErrorPropsFrom } from '@/components/FetchErrorState';
 import { useBridgeRecovery } from '@/lib/use-bridge-status';
-import { fetchStudioAgents, type Agent } from '@/lib/studio-client';
-import { fetchRecentAgentRunsWithMeta, RECENT_AGENT_RUNS_LIMIT, RECENT_AGENT_RUNS_EXPANDED_LIMIT } from '@/lib/agents-index';
+import { fetchRecentAgentRunsAggregate, fetchStudioAgents, type Agent } from '@/lib/studio-client';
+import { recentRunRowToLedgerRow, RECENT_AGENT_RUNS_LIMIT, RECENT_AGENT_RUNS_EXPANDED_LIMIT } from '@/lib/agents-index';
 import type { LedgerRow } from '@/lib/history-ledger';
 
 export default function AgentsIndexPage() {
@@ -45,9 +44,7 @@ export default function AgentsIndexPage() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [recentRunsReady, setRecentRunsReady] = useState(false);
   const [recentRuns, setRecentRuns] = useState<LedgerRow[]>([]);
-  // W7-FIX-A1 (A1-09): how many per-agent history reads were 'unresolved'
-  // (of the roster total) — surfaced beside the rows, never discarded.
-  const [recentRunsMeta, setRecentRunsMeta] = useState<{ unresolved: number; total: number }>({ unresolved: 0, total: 0 });
+  const [recentRunsError, setRecentRunsError] = useState<{ message: string; status?: number } | null>(null);
   const [recentRunsKey, setRecentRunsKey] = useState(0);
   const retryRecentRuns = useCallback(() => setRecentRunsKey((k) => k + 1), []);
   // W7-B5 (agents-40): the section's fetch bound — "View all runs" expands
@@ -90,19 +87,26 @@ export default function AgentsIndexPage() {
     if (!ready) return;
     let cancelled = false;
     async function loadRecentRuns() {
-      const { rows, unresolved, total } = await fetchRecentAgentRunsWithMeta(agents, recentRunsLimit);
-      if (cancelled) return;
-      setRecentRuns(rows);
-      setRecentRunsMeta({ unresolved, total });
+      try {
+        const recent = await fetchRecentAgentRunsAggregate(recentRunsLimit);
+        if (cancelled) return;
+        setRecentRuns(recent.map(recentRunRowToLedgerRow));
+        setRecentRunsError(null);
+      } catch (err) {
+        if (cancelled) return;
+        const { error: message, status } = fetchErrorPropsFrom(err);
+        setRecentRuns([]);
+        setRecentRunsError(status !== undefined ? { message, status } : { message });
+      }
       setRecentRunsReady(true);
     }
     void loadRecentRuns();
     return () => { cancelled = true; };
     // `agents` is set ONLY by the roster load (mount / Retry / bridge
-    // recovery), so depending on it re-runs the fan-out exactly when the
+    // recovery), so depending on it re-runs the read exactly when the
     // roster was re-read — after an outage the histories refill with the
     // roster instead of freezing at the outage result (W7-FIX-A1 review).
-    // `recentRunsKey`: the unresolved-notice Retry re-runs the fan-out alone.
+    // `recentRunsKey`: the section's own Retry re-runs this read alone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, agents, recentRunsKey]);
 
@@ -116,8 +120,7 @@ export default function AgentsIndexPage() {
       agents={agents}
       recentRunsReady={recentRunsReady}
       recentRuns={recentRuns}
-      recentRunsUnresolved={recentRunsMeta.unresolved}
-      recentRunsTotal={recentRunsMeta.total}
+      recentRunsError={recentRunsError}
       onRetryRecentRuns={retryRecentRuns}
       recentRunsLimit={recentRunsLimit}
       onShowAllRecentRuns={recentRunsLimit < RECENT_AGENT_RUNS_EXPANDED_LIMIT ? showAllRecentRuns : null}

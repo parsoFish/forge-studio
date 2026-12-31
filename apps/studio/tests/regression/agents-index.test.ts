@@ -5,36 +5,25 @@
  * (agents-03 / agents-04 / agents-39): the module no longer fans one
  * `GET /api/agents/:slug/history` out per roster agent and client-side-
  * dedupes (the join that published an arbitrary node's $0.00 "complete" for
- * a $4.79 failed run, with no agent name). It now makes ONE call to the
- * server-side aggregate (`fetchRecentAgentRunsAggregate`, studio-client →
- * `GET /api/agents/runs/recent`) and maps its rows onto the shared
- * `LedgerRow` shape. These tests pin:
- *   - exactly ONE aggregate call regardless of roster size (agents-39);
+ * a $4.79 failed run, with no agent name). It now maps the server-side
+ * aggregate's rows (`fetchRecentAgentRunsAggregate`, studio-client →
+ * `GET /api/agents/runs/recent`) onto the shared `LedgerRow` shape. These
+ * tests pin:
  *   - run-level status/cost carried verbatim (agents-03);
  *   - the `agent` attribution field populated from `agents[]` (agents-04);
  *   - 'flow' rows keep `linkKind` ABSENT (flow-ledger convention) while
- *     'standalone' rows carry it;
- *   - a failed aggregate read → `unresolved === total`, rows `[]` — never
- *     an empty ledger passing as "never ran" (A1-09 preserved).
+ *     'standalone' rows carry it.
+ * The ONE read per page and its failure state (agents-39, A1-09) are pinned on
+ * the mounted pages, in recent-runs-load-error.test.ts.
  */
-import { test, expect, vi, beforeEach } from 'vitest';
-import type { Agent, RecentAgentRunWireRow } from '../../lib/studio-client';
+import { test, expect } from 'vitest';
+import type { RecentAgentRunWireRow } from '../../lib/studio-client';
 import type { LedgerRow } from '../../lib/history-ledger';
 
-// `vi.mock()` calls are hoisted above imports by vitest — the mock factory
-// below must not reference outer-scope variables.
-vi.mock('../../lib/studio-client', () => ({
-  fetchRecentAgentRunsAggregate: vi.fn(),
-}));
-
 import {
-  fetchRecentAgentRunsWithMeta,
   recentRunRowToLedgerRow,
-  RECENT_AGENT_RUNS_LIMIT,
-  RECENT_AGENT_RUNS_EXPANDED_LIMIT,
   mergeRecentAgentRuns,
 } from '../../lib/agents-index';
-import { fetchRecentAgentRunsAggregate } from '../../lib/studio-client';
 
 function wireRow(over: Partial<RecentAgentRunWireRow> = {}): RecentAgentRunWireRow {
   return {
@@ -49,14 +38,6 @@ function wireRow(over: Partial<RecentAgentRunWireRow> = {}): RecentAgentRunWireR
     ...over,
   };
 }
-
-function agent(id: string): Agent {
-  return { id, name: id, purpose: '', skills: [], tools: [], mcps: [], guards: [], hooks: [] } as unknown as Agent;
-}
-
-beforeEach(() => {
-  vi.mocked(fetchRecentAgentRunsAggregate).mockReset();
-});
 
 // ---------------------------------------------------------------------------
 // recentRunRowToLedgerRow — pure mapping
@@ -91,49 +72,6 @@ test('a row with no attributable agents omits the agent field entirely (never an
   const row = recentRunRowToLedgerRow(wireRow({ agents: [] }));
   expect(row.agent).toBeUndefined();
 });
-
-// ---------------------------------------------------------------------------
-// fetchRecentAgentRunsWithMeta — one aggregate call
-// ---------------------------------------------------------------------------
-
-test('makes exactly ONE aggregate request regardless of roster size (agents-39 — no per-agent fan-out)', async () => {
-  vi.mocked(fetchRecentAgentRunsAggregate).mockResolvedValue([wireRow()]);
-  const agents = Array.from({ length: 13 }, (_, i) => agent(`a${i}`));
-  const { rows, unresolved, total } = await fetchRecentAgentRunsWithMeta(agents);
-  expect(fetchRecentAgentRunsAggregate).toHaveBeenCalledTimes(1);
-  expect(fetchRecentAgentRunsAggregate).toHaveBeenCalledWith(RECENT_AGENT_RUNS_LIMIT, 'all');
-  expect(rows).toHaveLength(1);
-  expect(unresolved).toBe(0);
-  expect(total).toBe(13);
-});
-
-test('threads a caller limit through to the aggregate (the show-more affordance, agents-40)', async () => {
-  vi.mocked(fetchRecentAgentRunsAggregate).mockResolvedValue([]);
-  await fetchRecentAgentRunsWithMeta([agent('a')], RECENT_AGENT_RUNS_EXPANDED_LIMIT);
-  expect(fetchRecentAgentRunsAggregate).toHaveBeenCalledWith(RECENT_AGENT_RUNS_EXPANDED_LIMIT, 'all');
-});
-
-test('a FAILED aggregate read → rows [] with unresolved === total — never an empty ledger passing as "never ran" (A1-09)', async () => {
-  vi.mocked(fetchRecentAgentRunsAggregate).mockRejectedValue(new Error('bridge unreachable'));
-  const { rows, unresolved, total } = await fetchRecentAgentRunsWithMeta([agent('a'), agent('b'), agent('c')]);
-  expect(rows).toEqual([]);
-  expect(unresolved).toBe(3);
-  expect(total).toBe(3);
-});
-
-test('an EMPTY roster still reports total 1 on a failed read (the one aggregate read is the denominator)', async () => {
-  vi.mocked(fetchRecentAgentRunsAggregate).mockRejectedValue(new Error('down'));
-  const { unresolved, total } = await fetchRecentAgentRunsWithMeta([]);
-  expect(unresolved).toBe(1);
-  expect(total).toBe(1);
-});
-
-test('fetchRecentAgentRunsWithMeta threads a `kind` through to the aggregate — review round 1 (Home asks for the standalone half only, since it already renders its own flow rows and dedupes the aggregate\'s away)', async () => {
-  vi.mocked(fetchRecentAgentRunsAggregate).mockResolvedValue([]);
-  await fetchRecentAgentRunsWithMeta([agent('a')], 7, 'standalone');
-  expect(fetchRecentAgentRunsAggregate).toHaveBeenCalledWith(7, 'standalone');
-});
-
 
 // ---------------------------------------------------------------------------
 // mergeRecentAgentRuns — STILL LIVE, restored coverage (review round 1)

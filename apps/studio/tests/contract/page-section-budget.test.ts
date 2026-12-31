@@ -68,7 +68,7 @@ const ROWS: Row[] = [
     wraps: {
       summary: ['<MonitorSummaryStrip', 'data-section="serve-status"', 'data-section="monitor-attention"', '<HomeSessionsStrip'],
       rail: ['<RunRail'],
-      ledger: ['<UnresolvedHistoriesNotice', '<HistoryLedger'],
+      ledger: ['<HistoryLedger'],
     },
   },
   {

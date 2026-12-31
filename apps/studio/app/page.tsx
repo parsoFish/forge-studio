@@ -7,7 +7,6 @@ import { useEverythingLedger } from '@/lib/use-everything-ledger';
 import { StudioPage } from '@/components/StudioPage';
 import { FetchErrorState } from '@/components/FetchErrorState';
 import { HistoryLedger } from '@/components/studio/HistoryLedger';
-import { UnresolvedHistoriesNotice } from '@/components/studio/UnresolvedHistoriesNotice';
 import { HomeSessionsStrip } from '@/components/studio/HomeSessionsStrip';
 import { MonitorSummaryStrip } from '@/components/studio/MonitorSummaryStrip';
 import { ServeStatusNotice } from '@/components/studio/ServeStatusNotice';
@@ -450,23 +449,20 @@ export default function HomePage() {
 
       {/* ===== RECENT ACTIVITY — the merged everything-ledger (W6-IA-4) =====
           Interleaves the flow-run ledger with recent standalone agent runs
-          (lib/agents-index.ts's fetchRecentAgentRuns + home-view.ts's
+          (studio-client.ts's fetchRecentAgentRunsAggregate + home-view.ts's
           buildHomeLedgerRows, which reuses mergeRecentAgentRuns unchanged)
           into ONE newest-first list — each row carrying a "flow"/"agent"
           kind chip (HistoryLedger's own showKindChip, additive). */}
       <section
         data-section="activity"
         aria-label="Recent activity"
-        data-recent-runs-unresolved={ledger.agentRowsReady ? ledger.unresolved : 0}
         data-ledger-shown={ledgerRows.length}
         data-ledger-total={allLedgerRows.length}
       >
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, color: 'var(--text)', margin: '0 0 4px' }}>
           Recent activity
         </h2>
-        {ledger.agentRowsReady ? (
-          <UnresolvedHistoriesNotice unresolved={ledger.unresolved} total={ledger.total} onRetry={ledger.retry} />
-        ) : null}
+        {ledger.error ? <FetchErrorState what="standalone agent runs" error={ledger.error.message} status={ledger.error.status} onRetry={ledger.retry} compact /> : null}
         <HistoryLedger rows={ledgerRows} nowMs={nowMs} showKindChip />
         {/* W7-B1 (home-sessions-25): the cap is PAGING now, and it says so —
             "showing 30 of 74" + Show more, never a silent truncation the

@@ -14,15 +14,13 @@
  * `LedgerRow` shape (`agent` = the new optional attribution field
  * `HistoryLedger` renders as a chip).
  *
- * Home (`app/page.tsx`) and `/agents` both call
- * `fetchRecentAgentRunsWithMeta` — its signature and `{rows, unresolved,
- * total}` result shape are UNCHANGED so neither page file moves; only the
- * transport underneath did. On a failed aggregate read, `unresolved ===
- * total` (an honest "nothing could be read", never an empty ledger passing
- * as a fleet that has never run — the A1-09 rule, preserved).
+ * Home, Monitor and `/agents` read that route through
+ * `fetchRecentAgentRunsAggregate`, which throws when it fails: each renders the
+ * shared failure state, never an empty ledger passing as a fleet that has
+ * never run (A1-09).
  */
 import { sortLedgerRowsNewestFirst, type LedgerRow } from './history-ledger';
-import { fetchRecentAgentRunsAggregate, type Agent } from './studio-client';
+import type { fetchRecentAgentRunsAggregate } from './studio-client';
 
 /**
  * Default cap on the "recent agent runs" section — a single named constant
@@ -82,31 +80,4 @@ export function recentRunRowToLedgerRow(row: Awaited<ReturnType<typeof fetchRece
     ...(row.linkKind === 'standalone' ? { linkKind: 'standalone' as const } : {}),
     ...(row.agents.length > 0 ? { agent: row.agents.join(', ') } : {}),
   };
-}
-
-export type RecentAgentRunsResult = {
-  rows: LedgerRow[];
-  /** How many reads failed. Pre-B5 this counted per-agent history fetches;
-   *  with ONE aggregate read it is `0` (read ok) or `total` (read failed —
-   *  every agent's recent history is equally unreadable). */
-  unresolved: number;
-  /** Denominator for the honest notice (`agents.length`, or 1 when the
-   *  roster itself is empty/unknown — the one aggregate read). */
-  total: number;
-};
-
-export async function fetchRecentAgentRunsWithMeta(
-  agents: Agent[],
-  limit: number = RECENT_AGENT_RUNS_LIMIT,
-  kind: 'flow' | 'standalone' | 'all' = 'all',
-): Promise<RecentAgentRunsResult> {
-  const total = Math.max(1, agents.length);
-  try {
-    const rows = await fetchRecentAgentRunsAggregate(limit, kind);
-    return { rows: rows.map(recentRunRowToLedgerRow), unresolved: 0, total };
-  } catch {
-    // Fail-closed honesty (A1-09): a failed aggregate read is "no agent's
-    // history could be read", never an empty ledger.
-    return { rows: [], unresolved: total, total };
-  }
 }
