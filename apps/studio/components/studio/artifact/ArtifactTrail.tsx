@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 export type ArtifactKey = 'plan' | 'workitems' | 'pr' | 'demo' | 'verdict' | 'reflection';
 
-export type ArtifactsReady = Partial<Record<ArtifactKey, 'view' | 'gate'>>;
+export type ArtifactsReady = Partial<Record<ArtifactKey, 'view'>>;
 
 const TRAIL: { key: ArtifactKey; label: string }[] = [
   { key: 'plan',       label: 'PLAN.html' },
