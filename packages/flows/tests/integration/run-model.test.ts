@@ -544,7 +544,6 @@ test('aggregateRun: complete — status complete, artifactsReady view mode', () 
       ev('review-loop', 'start'), ev('review-loop', 'end'),
       ev('closure', 'start'), ev('closure', 'end'),
       ev('reflection', 'start', 'reflector.start'),
-      ev('reflection', 'log', 'reflector.recap-emitted'),
       ev('reflection', 'end', 'reflector.end'),
       ev('orchestrator', 'end', 'cycle.end', { status: 'done' }),
     ]);
