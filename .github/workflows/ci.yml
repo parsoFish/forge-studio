@@ -7,7 +7,8 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest became 26.04, and the installed Playwright has no chromium build for it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -147,7 +148,8 @@ jobs:
   # The token-spending explorer fan-out stays a manual wave gate and is
   # deliberately NOT here.
   stories:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest became 26.04, and the installed Playwright has no chromium build for it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
