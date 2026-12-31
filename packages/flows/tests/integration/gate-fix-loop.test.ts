@@ -115,6 +115,20 @@ test('enqueue: shares the round cap with review/demo-fix — over the cap parks 
   }
 });
 
+// The merge-gate station passes no `caps` (executor-table.ts): the operator's own forge.config.json must decide.
+test('enqueue: without a caps argument the caps come from forge.config.json', () => {
+  const fx = setup({ reviewRounds: 1 }); // currentRound 2 > 1
+  const cwd = process.cwd();
+  try {
+    writeFileSync(join(fx.root, 'forge.config.json'), JSON.stringify({ review: { maxSendBackRounds: 1 } }));
+    process.chdir(fx.root);
+    assert.equal(enqueue(fx).status, 'cap-parked');
+  } finally {
+    process.chdir(cwd);
+    fx.cleanup();
+  }
+});
+
 test('enqueue: shares the TOTAL cap — an existing full queue parks before writing', () => {
   const fx = setup({ reviewRounds: 0 });
   try {

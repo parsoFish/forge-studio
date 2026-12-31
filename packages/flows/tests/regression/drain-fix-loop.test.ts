@@ -331,6 +331,30 @@ test('drain: manifest review_rounds > maxSendBackRounds → cap-exceeded, notify
   }
 });
 
+// The daemon passes no `caps` (scheduler-sweeps.ts): the operator's own forge.config.json must decide.
+test('drain: without a caps argument the caps come from forge.config.json', async () => {
+  const { root, queueRoot, wt, repo } = setup();
+  const cwd = process.cwd();
+  try {
+    writeFileSync(join(root, 'forge.config.json'), JSON.stringify({ review: { maxSendBackRounds: 1 } }));
+    process.chdir(root);
+    seedDrainableQueue(wt);
+    writeManifest(queueRoot, 'ready-for-review', wt, repo, { cycleId: 'CYCLE-XYZ', reviewRounds: 2 });
+    let called = false;
+    const results = await drainPendingFixWorkItems({ phaseWiring: UNREACHED_PHASE_WIRING,
+      queueRoot,
+      confirmMerge: () => false,
+      runDrainCycle: async () => { called = true; return { status: 'pr-open' }; },
+      notify: () => {},
+    });
+    assert.equal(results[0]?.status, 'cap-exceeded');
+    assert.equal(called, false);
+  } finally {
+    process.chdir(cwd);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('drain: fix-WI count > maxTotalFixWorkItems → cap-exceeded, notify called', async () => {
   const { root, queueRoot, wt, repo } = setup();
   try {
