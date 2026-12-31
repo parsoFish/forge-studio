@@ -410,11 +410,9 @@ export function buildKbHealth(
 }
 
 /**
- * R4-19-F2 — the kb-cleanup session's live-findings computation. Exported
- * (cli/ is uncapped) so both the session kickoff (`POST /api/studio/kbs/:id/
- * cleanup/start`, apps/forge/ui-bridge.ts) and the session read branch
- * (`GET /api/studio/sessions/kb-cleanup/:id`, packages/sessions/bridge-studio-sessions.ts)
- * share ONE implementation of this union rather than each duplicating it.
+ * R4-19-F2 — the kb-cleanup session's live-findings computation, read by the
+ * session read branch (`GET /api/studio/sessions/kb-cleanup/:id`,
+ * packages/sessions/bridge-studio-sessions.ts).
  *
  * Routed through `collectKbFindings` — the ONE per-KB lens, shared with the
  * health read path and the drain's fix path, so a cleanup plan is drafted over

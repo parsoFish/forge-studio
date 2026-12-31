@@ -58,21 +58,6 @@ import {
   // of exporting small pure derivation helpers alongside the `Flow` type
   // they read (parseCapability/parseFanout/buildTriggerDeclaration/etc.).
   deriveKbBandOptions,
-  // R4-19-F2 T3: does not exist yet — same "not yet exported" RED convention
-  // as AT-F1-1/fetchContractStages above: a missing named export resolves to
-  // `undefined` under this repo's vitest module runner (not a collection-time
-  // throw), so only the tests that actually CALL these two go red. These are
-  // the typed client caller for the kb-cleanup session's kickoff route
-  // (`POST /api/studio/kbs/:id/cleanup/start`, apps/forge/ui-bridge.ts) — placed
-  // alongside runKbMaintenance/deleteKb/createKb (this module) rather than
-  // bridge-client.ts's startAuthoring/finalizeAuthoring, because every OTHER
-  // `/api/studio/kbs/:id/...` route caller already lives here, and this one
-  // nests under that same resource-id + action path shape. W6-B9 (reviewer
-  // finding on W6-B8): the sibling `applyKbCleanup` (`.../cleanup/apply`) is
-  // DELETED — kb-cleanup migrated onto the generic session shell (W6-B8),
-  // whose approve affordance goes through the generic write route, and once
-  // its one caller (SessionCleanupPanel.tsx) was deleted, this client
-  // function had no production caller left.
   // W6-B13: the KB drain-to-green client (packages/knowledge/bridge-studio-kb-drain.ts's
   // routes) — dispatch + the two read routes (specific-run poll and
   // active-or-latest reattach).
