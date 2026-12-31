@@ -19,8 +19,8 @@
 > — architect runs natively in Studio; review/reflect render
 > on the unified `/artifact` viewer); (e) **the swappable seams are real and
 > used in production**:
-> runtime adapter registry and the KbBackend seam (filesystem-only today) — the
-> **runtime adapter** seam carries a second implementation shipped.
+> the runtime adapter registry (`claude` only today) and the KbBackend seam
+> (filesystem-only today).
 >
 > **Platform and example ([D-32](./DECISIONS.md)):**
 > forge-studio is a builder of software factories. The platform — `packages/*`,
@@ -121,7 +121,7 @@ The same flow in one line (terminal-friendly fallback): the operator works only
 on **Forge Studio** (`forge studio`; architect → review/reflect on `/artifact`);
 the **flow engine** walks a YAML DAG dispatching nodes through a **registry** (no
 switch); agents are created via `getAdapter(sdkId).createAgent` (runtime adapter
-seam — the seam that carries a second implementation); the brain's store is behind
+seam — `claude` only today); the brain's store is behind
 a `KbBackend` seam (filesystem-only today); the **brain** is read by planners +
 reflector and written by the reflector.
 
@@ -318,11 +318,10 @@ Budget helpers (`packages/flows/flow-budgets.ts`): `CostTracker` (cost-ceiling c
 
 ### Swappable seams
 
-The seams are declarative data over interfaces. The **runtime adapter** seam ships a
-**second implementation** behind it, making the subsumption claim mechanically true; the
-second impls are DEP+CREDS-GATED (`available:false` until provisioned). The **KbBackend**
-seam is present but **filesystem-only** (one impl, `FilesystemKbBackend`); the **flow
-engine** is registry-driven (any node type is a data-table entry).
+The seams are declarative data over interfaces. The **runtime adapter** seam ships **one
+runtime** (`claudeAdapter`); a test fixture holds it to a second implementation. The
+**KbBackend** seam is present but **filesystem-only** (one impl, `FilesystemKbBackend`);
+the **flow engine** is registry-driven (any node type is a data-table entry).
 
 | Seam | Interface / registry | 1st impl (live) | 2nd impl |
 |---|---|---|---|

@@ -142,8 +142,8 @@ forge studio lint
 
 ## Limits
 
-- A runtime adapter other than `claude` registers but is not selectable until you provide its dependency and credentials. Gemini and Aider ship registered and unavailable.
-- Only the `claude` adapter cancels an in-flight iteration when a node's wedge timer fires.
+- `claude` is the only runtime adapter. An agent whose `runtime.sdk` names any other runtime still runs on `claude`.
+- The conformance test does not check that an adapter cancels an in-flight iteration when a node's wedge timer fires. `claude` does.
 - The only Knowledge backend is the filesystem one, and there is no registration point for another: `getKbBackend` always returns the filesystem backend. A new backend is a code change to `packages/knowledge/kb-backend.ts`.
 - A flow whose `fanOut` names an agent without a `fanout` block fails lint.
 - Flow ids must be unique across `studio/flows/` and every package's `flows/` directory.
