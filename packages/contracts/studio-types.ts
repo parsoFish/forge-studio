@@ -91,10 +91,7 @@ export type AgentFanout = {
    * `none`, or a future provider reference. Enum + open provider ref.
    */
   isolation: string;
-  /**
-   * Definition-declared per-run concurrency cap (R2-03-F4 — config, not
-   * env-only; clamped to the resource ceiling). Absent ⇒ the resolver default.
-   */
+  /** Declared per-run concurrency cap. A declarative fact: nothing reads it at run time — items run one at a time. */
   concurrencyCap?: number;
   /**
    * Per-item gate contract (advisory). `item-declared` ⇒ each item carries its
