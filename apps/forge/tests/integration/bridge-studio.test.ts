@@ -618,8 +618,8 @@ test('GET /api/studio/catalog returns catalog object with sdks + models', async 
 // ---------------------------------------------------------------------------
 
 test('GET /api/studio/catalog reconciles sdk availability with the adapter registry', async () => {
-  // Spin up a second bridge against a fresh tmp root with the real SDK ids
-  // (claude / codex / gemini — matching studio/catalog.yaml in production).
+  // Spin up a second bridge against a fresh tmp root whose catalog lists
+  // the registered SDK (claude) and two ids nothing is registered under (codex, gemini).
   const registryRoot = mkdtempSync(join(tmpdir(), 'bridge-catalog-registry-'));
   try {
     mkdirSync(join(registryRoot, 'studio'), { recursive: true });
