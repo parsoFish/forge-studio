@@ -16,11 +16,10 @@ import type { Catalog } from '@forge/contracts';
 // ---------------------------------------------------------------------------
 
 const CATALOG: Catalog = {
-  sdks: [{ id: 'claude', name: 'Claude', available: true }],
   models: [
-    { id: 'claude-haiku-4-5-20251001', name: 'Haiku', sdk: 'claude', tier: 'haiku', costIn: 1, costOut: 5 },
-    { id: 'claude-sonnet-4-6', name: 'Sonnet', sdk: 'claude', tier: 'sonnet', costIn: 3, costOut: 15 },
-    { id: 'claude-opus-4-8', name: 'Opus', sdk: 'claude', tier: 'opus', costIn: 5, costOut: 25 },
+    { id: 'claude-haiku-4-5-20251001', name: 'Haiku', tier: 'haiku', costIn: 1, costOut: 5 },
+    { id: 'claude-sonnet-4-6', name: 'Sonnet', tier: 'sonnet', costIn: 3, costOut: 15 },
+    { id: 'claude-opus-4-8', name: 'Opus', tier: 'opus', costIn: 5, costOut: 25 },
   ],
   tools: [],
   mcps: [],

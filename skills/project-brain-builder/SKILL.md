@@ -14,7 +14,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Authors a draft set of themes for operator review; never blocks mid-turn.

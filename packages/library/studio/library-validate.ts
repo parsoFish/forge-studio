@@ -139,7 +139,6 @@ export function validateCatalog(c: Catalog): Finding[] {
   // Note: catalog entry ids are free-form display ids (model ids contain dots/uppercase —
   // e.g. "claude-sonnet-4-6"), deliberately not slug-checked.
   const sections: [string, { id: string }[]][] = [
-    ['sdks', c.sdks],
     ['models', c.models],
     ['tools', c.tools],
     ['mcps', c.mcps],
@@ -150,20 +149,6 @@ export function validateCatalog(c: Catalog): Finding[] {
     for (const dup of findDuplicates(entries.map((e) => e.id))) {
       findings.push(
         err(obj, 'unique-ids', `Duplicate id "${dup}" in catalog.${section}`),
-      );
-    }
-  }
-
-  // model-sdk: every model's sdk must be among declared sdk ids
-  const sdkIds = new Set(c.sdks.map((s) => s.id));
-  for (const model of c.models) {
-    if (!sdkIds.has(model.sdk)) {
-      findings.push(
-        err(
-          obj,
-          'model-sdk',
-          `Model "${model.id}" references unknown sdk "${model.sdk}" — not in catalog.sdks`,
-        ),
       );
     }
   }

@@ -52,7 +52,6 @@ description: Agent ${slug}.
 purpose: Usage-index fixture.
 interactivity: Fully autonomous.
 runtime:
-  sdk: claude
   strategy: fixed
 composition:
   skills: [${comp.skills.join(', ')}]
@@ -79,7 +78,6 @@ function plantMalformedAgent(root: string, slug: string): void {
 name: ${slug}
 description: Broken.
 runtime:
-  sdk: claude
   strategy: fixed
 ---
 

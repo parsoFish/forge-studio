@@ -11,7 +11,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Operator-triggered, on demand against one named project. Fully autonomous once launched — asks no questions, never blocks mid-run.

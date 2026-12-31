@@ -91,7 +91,6 @@ function makeSkillMd(): string {
     '  mcps: []',
     '  guards: []',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools: []',

@@ -577,7 +577,6 @@ function fixtureAgent(slug: string, hooks: string[]): AgentDefinition {
       '  guards: []',
       `  hooks: [${hooks.join(', ')}]`,
       'runtime:',
-      '  sdk: claude',
       '  strategy: fixed',
       '  model: claude-haiku-4-5-20251001',
       "  loopStrategy: 'one-shot'",

@@ -78,7 +78,7 @@ describe('studio starter library', () => {
     for (const def of starters) {
       const descriptor = agentCapabilityDescriptor(def);
       assert.equal(typeof descriptor.interactive, 'boolean', `${def.slug}: interactive must be boolean`);
-      assert.ok(Array.isArray(descriptor.runtimeSdks), `${def.slug}: runtimeSdks must be an array`);
+      assert.equal(typeof descriptor.fanoutCapable, 'boolean', `${def.slug}: fanoutCapable must be boolean`);
     }
   });
 

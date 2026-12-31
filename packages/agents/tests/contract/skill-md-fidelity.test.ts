@@ -43,7 +43,7 @@ function minimalDef(overrides: Partial<AgentDefinition> = {}): AgentDefinition {
     description: 'A minimal agent for the skill-md-fidelity enumeration pin.',
     purpose: 'Prove allowed-tools/disallowed-tools are emitted together.',
     composition: { skills: [], tools: [], mcps: [], guards: [], hooks: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed' },
+    runtime: { strategy: 'fixed' },
     interactivity: 'none',
     allowedTools: [],
     disallowedTools: [],

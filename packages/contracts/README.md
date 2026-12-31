@@ -38,14 +38,14 @@ be reachable from here or it cannot reach the browser at all.
 | upload-materials vocabulary | `MATERIAL_KINDS` |
 | failure-signature prefixes failure-classifier.ts scans for | `COST_CEILING_MESSAGE_PREFIX` · `OPERATOR_STOP_MESSAGE_PREFIX` · `PM_SET_VALIDATION_UNREPAIRED_PREFIX` · `PM_REPAIR_NEEDS_REPLAN_PREFIX` · `ARCHITECT_DRAFT_MANIFEST_UNRESOLVED_PREFIX` |
 
-### Types (83)
+### Types (82)
 
 `AgentBudgets` · `AgentComposition` · `AgentDefinition` · `AgentFanout` ·
 `AgentRuntime` · `ArtifactKind` · `ArtifactTemplate` · `ArtifactTemplateSchema` ·
 `BandGuardId` · `Catalog` · `CatalogCapability` ·
 `CatalogConfigVar` · `CatalogConnectionEntry` · `CatalogEntry` ·
 `CatalogGuardEntry` · `CatalogGuardKind` · `CatalogInstallMethod` ·
-`CatalogModel` · `CatalogProbeSpec` · `CatalogSdk` · `CommunityRegistry` ·
+`CatalogModel` · `CatalogProbeSpec` · `CommunityRegistry` ·
 `CommunityRegistryItem` · `CommunityRegistryKind` · `CommunityRegistrySignals` ·
 `CommunityRegistrySource` · `CommunitySkill` · `ContractStage` ·
 `ContractStageRow` · `ContractStageStatus` · `CycleOutcome` ·

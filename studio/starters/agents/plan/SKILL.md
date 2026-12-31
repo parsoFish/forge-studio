@@ -8,7 +8,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Autonomous — reads the request and the code, writes a plan, then hands off.

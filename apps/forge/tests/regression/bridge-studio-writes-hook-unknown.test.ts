@@ -77,10 +77,8 @@ const REAL_HOOK_ID = 'real-lib-hook';
  * convention, see apps/forge/tests/regression/studio-lint-guards-migration.test.ts vs
  * apps/forge/tests/regression/studio-lint-hooks.test.ts both hand-declaring the same catalog shape). */
 function validGuardsCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-code, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-5, name: Sonnet 4.5, sdk: claude-code, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-5, name: Sonnet 4.5, tier: standard }
 tools: []
 mcps: []
 guards:
@@ -155,7 +153,7 @@ function makePutAgentBody(overrides: Record<string, unknown> = {}): Record<strin
     process: 'Process body.',
     interactivity: 'none',
     composition: { skills: [], tools: [], mcps: [], guards: [], hooks: [] },
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
     // forge-q4sz: every save now declares tool frontmatter (serializeAgentDefinition
     // writes disallowed-tools unconditionally) and the route 400s it unless
     // fenced — unrelated to what this file tests (composition.hooks).

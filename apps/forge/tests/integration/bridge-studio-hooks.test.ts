@@ -93,7 +93,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio', 'hooks'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
 
   process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
@@ -193,7 +193,6 @@ composition:
   guards: []
   hooks: [${hooks.join(', ')}]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Fully autonomous.

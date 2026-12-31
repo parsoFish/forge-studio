@@ -88,7 +88,7 @@ before(async () => {
   mkdirSync(logsRoot, { recursive: true });
   mkdirSync(join(projectsRoot, 'proja'), { recursive: true }); // the routes validate the project; sessions live under logsRoot
   mkdirSync(join(forgeRoot, 'studio', 'flows'), { recursive: true });
-  writeFileSync(join(forgeRoot, 'studio', 'catalog.yaml'), ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'));
+  writeFileSync(join(forgeRoot, 'studio', 'catalog.yaml'), ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'));
   // The REAL registry — real kinds, real phase tables (the four routes now
   // call `loadSessionKinds(ctx.forgeRoot)`, same as the aggregate index).
   copyFileSync(join(REPO_ROOT, 'studio', 'session-kinds.yaml'), join(forgeRoot, 'studio', 'session-kinds.yaml'));

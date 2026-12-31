@@ -81,14 +81,9 @@ vi.mock('@/lib/studio-client', async (importOriginal) => ({
     mcps: [],
     guards: [{ id: 'event-log', name: 'event-log', desc: 'observability' }],
     hooks: [],
-    // `BLANK_STATE.runtime.sdk` is `'claude'` and `modelsForSdk` filters the
-    // model list by `m.sdk === runtime.sdk`, so the fixture uses the real id:
-    // a mismatched one renders an EMPTY chip row and the model assertion below
-    // would pass or fail for the wrong reason.
-    sdks: [{ id: 'claude', name: 'Claude Code', vendor: 'Anthropic', desc: '', installed: true }],
     models: [
-      { id: 'claude-sonnet-4-6', name: 'Sonnet', tier: 'worker', sdk: 'claude' },
-      { id: 'claude-opus-4-1', name: 'Opus', tier: 'planner', sdk: 'claude' },
+      { id: 'claude-sonnet-4-6', name: 'Sonnet', tier: 'worker' },
+      { id: 'claude-opus-4-1', name: 'Opus', tier: 'planner' },
     ],
   })),
   fetchStudioFlows: vi.fn(async () => []),
@@ -267,8 +262,7 @@ test('the runtime pickers and the run panel carry the remaining named handles', 
   await mountBuilder();
   await press('starter-blank');
 
-  // Runtime: SDK / model / loop strategy.
-  expect(q('[data-action="sdk-claude"]')).not.toBeNull();
+  // Runtime: model / loop strategy.
   // The model chips were the ONE handle the first version of this file left
   // unasserted — the
   // mutation pass caught it: deleting `data-action` from the model chip left

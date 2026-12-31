@@ -50,7 +50,6 @@ description: Agent ${slug}.
 purpose: composed-by fixture.
 interactivity: Fully autonomous.
 runtime:
-  sdk: claude
   strategy: fixed
 composition:
   skills: [${composedSkills.join(', ')}]

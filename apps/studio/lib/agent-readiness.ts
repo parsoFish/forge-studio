@@ -2,8 +2,7 @@
  * Pure readiness-check computation for the /agents/[id] builder's
  * ReadinessPanel (R2-02-F4; connections check added R3-04-F3).
  *
- * CAPABILITY facts (whether a runtime SDK is configured, whether the agent
- * is interactive) are sourced from the server-computed F1 capability
+ * CAPABILITY facts (whether the agent is interactive) are sourced from the server-computed F1 capability
  * descriptor (`AgentCapabilityDescriptor` — threaded onto the wire by
  * GET /api/studio/agents + GET /api/studio/starters, carried through
  * verbatim by `parseAgentDefinition`, see `studio-client.ts`) — never
@@ -70,14 +69,13 @@ const stateOf = (ok: boolean): ReadinessState => (ok ? 'ready' : 'not-ready');
 /**
  * The readiness-check list: SEVEN checks, always, in a fixed order (rulings
  * 400/410 — see the module header for why the length may never move).
- * `runtime`'s state is descriptor-sourced (`capability.runtimeSdks.length >
- * 0`) — a missing/empty runtime (including a not-yet-loaded descriptor)
- * reads not-ready, per the AC "an agent missing a runtime reads not-ready".
+ * `runtime`'s state is descriptor-sourced: the server describes an agent only
+ * once its definition, runtime block included, has loaded, so a not-yet-loaded
+ * descriptor reads not-ready.
  * `connections` is the only check that can read `pending`, because it is the
  * only one whose input arrives from a fetch rather than from form state.
  */
 export function computeReadinessChecks(state: ReadinessInput): ReadinessCheck[] {
-  const runtimeSdks = state.capability?.runtimeSdks ?? [];
   const unready = state.connectionsUnready;
   return [
     { key: 'purpose', label: 'Purpose defined', state: stateOf(state.purpose.trim().length > 0) },
@@ -85,7 +83,7 @@ export function computeReadinessChecks(state: ReadinessInput): ReadinessCheck[] 
     { key: 'guard', label: 'Observability guard attached', state: stateOf(state.guards.length > 0) },
     { key: 'process', label: 'Process described', state: stateOf(state.process.trim().length > 0) },
     { key: 'interactivity', label: 'Interactivity described', state: stateOf(state.interactivity.trim().length > 0) },
-    { key: 'runtime', label: 'Runtime configured (SDK + model)', state: stateOf(runtimeSdks.length > 0) },
+    { key: 'runtime', label: 'Runtime configured', state: stateOf(state.capability !== undefined) },
     {
       key: 'connections',
       label: 'Bound tools/MCPs ready',

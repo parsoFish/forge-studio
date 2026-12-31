@@ -53,7 +53,6 @@ phase: ${phase}
 purpose: history-rows fixture.
 interactivity: Fully autonomous.
 runtime:
-  sdk: claude
   strategy: fixed
 composition:
   skills: []

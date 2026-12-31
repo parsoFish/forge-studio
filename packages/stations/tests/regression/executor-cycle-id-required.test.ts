@@ -43,7 +43,6 @@ function writePlainAgentSkill(tmp: string, slug: string): AgentDefinition {
     '  mcps: []',
     '  guards: [event-log]',
     'runtime:',
-    '  sdk: claude',
     '  strategy: fixed',
     '  model: claude-sonnet-4-6',
     'interactivity: Fully autonomous; never blocks on the operator.',

@@ -227,7 +227,7 @@ test('agents-13: each readiness row carries data-ok and an aria-label naming the
       guards: [],
       process: 'described',
       interactivity: 'described',
-      capability: { interactive: false, runtimeSdks: ['claude'], fanoutCapable: false },
+      capability: { interactive: false, fanoutCapable: false },
     },
   });
   expect(html).toContain('data-check="purpose" data-check-state="ready" data-ok="true"');
@@ -256,7 +256,7 @@ const READY_CONTENT = {
   guards: ['event-log'],
   process: 'described',
   interactivity: 'described',
-  capability: { interactive: false, runtimeSdks: ['claude'], fanoutCapable: false },
+  capability: { interactive: false, fanoutCapable: false },
 };
 
 test('400/410: [data-ready-total] is the same number whether the connections fetch is unresolved, empty, or holding an unready ref', () => {
@@ -302,16 +302,14 @@ test('400/410: the ready badge waits for every row to RESOLVE — a pending conn
 // ---------------------------------------------------------------------------
 
 const CATALOG = {
-  sdks: [{ id: 'claude', name: 'Claude Agent SDK', vendor: 'Anthropic', available: true }],
-  models: [{ id: 'claude-sonnet-4-6', name: 'Sonnet', sdk: 'claude', tier: 'worker' }],
+  models: [{ id: 'claude-sonnet-4-6', name: 'Sonnet', tier: 'worker' }],
 };
 
 test('agents-17: the Fixed/Range strategy segments expose data-active like the loop-strategy segments (one convention)', () => {
   const html = render(RuntimePicker, {
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
     catalog: CATALOG,
     onRuntimeChange: () => {},
-    onToast: () => {},
   });
   const fixedTag = openTagContaining(html, 'id="seg-fixed"');
   expect(fixedTag).toContain('data-active="true"');
@@ -319,17 +317,12 @@ test('agents-17: the Fixed/Range strategy segments expose data-active like the l
   expect(rangeTag).not.toContain('data-active');
 });
 
-test('agents-41: sdk cards and model chips carry roles + checked state', () => {
+test('agents-41: model chips carry roles + checked state', () => {
   const html = render(RuntimePicker, {
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
     catalog: CATALOG,
     onRuntimeChange: () => {},
-    onToast: () => {},
   });
-  expect(html).toContain('role="radiogroup" aria-label="SDK"');
-  const sdkCard = windowAround(html, 'data-sdk-id="claude"');
-  expect(sdkCard).toContain('role="radio"');
-  expect(sdkCard).toContain('aria-checked="true"');
   const chip = windowAround(html, 'data-model-id="claude-sonnet-4-6"');
   expect(chip).toContain('role="checkbox"');
   expect(chip).toContain('aria-checked="true"');

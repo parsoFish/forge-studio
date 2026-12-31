@@ -57,7 +57,7 @@ function mk(slug: string, over: Record<string, unknown> = {}): AgentDefinition {
     // the FULL composition object (mirroring `validate-agent.test.ts`'s own `mk`
     // convention, which shallow-merges `over` on top of `base`).
     composition: { skills: [], tools: [], mcps: [], hooks: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'autonomous',
     budgets: {},
     allowedTools: ['Read'],
@@ -102,7 +102,7 @@ test('C2a: a foreign def declaring wi-contract in composition.guards → clean (
   const findings = validateAgent(
     mk('some-agent', {
       composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log', 'wi-contract'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 10, maxBudgetUsd: 1 },
     }),
   );
@@ -114,7 +114,7 @@ test('C2b: two band ids in composition.guards → "at most one" error', () => {
   const findings = validateAgent(
     mk('project-manager', {
       composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['wi-contract', 'reflection-close'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 10, maxBudgetUsd: 1 },
     }),
   );
@@ -139,7 +139,7 @@ test('C2d: the canonical agent DOES carry its band id in composition.guards → 
   const findings = validateAgent(
     mk('reflector', {
       composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log', 'reflection-close'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 60, maxBudgetUsd: 1.5 },
     }),
   );

@@ -95,7 +95,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio', 'flows'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   ({ url, close: closeBridge } = await startBridge({ forgeRoot, port: 0 }));
 });

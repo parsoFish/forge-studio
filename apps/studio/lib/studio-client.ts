@@ -720,7 +720,6 @@ export type Catalog = {
   hooks?: CatalogItem[];
   artifacts?: CatalogItem[];
   models?: CatalogItem[];
-  sdks?: CatalogItem[];
 };
 
 export type PhaseLogLine = {

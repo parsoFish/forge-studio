@@ -14,7 +14,6 @@ composition:
   guards:
     - event-log
 runtime:
-  sdk: claude
   # M6-A / ruling 417: onboarding is a real spend and the operator had no say
   # over what it ran on — its kickoff rendered a read-only chip while the
   # authoring kickoff next to it offered a choice, so 1.0.md §3's "SDK / model

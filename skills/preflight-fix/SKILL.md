@@ -15,7 +15,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-haiku-4-5-20251001
 interactivity: Fully autonomous; applies the operator's decision, never blocks on the operator.

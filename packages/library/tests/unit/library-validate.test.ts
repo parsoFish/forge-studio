@@ -22,8 +22,7 @@ import {
 
 function makeCatalog(overrides: Partial<Catalog> = {}): Catalog {
   return {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: [{ id: 'Read', name: 'Read' }],
     mcps: [],
     guards: [{ id: 'event-log', name: 'Event Log', kind: 'toggle' }],
@@ -89,32 +88,12 @@ describe('validateArtifactTemplate', () => {
   });
 });
 
-describe('validateCatalog — model-sdk', () => {
-  it('model with sdk not among declared sdk ids → error model-sdk', () => {
-    const catalog = makeCatalog({
-      models: [
-        { id: 'claude-sonnet-4-6', name: 'Claude Sonnet', sdk: 'nope', tier: 'sonnet' },
-      ],
-    });
-    const findings = validateCatalog(catalog);
-    const f = findings.find((x) => x.check === 'model-sdk');
-    assert.ok(f, 'expected model-sdk finding');
-    assert.equal(f.level, 'error');
-    assert.ok(f.message.includes('nope') && f.message.includes('claude-sonnet-4-6'));
-  });
-
-  it('model with valid sdk → no model-sdk finding', () => {
-    const findings = validateCatalog(makeCatalog());
-    assert.ok(!findings.some((x) => x.check === 'model-sdk'));
-  });
-});
-
 describe('validateCatalog — unique-ids', () => {
   it('duplicate model ids → error unique-ids', () => {
     const catalog = makeCatalog({
       models: [
-        { id: 'claude-sonnet-4-6', name: 'Claude Sonnet', sdk: 'claude', tier: 'sonnet' },
-        { id: 'claude-sonnet-4-6', name: 'Claude Sonnet Dup', sdk: 'claude', tier: 'sonnet' },
+        { id: 'claude-sonnet-4-6', name: 'Claude Sonnet', tier: 'sonnet' },
+        { id: 'claude-sonnet-4-6', name: 'Claude Sonnet Dup', tier: 'sonnet' },
       ],
     });
     const findings = validateCatalog(catalog);
@@ -122,19 +101,6 @@ describe('validateCatalog — unique-ids', () => {
     assert.ok(f, 'expected unique-ids finding');
     assert.equal(f.level, 'error');
     assert.ok(f.message.includes('claude-sonnet-4-6'));
-  });
-
-  it('duplicate sdk ids → error unique-ids', () => {
-    const catalog = makeCatalog({
-      sdks: [
-        { id: 'claude', name: 'Claude', available: true },
-        { id: 'claude', name: 'Claude Dup', available: false },
-      ],
-    });
-    const findings = validateCatalog(catalog);
-    const f = findings.find((x) => x.check === 'unique-ids');
-    assert.ok(f, 'expected unique-ids finding');
-    assert.equal(f.level, 'error');
   });
 
   it('duplicate guard ids → error unique-ids', () => {

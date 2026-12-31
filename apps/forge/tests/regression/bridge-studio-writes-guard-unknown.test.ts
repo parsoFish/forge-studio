@@ -66,10 +66,8 @@ const VALID_SLUG = 'guard-valid-fixture';
 /** Real future-vocabulary catalog.yaml — the 9 known guard ids, matching
  * the real shipped `studio/catalog.yaml` (`guards:` section). */
 function validGuardsCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-code, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-5, name: Sonnet 4.5, sdk: claude-code, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-5, name: Sonnet 4.5, tier: standard }
 tools: []
 mcps: []
 guards:
@@ -123,7 +121,7 @@ function makePutAgentBody(overrides: Record<string, unknown> = {}): Record<strin
     process: 'Process body.',
     interactivity: 'none',
     composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
     // forge-q4sz: every save now declares tool frontmatter (serializeAgentDefinition
     // writes disallowed-tools unconditionally) and the route 400s it unless
     // fenced — unrelated to what this file tests (composition.guards).

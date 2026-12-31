@@ -1,8 +1,8 @@
 /**
  * PR #533 — the onboarding kickoff route dropped the tier the form collected, rendering a fixed picker instead of a range.
  *
- * M6-A exit row 1 (rulings 417-419) — "SDK / model / effort are set per
- * session" (1.0.md §3, row S9) at the onboarding kickoff's own door.
+ * M6-A exit row 1 (rulings 417-419) — model and effort are set per session
+ * (1.0.md §3, row S9) at the onboarding kickoff's own door.
  *
  * S9 beat 11 asserts that kickoff renders `data-model-tier-picker="range"`; it
  * rendered `fixed`, because `skills/onboarding-agent/SKILL.md` declared
@@ -71,21 +71,4 @@ test('M6-A row 1: a modelTier OUTSIDE the skill-declared envelope is refused by 
   assert.equal(res.status, 400);
   const body = JSON.parse(await res.text()) as { error: string };
   assert.match(body.error, /haiku/, 'the refusal must name the offending value');
-});
-
-test('M6-A row 1: an unknown sdk is refused by name; the agent\'s own declared sdk is accepted', async () => {
-  const bad = await fetch(`${url}/api/studio/onboarding/start`, {
-    method: 'POST', headers: CSRF,
-    body: JSON.stringify({ project: 'demoproj', sdk: 'not-a-real-sdk' }),
-  });
-  assert.equal(bad.status, 400, 'ruling 418: an unknown sdk is refused by name, never silently defaulted');
-  const badBody = JSON.parse(await bad.text()) as { error: string };
-  assert.match(badBody.error, /not-a-real-sdk/);
-  assert.match(badBody.error, /claude/, 'the refusal names the real allowed set, like resolveSessionModel\'s own contract');
-
-  const ok = await fetch(`${url}/api/studio/onboarding/start`, {
-    method: 'POST', headers: CSRF,
-    body: JSON.stringify({ project: 'demoproj', sdk: 'claude' }),
-  });
-  assert.equal(ok.status, 200, await ok.text());
 });

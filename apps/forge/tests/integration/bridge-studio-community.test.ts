@@ -161,8 +161,7 @@ function writeCatalog(opts: {
   communitySkills?: Array<Record<string, unknown>>;
 } = {}): void {
   const doc = {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: (opts.tools ?? []).map((t) => ({
       id: t['id'], name: t['id'],
       install: t['install'] ?? { method: 'system-provided' },
@@ -202,7 +201,7 @@ function vendorSkillPackage(id: string): void {
       description: `${id} description`,
       library: true,
       'allowed-tools': ['Bash(git diff)', 'Read'],
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-haiku-4-5' },
+      runtime: { strategy: 'fixed', model: 'claude-haiku-4-5' },
     }),
     'utf8',
   );

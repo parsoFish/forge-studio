@@ -941,35 +941,6 @@ html { scroll-behavior: smooth; }
 .runtime-section-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
 .runtime-section-caption { font-size: 12px; color: var(--faint); font-style: italic; }
 
-.sdk-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.sdk-card {
-  padding: 10px 11px;
-  background: var(--panel);
-  border: 1.5px solid var(--line-2);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
-  user-select: none;
-}
-.sdk-card:hover:not(.disabled) { border-color: var(--faint); background: var(--panel-2); }
-.sdk-card.selected { border-color: var(--ember); background: rgba(255,158,74,.06); box-shadow: 0 0 0 1px rgba(255,158,74,.2), 0 0 14px rgba(255,158,74,.10); }
-.sdk-card-name { font-family: var(--font-display); font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
-.sdk-card-vendor {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--faint);
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 1px 5px;
-  margin-bottom: 5px;
-}
-.sdk-card.selected .sdk-card-vendor { border-color: rgba(255,158,74,.3); background: rgba(255,158,74,.07); color: var(--ember); }
-.sdk-card-desc { font-size: 11px; color: var(--faint); line-height: 1.45; }
-
 .seg-control {
   display: inline-flex;
   background: var(--panel);

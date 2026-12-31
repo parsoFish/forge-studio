@@ -11,7 +11,6 @@ composition:
   mcps: []
   guards: [event-log, onboard-preflight]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-haiku-4-5-20251001
   loopStrategy: one-shot

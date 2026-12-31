@@ -10,7 +10,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Operator-driven; blocks on interview answers and the PLAN-gate verdict.

@@ -78,7 +78,7 @@ function makePutBody(disallowedTools: string[]): Record<string, unknown> {
     process: 'Do the fixture thing.',
     interactivity: 'none',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
     allowedTools: [],
     disallowedTools,
   };

@@ -68,7 +68,6 @@ function makeAgentSkillMd(): string {
     '  guards:',
     '    - event-log',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools:',
@@ -121,7 +120,6 @@ function makePutAgentBody(overrides: Record<string, unknown> = {}): Record<strin
       guards: ['event-log'],
     },
     runtime: {
-      sdk: 'claude-code',
       strategy: 'fixed',
       model: 'claude-sonnet-4-5',
     },
@@ -540,7 +538,7 @@ test('PUT /api/studio/agents/write-agent with invalid runtime (fixed, no model) 
 
   const res = await putJson(
     `${bridgeUrl}/api/studio/agents/write-agent`,
-    makePutAgentBody({ runtime: { sdk: 'claude-code', strategy: 'fixed', model: '' } }),
+    makePutAgentBody({ runtime: { strategy: 'fixed', model: '' } }),
   );
   assert.equal(res.status, 400);
   const body = (await res.json()) as { error: string; findings: unknown[] };
@@ -676,7 +674,6 @@ function makeFanoutAgentSkillMd(): string {
     '  guards:',
     '    - event-log',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'fanout:',
@@ -704,7 +701,7 @@ test('PUT changing only process preserves an existing fanout: block byte-for-byt
     process: 'Updated process body only.',
     interactivity: 'none',
     composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
   });
   const okText = await res.text();
   assert.equal(res.status, 200, okText);
@@ -990,7 +987,6 @@ function makeHookedAgentSkillMd(): string {
     '  hooks:',
     '    - test-hook',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     '# A frontmatter comment block that must survive byte-for-byte when the',

@@ -14,7 +14,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: range
   range:
     - claude-sonnet-4-6

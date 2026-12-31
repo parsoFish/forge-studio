@@ -26,7 +26,7 @@ const FULL_CONTENT = {
   interactivity: 'Fully autonomous; never blocks on the operator.',
 };
 
-const READY_CAPABILITY: AgentCapabilityDescriptor = { interactive: false, runtimeSdks: ['claude'], fanoutCapable: false };
+const READY_CAPABILITY: AgentCapabilityDescriptor = { interactive: false, fanoutCapable: false };
 
 test('computeReadinessChecks: all 7 checks ready when content complete + descriptor has >=1 runtime SDK + every bound connection is ready', () => {
   const checks = computeReadinessChecks({ ...FULL_CONTENT, capability: READY_CAPABILITY, connectionsUnready: [] });
@@ -98,11 +98,6 @@ test('computeReadinessChecks: an unready bound connection reads "not-ready" and 
   expect(connections?.detail).toContain('memory');
 });
 
-test('computeReadinessChecks: runtime check fails when capability.runtimeSdks is empty (descriptor fact, not client-derived)', () => {
-  const checks = computeReadinessChecks({ ...FULL_CONTENT, capability: { interactive: false, runtimeSdks: [], fanoutCapable: false } });
-  expect(checks.find((c) => c.key === 'runtime')?.state).toBe('not-ready');
-});
-
 test('computeReadinessChecks: runtime check fails when capability is undefined (descriptor not yet loaded/saved)', () => {
   const checks = computeReadinessChecks({ ...FULL_CONTENT, capability: undefined });
   expect(checks.find((c) => c.key === 'runtime')?.state).toBe('not-ready');
@@ -123,8 +118,8 @@ test('computeReadinessChecks: content-completeness checks stay independent of th
 });
 
 test('capabilityInteractive: reflects capability.interactive when present (informational, not a pass/fail gate)', () => {
-  expect(capabilityInteractive({ interactive: true, runtimeSdks: ['claude'], fanoutCapable: false })).toBe(true);
-  expect(capabilityInteractive({ interactive: false, runtimeSdks: ['claude'], fanoutCapable: false })).toBe(false);
+  expect(capabilityInteractive({ interactive: true, fanoutCapable: false })).toBe(true);
+  expect(capabilityInteractive({ interactive: false, fanoutCapable: false })).toBe(false);
 });
 
 test('capabilityInteractive: defaults to false when the descriptor has not loaded yet', () => {

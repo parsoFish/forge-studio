@@ -4,7 +4,6 @@ description: Review a branch's dependency changes before merge — new direct an
 library: true
 allowed-tools: Bash(git diff), Bash(npm ls), Read
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-haiku-4-5
 ---

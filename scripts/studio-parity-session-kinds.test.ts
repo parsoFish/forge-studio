@@ -64,7 +64,7 @@ function briefingPayload(kind: string) {
     stages: [...descriptor!.stages], defaultStage: descriptor!.defaultStage, turns: [],
     artifact: { kind: descriptor!.artifact.kind, label: descriptor!.artifact.label },
     affordances: deriveSessionAffordances(descriptor!, 'briefing'),
-    modelTier: null, costUsd: null, sdk: 'claude', terminal: false, legacy: false, transcriptSources: [],
+    modelTier: null, costUsd: null, terminal: false, legacy: false, transcriptSources: [],
     lifecycle: { state: 'needs-you' }, finalized: null, ceiling: null, transcriptError: null,
   } as unknown as Parameters<typeof sessionShellState>[0];
 }

@@ -89,7 +89,6 @@ export type AgentBuilderState = {
 };
 
 export const DEFAULT_AGENT_RUNTIME: AgentRuntime = {
-  sdk: 'sdk-claude',
   strategy: 'fixed',
   model: null,
   range: [],
@@ -110,7 +109,6 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
     process: raw.process ?? '',
     interactivity: raw.interactivity ?? '',
     runtime: {
-      sdk: rt.sdk ?? 'sdk-claude',
       strategy: rt.strategy ?? 'fixed',
       model: rt.model ?? null,
       range: (rt.range ?? []).slice(),
@@ -168,7 +166,6 @@ export function buildAgentPutBody(state: AgentBuilderState, opts: { create: bool
       hooks: state.hooks,
     },
     runtime: {
-      sdk: state.runtime.sdk,
       strategy: state.runtime.strategy,
       model: state.runtime.model ?? undefined,
       range: state.runtime.range,
@@ -278,7 +275,7 @@ export const EMPTY_STATE: AgentBuilderState = {
 export const BLANK_STATE: AgentBuilderState = {
   ...EMPTY_STATE,
   guards: ['event-log'],
-  runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
+  runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
   // A2: a sensible, editable starting point for interactivity — not a blank box.
   interactivity: 'Autonomous — runs to completion without human input.',
   disallowedTools: [...TOOL_FENCE_REQUIRED_NAMES],

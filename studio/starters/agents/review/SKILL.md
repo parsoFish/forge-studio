@@ -8,7 +8,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Autonomous review, then a human verdict gate decides approve or send-back.

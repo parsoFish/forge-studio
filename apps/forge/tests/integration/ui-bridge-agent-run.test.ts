@@ -31,7 +31,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 allowed-tools: [Read]

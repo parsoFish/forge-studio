@@ -510,7 +510,7 @@ export default function AgentBuilderPage() {
   const usedIds = [...state.skills, ...state.tools, ...state.mcps, ...state.guards, ...state.hooks];
 
   // ---- readiness check inputs ----
-  // R2-02-F4: `capability` (the runtime-SDK + interactive facts) is the
+  // R2-02-F4: `capability` (the interactive and fanout facts) is the
   // server-computed F1 descriptor, threaded through verbatim — NOT
   // re-derived from `state.runtime` here (that client re-derivation was the
   // "hardcoded heuristic" the AC replaces). See apps/studio/lib/agent-readiness.ts.
@@ -763,12 +763,11 @@ export default function AgentBuilderPage() {
                   </div>
                 </div>
 
-                {/* Runtime (SDK + strategy + models) */}
+                {/* Runtime (strategy + models) */}
                 <RuntimePicker
                   runtime={state.runtime}
                   catalog={catalog}
                   onRuntimeChange={(rt) => patchState({ runtime: rt })}
-                  onToast={(msg) => pushToast(msg)}
                 />
 
                 {/* Read-only fields (SKILL.md-authored) */}

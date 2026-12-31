@@ -32,7 +32,6 @@ function makeAgentSkillMd(name: string): string {
     '  mcps: []',
     '  guards: [event-log]',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools: []',

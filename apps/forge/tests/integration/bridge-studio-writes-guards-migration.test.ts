@@ -102,7 +102,6 @@ function makeSeedSkillMd(name: string, compositionBlock: string[]): string {
     '  mcps: []',
     ...compositionBlock,
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools: []',
@@ -175,7 +174,7 @@ test('E1a: PUT /api/studio/agents/:slug with composition.guards round-trips thro
       mcps: [],
       guards: ['event-log', 'cost-guard'],
     },
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
   };
 
   const res = await putJson(`${bridgeUrl}/api/studio/agents/${SLUG}`, putBody);
@@ -197,7 +196,7 @@ test('E1b (part 1) SUPERSEDED: PUT against a legacy-hooks on-disk SKILL.md now s
     process: 'Updated process body.',
     interactivity: 'none',
     composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
   };
 
   const res = await putJson(`${bridgeUrl}/api/studio/agents/${LEGACY_SLUG}`, putBody);

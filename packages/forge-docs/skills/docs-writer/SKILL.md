@@ -11,7 +11,6 @@ composition:
   mcps: []
   guards: [event-log, cost-guard, stall-watchdog, scratch-strip]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: ralph

@@ -39,7 +39,7 @@ const READY_PAYLOAD: SessionShellPayload = {
   affordances: [],
   finalized: null,
   transcriptError: null,
-  modelTier: null, costUsd: null, sdk: 'claude',
+  modelTier: null, costUsd: null,
   ceiling: null,
   terminal: false,
   transcriptSources: [],

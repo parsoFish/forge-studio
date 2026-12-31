@@ -30,10 +30,7 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
   data['purpose'] = def.purpose;
   data['composition'] = def.composition;
 
-  const runtime: Record<string, unknown> = {
-    sdk: def.runtime.sdk,
-    strategy: def.runtime.strategy,
-  };
+  const runtime: Record<string, unknown> = { strategy: def.runtime.strategy };
   if (def.runtime.model !== undefined) runtime['model'] = def.runtime.model;
   if (def.runtime.range !== undefined) runtime['range'] = def.runtime.range;
   if (def.runtime.loopStrategy !== undefined) runtime['loopStrategy'] = def.runtime.loopStrategy;

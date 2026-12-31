@@ -161,8 +161,7 @@ function externalMcpDoc(f: RawEntry): Record<string, unknown> {
  *  tests sharing one bridge instance. */
 function writeCatalog(opts: { tools?: RawEntry[]; mcps?: RawEntry[]; externalMcps?: RawEntry[] } = {}): void {
   const doc = {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: (opts.tools ?? []).map(toolDoc),
     mcps: [...(opts.mcps ?? []).map(mcpDoc), ...(opts.externalMcps ?? []).map(externalMcpDoc)],
     guards: [],

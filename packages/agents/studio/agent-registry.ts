@@ -132,7 +132,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
 
   const rawRuntime = reqObject(d, 'runtime', skillMdPath);
   const runtime: AgentRuntime = {
-    sdk: reqString(rawRuntime, 'sdk', skillMdPath),
     strategy: oneOf(reqString(rawRuntime, 'strategy', skillMdPath), MODEL_STRATEGIES, skillMdPath, 'strategy'),
     model: optString(rawRuntime, 'model'),
     range: rawRuntime['range'] !== undefined ? stringArray(rawRuntime, 'range', skillMdPath) : undefined,

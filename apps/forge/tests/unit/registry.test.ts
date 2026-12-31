@@ -38,7 +38,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Fully autonomous.
@@ -74,7 +73,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Fully autonomous.
@@ -92,7 +90,6 @@ name: quarantined-agent
 description: An installed package that happens to carry a runtime block.
 quarantined: true
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 ---
@@ -131,10 +128,8 @@ binding: { kind: flow, ref: forge-develop }
 desc: Accumulated cross-cycle patterns and retros.
 `;
 
-const CATALOG_FIXTURE = `sdks:
-  - { id: claude, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, sdk: claude, tier: sonnet }
+const CATALOG_FIXTURE = `models:
+  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, tier: sonnet }
 tools:
   - { id: Read, name: Read }
   - { id: Grep, name: Grep }
@@ -257,7 +252,6 @@ describe('loadAgentDefinition', () => {
     const p = writeAgentFixture('runtime-model-agent', AGENT_FIXTURE);
     const def = loadAgentDefinition(p);
     assert.equal(def.runtime.model, 'claude-sonnet-4-6');
-    assert.equal(def.runtime.sdk, 'claude');
     assert.equal(def.runtime.strategy, 'fixed');
   });
 
@@ -543,7 +537,6 @@ composition:
 # This is a load-bearing YAML comment that must survive a byte-faithful save.
 # It spans multiple lines so the WHOLE block is exercised, not just one line.
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Fully autonomous.
@@ -917,7 +910,6 @@ purpose: Pin the general absent-vs-empty-array rule, not any one field.
 composition: {}
 # a load-bearing comment on the minimal, all-keys-omitted fixture
 runtime:
-  sdk: claude
   strategy: fixed
 interactivity: Fully autonomous.
 budgets: {}
@@ -1408,12 +1400,9 @@ describe('serializeKbDescriptor round-trip', () => {
 // ---------------------------------------------------------------------------
 
 describe('loadCatalog', () => {
-  it('parses all five sections', () => {
+  it('parses all four sections', () => {
     const p = writeFixture('catalog.yaml', CATALOG_FIXTURE);
     const catalog = loadCatalog(p);
-    assert.equal(catalog.sdks.length, 1);
-    assert.equal(catalog.sdks[0].id, 'claude');
-    assert.equal(catalog.sdks[0].available, true);
     assert.equal(catalog.models.length, 1);
     assert.equal(catalog.models[0].tier, 'sonnet');
     assert.equal(catalog.tools.length, 2);
@@ -1423,7 +1412,7 @@ describe('loadCatalog', () => {
   });
 
   it('missing section → []', () => {
-    const partial = `sdks:\n  - { id: claude, name: Claude Agent SDK, available: true }\n`;
+    const partial = `unrelated: true\n`;
     const p = writeFixture('catalog-partial.yaml', partial);
     const catalog = loadCatalog(p);
     assert.deepEqual(catalog.models, []);

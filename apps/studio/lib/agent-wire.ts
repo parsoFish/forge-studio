@@ -32,7 +32,6 @@ import { parseMaterials, parseProvenance, type Provenance } from './studio-clien
 export type { AgentBudgets, AgentFanout };
 
 export type AgentRuntime = {
-  sdk: string;
   strategy: string;
   model: string | null;
   range: string[];
@@ -51,7 +50,6 @@ export type AgentRuntime = {
  */
 export type AgentCapabilityDescriptor = {
   interactive: boolean;
-  runtimeSdks: string[];
   /** R2-03-F2 — true iff the agent declares a `fanout:` block. */
   fanoutCapable: boolean;
 };
@@ -166,10 +164,10 @@ export type Agent = {
  */
 export function parseCapability(raw: unknown): AgentCapabilityDescriptor | undefined {
   const c = raw as Partial<AgentCapabilityDescriptor> | undefined;
-  if (!c || typeof c.interactive !== 'boolean' || !Array.isArray(c.runtimeSdks)) return undefined;
+  if (!c || typeof c.interactive !== 'boolean') return undefined;
   // fanoutCapable is optional-tolerant: an older bridge payload without it
   // degrades to false (not the whole descriptor to undefined).
-  return { interactive: c.interactive, runtimeSdks: c.runtimeSdks as string[], fanoutCapable: c.fanoutCapable === true };
+  return { interactive: c.interactive, fanoutCapable: c.fanoutCapable === true };
 }
 
 /** R2-03-F2 — carry the raw AgentDefinition.fanout block through; undefined if absent/malformed. */
@@ -273,7 +271,6 @@ export function parseAgentDefinition(raw: unknown): Agent {
     allowedTiers:   parseAllowedTiers(cap['allowedTiers']),
     provenance:     parseProvenance(r['provenance']),
     runtime: {
-      sdk:           typeof rt.sdk           === 'string' ? rt.sdk           : 'claude-code',
       strategy:      (rt.strategy === 'fixed' || rt.strategy === 'range') ? rt.strategy : 'fixed',
       model:         typeof rt.model         === 'string' ? rt.model         : null,
       range:         Array.isArray(rt.range)             ? rt.range          : [],
@@ -302,7 +299,6 @@ export function parseAgentDefinition(raw: unknown): Agent {
  */
 export type AgentCapability = {
   interactive: boolean;
-  runtimeSdks: string[];
   fanoutCapable: boolean;
   materials: string[];
   costCeilingEnforceable: boolean;
@@ -327,11 +323,10 @@ export type AgentCapability = {
 export function parseAgentCapability(raw: unknown): AgentCapability | null {
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const c = raw as Record<string, unknown>;
-  if (typeof c['interactive'] !== 'boolean' || !Array.isArray(c['runtimeSdks'])) return null;
+  if (typeof c['interactive'] !== 'boolean') return null;
   const allowedTiers = parseAllowedTiers(c['allowedTiers']);
   return {
     interactive: c['interactive'] as boolean,
-    runtimeSdks: c['runtimeSdks'] as string[],
     fanoutCapable: c['fanoutCapable'] === true,
     materials: Array.isArray(c['materials']) ? (c['materials'] as string[]) : [],
     costCeilingEnforceable: c['costCeilingEnforceable'] === true,

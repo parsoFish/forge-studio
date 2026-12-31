@@ -129,17 +129,17 @@ test('parseRunInputs: a line with no colon (or empty key) is skipped, no throw',
 });
 
 test('parseCapability: a well-formed descriptor is carried through verbatim', () => {
-  expect(parseCapability({ interactive: true, runtimeSdks: ['claude-code'], fanoutCapable: true }))
-    .toEqual({ interactive: true, runtimeSdks: ['claude-code'], fanoutCapable: true });
-  expect(parseCapability({ interactive: false, runtimeSdks: [] }))
-    .toEqual({ interactive: false, runtimeSdks: [], fanoutCapable: false });
+  expect(parseCapability({ interactive: true, fanoutCapable: true }))
+    .toEqual({ interactive: true, fanoutCapable: true });
+  expect(parseCapability({ interactive: false, fanoutCapable: false }))
+    .toEqual({ interactive: false, fanoutCapable: false });
 });
 
 test('parseCapability: R2-03-F2 — fanoutCapable degrades to false against an older payload', () => {
   // A pre-F2 bridge payload lacks fanoutCapable → false, not whole-object undefined.
-  expect(parseCapability({ interactive: false, runtimeSdks: ['claude'] }))
-    .toEqual({ interactive: false, runtimeSdks: ['claude'], fanoutCapable: false });
-  expect(parseCapability({ interactive: false, runtimeSdks: ['claude'], fanoutCapable: true })?.fanoutCapable).toBe(true);
+  expect(parseCapability({ interactive: false }))
+    .toEqual({ interactive: false, fanoutCapable: false });
+  expect(parseCapability({ interactive: false, fanoutCapable: true })?.fanoutCapable).toBe(true);
 });
 
 test('parseCapability: undefined/absent input returns undefined', () => {
@@ -149,9 +149,8 @@ test('parseCapability: undefined/absent input returns undefined', () => {
 
 test('parseCapability: malformed shapes return undefined without throwing (older bridge payload)', () => {
   expect(parseCapability({})).toBeUndefined();
-  expect(parseCapability({ interactive: 'yes', runtimeSdks: ['claude-code'] })).toBeUndefined();
-  expect(parseCapability({ interactive: true, runtimeSdks: 'claude-code' })).toBeUndefined();
-  expect(parseCapability({ interactive: true })).toBeUndefined();
+  expect(parseCapability({ interactive: 'yes', fanoutCapable: true })).toBeUndefined();
+  expect(parseCapability({ fanoutCapable: true })).toBeUndefined();
   expect(parseCapability('not-an-object')).toBeUndefined();
   expect(parseCapability(42)).toBeUndefined();
 });
@@ -169,17 +168,17 @@ test('parseCapability: malformed shapes return undefined without throwing (older
 
 test('parseAgentCapability: a well-formed range descriptor is carried through verbatim, allowedTiers included', () => {
   expect(parseAgentCapability({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
+    interactive: false, fanoutCapable: false,
     materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
   })).toEqual({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
+    interactive: false, fanoutCapable: false,
     materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
   });
 });
 
 test('parseAgentCapability: a fixed-strategy descriptor has no allowedTiers key — stays absent, never fabricated as []', () => {
   const parsed = parseAgentCapability({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
+    interactive: false, fanoutCapable: false,
     materials: [], costCeilingEnforceable: false,
   });
   expect(parsed).not.toBeNull();
@@ -190,15 +189,15 @@ test('parseAgentCapability: undefined/absent/malformed input returns null, never
   expect(parseAgentCapability(undefined)).toBeNull();
   expect(parseAgentCapability(null)).toBeNull();
   expect(parseAgentCapability({})).toBeNull();
-  expect(parseAgentCapability({ interactive: 'yes', runtimeSdks: ['claude'] })).toBeNull();
-  expect(parseAgentCapability({ interactive: true, runtimeSdks: 'claude' })).toBeNull();
+  expect(parseAgentCapability({ interactive: 'yes', fanoutCapable: true })).toBeNull();
+  expect(parseAgentCapability({ fanoutCapable: true, materials: [] })).toBeNull();
   expect(parseAgentCapability('not-an-object')).toBeNull();
   expect(parseAgentCapability(42)).toBeNull();
 });
 
 test('parseAgentCapability: an allowedTiers array with ANY unrecognised element degrades the WHOLE array to absent, not a partial list', () => {
   const parsed = parseAgentCapability({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
+    interactive: false, fanoutCapable: false,
     materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'not-a-real-tier'],
   });
   expect(parsed && 'allowedTiers' in parsed).toBe(false);
@@ -211,7 +210,7 @@ test('fetchAgentCapability: issues one GET to /api/studio/agents/:slug/capabilit
     json: async () => ({
       slug: 'demo-builder',
       capability: {
-        interactive: true, runtimeSdks: ['claude'], fanoutCapable: false,
+        interactive: true, fanoutCapable: false,
         materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
       },
     }),

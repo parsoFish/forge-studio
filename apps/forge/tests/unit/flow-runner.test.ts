@@ -1302,7 +1302,7 @@ function makeAgentDef(overrides: Partial<AgentDefinition> = {}): AgentDefinition
     description: 'An agent.',
     purpose: 'Do things.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -1326,7 +1326,7 @@ describe('flow-runner node-executor registry seam (SPEC §2)', () => {
       })],
       ['developer-ralph', makeAgentDef({
         slug: 'developer-ralph',
-        runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
+        runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
       })],
     ]);
 

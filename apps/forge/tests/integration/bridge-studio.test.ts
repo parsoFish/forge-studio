@@ -155,7 +155,6 @@ function makeSkillMd(): string {
     '  mcps: []',
     '  guards: []',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools: []',
@@ -228,14 +227,9 @@ function makeGenericFlowYaml(): string {
 /** Minimal catalog.yaml */
 function makeCatalogYaml(): string {
   return [
-    'sdks:',
-    '  - id: claude-code',
-    '    name: Claude Code',
-    '    available: true',
     'models:',
     '  - id: claude-sonnet-4-5',
     '    name: Claude Sonnet 4.5',
-    '    sdk: claude-code',
     '    tier: standard',
     'tools: []',
     'mcps: []',
@@ -484,7 +478,7 @@ test('GET /api/studio/agents returns agents array', async () => {
   const res = await fetch(`${bridgeUrl}/api/studio/agents`);
   assert.equal(res.status, 200);
   const body = (await res.json()) as {
-    agents: Array<{ slug: string; name: string; capability?: { interactive: boolean; runtimeSdks: string[] } }>;
+    agents: Array<{ slug: string; name: string; capability?: { interactive: boolean; fanoutCapable: boolean } }>;
   };
   assert.ok(Array.isArray(body.agents), 'agents must be array');
   assert.ok(body.agents.length >= 1, 'at least 1 agent from fixture');
@@ -495,7 +489,7 @@ test('GET /api/studio/agents returns agents array', async () => {
   // no capability fact may exist only in UI code.
   assert.ok(agent!.capability, 'capability descriptor must be present');
   assert.equal(agent!.capability!.interactive, false, 'fixture has no surface field → unattended → interactive:false');
-  assert.deepEqual(agent!.capability!.runtimeSdks, ['claude-code'], 'runtimeSdks mirrors fixture runtime.sdk');
+  assert.equal(agent!.capability!.fanoutCapable, false, 'fixture declares no fanout block');
 });
 
 // ---------------------------------------------------------------------------
@@ -599,17 +593,16 @@ test('GET /api/studio/kbs returns kbs array with counts', async () => {
 // /api/studio/catalog
 // ---------------------------------------------------------------------------
 
-test('GET /api/studio/catalog returns catalog object with sdks + models', async () => {
+test('GET /api/studio/catalog returns catalog object with models', async () => {
   const res = await fetch(`${bridgeUrl}/api/studio/catalog`);
   assert.equal(res.status, 200);
   const body = (await res.json()) as {
-    catalog: { sdks: Array<{ id: string }>; models: Array<{ id: string }> };
+    catalog: { models: Array<{ id: string }> };
   };
   assert.ok(body.catalog, 'catalog key must be present');
-  assert.ok(Array.isArray(body.catalog.sdks), 'sdks must be array');
   assert.ok(Array.isArray(body.catalog.models), 'models must be array');
-  const sdk = body.catalog.sdks.find((s) => s.id === 'claude-code');
-  assert.ok(sdk, 'claude-code sdk must appear');
+  assert.ok(body.catalog.models.find((m) => m.id === 'claude-sonnet-4-5'), 'the fixture model must appear');
+  assert.equal('sdks' in body.catalog, false, 'the catalog lists no runtimes: there is one');
 });
 
 // ---------------------------------------------------------------------------
@@ -621,7 +614,6 @@ test('GET /api/studio/catalog unions a filesystem plain skill (no runtime block)
   try {
     mkdirSync(join(skillsRoot, 'studio'), { recursive: true });
     writeFileSync(join(skillsRoot, 'studio', 'catalog.yaml'), [
-      'sdks: []',
       'models: []',
       'tools: []',
       'mcps: []',

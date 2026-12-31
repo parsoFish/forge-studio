@@ -59,7 +59,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -90,10 +89,8 @@ triggers: []
 }
 
 function validCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards: []
@@ -148,7 +145,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}

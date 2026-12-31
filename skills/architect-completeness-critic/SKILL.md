@@ -17,7 +17,6 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Fully autonomous; never blocks on the operator. Runs at most once per architect session, at FINALIZE.

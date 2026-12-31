@@ -11,7 +11,6 @@ composition:
   mcps: []
   guards: [event-log, review-band]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: one-shot

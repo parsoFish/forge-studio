@@ -121,7 +121,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'projects', PROJECT), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   // Design call #1: the REAL, checked-in session-kinds.yaml — byte-for-byte,
   // not a hand-rolled duplicate of the "authoring" row.

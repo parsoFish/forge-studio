@@ -48,7 +48,7 @@ import { computeReadinessChecks } from '../../lib/agent-readiness';
 import type { AgentCapabilityDescriptor } from '../../lib/studio-client';
 import type { ReadinessInput } from '../../lib/agent-readiness';
 
-const READY_CAPABILITY: AgentCapabilityDescriptor = { interactive: false, runtimeSdks: ['claude'], fanoutCapable: false };
+const READY_CAPABILITY: AgentCapabilityDescriptor = { interactive: false, fanoutCapable: false };
 
 function makeGuardsInput(guards: string[]): ReadinessInput {
   return {

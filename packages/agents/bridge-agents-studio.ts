@@ -417,7 +417,6 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
         ? (rawRt as Record<string, unknown>)
         : {};
     const runtime = {
-      sdk: typeof rtIn['sdk'] === 'string' ? rtIn['sdk'] : (existing?.runtime.sdk ?? 'claude'),
       strategy: (['fixed', 'range'] as const).includes(rtIn['strategy'] as 'fixed' | 'range')
         ? (rtIn['strategy'] as 'fixed' | 'range')
         : (existing?.runtime.strategy ?? 'fixed'),

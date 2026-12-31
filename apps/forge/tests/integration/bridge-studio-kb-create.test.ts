@@ -57,7 +57,6 @@ composition:
   mcps: []
   guards: [${band}]
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}

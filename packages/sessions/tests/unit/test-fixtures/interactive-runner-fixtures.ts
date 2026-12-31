@@ -48,7 +48,7 @@ import { createLogger } from '@forge/kernel';
  *
  * `agent: project-brain-builder` — a REAL skill already on this branch
  * (skills/project-brain-builder/SKILL.md, `allowed-tools: […, Write]`,
- * `runtime: {sdk: claude, strategy: fixed, model: claude-sonnet-4-6}`) so
+ * `runtime: {strategy: fixed, model: claude-sonnet-4-6}`) so
  * `deriveAgentSpec(skillPathRelative(descriptor.agent))` resolves for real
  * instead of throwing on a fabricated agent id — the SPEC §1 derivation leg
  * is exercised genuinely, only the LLM call itself is stubbed via `queryFn`.

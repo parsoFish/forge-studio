@@ -43,8 +43,7 @@ const TIER_BY_MODEL: Record<string, ModelTier> = Object.fromEntries(
  * Resolve the model tier(s) a def's declared `runtime` strategy spawns at —
  * the ONE piece of `deriveAgentSpec` below that any def-holding caller (not
  * just a canonical, path-loaded one) may need on its own. Everything else a
- * spawn needs (`allowedTools`/`disallowedTools`/`runtime.sdk`/`budgets`/
- * `fanout`) is already a plain field on `AgentDefinition` — no derivation.
+ * spawn needs (`allowedTools`/`disallowedTools`/`budgets`/`fanout`) is already a plain field on `AgentDefinition` — no derivation.
  *
  * Shared by `deriveAgentSpec` (canonical, path-loaded) and any band that
  * resolves a model from its OWN already-loaded def (seam F4 round 2 — e.g.
@@ -91,10 +90,6 @@ export function deriveAgentSpec(skillPathFromRoot: string, root = FORGE_ROOT): P
     tier,
     allowedTools: def.allowedTools,
     disallowedTools: def.disallowedTools,
-    // SPEC §1: carry the SKILL.md runtime.sdk through to the spec so the
-    // spawn can refuse a runtime with no usable adapter. `resolveSdkId` does
-    // that in `runAgent` and in the developer loop.
-    sdk: def.runtime.sdk,
     // SPEC §5: omit the key entirely for strategy:fixed (never
     // set to `undefined`) so the M0 frontmatter-regression literal-equality
     // lock (derive.test.ts) stays byte-identical for every fixed-strategy
@@ -150,12 +145,6 @@ export type AgentCapabilityDescriptor = {
    * read the flow definitions.
    */
   interactive: boolean;
-  /**
-   * The runtime SDK(s) the agent declares — today a one-element set from
-   * `runtime.sdk` (a single required string); extension point for R2-06
-   * multi-adapter. A surfaced FACT, not a constraint.
-   */
-  runtimeSdks: string[];
   /**
    * R2-03-F2 — true iff the agent declares a `fanout:` block (dispatches one
    * instance per driving-artifact item). A surfaced FACT: lint rejects a node
@@ -273,7 +262,6 @@ export function agentCapabilityDescriptor(def: AgentDefinition, root: string = F
 
   return {
     interactive: executionPathForSurface(def.surface) === 'interactive',
-    runtimeSdks: def.runtime.sdk ? [def.runtime.sdk] : [],
     fanoutCapable: def.fanout !== undefined,
     // 2026-08-05 adversarial-review round 2, finding B/3: `def.materials` may
     // be a non-array shape on any hand-built AgentDefinition that didn't go

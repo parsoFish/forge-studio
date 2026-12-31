@@ -69,10 +69,8 @@ test('B1: studio/catalog.yaml has a guards: section with exactly the 10 known id
 function writeGuardsCatalogFixture(dir: string): string {
   const path = join(dir, 'catalog.yaml');
   const lines = [
-    'sdks:',
-    '  - { id: claude, name: Claude Agent SDK, available: true }',
     'models:',
-    '  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, sdk: claude, tier: sonnet }',
+    '  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, tier: sonnet }',
     'tools: []',
     'mcps: []',
     'guards:',
@@ -116,8 +114,7 @@ test('B2: loadCatalog surfaces guards with a DERIVED kind (band for BAND_GUARD_I
 
 test('B3: the catalog duplicate-id validation covers the guards section (RED until migrated)', () => {
   const base: Catalog = {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: [],
     mcps: [],
     guards: [],

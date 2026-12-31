@@ -65,7 +65,6 @@ composition:
   guards: [${(c.guards ?? []).join(', ')}]
   hooks: [${(c.hooks ?? []).join(', ')}]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 interactivity: Fully autonomous.

@@ -61,7 +61,7 @@ function writeSkillAgent(root: string, slug: string): void {
     description: `Fixture agent ${slug}.`,
     purpose: 'Fixture purpose.',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fixture.',
     'allowed-tools': [],
     'disallowed-tools': [],
@@ -218,7 +218,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio', 'flows'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   writeSessionKindsYaml(forgeRoot);
   writeSkillAgent(forgeRoot, 'brain-fix');

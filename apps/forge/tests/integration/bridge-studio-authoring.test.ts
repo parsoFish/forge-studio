@@ -118,7 +118,7 @@ before(async () => {
       description: 'binds bound-skill',
       purpose: 'test fixture',
       composition: { skills: ['bound-skill'], tools: [], mcps: [], guards: ['event-log'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       interactivity: 'autonomous',
     }),
     'utf8',
@@ -148,7 +148,7 @@ before(async () => {
       description: 'carries carried-hook',
       purpose: 'test fixture',
       composition: { skills: [], tools: [], mcps: [], guards: ['event-log'], hooks: ['carried-hook'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       interactivity: 'autonomous',
     }),
     'utf8',
@@ -317,7 +317,7 @@ function writeSkillFixtureAgent(slug: string): void {
       description: `agent ${slug}`,
       purpose: 'test fixture',
       composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       interactivity: 'autonomous',
     }),
     'utf8',
@@ -599,7 +599,7 @@ const NEW_AGENT_BODY = {
   process: 'Do the work.',
   interactivity: 'autonomous',
   composition: { skills: [], tools: [], mcps: [], guards: ['event-log'], hooks: [] },
-  runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' }, disallowedTools: ['Task', 'Agent'],
+  runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' }, disallowedTools: ['Task', 'Agent'],
 };
 
 test('PUT /api/studio/agents/:slug with create:true mints a NEW agent WITH a synthesised phase (agents-18)', async () => {

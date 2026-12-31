@@ -24,7 +24,7 @@ function makeAgent(overrides: Partial<AgentDefinition> = {}): AgentDefinition {
     description: 'An agent.',
     purpose: 'Do things.',
     composition: { skills: ['demo'], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -165,7 +165,7 @@ describe('validateAgent — surface/enum', () => {
 describe('validateAgent — readiness/runtime', () => {
   it('strategy:fixed with no model → error readiness/runtime', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'fixed' } }),
+      makeAgent({ runtime: { strategy: 'fixed' } }),
     );
     const f = findings.find((x) => x.check === 'readiness/runtime');
     assert.ok(f, 'expected readiness/runtime finding');
@@ -174,7 +174,7 @@ describe('validateAgent — readiness/runtime', () => {
 
   it('strategy:range with empty range → error readiness/runtime', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'range', range: [] } }),
+      makeAgent({ runtime: { strategy: 'range', range: [] } }),
     );
     const f = findings.find((x) => x.check === 'readiness/runtime');
     assert.ok(f, 'expected readiness/runtime finding');
@@ -183,7 +183,7 @@ describe('validateAgent — readiness/runtime', () => {
 
   it('strategy:range with non-empty range → no readiness/runtime finding', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'range', range: ['claude-sonnet-4-6'] } }),
+      makeAgent({ runtime: { strategy: 'range', range: ['claude-sonnet-4-6'] } }),
     );
     assert.ok(!findings.some((x) => x.check === 'readiness/runtime'));
   });
@@ -199,7 +199,7 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
 
   it('fixed model not in catalog → error runtime/model-catalog', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-ghost-9' } }),
+      makeAgent({ runtime: { strategy: 'fixed', model: 'claude-ghost-9' } }),
       valid,
     );
     const f = findings.find((x) => x.check === 'runtime/model-catalog');
@@ -212,7 +212,6 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
     const findings = validateAgent(
       makeAgent({
         runtime: {
-          sdk: 'claude',
           strategy: 'range',
           range: ['claude-haiku-4-5-20251001', 'claude-ghost-9'],
         },
@@ -229,7 +228,6 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
     const findings = validateAgent(
       makeAgent({
         runtime: {
-          sdk: 'claude',
           strategy: 'range',
           range: ['claude-haiku-4-5-20251001', 'claude-sonnet-4-6'],
         },
@@ -241,7 +239,7 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
 
   it('validModelIds omitted → no model-catalog check (backward compatible)', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-ghost-9' } }),
+      makeAgent({ runtime: { strategy: 'fixed', model: 'claude-ghost-9' } }),
     );
     assert.ok(!findings.some((x) => x.check.endsWith('-catalog')));
   });
@@ -375,7 +373,7 @@ describe('validateAgent runtime/loop-strategy', () => {
     library: true,
     purpose: 'p',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude', strategy: 'fixed' as const, model: 'claude-sonnet-4-6', loopStrategy },
+    runtime: { strategy: 'fixed' as const, model: 'claude-sonnet-4-6', loopStrategy },
     interactivity: 'autonomous',
     budgets: {},
     allowedTools: ['Read'],
@@ -409,7 +407,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
     library: true,
     purpose: 'p',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude', strategy: 'fixed' as const, model: 'claude-sonnet-4-6' },
+    runtime: { strategy: 'fixed' as const, model: 'claude-sonnet-4-6' },
     interactivity: 'autonomous',
     budgets: {},
     allowedTools: ['Read'],
@@ -424,7 +422,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
   it('a foreign def declaring wi-contract → clean (seam F4, band-guard slug restriction lifted)', () => {
     const findings = validateAgent(mk('some-agent', {
       composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log', 'wi-contract'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 10, maxBudgetUsd: 1 },
     }));
     assert.equal(bandErrs(findings).length, 0);
@@ -433,7 +431,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
   it('two band guards on one def → error; band guard without one-shot/caps → errors', () => {
     const both = validateAgent(mk('project-manager', {
       composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['wi-contract', 'reflection-close'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 10, maxBudgetUsd: 1 },
     }));
     assert.ok(both.some((x) => x.check === 'composition/band-guard' && x.message.includes('at most one')));
@@ -448,7 +446,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
 
   it('the canonical agents must CARRY their band guard (inverse guard)', () => {
     const stripped = validateAgent(mk('reflector', {
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 60, maxBudgetUsd: 1.5 },
     }));
     assert.ok(stripped.some((x) => x.check === 'composition/band-guard' && x.message.includes('must declare its')));
@@ -457,7 +455,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
   it('the real shipped PM/reflector shapes are band-lint clean', () => {
     const pm = validateAgent(mk('project-manager', {
       composition: { skills: ['brain-query'], tools: [], mcps: [], hooks: [], guards: ['event-log', 'wi-contract'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 70, maxBudgetUsd: 2.5, maxBudgetUsdShare: 0.2 },
     }));
     assert.equal(bandErrs(pm).length, 0);

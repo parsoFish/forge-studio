@@ -85,7 +85,6 @@ test('a starter-agent-backed node is resolvable (no finding) — the materialisa
         '  mcps: []',
         '  guards: [event-log]',
         'runtime:',
-        '  sdk: claude',
         '  strategy: fixed',
         '  model: claude-sonnet-4-6',
         'interactivity: autonomous',

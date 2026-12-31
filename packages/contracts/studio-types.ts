@@ -38,7 +38,6 @@ export type AgentComposition = {
 };
 
 export type AgentRuntime = {
-  sdk: string;
   strategy: ModelStrategy;
   model?: string;
   range?: string[];
@@ -386,8 +385,7 @@ export type KbDescriptor = {
   path: string;
 };
 
-export type CatalogSdk = { id: string; name: string; available: boolean };
-export type CatalogModel = { id: string; name: string; sdk: string; tier: string; costIn?: number; costOut?: number };
+export type CatalogModel = { id: string; name: string; tier: string; costIn?: number; costOut?: number };
 export type CatalogEntry = { id: string; name: string; desc?: string };
 
 /**
@@ -676,7 +674,6 @@ export type ProjectDefinition = {
 };
 
 export type Catalog = {
-  sdks: CatalogSdk[];
   models: CatalogModel[];
   tools: CatalogConnectionEntry[];
   mcps: CatalogConnectionEntry[];

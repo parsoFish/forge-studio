@@ -3,19 +3,14 @@
 import type { Catalog, CatalogItem, AgentRuntime } from '@/lib/studio-client';
 
 // ---------------------------------------------------------------------------
-// RuntimePicker — SDK cards, strategy toggle, model chips, loop strategy
+// RuntimePicker — strategy toggle, model chips, loop strategy
 // ---------------------------------------------------------------------------
 
 type Props = {
   runtime: AgentRuntime;
   catalog: Catalog;
   onRuntimeChange: (runtime: AgentRuntime) => void;
-  onToast: (msg: string) => void;
 };
-
-function modelsForSdk(catalog: Catalog, sdkId: string): CatalogItem[] {
-  return (catalog.models ?? []).filter((m) => m.sdk === sdkId);
-}
 
 function formatCost(m: CatalogItem): string {
   const costIn = m.costIn as number | undefined;
@@ -25,45 +20,18 @@ function formatCost(m: CatalogItem): string {
   return `$${costIn}/$${costOut} per Mtok`;
 }
 
-function sdkAvailable(sdk: CatalogItem): boolean {
-  return sdk.available !== false;
-}
-
 export function RuntimePicker({
   runtime,
   catalog,
   onRuntimeChange,
-  onToast,
 }: Props) {
-  const sdks = catalog.sdks ?? [];
   const isRange = runtime.strategy === 'range';
-  const sdkModels = modelsForSdk(catalog, runtime.sdk);
+  const models = catalog.models ?? [];
 
   // computed model count for data-attr
   const modelCount = isRange
     ? runtime.range.length
     : (runtime.model ? 1 : 0);
-
-  function selectSdk(sdkId: string) {
-    if (runtime.sdk === sdkId) return;
-    const sdk = sdks.find((s) => s.id === sdkId);
-    if (!sdk || !sdkAvailable(sdk)) {
-      onToast(`${sdk ? String(sdk.name) : sdkId} is not installed — register an adapter to enable it.`);
-      return;
-    }
-    const newModels = modelsForSdk(catalog, sdkId).map((m) => m.id);
-    const cleared: string[] = [];
-
-    let model = runtime.model;
-    let range = runtime.range;
-
-    if (model && !newModels.includes(model)) { model = null; cleared.push('primary model'); }
-    const filteredRange = range.filter((id) => newModels.includes(id));
-    if (filteredRange.length !== range.length) { range = filteredRange; cleared.push('model range'); }
-
-    if (cleared.length > 0) onToast(`SDK changed — cleared: ${cleared.join(', ')}.`);
-    onRuntimeChange({ ...runtime, sdk: sdkId, model, range });
-  }
 
   function setStrategy(strategy: 'fixed' | 'range') {
     if (runtime.strategy === strategy) return;
@@ -87,7 +55,6 @@ export function RuntimePicker({
       className="field-group"
       data-section="runtime"
       data-component="runtime-picker"
-      data-sdk={runtime.sdk}
       data-strategy={runtime.strategy}
       data-model-count={modelCount}
     >
@@ -95,47 +62,8 @@ export function RuntimePicker({
       <div className="runtime-section-header">
         <label className="field-label" style={{ margin: 0 }}>Runtime</label>
         <span className="runtime-section-caption">
-          the runtime this agent executes on — flows can mix runtimes per agent
+          the models this agent runs on and how it iterates
         </span>
-      </div>
-
-      {/* SDK cards */}
-      <div style={{ marginBottom: 14 }}>
-        <div className="field-label" style={{ marginBottom: 8 }}>SDK</div>
-        {/* W7-B5 (agents-41): the option-card groups are radiogroups — each
-            card a role=radio with aria-checked, not a bare focusable div. */}
-        <div className="sdk-cards" id="sdk-cards" role="radiogroup" aria-label="SDK">
-          {sdks.map((sdk) => {
-            const available = sdkAvailable(sdk);
-            const selected = runtime.sdk === sdk.id;
-            return (
-              <div
-                key={String(sdk.id)}
-                className={`sdk-card${selected ? ' selected' : ''}${!available ? ' disabled' : ''}`}
-                data-sdk-id={sdk.id}
-                // Bead `forge-8vfn.5.15`: `data-sdk-id` is identity, `data-action`
-                // is the only vocabulary a story beat can press. Both stay.
-                data-action={`sdk-${sdk.id}`}
-                role="radio"
-                aria-checked={selected}
-                aria-disabled={!available || undefined}
-                aria-label={String(sdk.name)}
-                tabIndex={available ? 0 : -1}
-                title={!available ? 'Not installed — coming in a future milestone' : undefined}
-                style={!available ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
-                onClick={() => selectSdk(String(sdk.id))}
-                onKeyDown={(e) => { if (available && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectSdk(String(sdk.id)); } }}
-              >
-                <div className="sdk-card-name">{String(sdk.name)}</div>
-                <div className="sdk-card-vendor">{String(sdk.vendor ?? '')}</div>
-                <div className="sdk-card-desc">{String(sdk.desc ?? '')}</div>
-                {!available && (
-                  <div style={{ fontSize: 9.5, color: 'var(--faint)', marginTop: 3, fontStyle: 'italic' }}>coming soon</div>
-                )}
-              </div>
-            );
-          })}
-        </div>
       </div>
 
       {/* Strategy segmented control */}
@@ -172,7 +100,7 @@ export function RuntimePicker({
           </div>
         )}
         <ModelChipRow
-          models={sdkModels}
+          models={models}
           selectedIds={isRange ? runtime.range : (runtime.model ? [runtime.model] : [])}
           onToggle={toggleModel}
         />
@@ -228,7 +156,7 @@ function ModelChipRow({ models, selectedIds, onToggle }: ModelChipRowProps) {
     return (
       <div className="model-chip-row" id="model-chip-row-main">
         <span style={{ fontSize: 12, color: 'var(--faint)', fontStyle: 'italic' }}>
-          No models available for this SDK.
+          No models in the catalog.
         </span>
       </div>
     );

@@ -29,8 +29,6 @@ import { isSafeRunId } from '@forge/kernel';
 import { guardedReadDir, guardedWriteFile, resolveGuardedPath, sessionDirSegments, sessionKindSegments } from '@forge/kernel';
 import { readAnswersBody, type AffordanceRouteContext } from './bridge-studio-sessions-affordance-shell.ts';
 import { resolveContainedProjectDir } from '@forge/projects';
-import { deriveAgentSpec } from '@forge/agents';
-import { skillPathRelative } from '@forge/library';
 
 import { guardedReadSessionStatus, guardedWriteSessionStatus } from './session-status-io.ts';
 import type { SessionLifecycle } from './bridge-studio-lifecycle.ts';
@@ -103,7 +101,7 @@ export async function handleKickoffRoutes(
   // apps/forge/tests/regression/ui-bridge-onboarding-spawn-pid.test.ts).
   if (method === 'POST' && url === '/api/studio/onboarding/start') {
     try {
-      const body = (await ctx.readBody()) as { project?: unknown; inputs?: unknown; modelTier?: unknown; sdk?: unknown };
+      const body = (await ctx.readBody()) as { project?: unknown; inputs?: unknown; modelTier?: unknown };
       if (typeof body.project !== 'string') {
         sendJson(res, 400, { error: 'project is required' }, origin);
         return true;
@@ -124,13 +122,6 @@ export async function handleKickoffRoutes(
         return true;
       }
       const modelTier = tier.tier;
-      // One SDK per agent today: a stated fact, not a choice — validated anyway,
-      // because silently correcting one runs the session on something unasked.
-      const declaredSdk = deriveAgentSpec(skillPathRelative('onboarding-agent')).sdk;
-      if (body.sdk !== undefined && body.sdk !== declaredSdk) {
-        sendJson(res, 400, { error: `unknown sdk ${JSON.stringify(body.sdk)} for agent "onboarding-agent" — the only declared sdk is "${declaredSdk}"` }, origin);
-        return true;
-      }
 
       const inputs: Record<string, string> = {};
       if (body.inputs !== undefined) {
