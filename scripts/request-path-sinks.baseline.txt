@@ -120,7 +120,6 @@ packages/flows/cycle-helpers.ts rmSync 3
 packages/flows/cycle-helpers.ts unlinkSync 1
 packages/flows/cycle-helpers.ts writeFileSync 1
 packages/flows/cycle-pr-open.ts existsSync 2
-packages/flows/cycle-report.ts writeFileSync 1
 packages/flows/cycle.ts cpSync 4
 packages/flows/cycle.ts existsSync 5
 packages/flows/cycle.ts mkdirSync 3
@@ -165,11 +164,6 @@ packages/flows/flow-run-requests.ts readFileSync 2
 packages/flows/flow-run-requests.ts rmSync 5
 packages/flows/flow-run-requests.ts writeFileSync 1
 packages/flows/flow-runner.ts readFileSync 1
-packages/flows/forge-metrics.ts execFileSync 6
-packages/flows/forge-metrics.ts existsSync 14
-packages/flows/forge-metrics.ts readdirSync 2
-packages/flows/forge-metrics.ts readFileSync 8
-packages/flows/forge-metrics.ts statSync 1
 packages/flows/forge-requeue.ts execFileSync 4
 packages/flows/forge-requeue.ts existsSync 7
 packages/flows/forge-requeue.ts readFileSync 1

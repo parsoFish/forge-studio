@@ -109,7 +109,6 @@ export const EXPLICIT_MODULES = [
   'packages/projects/preflight-fix-auto.ts',
   'packages/projects/preflight-repo.ts',
   'packages/agents/agent-dispatch.ts',
-  'packages/flows/forge-metrics.ts',
   'packages/flows/pr.ts',
   'packages/flows/run-model-derive-lineage.ts',
   'packages/flows/work-item.ts',

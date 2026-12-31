@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-255 files, 1442 sink calls; 189 classified (accidentally-safe 8, guarded 48, not-request-derived 39, other 80, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+253 files, 1410 sink calls; 188 classified (accidentally-safe 8, guarded 48, not-request-derived 39, other 79, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -50,7 +50,6 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/flows/cycle-context.ts` | 2 | unclassified |  |  |  |
 | `packages/flows/cycle-helpers.ts` | 20 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. forge-mfv5.1.40: preservingForgeScratch moves the paths git ls-files --others lists under <worktreePath>/.forge aside to <worktreePath>.forge-scratch-resume-bak and back (renameSync/rmSync/one execFileSync); worktreePath reaches rebaseForResume from a claimed manifest that drain-fix-loop.ts / scheduler-run-one.ts containment-check (isContainedWorktreePath) first; the cpSync/readdirSync backup it replaces is gone. |
 | `packages/flows/cycle-pr-open.ts` | 2 | not-request-derived | `isContainedWorktreePath` | read | Not a route: the develop flow's PR-open step |
-| `packages/flows/cycle-report.ts` | 1 | unclassified |  |  |  |
 | `packages/flows/cycle.ts` | 14 | unclassified |  |  |  |
 | `packages/flows/daemon.ts` | 16 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/flows/drain-fix-loop.ts` | 7 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
@@ -61,7 +60,6 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/flows/flow-artifacts.ts` | 6 | other | `isSafeCycleId` | exec | `manifest.cycle_id` |
 | `packages/flows/flow-run-requests.ts` | 13 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/flows/flow-runner.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/flows/forge-metrics.ts` | 31 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/flows/forge-requeue.ts` | 17 | other |  | exec | `POST /api/initiatives` body manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.60: existsSync(projectRepoPath / worktreePath) gating the stranded-WI keep, both validated by assertManifestPathFields above it |
 | `packages/flows/gate-fix-loop.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/flows/gh-pinned.ts` | 2 | accidentally-safe |  |  | the PR lifecycle |
