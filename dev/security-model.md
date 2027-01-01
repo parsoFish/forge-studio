@@ -64,7 +64,7 @@ claim are **`packages/library/studio/hook-library.ts:271-300`** (rejects literal
 percent-decoded traversal), the **`INIT_ID_RE`/`SAFE_CYCLE_ID_RE` charset rows**
 (`enqueue-flow-run`/`enqueue-plan-run`/`bridge-studio-runs`,
 `review-comments.ts`), **`packages/library/bridge-studio-community-crud.ts:307-323`** (404 before any
-write), and **`packages/knowledge/bridge-studio-kb-routes-maintenance.ts:383-388`** (`resolve(file) !== file`
+write), and **`packages/knowledge/bridge-studio-kb-routes-maintenance.ts:205-212`** (`resolve(file) !== file`
 rejects). Each states a *rejecting input exists*, which is the classification
 bar, but **none has had its caller's handling of that rejection executed** — so
 the rejection is `[read]`-verified and the FAILURE HANDLING around it is
