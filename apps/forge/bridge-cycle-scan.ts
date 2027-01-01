@@ -1,13 +1,12 @@
 /**
- * bridge-cycle-scan — cycle/liveness derivation and the fs.watch signal
+ * bridge-cycle-scan — cycle derivation and the fs.watch signal
  * wiring `startBridge` uses to notice new cycle + session-checkpoint writes.
  *
  * forge-4zk: carved out of `apps/forge/ui-bridge.ts`'s `startBridge` body
  * (feature move, no behaviour change). Each function here is a
  * parameterised extraction of a closure that used to capture `startBridge`'s
- * locals directly — the two derivations (`scanCyclesFromDisk`,
- * `computeLivenessReport`) take `logsRoot`/`queuePaths` as plain arguments
- * instead of closing over them, and the two fs.watch helpers
+ * locals directly — `scanCyclesFromDisk` takes `logsRoot`/`queuePaths` as
+ * plain arguments instead of closing over them, and the two fs.watch helpers
  * (`watchDirsFlat`, `watchProjectSubdirs`) take an `onChange` callback
  * instead of closing over `broadcast`/`queueChangeCoalescer`/
  * `startTailsForLive`. `startBridge` still owns every watcher ARRAY
@@ -161,55 +160,6 @@ export function scanCyclesFromDisk(logsRoot: string, queuePaths: QueuePaths): { 
     }
   }
   return { live, recent };
-}
-
-export type LivenessReport = {
-  /** in-flight cycles considered (those with a `.heartbeat` file). */
-  inFlightCount: number;
-  /** max heartbeat age across in-flight cycles, ms (0 when none in flight). */
-  maxHeartbeatAgeMs: number;
-  /** the project's stale threshold (default 5min). */
-  staleHeartbeatMs: number;
-  /** the generous stall threshold (6× stale) the UI flips state at. */
-  stallThresholdMs: number;
-  /** true when maxHeartbeatAgeMs > stallThresholdMs AND a cycle is in flight. */
-  stalled: boolean;
-};
-
-// Feature #8 — daemon-stall liveness. Mirrors packages/flows/scheduler.ts's
-// staleHeartbeatMs default (5min); the UI flips to `daemon-stalled` only at a
-// GENEROUS multiple, because the surface means "wedged or dead", not "slow".
-const DEFAULT_STALE_HEARTBEAT_MS = 5 * 60_000;
-const STALL_MULTIPLE = 6;
-
-/**
- * Max heartbeat age across in-flight cycles, from the `.heartbeat` file
- * (mtime = last beat) the scheduler writes alongside each in-flight
- * manifest. Authoritative liveness signal; cheaper than scanning every
- * cycle's events. Never throws — a stat error skips that cycle.
- */
-export function computeLivenessReport(queuePaths: QueuePaths): LivenessReport {
-  const staleHeartbeatMs = DEFAULT_STALE_HEARTBEAT_MS;
-  const stallThresholdMs = staleHeartbeatMs * STALL_MULTIPLE;
-  let maxAge = 0;
-  let count = 0;
-  const now = Date.now();
-  for (const filename of listInFlight(queuePaths)) {
-    const hbPath = join(queuePaths.inFlight, filename + '.heartbeat');
-    if (!existsSync(hbPath)) continue;
-    try {
-      const age = now - statSync(hbPath).mtimeMs;
-      count += 1;
-      if (age > maxAge) maxAge = age;
-    } catch { /* skip unreadable heartbeat */ }
-  }
-  return {
-    inFlightCount: count,
-    maxHeartbeatAgeMs: count > 0 ? maxAge : 0,
-    staleHeartbeatMs,
-    stallThresholdMs,
-    stalled: count > 0 && maxAge > stallThresholdMs,
-  };
 }
 
 /**

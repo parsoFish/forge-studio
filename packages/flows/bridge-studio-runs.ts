@@ -9,12 +9,10 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import lockfile from 'proper-lockfile';
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseManifest, serializeManifest } from './manifest.ts';
+import { parseManifest } from './manifest.ts';
 import type { ArchitectStatus } from '@forge/sessions';
 import { planGateClassRefusals } from './plan-gate-class-check.ts';
-import { getPaths } from './queue.ts';
 import { PROJECT_ID_RE, decodeUrlPart } from '@forge/kernel';
 import { BranchDiscardRefusedError, runRequeue } from './forge-requeue.ts';
 import { FixRoundRefusedError } from './requeue-resume.ts';
@@ -249,10 +247,9 @@ export async function applyPlanVerdict(
 // ---------------------------------------------------------------------------
 
 /**
- * Handle Forge Studio POST write routes (run start, run resume).
+ * Handle Forge Studio POST write routes (run resume).
  *
  * Routes:
- *   POST /api/runs                          → start a planned run
  *   POST /api/runs/:id/resume               → resume a failed run
  *
  * Returns true iff handled; false for unrecognised URLs.
@@ -269,77 +266,6 @@ export async function handleStudioPostRoutes(
 
   const url = pathOnly(rawUrl);
   const origin = allowedOrigin(req);
-
-  // ---- POST /api/runs — start a planned run --------------------------------
-  if (url === '/api/runs') {
-    try {
-      let body: unknown;
-      try {
-        body = await ctx.readBody();
-      } catch {
-        sendJson(res, 400, { error: 'invalid JSON body' }, origin);
-        return true;
-      }
-      const b = body as Record<string, unknown>;
-      const initiativeId = typeof b['initiativeId'] === 'string' ? b['initiativeId'] : '';
-      const originTag = typeof b['origin'] === 'string' ? b['origin'] : 'human-directed';
-
-      if (!initiativeId || !INIT_ID_RE.test(initiativeId)) {
-        sendJson(res, 400, { error: 'initiativeId is required and must match INIT-YYYY-MM-DD-slug format' }, origin);
-        return true;
-      }
-
-      const queuePaths = getPaths(ctx.queueRoot);
-      const filename = `${initiativeId}.md`;
-
-      // Check if already in-flight or done → 409
-      if (existsSync(join(queuePaths.inFlight, filename))) {
-        sendJson(res, 409, { error: 'initiative is already in-flight', initiativeId }, origin);
-        return true;
-      }
-      if (existsSync(join(queuePaths.done, filename))) {
-        sendJson(res, 409, { error: 'initiative is already done', initiativeId }, origin);
-        return true;
-      }
-
-      // Already pending → 200 immediately
-      if (existsSync(join(queuePaths.pending, filename))) {
-        sendJson(res, 200, { ok: true, runId: initiativeId, note: 'already pending' }, origin);
-        return true;
-      }
-
-      // In failed or ready-for-review → move to pending with origin tag
-      const srcCandidates = [queuePaths.readyForReview, queuePaths.failed];
-      let srcPath: string | null = null;
-      for (const dir of srcCandidates) {
-        const candidate = join(dir, filename);
-        if (existsSync(candidate)) { srcPath = candidate; break; }
-      }
-
-      if (!srcPath) {
-        sendJson(res, 404, { error: 'initiative not found in any queue dir', initiativeId }, origin);
-        return true;
-      }
-
-      // Parse, annotate with origin, move to pending
-      const raw = readFileSync(srcPath, 'utf8');
-      const manifest = parseManifest(raw);
-      const safeOrigin: 'architect' | 'human-directed' =
-        originTag === 'architect' ? 'architect' : 'human-directed';
-      const updated = { ...manifest, origin: safeOrigin };
-      const toPath = join(queuePaths.pending, filename);
-      const tmpPath = toPath + '.tmp';
-      writeFileSync(tmpPath, serializeManifest(updated));
-      renameSync(tmpPath, toPath);
-      // Remove from source (best-effort)
-      try { rmSync(srcPath, { force: true }); } catch { /* best-effort */ }
-
-      sendJson(res, 200, { ok: true, runId: initiativeId }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
 
   // ---- POST /api/runs/:id/resume — resume a run ----------------------------
   const resumeMatch = url.match(/^\/api\/runs\/([^/]+)\/resume$/);

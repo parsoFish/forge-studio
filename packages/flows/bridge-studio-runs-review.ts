@@ -537,7 +537,7 @@ export async function applyReviewVerdict(
  */
 /**
  * Validates the INIT-YYYY-MM-DD-slug format used as initiativeId in manifest
- * file paths.  Exported so callers (applyReviewVerdict, POST /api/runs) share
+ * file paths.  Exported so callers (applyReviewVerdict, the recovery routes) share
  * one source of truth for path-traversal prevention (C1).
  */
 export const INIT_ID_RE = /^INIT-[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$/;

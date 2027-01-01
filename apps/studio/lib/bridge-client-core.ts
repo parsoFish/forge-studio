@@ -79,10 +79,7 @@ export type BridgeMessage =
   | { type: 'instructions-list-changed' }
   | { type: 'demo-list-changed' };
 
-// `daemon-stalled` (Feature #8): the bridge is reachable but the scheduler
-// daemon's heartbeats have gone stale past a generous threshold — the daemon
-// process is wedged / dead. Distinct from `reconnecting` (bridge unreachable).
-export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'no-bridge' | 'daemon-stalled';
+export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'no-bridge';
 
 // ---- runtime bridge URL --------------------------------------------------
 
