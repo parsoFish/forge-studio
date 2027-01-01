@@ -4,8 +4,11 @@
  * Studio consumer reads those fields and never recomputes them:
  *   - the card reads KICKOFF with `data-initiative-status="awaiting-kickoff"`
  *     and its own tone;
- *   - project-level Start development and "Start eligible" count it;
- *   - the canvas's "N merged" caption excludes it (no completedAt, no ✓);
+ *   - it is start-eligible; the card is the one place work starts from:
+ *     its drawer offers Start development, and withholds it while a
+ *     dependency is unmerged, before the plan exists, and when the bridge
+ *     does not allow it;
+ *   - its card shows no completion (no completedAt, no ✓);
  *   - the architect committed view headlines "awaiting kickoff".
  *
  * RUN (from apps/studio): npx vitest run on this file.
@@ -16,10 +19,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { RoadmapCanvas } from '@/components/studio/RoadmapCanvas';
-import { StartWorkActions } from '@/components/studio/StartWorkActions';
-import { deriveStartWorkState, isStartEligible } from '@/lib/start-work-view';
-import { deriveActionableNow } from '@/lib/roadmap-actionable';
+import { RoadmapCanvas, type RoadmapCanvasProps } from '@/components/studio/RoadmapCanvas';
 import { queueStatusToColor, queueStatusLabel, ROADMAP_TONE_COLOR } from '@/lib/roadmap-status-color';
 import { STATUS_COLOR } from '@/lib/status-colors';
 import { deriveInitiativeLinkage, describePostCommit } from '@/lib/architect-plan-view';
@@ -44,12 +44,25 @@ const SHIPPED: RoadmapInitiative = {
 };
 const ROADMAP: ProjectRoadmap = { projectId: 'p', initiatives: [SHIPPED, KICKOFF] };
 
-function renderCanvas(): string {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return renderToStaticMarkup(React.createElement(RoadmapCanvas as any, {
-    roadmap: ROADMAP, cycleGroups: [], nowMs: Date.parse('2026-10-10T00:00:00.000Z'),
-    developByInitiative: {}, planByInitiative: {}, onStartDevelopment: () => {}, onPlan: () => {},
+function renderCanvas(props: Partial<RoadmapCanvasProps> = {}): string {
+  return renderToStaticMarkup(React.createElement(RoadmapCanvas, {
+    roadmap: ROADMAP, cycleGroups: [],
+    developByInitiative: {}, planByInitiative: {}, onStart: () => {}, onPlan: () => {}, ...props,
   }));
+}
+
+/** The kickoff card's drawer, with the card changed by `over`. */
+function renderDrawer(over: Partial<RoadmapInitiative> = {}, props: Partial<RoadmapCanvasProps> = {}): string {
+  return renderCanvas({
+    roadmap: { projectId: 'p', initiatives: [SHIPPED, { ...KICKOFF, ...over }] },
+    initialSelectedId: KICKOFF.initiativeId, ...props,
+  });
+}
+
+/** The Start development button's opening tag, or null when the drawer offers none. */
+function startButton(html: string): string | null {
+  const at = html.indexOf('data-action="start-development"');
+  return at < 0 ? null : html.slice(html.lastIndexOf('<button', at), html.indexOf('>', at) + 1);
 }
 
 function cardOf(html: string, id: string): string {
@@ -69,33 +82,43 @@ test('card: KICKOFF label, data-initiative-status="awaiting-kickoff", its own to
   expect(card).toContain(ROADMAP_TONE_COLOR.kickoff);
 });
 
-test('merged count: the kickoff card carries no completion date and no ✓; the caption counts only the shipped one', () => {
-  const html = renderCanvas();
-  const card = cardOf(html, KICKOFF.initiativeId);
+test('the kickoff card carries no completion date and no ✓', () => {
+  const card = cardOf(renderCanvas(), KICKOFF.initiativeId);
   expect(card).not.toContain('data-completed-at');
   expect(card).not.toContain('✓');
-  expect(html).toMatch(/1 merged/);
-  expect(html).not.toMatch(/2 merged/);
 });
 
-test('Start development: project-level start-work-develop is ENABLED for a kickoff', () => {
-  const s = deriveStartWorkState([KICKOFF], []);
-  expect(s.eligible.map((i) => i.initiativeId)).toEqual([KICKOFF.initiativeId]);
-  expect(s.startDisabledReason).toBeNull();
-  const html = renderToStaticMarkup(React.createElement(StartWorkActions, { projectId: 'p', roadmap: ROADMAP, flows: [], onChanged: () => {} }));
-  const button = html.slice(html.lastIndexOf('<button', html.indexOf('data-action="start-work-develop"')), html.indexOf('</button>', html.indexOf('data-action="start-work-develop"')));
-  expect(button).not.toMatch(/disabled=""/);
+test('the drawer of a kickoff card offers Start development, enabled, for that initiative', () => {
+  const tag = startButton(renderDrawer());
+  expect(tag).not.toBeNull();
+  expect(tag).toContain(`data-initiative-id="${KICKOFF.initiativeId}"`);
+  expect(tag).not.toContain('disabled');
+  // Control: the page gave no start handler, so the button cannot be pressed.
+  expect(startButton(renderDrawer({}, { onStart: undefined }))).toContain('disabled=""');
 });
 
-test('Start eligible + actionable list count it; a ready-for-review card does not', () => {
-  expect(isStartEligible(KICKOFF)).toBe(true);
-  expect(isStartEligible({ ...KICKOFF, status: 'ready-for-review' })).toBe(false);
-  expect(deriveActionableNow([KICKOFF], [])).toEqual([{ kind: 'start', initiativeId: KICKOFF.initiativeId, title: KICKOFF.title }]);
+test('the drawer withholds Start development while a dependency is unmerged', () => {
+  const html = renderDrawer({ dependsOnInitiatives: ['INIT-2026-10-08-not-merged'], ready: false, blockedBy: ['INIT-2026-10-08-not-merged'] });
+  expect(html).toContain('data-blocked-by="INIT-2026-10-08-not-merged"');
+  expect(startButton(html)).toBeNull();
 });
 
-test('RoadmapView: "Start eligible" reads isStartEligible and the develop ceiling field stays rendered', () => {
+test('the drawer withholds Start development before the plan exists, and offers Plan', () => {
+  const html = renderDrawer({ status: 'pending', workItems: undefined });
+  expect(html).toContain('data-action="plan-initiative"');
+  expect(startButton(html)).toBeNull();
+});
+
+test('the drawer withholds Start development when the bridge does not allow it', () => {
+  expect(startButton(renderDrawer({ canStartDevelopment: false }))).toBeNull();
+  expect(startButton(renderDrawer({ canStartDevelopment: undefined }))).toBeNull();
+});
+
+test('the project page starts and plans work from the roadmap card only, and links to the architect', () => {
   const page = readFileSync(resolve(__dirname, '../../app/projects/[id]/page.tsx'), 'utf8');
-  expect(page).toMatch(/return isStartEligible\(i\) && dev !== 'starting'/);
+  expect(page.match(/startDevelopment\(/g)).toHaveLength(1);
+  expect(page.match(/planInitiative\(/g)).toHaveLength(1);
+  expect(page).toMatch(/data-action="start-work-architect" href=\{`\/architect\/new\?project=\$\{encodeURIComponent\(id\)\}`\}/);
   expect(page).toContain('data-field="develop-cost-ceiling-usd"');
 });
 

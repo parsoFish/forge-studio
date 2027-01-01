@@ -10,8 +10,8 @@
  *   2026-10-02T08-17-35: integrate start, then `demo.capture.tooling-
  *     unavailable` → the delivery-gate throw — no `end` (`EV_muqpzcc2_wvkvwabz`).
  *
- * The adversarial-review band (a live-turn abort or wedge kill rejects out of
- * `runWithWedge`) and the onboard-preflight band share the shape. Each end
+ * The adversarial-review band (a rejected pipeline) and the onboard-preflight
+ * band share the shape. Each end
  * carries `parent_event_id` = its start and the shared failed marker
  * (`errorEndMetadata`), and the original error still propagates.
  */
@@ -24,7 +24,6 @@ import { join } from 'node:path';
 import { loadAgentDefinition } from '@forge/agents';
 import { createLogger, FORGE_ROOT, type EventLogEntry } from '@forge/kernel';
 import type { CycleInput, NodeExecContext, NodeRunState } from '@forge/flows';
-import { WedgeDetector } from '@forge/flows';
 import type { AgentDefinition } from '@forge/contracts';
 
 import { createPhaseExecutor } from '../../phases/executor-table.ts';
@@ -38,8 +37,8 @@ function makeCtx(
     reviewerOutcome: 'ready-for-review', closure: null, terminateEarly: false,
   };
   return {
-    node, nodeId: node.id, kind, projectGate: { runPreflight }, input, nodeLogger, costLogger: nodeLogger,
-    wedgeDetector: new WedgeDetector({ wedgeKillMs: undefined, nodeId: node.id }), nodeBudget: undefined, state, agents, inboundArtifacts: [],
+    node, nodeId: node.id, kind, projectGate: { runPreflight }, input, nodeLogger,
+    state, agents, inboundArtifacts: [],
   };
 }
 

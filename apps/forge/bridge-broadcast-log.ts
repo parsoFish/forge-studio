@@ -17,10 +17,9 @@
  * subscriber is a subscriber defect (`use-roadmap-live-refresh.ts`). Those are
  * different beads in different files and nothing on disk told them apart.
  *
- * NEVER GATED BEHIND `FORGE_BRIDGE_DEBUG`. The ws-lifecycle logging beside it is,
- * and that gate is precisely why run 12's bridge recorded nothing: a record that
- * exists only when someone thought to ask for it is the gap this closes. Volume
- * is bounded by real event production rather than by the 200 ms tail poll —
+ * NEVER GATED BEHIND A DEBUG FLAG. A record that exists only when someone
+ * thought to ask for it is the gap this closes (run 12's bridge recorded
+ * nothing). Volume is bounded by real event production rather than by the 200 ms tail poll —
  * `pumpTail` returns early unless the file GREW — so there is nothing to cap.
  *
  * OPENED AT BOOT, NOT ON FIRST BROADCAST, and the reason is the story harness.

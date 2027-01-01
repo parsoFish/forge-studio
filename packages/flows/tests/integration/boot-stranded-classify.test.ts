@@ -30,7 +30,6 @@ import type { PhaseWiring } from '../../phase-wiring.ts';
 const ID = 'INIT-2026-10-16-boot-stranded';
 const CYCLE = `2026-10-16T09-00-00_${ID}`;
 const WIRING = {} as unknown as PhaseWiring;
-const QUIET = { desktop: false, webhook_url: null };
 
 function git(cwd: string, args: string[]): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
@@ -115,7 +114,7 @@ async function boot(f: Fixture): Promise<void> {
   console.error = () => {};
   console.warn = () => {};
   try {
-    await serve({ mode: 'once', phaseWiring: WIRING, queueRoot: f.paths.root, worktreesRoot: join(f.dir, '_worktrees'), logsRoot: f.logsRoot, notify: QUIET });
+    await serve({ mode: 'once', phaseWiring: WIRING, queueRoot: f.paths.root, worktreesRoot: join(f.dir, '_worktrees'), logsRoot: f.logsRoot });
   } finally {
     console.log = log;
     console.error = err;
@@ -168,6 +167,22 @@ test('boot: an in-flight manifest whose worktree is missing (no .stop) is classi
     assert.equal(c[0]!.metadata?.stop_flag, false);
     assert.deepEqual(bootEmitted(events(f)), ['recovery.stranded-classified', 'failure_classification'], 'no claim, no cycle');
     assert.equal(events(f).find((e) => e.message === 'failure_classification')?.metadata?.environment, true, 'forge-mfv5.1.54: killed without a stop flag = environment');
+  } finally {
+    rmSync(f.dir, { recursive: true, force: true });
+  }
+});
+
+test('boot: a manifest whose worktree_path is not its own is parked in failed/ and the refusal is recorded', async () => {
+  const f = strandedFixture({ stale: false, stopFlag: false, worktreePresent: false });
+  try {
+    const manifestPath = join(f.paths.inFlight, `${ID}.md`);
+    writeFileSync(manifestPath, readFileSync(manifestPath, 'utf8').replace(`worktree_path: ${f.wt}`, `worktree_path: ${join(f.dir, 'elsewhere')}`));
+    await boot(f);
+    assert.ok(existsSync(join(f.paths.failed, `${ID}.md`)), 'parked in failed/');
+    const refused = events(f).filter((e) => e.message === 'recovery.worktree-path-refused');
+    assert.equal(refused.length, 1, `exactly one refusal event: ${JSON.stringify(bootEmitted(events(f)))}`);
+    assert.equal(refused[0]!.event_type, 'error');
+    assert.equal(refused[0]!.metadata?.needs, 'operator');
   } finally {
     rmSync(f.dir, { recursive: true, force: true });
   }

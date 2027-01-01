@@ -77,7 +77,7 @@ before(async () => {
   writeFileSync(join(forgeRoot, 'studio', 'session-kinds.yaml'), readFileSync(join(repoRoot, 'studio', 'session-kinds.yaml'), 'utf8'));
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   ({ url, close } = await startBridge({ forgeRoot, port: 0 }));
 });

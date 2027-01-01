@@ -109,7 +109,7 @@ export function renderReleaseFinalizeUserPrompt(input: ReleaseFinalizeUserPrompt
       ? `- Version file: \`${input.versionFile}\` — bump it to the computed version.`
       : '- Version file: _(none declared — derive the version from the changelog headings)_',
     input.docsDir
-      ? `- Docs directory: \`${input.docsDir}\` — refresh changed surface via the doc-updater skill.`
+      ? `- Docs directory: \`${input.docsDir}\` — refresh the pages that describe what changed.`
       : '- Docs directory: _(none declared)_',
     '',
     '## Pre-merge steps (run in order)',
@@ -118,9 +118,9 @@ export function renderReleaseFinalizeUserPrompt(input: ReleaseFinalizeUserPrompt
     '',
     '## What to do',
     '',
-    '1. **Compute the semver bump** (compose `changelog-semver`) from the draft entry categories + the current version.',
+    '1. **Compute the semver bump** (your bump rules) from the draft entry categories + the current version.',
     `2. **Finalise the changelog**: rewrite the draft \`## [Unreleased]\` heading in \`${input.changelogPath}\` to \`## [<version>] - <YYYY-MM-DD>\`, leaving a fresh empty \`## [Unreleased]\` above it.`,
-    '3. **Run each declared pre-merge step** in order (Bash for steps with a command; doc-updater for `docs` steps).',
+    '3. **Run each declared pre-merge step** in order (Bash for steps with a command; for a `docs` step, also edit the guides the command does not generate).',
     input.versionFile
       ? `4. **Bump \`${input.versionFile}\`** to the computed version (respect its existing format).`
       : '4. _(no version file to bump)_',

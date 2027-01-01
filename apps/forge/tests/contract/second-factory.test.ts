@@ -28,7 +28,6 @@ import { createLogger } from '@forge/kernel';
 import { skillRoots } from '@forge/kernel';
 import { listFlowIds, loadFlowDefinition } from '@forge/flows';
 import { flowPathForId, resolveNodeKind, runFlow } from '@forge/flows';
-import { WedgeDetector } from '@forge/flows';
 import type { NodeExecContext, NodeRunState } from '@forge/flows';
 import { listAgentDefinitions } from '@forge/agents';
 import { resolveBandGuard } from '@forge/agents';
@@ -41,9 +40,9 @@ import {
   makeFixture,
   stubQueryFn,
   validFindingsJson,
+  runAdversarialReview as realRunAdversarialReview,
   type Fixture,
 } from '@forge/stations/testing';
-import { runAdversarialReview as realRunAdversarialReview } from '@forge/stations';
 import { CLASS_PROFILES } from '@forge/factory/class-profiles.ts';
 
 const SECOND = 'forge-docs';
@@ -105,7 +104,7 @@ test('every station dispatches through the ONE installed executor: no unknown ki
   const bands = new Set(registeredBandIds());
   for (const node of flow.nodes) {
     const kind = resolveNodeKind(node, agents);
-    assert.notEqual(kind, 'unknown', `node ${node.id} resolves to no executor`);
+    assert.notEqual(kind, null, `node ${node.id} resolves to no executor`);
     if (!node.agent) continue; // the verdict node is a gate, not an agent
     const def = agents.get(node.agent);
     assert.ok(def, `node ${node.id} names agent ${node.agent}, which the roster does not hold`);
@@ -224,9 +223,6 @@ test('execAgent: the review station spawns under docs-review\'s OWN SKILL.md, ne
         cycleId: 'CY-second-factory-review',
       },
       nodeLogger: logger,
-      costLogger: logger,
-      wedgeDetector: new WedgeDetector({ wedgeKillMs: undefined, nodeId: 'review' }),
-      nodeBudget: undefined,
       state,
       agents: new Map<string, AgentDefinition>([['docs-review', def!]]),
       inboundArtifacts: [],
@@ -235,7 +231,7 @@ test('execAgent: the review station spawns under docs-review\'s OWN SKILL.md, ne
     const executor = createPhaseExecutor({
       classProfiles: testClassProfilePort(),
       deps: {
-        runAdversarialReview: (input, nodeLogger, resolvedDef, signal) =>
+        runAdversarialReview: (input, nodeLogger, resolvedDef) =>
           realRunAdversarialReview(
             {
               initiativeId: input.initiativeId,
@@ -247,7 +243,7 @@ test('execAgent: the review station spawns under docs-review\'s OWN SKILL.md, ne
               flowReview: { flowId: SECOND, lenses: ['accuracy-against-source'] },
             },
             nodeLogger,
-            { queryFn, classProfiles: testClassProfilePort(), agentDef: resolvedDef, signal },
+            { queryFn, classProfiles: testClassProfilePort(), agentDef: resolvedDef },
           ),
       },
     });
@@ -289,9 +285,6 @@ test('execAgent: the build station dispatches the ralph band under docs-writer\'
     projectGate: { runPreflight: () => { throw new Error('unexpected preflight call'); } },
     input: { initiativeId: 'INIT-2026-01-01-second-factory-build', manifestPath: '', projectRepoPath: '/tmp', worktreePath: '/tmp' },
     nodeLogger: logger,
-    costLogger: logger,
-    wedgeDetector: new WedgeDetector({ wedgeKillMs: undefined, nodeId: 'build' }),
-    nodeBudget: undefined,
     state,
     agents: new Map<string, AgentDefinition>([['docs-writer', def!]]),
     inboundArtifacts: [],

@@ -14,8 +14,7 @@
  * project-config.test.ts (the barrel — load-path mechanics,
  * `readAgentInstructionsFile`, `PROJECT_CONFIG_REL_PATH`),
  * project-config-validate.test.ts (every direct `validateProjectConfig(...)`
- * field-validation case), project-config-repo.test.ts (pre-existing —
- * `repo:`/`REPO_RE`).
+ * field-validation case).
  *
  * newTempDir()/writeConfig() are duplicated from the pre-split file into this
  * sibling (house style — see project-create-atomicity.test.ts's own header)

@@ -394,15 +394,8 @@ describe('7.6.108: "could not measure" has its own exit code', () => {
 // ---------------------------------------------------------------------------
 // forge-8vfn.8.1.29 — the cap also covers `.sh` files, same mechanism.
 //
-// `merge-slot-doors.sh` reached 847 lines with no guard ever looking at it —
-// `check-file-size.mjs` only scanned `.ts .tsx .mjs .js .cjs`. `gate.sh` (801)
-// and `lanes.sh` (1064) were already over the 800-line cap the day this
-// landed too, baselined at their CURRENT size as ceilings (never licences,
-// same ratchet as every other row): `scripts/baselines/file-size.json` now
-// carries `.claude/skills/tiered-orchestration/scripts/gate.sh` and
-// `.../lanes.sh`. `merge-slot-doors.sh` itself is gone (split by concern,
-// same bead) and was never baselined, so it must not appear in the baseline
-// either.
+// Three shell scripts (since deleted) passed 800 lines with no guard ever
+// looking at them: `check-file-size.mjs` only scanned `.ts .tsx .mjs .js .cjs`.
 // ---------------------------------------------------------------------------
 
 /**
@@ -467,20 +460,5 @@ describe('forge-8vfn.8.1.29: the 800-line cap also scans .sh files', () => {
     } finally {
       cleanup();
     }
-  });
-
-  test('the real baseline names the one real oversized .sh file, and never a file that fits the cap', () => {
-    const real = JSON.parse(readFileSync(BASELINE, 'utf8')) as Record<string, number>;
-    // row 151: moving lock_holder_pids into lock-holders.sh brought gate.sh
-    // under the cap, so its exemption is gone rather than left as slack.
-    assert.ok(
-      !('.claude/skills/tiered-orchestration/scripts/gate.sh' in real),
-      'gate.sh fits the 800-line cap now — it must not keep a baseline exemption',
-    );
-    assert.equal(real['.claude/skills/tiered-orchestration/scripts/lanes.sh'], 1064);
-    assert.ok(
-      !('.claude/skills/tiered-orchestration/tests/merge-slot-doors.sh' in real),
-      'the split-away file must never be baselined — it does not exist any more',
-    );
   });
 });

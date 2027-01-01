@@ -40,10 +40,6 @@ Each project has a `brain/projects/<name>/profile.md` and a `brain/projects/<nam
 - [terraform-provider-betterado](./projects/terraform-provider-betterado/profile.md) — > The PM/architect reads this first when planning an initiative.
 - [trafficGame](./projects/trafficGame/profile.md) — A traffic simulation game with campaign mode.
 
-## Knowledge packs
-
-Curated, reusable seed knowledge (OOTB library) applied to a project or the cross-cycle brain at onboarding time — see [`packs/README.md`](./packs/README.md) for the available packs (**forge-craft** — how to run forge well; **terraform-provider** — Go Terraform-provider projects).
-
 ## Conventions
 
 - **Three brains, three scopes**: forge-dev (Brain 1) — forge code + ADRs; cycles (Brain 2) — cross-cycle knowledge; project (Brain 3) — per-project knowledge, forge-owned and central (SPEC §4).

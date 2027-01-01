@@ -510,7 +510,7 @@ export function runLockVerdict(env = process.env, procRoot = '/proc') {
  *
  * Finding row 73 (2026-09-19 14:5x): a story-replica launcher took the
  * run-lock and then queued for the suite-lock — the reverse of
- * `with-locks.sh`'s ratified order (suite first, run-lock inside it). A build
+ * the ratified order (suite first, run-lock inside it). A build
  * meanwhile held the suite-lock and waited on the run-lock: deadlock, nine
  * suites queued behind it, bounded only by `flock -w 900`.
  *
@@ -521,14 +521,13 @@ export function runLockVerdict(env = process.env, procRoot = '/proc') {
  * of `selfPids` — this process's own ancestor chain (`ancestorPids`) — is
  * itself a run-lock holder, which is the shape a launch produces by taking
  * the run-lock and then spawning the story runner as its own descendant
- * (directly, or through `with-locks.sh <campaign> run --`, or a launcher that
- * bypasses both and takes the lock by hand — the incident's own shape, opaque
- * to any check that only reads command words).
+ * (directly, or through a launcher that takes the lock by hand — the incident's
+ * own shape, opaque to any check that only reads command words).
  *
  * A launch with NEITHER lock set is unaffected: today's costless local runs
  * and CI's smoke/proof keep running exactly as before. A launch holding only
  * the suite-lock is fine too — suite-then-run is the point, not a mandate
- * that every run go through the wrapper.
+ * that every run take both.
  *
  * m7-d-guard-unknown-audit.md row 14 widens this to TWO more UNKNOWNs that
  * must refuse rather than fold into "not held by me": `lockHolders` itself
@@ -618,42 +617,16 @@ export function lockOrderVerdict(env = process.env, procRoot = '/proc', selfPids
       `refusing to start: this launch holds ${RUN_LOCK_ENV} (${runLockPath}) but not ${SUITE_LOCK_ENV} ` +
       `(${suiteLockPath || 'not set'}) — suite-lock first, run-lock inside it, is the one ratified order, ` +
       'and a launch holding only the run-lock is exactly the shape that can wait for the suite-lock while ' +
-      'holding the run-lock. Launch through `with-locks.sh <campaign> both -- <cmd>`.',
+      `holding the run-lock. Launch as \`flock "$${SUITE_LOCK_ENV}" flock "$${RUN_LOCK_ENV}" <cmd>\`.`,
   };
 }
 
-/*
- * 7.6.93's two pure halves live HERE, not in `lock-state.mjs`, for the reason
- * `test-guard.mjs` records at the top of itself: **importing a CLI runs it.**
- * `lock-state.mjs` evaluates `process.argv` at module scope, so a door that
- * imported it to reach one function printed the usage line and exited 2 —
- * taking the whole test file with it. This module is pure and already imported
- * everywhere, which is exactly why A moved `EXIT_LOCK_REFUSED` here when the
- * same hazard bit them.
- */
 /**
- * Every pid from this process up to init — `save-instrument.sh`'s `self_chain`,
- * ported, and the exclusion `who-runs` needs.
+ * Every pid from this process up to init: a lock any of them holds is this
+ * launch's own, not a stranger's.
  *
- * `process.pid` ALONE IS NOT ENOUGH, and the reason is this tool's own shape. A
- * caller runs `lock-state who-runs /abs/path/x.sh`, so **the absolute path being
- * searched for sits in the invoker's own argv**. The shim `exec`s, which removes
- * one hop — but `save-instrument.sh`, or any wrapper that passed the path along,
- * is still an ancestor carrying the needle. Excluding only this process reports
- * the caller as a process executing the target.
- *
- * That is the sixth costume of one error in this campaign and the first found
- * BEFORE the code: five `/proc` censuses matched their own command line, one
- * orphan-kill under-matched, and each time the cause was guessing what a command
- * line looks like instead of reading one.
- *
- * `procRoot` IS A PARAMETER, and not for symmetry: this walk ALWAYS adds `'1'`
- * before it terminates, so a fixture `/proc` tree with a `1/` row would have that
- * row silently excluded by a real ancestor chain. `whoRuns` therefore derives its
- * default `self` from the SAME `procRoot` it scans — the exclusion set and the
- * census must read one tree, or the seam that makes this module doorable quietly
- * eats a fixture's rows (A's R3: a thin fixture fences off a seam while every
- * door around it stays green).
+ * `procRoot` IS A PARAMETER, and not for symmetry: a caller that reads a fixture
+ * `/proc` must read its ancestors from the SAME tree.
  *
  * `PPid:` from `/proc/<pid>/status`, never field 4 of `stat` split from the left
  * — a `comm` can contain spaces and parentheses, and that parse returned the
@@ -670,8 +643,7 @@ export function lockOrderVerdict(env = process.env, procRoot = '/proc', selfPids
  * or "a stranger's" — may sit one hop past a pid this could simply not read.
  * `lockOrderVerdict` must never treat that the same as "not found", so it is
  * named on the returned Set itself (`.truncated`), never a second return
- * shape: `suiteLockVerdict` and `whoRuns`, the other two callers, keep working
- * unchanged off `.has()` alone.
+ * shape: `suiteLockVerdict` keeps working unchanged off `.has()` alone.
  *
  * @returns {Set<string> & {truncated?: true}}
  */
@@ -696,62 +668,4 @@ export function ancestorPids(startPid = process.pid, { procRoot = '/proc' } = {}
   }
   out.truncated = true; // the 64-hop guard fired before reaching init
   return out;
-}
-
-/**
- * Who is EXECUTING `absPath` — 7.6.93's mode, delegating its per-pid facts to
- * the same helpers `who-holds` uses so there is one reader and one walker.
- *
- * THE FILTER IS THE ABSOLUTE PATH (7.6.90). A bare name matches a sibling's copy
- * in another worktree, and resolving a RELATIVE argument against the caller's
- * cwd is a guess about which tree was meant — so a relative argument is refused
- * rather than resolved.
- *
- * VANISHED AND UNREADABLE ARE KEPT APART. A pid whose directory is gone between
- * the listing and the read is correct to skip; one that EXISTS and cannot be
- * read is UNKNOWN and is reported, because a census that silently drops what it
- * could not see reports a clean box (§15.504).
- */
-export function whoRuns(absPath, { procRoot = '/proc', self = ancestorPids(process.pid, { procRoot }) } = {}) {
-  const rows = [];
-  const unknown = [];
-  let pids;
-  try {
-    pids = readdirSync(procRoot).filter((n) => /^[0-9]+$/.test(n));
-  } catch (err) {
-    return { ok: false, rows, unknown, reason: `${procRoot} could not be read (${err?.code ?? err}) — refusing rather than reporting nobody` };
-  }
-  for (const pid of pids) {
-    if (self.has(pid)) continue;
-    let cmd;
-    try {
-      cmd = readFileSync(`${procRoot}/${pid}/cmdline`, 'utf8');
-    } catch {
-      // Vanished vs unreadable, kept apart exactly as `save-instrument.sh` does.
-      try {
-        readFileSync(`${procRoot}/${pid}/status`, 'utf8');
-        unknown.push(pid);
-      } catch { /* genuinely gone — correct to skip */ }
-      continue;
-    }
-    if (!cmd.split('\0').some((tok) => tok === absPath) && !cmd.replace(/\0/g, ' ').includes(absPath)) continue;
-    let cwd = null;
-    try { cwd = readlinkSync(`${procRoot}/${pid}/cwd`); } catch { /* unreadable cwd is not a reason to drop the row */ }
-    rows.push({ pid, cwd, cmd: cmd.replace(/\0/g, ' ').trim() });
-  }
-  return { ok: true, rows, unknown, reason: '' };
-}
-
-/**
- * `who-runs`'s THREE-STATE exit, pure and here rather than inline in the CLI so
- * it can be doored without a real `/proc`.
- *
- * It was written inline as `rows.length > 0 ? 3 : 0`, which spells UNKNOWN as 0
- * — "nobody runs it" — directly under a comment promising the opposite. A
- * mapping that lives in the branch it decides is a mapping nothing can test, and
- * this one was wrong for as long as it was untestable.
- */
-export function whoRunsExit({ rows = [], unknown = [] } = {}) {
-  if (rows.length > 0) return 3;
-  return unknown.length > 0 ? 4 : 0;
 }

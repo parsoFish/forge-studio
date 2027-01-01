@@ -2,7 +2,7 @@
  * Per-machine config loader + environment assertions.
  *
  * `forge.config.json` is gitignored; it contains operator-specific settings
- * (projectsDir, model overrides, scheduler concurrency, notification config).
+ * (projectsDir, model overrides, scheduler concurrency).
  * Schema deliberately small — anything more durable belongs in DECISIONS.md or a
  * SKILL.md, anything more per-cycle belongs in the manifest frontmatter.
  *
@@ -50,22 +50,6 @@ export type ForgeConfig = {
   scheduler?: {
     maxConcurrentInitiatives?: number;
   };
-  /** Notification config. Mirrors the NotifyConfig shape from notify.ts. */
-  notify?: {
-    desktop?: boolean;
-    webhook_url?: string | null;
-  };
-  /** Unifier tuning (G4 as amended 2026-07-11). */
-  /** Dev-loop tuning (Phase 4 step 6 — concurrent WI dispatch). */
-  dev?: {
-    /**
-     * Max concurrently in-flight per-WI Ralph loops (each in its own
-     * worktree — see `wi-worktree.ts` / `wi-dispatch-scheduler.ts`). Default
-     * `DEFAULT_DEV_WI_CONCURRENCY` (1 — the pre-step-6 serial behavior).
-     * Never unbounded — clamped to `DEV_WI_CONCURRENCY_CEILING`.
-     */
-    maxConcurrentWorkItems?: number;
-  };
   /**
    * N6 (plan 2.8): post-merge CI watch tuning. After a confirmed merge the
    * closure phase polls the merged commit's GitHub Actions runs, bounded by
@@ -89,17 +73,6 @@ export type ForgeConfig = {
     maxSendBackRounds?: number;
     /** Max total fix work items appended across all rounds. Default: `DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS` (24). */
     maxTotalFixWorkItems?: number;
-  };
-  /**
-   * R2-04 (D-23): budgets stamped onto initiatives MINTED by external
-   * triggers (cron/webhook origination — no architect sized them). Spend
-   * policy: conservative defaults, operator-tunable.
-   */
-  triggers?: {
-    /** Default: `DEFAULT_TRIGGERED_RUN_COST_BUDGET_USD` (10). */
-    defaultCostBudgetUsd?: number;
-    /** Default: `DEFAULT_TRIGGERED_RUN_ITERATION_BUDGET` (30). */
-    defaultIterationBudget?: number;
   };
   /**
    * R6-04 (WI-2): per-kickoff cost ceiling tuning — the operator-set cap on
@@ -291,74 +264,23 @@ export function resolveProjectsDir(forgeRoot: string, cfg?: ForgeConfig): string
   return resolve(root, chosen);
 }
 
-
-/**
- * Phase 4 step 6 — the pre-step-6 behavior (one WI's Ralph loop at a time)
- * is the default; concurrency is opt-in.
- */
-export const DEFAULT_DEV_WI_CONCURRENCY = 1;
-/**
- * Hard ceiling regardless of env/config input — "never unbounded" (each
- * concurrent slot is its own worktree + Ralph agent invocation; an
- * unbounded cap would let a large initiative fan out to N simultaneous
- * agent processes with no resource guard).
- */
-export const DEV_WI_CONCURRENCY_CEILING = 8;
-
-/**
- * Resolve the dev-loop's per-WI concurrency cap. Precedence (preserves
- * the operator levers: an explicit env/config value still wins):
- *   1. `FORGE_DEV_WI_CONCURRENCY` env var (operator/CI override)
- *   2. `dev.maxConcurrentWorkItems` from `forge.config.json` (operator lever)
- *   3. `definitionCap` — the fanout AGENT's declared `fanout.concurrencyCap`
- *      (R2-03-F4: the declared cap is the agent's DEFAULT — it replaces the
- *      hardcoded `DEFAULT_DEV_WI_CONCURRENCY` as the source of the default, but
- *      does NOT shadow an operator's explicit config/env override)
- *   4. `DEFAULT_DEV_WI_CONCURRENCY` (1 — serial, byte-identical to pre-step-6;
- *      the fallback when no agent declares a cap)
- *
- * Non-finite / zero / negative values are ignored (fall through — a cap
- * below 1 would dispatch nothing). The resolved value is always clamped to
- * `DEV_WI_CONCURRENCY_CEILING` ("never unbounded"), even a definition-declared
- * cap — the resource guard is deliberate, not an artifact of the old design.
- */
-export function resolveDevWiConcurrency(cfg: ForgeConfig = loadConfig(), definitionCap?: number): number {
-  const clamp = (n: number): number => Math.min(Math.floor(n), DEV_WI_CONCURRENCY_CEILING);
-  const fromEnv = Number(process.env.FORGE_DEV_WI_CONCURRENCY);
-  if (Number.isFinite(fromEnv) && fromEnv >= 1) return clamp(fromEnv);
-  const fromCfg = cfg.dev?.maxConcurrentWorkItems;
-  if (typeof fromCfg === 'number' && Number.isFinite(fromCfg) && fromCfg >= 1) return clamp(fromCfg);
-  if (typeof definitionCap === 'number' && Number.isFinite(definitionCap) && definitionCap >= 1) return clamp(definitionCap);
-  return DEFAULT_DEV_WI_CONCURRENCY;
-}
-
 /** N6: default post-merge CI watch window (bounded — forge never waits forever). */
 export const DEFAULT_POST_MERGE_CI_TIMEOUT_MS = 10 * 60_000;
 /** N6: default post-merge CI poll interval. */
 export const DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS = 30_000;
 
 /**
- * Resolve the post-merge CI watch tuning. Precedence (mirrors
- * `resolveUnifierGateFailureCap`):
- *   1. `FORGE_POST_MERGE_CI_TIMEOUT_MS` / `FORGE_POST_MERGE_CI_POLL_MS` env vars
- *   2. `postMergeCi.{timeoutMs,pollIntervalMs}` from `forge.config.json`
- *   3. the defaults above
- * Non-finite / non-positive values are ignored (fall through).
+ * Resolve the post-merge CI watch tuning: `postMergeCi.{timeoutMs,pollIntervalMs}` from
+ * `forge.config.json`, else the defaults above. Non-finite / non-positive values are ignored.
  */
 export function resolvePostMergeCiConfig(
   cfg: ForgeConfig = loadConfig(),
 ): { timeoutMs: number; pollIntervalMs: number } {
-  const pick = (envName: string, cfgValue: number | undefined, fallback: number): number => {
-    const fromEnv = Number(process.env[envName]);
-    if (Number.isFinite(fromEnv) && fromEnv > 0) return Math.floor(fromEnv);
-    if (typeof cfgValue === 'number' && Number.isFinite(cfgValue) && cfgValue > 0) {
-      return Math.floor(cfgValue);
-    }
-    return fallback;
-  };
+  const pick = (cfgValue: number | undefined, fallback: number): number =>
+    typeof cfgValue === 'number' && Number.isFinite(cfgValue) && cfgValue > 0 ? Math.floor(cfgValue) : fallback;
   return {
-    timeoutMs: pick('FORGE_POST_MERGE_CI_TIMEOUT_MS', cfg.postMergeCi?.timeoutMs, DEFAULT_POST_MERGE_CI_TIMEOUT_MS),
-    pollIntervalMs: pick('FORGE_POST_MERGE_CI_POLL_MS', cfg.postMergeCi?.pollIntervalMs, DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS),
+    timeoutMs: pick(cfg.postMergeCi?.timeoutMs, DEFAULT_POST_MERGE_CI_TIMEOUT_MS),
+    pollIntervalMs: pick(cfg.postMergeCi?.pollIntervalMs, DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS),
   };
 }
 
@@ -376,56 +298,22 @@ export const DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS = 6;
 export const DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS = 24;
 
 /**
- * Resolve the review send-back loop's caps. Precedence per field (mirrors
- * `resolvePostMergeCiConfig`):
- *   1. `FORGE_REVIEW_MAX_SEND_BACK_ROUNDS` / `FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS` env vars
- *   2. `review.{maxSendBackRounds,maxTotalFixWorkItems}` from `forge.config.json`
- *   3. `DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS` (6) / `DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS` (24)
- *
- * Non-finite / non-integer / < 1 values are ignored (fall through) at every
- * level — a cap below 1 would park an initiative before its first send-back
- * round, and a fractional round/item count has no meaning here.
+ * Resolve the review send-back loop's caps: `review.{maxSendBackRounds,maxTotalFixWorkItems}`
+ * from `forge.config.json`, else the defaults above. Non-integer / < 1 values are ignored — a
+ * cap below 1 would park an initiative before its first send-back round.
  */
 export function resolveReviewLoopCaps(
   cfg: ForgeConfig = loadConfig(),
 ): { maxSendBackRounds: number; maxTotalFixWorkItems: number } {
-  const isValidCap = (value: number): boolean => Number.isFinite(value) && Number.isInteger(value) && value >= 1;
-  const pick = (envName: string, cfgValue: number | undefined, fallback: number): number => {
-    const fromEnv = Number(process.env[envName]);
-    if (isValidCap(fromEnv)) return fromEnv;
-    if (typeof cfgValue === 'number' && isValidCap(cfgValue)) return cfgValue;
-    return fallback;
-  };
+  const pick = (cfgValue: number | undefined, fallback: number): number =>
+    typeof cfgValue === 'number' && Number.isInteger(cfgValue) && cfgValue >= 1 ? cfgValue : fallback;
   return {
-    maxSendBackRounds: pick(
-      'FORGE_REVIEW_MAX_SEND_BACK_ROUNDS',
-      cfg.review?.maxSendBackRounds,
-      DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS,
-    ),
-    maxTotalFixWorkItems: pick(
-      'FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS',
-      cfg.review?.maxTotalFixWorkItems,
-      DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS,
-    ),
+    maxSendBackRounds: pick(cfg.review?.maxSendBackRounds, DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS),
+    maxTotalFixWorkItems: pick(cfg.review?.maxTotalFixWorkItems, DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS),
   };
 }
 
 export type EnvAssertionMode = 'warn' | 'throw';
-
-/**
- * Gather environment-setup issues without any side effect (no stderr, no
- * throw). The single source of which env vars matter; `assertEnv` and
- * `forge init` both read from here. Currently only `ANTHROPIC_API_KEY`.
- */
-export function collectEnvIssues(): string[] {
-  const issues: string[] = [];
-  if (!process.env.ANTHROPIC_API_KEY) {
-    issues.push(
-      'ANTHROPIC_API_KEY is not set. The Claude Agent SDK may fall back to Claude Code credentials, but production setups should export ANTHROPIC_API_KEY explicitly. See `.env.example`.',
-    );
-  }
-  return issues;
-}
 
 /**
  * Verify the environment is set up enough to run a cycle. Returns the list of
@@ -435,7 +323,12 @@ export function collectEnvIssues(): string[] {
  * alternative auth, so the default is warn-only.
  */
 export function assertEnv(mode: EnvAssertionMode = 'warn'): string[] {
-  const issues = collectEnvIssues();
+  const issues: string[] = [];
+  if (!process.env.ANTHROPIC_API_KEY) {
+    issues.push(
+      'ANTHROPIC_API_KEY is not set. The Claude Agent SDK may fall back to Claude Code credentials, but production setups should export ANTHROPIC_API_KEY explicitly. See `.env.example`.',
+    );
+  }
   if (mode === 'throw' && issues.length > 0) {
     throw new Error(`forge env check failed:\n  - ${issues.join('\n  - ')}`);
   }
@@ -526,45 +419,6 @@ export function gitIdentityEnvOverlay(identity: GitIdentity): NodeJS.ProcessEnv 
  */
 export function gitIdentityConfigArgs(identity: GitIdentity): string[] {
   return ['-c', `user.name=${identity.name}`, '-c', `user.email=${identity.email}`];
-}
-
-/**
- * R2-04 (D-23): default budgets for trigger-minted initiatives (no
- * architect sized them). Conservative on purpose — an unattended cron/webhook
- * fire must not carry architect-scale spend authority by default.
- */
-export const DEFAULT_TRIGGERED_RUN_COST_BUDGET_USD = 10;
-export const DEFAULT_TRIGGERED_RUN_ITERATION_BUDGET = 30;
-
-/**
- * Resolve the budgets stamped onto trigger-minted initiatives. Precedence per
- * field (mirrors `resolveReviewLoopCaps`): `FORGE_TRIGGERED_RUN_COST_BUDGET_USD`
- * / `FORGE_TRIGGERED_RUN_ITERATION_BUDGET` env > `triggers.*` config > default.
- * Non-finite or <= 0 values fall through (a zero/negative budget would make
- * every triggered run dead-on-arrival).
- */
-export function resolveTriggeredRunBudgets(
-  cfg: ForgeConfig = loadConfig(),
-): { defaultCostBudgetUsd: number; defaultIterationBudget: number } {
-  const valid = (v: number): boolean => Number.isFinite(v) && v > 0;
-  const pick = (envName: string, cfgValue: number | undefined, fallback: number): number => {
-    const fromEnv = Number(process.env[envName]);
-    if (valid(fromEnv)) return fromEnv;
-    if (typeof cfgValue === 'number' && valid(cfgValue)) return cfgValue;
-    return fallback;
-  };
-  return {
-    defaultCostBudgetUsd: pick(
-      'FORGE_TRIGGERED_RUN_COST_BUDGET_USD',
-      cfg.triggers?.defaultCostBudgetUsd,
-      DEFAULT_TRIGGERED_RUN_COST_BUDGET_USD,
-    ),
-    defaultIterationBudget: pick(
-      'FORGE_TRIGGERED_RUN_ITERATION_BUDGET',
-      cfg.triggers?.defaultIterationBudget,
-      DEFAULT_TRIGGERED_RUN_ITERATION_BUDGET,
-    ),
-  };
 }
 
 /**

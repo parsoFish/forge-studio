@@ -3,7 +3,7 @@
  * knowledge-20), extracted from `AgentsIndexView.tsx`'s recent-agent-runs
  * section so the KB health tab (and B5's agent surfaces) render the SAME
  * widget over any `LedgerRow[]` source instead of each page hand-rolling the
- * loading / honest-empty / unresolved-notice / ledger stack.
+ * loading / honest-empty / load-error / ledger stack.
  *
  * Purely presentational: rows arrive already derived and sorted (the
  * caller's job — `lib/agents-index.ts` for agents, `lib/kb-runs.ts` for a
@@ -22,7 +22,6 @@
  */
 
 import { HistoryLedger } from '@/components/studio/HistoryLedger';
-import { UnresolvedHistoriesNotice } from '@/components/studio/UnresolvedHistoriesNotice';
 import { FetchErrorState } from '@/components/FetchErrorState';
 import type { LedgerRow } from '@/lib/history-ledger';
 
@@ -38,11 +37,6 @@ export type RecentRunsProps = {
    *  never an honest-looking empty ledger. */
   error?: { message: string; status?: number } | null;
   onRetry?: () => void;
-  /** Fan-out sources only (agents index): how many per-source reads came
-   *  back unresolved, of how many. */
-  unresolved?: number;
-  total?: number;
-  onRetryUnresolved?: () => void;
   /** W7-B5 (agents-40): the bound the current rows were fetched under —
    *  published as `data-limit` alongside `data-count` so a truncated list is
    *  never silent. Omitted = the caller fetched no bounded window. */
@@ -55,14 +49,12 @@ export type RecentRunsProps = {
 
 export function RecentRuns({
   section, title, ready, rows, nowMs, error = null, onRetry,
-  unresolved = 0, total = 0, onRetryUnresolved,
   limit, onShowAll = null,
 }: RecentRunsProps) {
   return (
     <section
       className="lib-section"
       data-section={section}
-      data-recent-runs-unresolved={ready ? unresolved : 0}
       data-count={ready ? rows.length : 0}
       {...(limit !== undefined ? { 'data-limit': limit } : {})}
       style={{ marginBottom: 40 }}
@@ -95,10 +87,7 @@ export function RecentRuns({
       ) : error ? (
         <FetchErrorState what={title.toLowerCase()} error={error.message} status={error.status} onRetry={onRetry} />
       ) : (
-        <>
-          <UnresolvedHistoriesNotice unresolved={unresolved} total={total} onRetry={onRetryUnresolved} />
-          <HistoryLedger rows={rows} nowMs={nowMs} />
-        </>
+        <HistoryLedger rows={rows} nowMs={nowMs} />
       )}
     </section>
   );

@@ -2,7 +2,6 @@
 
 import type { ManifestClass } from './manifest-types.ts';
 
-export type BrainAccess = 'mandatory' | 'advisory' | 'none';
 export type ModelStrategy = 'fixed' | 'range';
 
 export type AgentComposition = {
@@ -39,7 +38,6 @@ export type AgentComposition = {
 };
 
 export type AgentRuntime = {
-  sdk: string;
   strategy: ModelStrategy;
   model?: string;
   range?: string[];
@@ -56,13 +54,9 @@ export type AgentRuntime = {
 };
 
 export type AgentBudgets = {
-  iterationFloor?: number;
-  iterationCap?: number;
-  maxTurnsPerIteration?: number;
-  wedgeKillMs?: number;
   /**
    * One-shot spawn caps (R4-01-F2, SPEC §1), `runAgent`'s `'one-shot'` path
-   * only — the Ralph loop keeps its per-iteration caps above. Effective cap:
+   * only — the Ralph loop's per-iteration caps are its own. Effective cap:
    * `max(maxBudgetUsd, maxBudgetUsdShare × initiative.costBudgetUsd)`.
    * `maxBudgetUsd` IS A REQUEST TO THE SDK, NOT A GUARANTEE (bead
    * `forge-jb7i`): the SDK alone enforces it, measured 36 % over. Forge's own
@@ -76,42 +70,17 @@ export type AgentBudgets = {
 
 /**
  * R2-03-F2 — fanout as a DECLARED agent property. An agent that fans out
- * dispatches one runtime instance per item of a driving artifact, each in a
- * declared isolation provider, bounded by a concurrency cap. This is the
- * CAPABILITY (in the def); the flow-side binding is the per-node `FlowNode.fanOut`
- * string. Absent ⇒ the agent is not fanout-capable (lint rejects a node whose
- * `fanOut` targets it).
+ * dispatches one runtime instance per item of a driving artifact, bounded by a
+ * concurrency cap. This is the CAPABILITY (in the def); the flow-side binding is
+ * the per-node `FlowNode.fanOut` string. Absent ⇒ the agent is not
+ * fanout-capable (lint rejects a node whose `fanOut` targets it).
  */
 export type AgentFanout = {
   /** The driving-artifact kind whose items drive multiplicity (e.g. `work-items`). */
   drivingArtifact: string;
-  /**
-   * Per-item isolation provider: `worktree` (the only shipped provider —
-   * result-integration is part of the provider, not the generic dispatcher),
-   * `none`, or a future provider reference. Enum + open provider ref.
-   */
-  isolation: string;
-  /**
-   * Definition-declared per-run concurrency cap (R2-03-F4 — config, not
-   * env-only; clamped to the resource ceiling). Absent ⇒ the resolver default.
-   */
+  /** Declared per-run concurrency cap. A declarative fact: nothing reads it at run time — items run one at a time. */
   concurrencyCap?: number;
-  /**
-   * Per-item gate contract (advisory). `item-declared` ⇒ each item carries its
-   * own quality gate (the dev-loop's per-WI `quality_gate_cmd`). Absent ⇒ none.
-   */
-  perItemGate?: string;
 };
-
-/**
- * The shipped fanout isolation providers (R2-03). `worktree` is the reference
- * provider (git worktree per item + merge-back integration); `none` runs items
- * in-place with no isolation. A value outside this set is not rejected — it may
- * name a future/custom provider — but `forge studio lint` warns on it so a typo
- * (`worktre`) surfaces instead of silently disabling isolation. Extend this list
- * when a new provider ships.
- */
-export const FANOUT_ISOLATION_KINDS = ['worktree', 'none'] as const;
 
 /** An agent IS a skill directory; this is the parsed view of its SKILL.md. */
 export type AgentDefinition = {
@@ -122,33 +91,11 @@ export type AgentDefinition = {
   library?: boolean;
   phase?: string;
   surface?: string;
-  /**
-   * Declared flow-engine executor kind (R2-01-F2) — the DECLARED replacement
-   * for flow-runner's old hardcoded AGENT_KIND table. R4-01-F2 (SPEC §1)
-   * retired the 'pm' | 'dev' | 'reflect' rows onto declared dispatch
-   * (composition.guards band ids / loopStrategy:'ralph'); 'unifier' is the
-   * LAST remaining legacy phase-executor slug, held until R4-01-F4. Absent ⇒
-   * a generic library agent, resolved through the F1 execAgent path instead
-   * of a phase-specific executor.
-   */
-  executor?: string;
   purpose: string;
   composition: AgentComposition;
   runtime: AgentRuntime;
   /** R2-03-F2 — fanout capability (absent ⇒ not fanout-capable). */
   fanout?: AgentFanout;
-  /**
-   * R2-09 D1/D2 — the closed materials vocabulary (`packages/agents/studio/materials.ts`
-   * MATERIAL_KINDS) this agent accepts as operator-uploaded input. Top-level,
-   * mirrors `fanout` (NOT nested under `composition`). Parsed leniently on
-   * VALUES at load (an unknown string survives; `materials/enum` lints it) but
-   * strictly on SHAPE (non-array/non-string entry throws). Absent ⇒ not
-   * declared; `[]` ⇒ declared-empty — both mean "accepts nothing" for the
-   * `agentAcceptsMaterial` gate, but stay distinguishable here so the two
-   * on-disk shapes round-trip differently through serializeAgentDefinition.
-   */
-  materials?: string[];
-  brainAccess: BrainAccess;
   interactivity: string;
   budgets: AgentBudgets;
   allowedTools: string[]; // frontmatter `allowed-tools`
@@ -165,7 +112,6 @@ export type FlowNode = {
   agent?: string; // agent slug; optional iff gate present (gate-only node)
   gate?: string; // human gate id
   fanOut?: string; // upstream artifact name driving runtime multiplicity
-  resumable?: boolean;
   // Canvas layout (J3). Persisted so a hand-arranged flow survives a
   // reload; absent ⇒ the builder autolayouts (Kahn). Pure presentation — the
   // flow engine ignores them.
@@ -176,37 +122,11 @@ export type FlowNode = {
 export type FlowEdge = { from: string; to: string; artifact: string };
 
 /**
- * R2-04 (D-23): what a trigger starts. `flow` targets have a claimable
- * enqueue today; `agent` targets are the R4-09 standalone-reflect extension —
- * schema + lint accept them, the drain's dispatcher throws until R4-09 wires
- * the standalone-agent dispatch (the request is retained, never dropped).
+ * What a trigger starts. `finalize-merged.ts` dispatches an `agent` target
+ * whose def declares the `reflection-close` band; any other target is logged
+ * as unhandled, never run.
  */
 export type TriggerTarget = { kind: 'flow' | 'agent'; ref: string };
-
-/**
- * R2-04 (D-22): a webhook trigger's receive/trust config. Secrets are
- * env-var NAMES (the values live in the operator's environment, never in
- * flow.yaml). `sources` is a mandatory repo-full-name allowlist checked
- * AFTER signature verification (scoping, not the trust root).
- */
-export type WebhookTriggerConfig = {
-  /** Endpoint slug: POST /api/hooks/<id>. Unique across flows (lint). */
-  id: string;
-  /** github/gitea share the X-Hub-Signature-256 HMAC scheme; gitlab is a static token header. */
-  provider: 'github' | 'gitea' | 'gitlab';
-  /**
-   * `pull_request`/`issues` (R2-08-F3) back the `on: pr-merged` /
-   * `on: issue-raised` kinds and are GitHub-only in practice (the bridge
-   * never resolves either header for gitea/gitlab — no grounded payload
-   * shape); `push`/`release` back `on: webhook`.
-   */
-  events: Array<'push' | 'release' | 'pull_request' | 'issues'>;
-  /** Env-var NAME holding the shared secret (^[A-Z][A-Z0-9_]*$). */
-  secretEnv: string;
-  /** Optional previous-secret env-var name — rotation via verifyWithFallback. */
-  secretEnvPrevious?: string;
-  sources: string[];
-};
 
 /**
  * R4-09-F3: the mode a reflect-agent target runs in. `interactive` (default)
@@ -219,48 +139,29 @@ export const TRIGGER_MODES = ['interactive', 'automated'] as const;
 export type TriggerMode = (typeof TRIGGER_MODES)[number];
 
 /**
- * R2-04 (D-23): a declared trigger row. `on` must be a registry kind
- * (packages/flows/flow-trigger.ts TRIGGER_KINDS); per-kind config blocks are
- * lint-enforced (`trigger-shape`): `schedule`/`concurrency` only on cron,
- * `webhook` only on webhook, `mode` only on a merged agent (reflect) target.
+ * A declared trigger row. `on` must be `merged` — the one kind that fires
+ * (packages/flows/flow-trigger.ts `FLOW_TRIGGER_EVENTS`); the parser keeps the
+ * raw string so the `trigger-kind` lint can reject any other value.
  */
 export type FlowTrigger = {
   on: string;
   target: TriggerTarget;
-  /** cron only: a croner-parseable pattern. */
-  schedule?: string;
-  /** cron only: K8s-style overrun policy. Default `forbid`; `replace` is enum-reserved. */
-  concurrency?: 'allow' | 'forbid' | 'replace';
-  /** webhook only. */
-  webhook?: WebhookTriggerConfig;
-  /** R4-09-F3: reflect-agent (on:merged) only. Absent ⇒ interactive. */
+  /** Reflect-agent target only. Absent ⇒ interactive. */
   mode?: TriggerMode;
   /**
-   * R2-08-F1 (D-10 amendment): kind-independent per-project scoping.
-   * Absent ⇒ unscoped (fires for any resolved project — the pre-existing
-   * behaviour). A declared `[]` ⇒ scoped to nothing. The two states are NEVER
-   * collapsed into each other — `loadFlowDefinition` preserves the
-   * distinction and `drainFlowRunRequests` enforces it.
+   * Per-project scoping (D-10). Absent ⇒ unscoped (fires for any project).
+   * A declared `[]` ⇒ scoped to nothing. The two states are NEVER collapsed
+   * into each other — `loadFlowDefinition` preserves the distinction and
+   * `fireFlowTriggers` enforces it.
    */
   projects?: string[];
-  /**
-   * agent-complete only (R2-08-F2): the source agent slug whose completion
-   * fires this row, matched by strict identity (never prefix/substring).
-   * Absent is a lint error (`trigger-agent-complete`) — it must never mean
-   * "fires for all".
-   */
-  agent?: string;
   note?: string;
-  /** Seam F6: required only when the target flow accepts >1 class —
-   *  `mintTriggeredInitiative` reads it (as staged `triggerClass`) to
-   *  resolve the minted manifest's class. */
-  class?: ManifestClass;
 };
 
 // Stage C — per-flow kickoff. Declares which launch surface the UI renders for a
 // flow: `idea` (free-text idea → architect), `initiative-select` (pick a planned
-// initiative → develop), `trigger-only` (no manual launch — fired by a declared
-// FlowTrigger, e.g. reflect on merge). Optional: absent ⇒ the generic launcher.
+// initiative → develop), `trigger-only` (no manual launch; nothing starts such a
+// flow, since a trigger runs an agent). Optional: absent ⇒ the generic launcher.
 export const FLOW_KICKOFF_KINDS = ['idea', 'initiative-select', 'trigger-only'] as const;
 export type FlowKickoffKind = (typeof FLOW_KICKOFF_KINDS)[number];
 export type FlowKickoff = { kind: FlowKickoffKind };
@@ -364,13 +265,6 @@ export type InstructionSeed = {
 };
 
 /**
- * Valid KB storage backends (SPEC §4 amendment — backend-selection seam).
- * Filesystem is the only implementation today; the seam is preserved for a
- * future graph-memory backend (an earlier Zep attempt was removed).
- */
-export const KB_BACKENDS = ['filesystem'] as const;
-
-/**
  * KB binding (R1-01 amendment) — replaces the old loose `scope` enum. A KB
  * binds to exactly one owning identity: a specific flow, a specific project,
  * or the single forge-dev "unique" KB (Brain 1). `flow`/`project` bindings
@@ -394,14 +288,12 @@ export type KbBinding =
   | { kind: 'project'; ref: string }
   | { kind: 'unique' };
 
-/** A KB process obligation is either a named forge builtin or a shell command. */
-export type KbProcessImpl = { builtin: string } | { cmd: string };
+/** A KB process obligation names a forge builtin. */
+export type KbProcessImpl = { builtin: string };
 
-export const KB_READ_SURFACES = ['navigation-index', 'search'] as const;
-export type KbReadSurface = (typeof KB_READ_SURFACES)[number];
 export const KB_READER_ROLES = ['planner', 'reflector', 'dev-loop', 'reviewer'] as const;
 export type KbReaderRole = (typeof KB_READER_ROLES)[number];
-export type KbUsagePolicy = { readSurface: KbReadSurface; readers: KbReaderRole[] };
+export type KbUsagePolicy = { readers: KbReaderRole[] };
 
 /**
  * The four-obligation KB process contract (R1-01): how the KB is linted,
@@ -422,8 +314,6 @@ export type KbDescriptor = {
   binding: KbBinding;
   desc: string;
   processes?: KbProcesses;
-  /** Storage backend; absent ⇒ filesystem (the historical default). */
-  backend?: string;
   /**
    * Provenance stamp (forge-3oq disclose-not-park additive-optional
    * field): `'seed'` on the two shipped OOTB brains, `'studio'` on a KB
@@ -437,8 +327,7 @@ export type KbDescriptor = {
   path: string;
 };
 
-export type CatalogSdk = { id: string; name: string; available: boolean };
-export type CatalogModel = { id: string; name: string; sdk: string; tier: string; costIn?: number; costOut?: number };
+export type CatalogModel = { id: string; name: string; tier: string; costIn?: number; costOut?: number };
 export type CatalogEntry = { id: string; name: string; desc?: string };
 
 /**
@@ -716,22 +605,6 @@ export type ReleaseConfig = {
   docsDir?: string;
 };
 
-/**
- * R1-04-F3 — the build process, declared SEPARATELY from the test gate
- * (testProcess) because the diagram names them as distinct obligations: a
- * project can gate on tests while its *build* breaks. `local` is the
- * compile/package command run on a dev machine (e.g. `['npm','run','build']`,
- * `['go','build','./...']`); `remote` names the CI workflow that builds on the
- * server (a worktree-relative path, e.g. `.github/workflows/ci.yml`). Both
- * optional — a project with no build step declares neither (advisory clause).
- * Build-OUTPUT hygiene (artifacts gitignored) stays the companion ARTIFACTS
- * clause (auto-fixable); the contract doc groups the two under "build".
- */
-export type BuildProcess = {
-  local?: string[];
-  remote?: string;
-};
-
 export type ProjectDefinition = {
   id: string;
   name: string;
@@ -743,7 +616,6 @@ export type ProjectDefinition = {
 };
 
 export type Catalog = {
-  sdks: CatalogSdk[];
   models: CatalogModel[];
   tools: CatalogConnectionEntry[];
   mcps: CatalogConnectionEntry[];

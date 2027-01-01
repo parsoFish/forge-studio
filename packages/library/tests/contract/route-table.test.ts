@@ -8,8 +8,7 @@
  * `apps/forge/routes.ts` assembles and the host dispatches at `:2094`,
  * before its own switch.
  *
- * THIRTY-ONE of the table's 34 routes came from that carve. The other
- * three — the community-registry item's POST/PUT/DELETE arms
+ * TWENTY-NINE of the table's 34 routes came from that carve. Three — the community-registry item's POST/PUT/DELETE arms
  * (`bridge-studio-community-crud.ts`) — are an M4 §4 step 2 RESIDUE carve:
  * they left an EIGHTH legacy dispatcher, `handleStudioWriteRoutes`
  * (`apps/forge/bridge-studio-writes.ts` `:583` `:615` `:654`), that a separate carve
@@ -19,10 +18,9 @@
  * table has four ways to go quietly wrong, and every assertion here exists
  * for one of them:
  *
- *  1. A ROUTE IS DROPPED. Thirty-four arms spread over eight files (plus one
- *     genuinely new route, forge-8vfn.5.2 — see below) are only visible by
- *     reading all of them; a lost route 404s where it used to work with
- *     nothing red. `everyRouteIsTabled` pins the exact 35.
+ *  1. A ROUTE IS DROPPED. The arms were spread over eight files and only
+ *     visible by reading all of them; a lost route 404s where it used to work with
+ *     nothing red. `everyRouteIsTabled` pins the exact 34.
  *  2. TWO ENTRIES CONTEND FOR ONE URL. `dispatchRoute` is first-match-wins,
  *     so an overlapping pair dispatches by POSITION — and dispatching the
  *     wrong handler still returns 200, which no status-code assertion catches.
@@ -44,11 +42,6 @@
  *     regex against `…?x=1`, declines, and the request 404s with nothing red
  *     (measured on the knowledge lane's carve). `everyEntryMatchesWithAQuery`
  *     pins it for all 34 at once.
- *  4. A ROUTE LOSES ITS DRY CLASSIFICATION. `cli/dry-bridge.ts` classifies
- *     every mutating route so `FORGE_DRY_BRIDGE=1` can refuse or stub it. A
- *     carved route whose `dryClassification` is dropped becomes a route that
- *     acts for real under a dry bridge.
- *     `everyEntryCarriesADryClassification` pins that.
  *
  * This file is added to `_1.0/gate-manifests/M4-library.txt` while it is RED,
  * never after it goes green.
@@ -59,22 +52,20 @@ import assert from 'node:assert/strict';
 import { libraryRoutes } from '../../routes.ts';
 import { fixtureAgentFacts } from '../test-fixtures/agent-fixture.ts';
 import { fixtureFlowSource } from '../test-fixtures/flow-fixture.ts';
-import { inertAuthoringSession } from '../test-fixtures/authoring-session-fixture.ts';
 
 // The table's SHAPE is what this file pins, and no entry's shape depends on
 // what the deps carry — one built table serves every case here.
-const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-root'), isSdkAvailable: () => false, flowSource: fixtureFlowSource, authoringSession: inertAuthoringSession });
+const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-root'), flowSource: fixtureFlowSource });
 
 /**
- * The 31 routes the seven dispatchers matched at `c323dc04`, in the order
+ * The 29 surviving routes of those the seven dispatchers matched at `c323dc04`, in the order
  * their if-chains matched them, grouped in the order `apps/forge/ui-bridge.ts`
  * called the dispatchers, PLUS the 3 residue routes `handleStudioWriteRoutes`
  * (`apps/forge/bridge-studio-writes.ts`) still answered at that same commit.
  * Derived by reading every `url === …` / `url.match(…)` arm in all eight
  * files, not from prose:
- *   bridge-studio-skills.ts       :105 :122 :186 :273 :360 :420 :473
+ *   bridge-studio-skills.ts       :105 :122 :273 :360 :420 :473
  *   bridge-studio-hooks.ts        :275 :286 :389 :430 :475 :500 :595 :630
- *   bridge-studio-authoring.ts    :471-474
  *   bridge-studio-templates.ts    :175 :300 :301 :306 :317
  *   bridge-studio-instructions.ts :89
  *   bridge-studio-connections.ts  :129 :140 :153 :212
@@ -82,44 +73,32 @@ const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-
  *   bridge-studio-writes.ts       :583 :615 :654 (residue — see this table's
  *                                  own trailing group, and the file header)
  *
- * PLUS ONE: `POST /api/studio/hooks/:id/decline` (bridge-studio-hooks-
- * decline.ts, forge-8vfn.5.2) — a genuinely NEW route, not carved from an
- * if-chain (bridge-studio-hooks.ts sits at the 800-line hard cap, so the
- * route lives in a sibling file from birth; see that file's own header).
- *
- * PLUS ANOTHER: `POST /api/studio/hooks/:id/test-fire` (bridge-studio-hooks-
- * test-fire.ts, forge-6gv.8.1) — likewise genuinely new, never dispatched by
+ * PLUS ONE: `POST /api/studio/hooks/:id/test-fire` (bridge-studio-hooks-
+ * test-fire.ts, forge-6gv.8.1) — genuinely new, never dispatched by
  * any if-chain (hooks had no test-fire control before this bead).
  */
 const PINNED: ReadonlyArray<readonly [string, string]> = [
   // ---- bridge-studio-catalog.ts (1) ----
-  // The LAST library route to leave the bridge (M4 6d, ruling 49). It stayed
-  // behind because it reconciles catalog SDKs against the live adapter
-  // registry, and `isSdkAvailable` is `@forge/agents`' — a real rank
-  // violation until the table became a factory that can take it injected.
+  // The LAST library route to leave the bridge (M4 6d, ruling 49): it needs
+  // the agent facts, which the table takes injected.
   ['GET', '/api/studio/catalog'],
-  // ---- bridge-studio-skills.ts (7) ----
+  // ---- bridge-studio-skills.ts (6) ----
   ['GET', '/api/studio/skills'],
   ['POST', '/api/studio/skills'],
-  ['POST', '/api/studio/skills/install'],
   ['POST', '/api/studio/skills/:id/approve'],
   ['PUT', '/api/studio/skills/:id'],
   ['DELETE', '/api/studio/skills/:id'],
   ['GET', '/api/studio/skills/:id'],
-  // ---- bridge-studio-hooks.ts (8) + bridge-studio-hooks-decline.ts (1)
-  // + bridge-studio-hooks-test-fire.ts (1) ----
+  // ---- bridge-studio-hooks.ts (8) + bridge-studio-hooks-test-fire.ts (1) ----
   ['GET', '/api/studio/hooks'],
   ['POST', '/api/studio/hooks'],
   ['POST', '/api/studio/hooks/:id/approve'],
   ['POST', '/api/studio/hooks/:id/override'],
   ['POST', '/api/studio/hooks/:id/revoke-approval'],
-  ['POST', '/api/studio/hooks/:id/decline'],
   ['POST', '/api/studio/hooks/:id/test-fire'],
   ['PUT', '/api/studio/hooks/:id'],
   ['DELETE', '/api/studio/hooks/:id'],
   ['GET', '/api/studio/hooks/:id'],
-  // ---- bridge-studio-authoring.ts (1) ----
-  ['POST', '/api/studio/authoring/finalize'],
   // ---- bridge-studio-templates.ts (5) ----
   ['POST', '/api/studio/templates'],
   ['PUT', '/api/studio/templates/:id'],
@@ -155,7 +134,7 @@ function concreteUrl(path: string): string {
 
 const key = (method: string, path: string): string => `${method} ${path}`;
 
-test('everyRouteIsTabled: the table is exactly the 31 routes the seven if-chains dispatched, plus the 3 residue routes, plus the catalog route (6d)', () => {
+test('everyRouteIsTabled: the table is exactly the pinned routes, no more and no fewer', () => {
   const tabled = TABLE.map((e) => key(e.method, e.path));
   const pinned = PINNED.map(([m, p]) => key(m, p));
 
@@ -164,7 +143,7 @@ test('everyRouteIsTabled: the table is exactly the 31 routes the seven if-chains
 
   assert.deepEqual(missing, [], `routes that left an if-chain without arriving in the table:\n${missing.join('\n')}`);
   assert.deepEqual(extra, [], `table entries with no if-chain arm behind them:\n${extra.join('\n')}`);
-  assert.equal(TABLE.length, PINNED.length, 'the table must carry exactly 36 entries — a duplicate is as wrong as a gap');
+  assert.equal(TABLE.length, PINNED.length, 'the table must carry exactly 34 entries — a duplicate is as wrong as a gap');
 });
 
 test('theProbeIsNotVacuous: every entry matches the concrete URL built from its own path', () => {
@@ -214,10 +193,8 @@ test('everyEntryMatchesWithAQuery: a handler receives the RAW url and normalises
   assert.deepEqual(unnormalised, [], `entries that stop matching once a query string is present:\n${unnormalised.join('\n')}`);
 });
 
-test('everyEntryCarriesADryClassification and a callable handler', () => {
-  const allowed = new Set(['refuse', 'stub-actions', 'exempt-local', 'read-only']);
+test('every entry has a callable handler', () => {
   for (const e of TABLE) {
-    assert.ok(allowed.has(e.dryClassification), `${key(e.method, e.path)} carries an unknown dryClassification ${String(e.dryClassification)}`);
     // Callable WITHOUT booting a server (COMMON §5): the handler is a plain
     // function of the five-argument route signature, not a bridge entry point.
     assert.equal(typeof e.handler, 'function', `${key(e.method, e.path)} has no handler function`);

@@ -14,8 +14,8 @@
  * import `Agent`/`parseAgentDefinition`/`AgentCapability`/
  * `parseAgentCapability` from here instead.
  *
- * `Provenance`/`parseProvenance` and `parseMaterials` stay in
- * `studio-client.ts` — both are used well beyond agents (Flow, Kb, …) — and
+ * `Provenance`/`parseProvenance` stay in
+ * `studio-client.ts` — used well beyond agents (Flow, Kb, …) — and
  * are imported back into this module. `studio-client.ts` in turn imports
  * `Agent`/`parseAgentDefinition` (and this module's other exports) from
  * here, so the two files reference each other. That is safe: every
@@ -27,12 +27,11 @@
  */
 
 import type { AgentBudgets, AgentFanout } from '@forge/contracts';
-import { parseMaterials, parseProvenance, type Provenance } from './studio-client';
+import { parseProvenance, type Provenance } from './studio-client';
 
 export type { AgentBudgets, AgentFanout };
 
 export type AgentRuntime = {
-  sdk: string;
   strategy: string;
   model: string | null;
   range: string[];
@@ -51,7 +50,6 @@ export type AgentRuntime = {
  */
 export type AgentCapabilityDescriptor = {
   interactive: boolean;
-  runtimeSdks: string[];
   /** R2-03-F2 — true iff the agent declares a `fanout:` block. */
   fanoutCapable: boolean;
 };
@@ -72,19 +70,9 @@ export type Agent = {
   // from `guards` (SPEC §1 R3-03 amendment: composition.hooks holds library
   // hook ids, composition.guards holds the fixed platform dispatch-key set).
   hooks: string[];
-  /**
-   * R2-09 D1/D2 — the closed set of upload kinds (see MATERIAL_KINDS in
-   * studio-client.ts) this agent declares it accepts. `undefined` = not
-   * declared on the wire payload (parse failure or genuinely absent —
-   * parseMaterials collapses both, see its header); `[]` = declared-empty
-   * ("accepts nothing"), a meaningful value distinct from absence. Never
-   * fabricate one from the other.
-   */
-  materials?: string[];
   interactivity?: string;
   process?: string;
   runtime?: AgentRuntime;
-  brainAccess?: string;
   phase?: string;
   allowedTools?: string[];
   disallowedTools?: string[];
@@ -97,9 +85,7 @@ export type Agent = {
    * the wire's `capability` object rather than through `parseCapability`
    * (whose 3-key return shape is pinned byte-for-byte by
    * `studio-client.test.ts`'s existing `toEqual` assertions — adding a 4th
-   * key there would break those unrelated, already-green pins). Mirrors the
-   * SAME "own top-level field, parsed independently of `capability`"
-   * precedent `materials` already established above. Absent/malformed wire
+   * key there would break those unrelated, already-green pins). Absent/malformed wire
    * payload degrades to `false` — never fabricated as enforceable.
    */
   costCeilingEnforceable?: boolean;
@@ -135,8 +121,8 @@ export type Agent = {
   /**
    * agents-15 (forge-6gv.5.1) — SKILL.md-authored metadata the Definition
    * Preview needs: the skill frontmatter `description`, studio-roster
-   * visibility `library`, launch `surface`, and declared flow-engine
-   * `executor` kind (mirrors `@forge/contracts`'s `AgentDefinition`).
+   * visibility `library` and launch `surface` (mirrors `@forge/contracts`'s
+   * `AgentDefinition`).
    * `description` is a REQUIRED server field but stays optional on this
    * client type — same "optional on the TYPE, always-real off the parser"
    * discipline `provenance` documents just above, so pre-existing hand-built
@@ -145,7 +131,6 @@ export type Agent = {
   description?: string;
   library?: boolean;
   surface?: string;
-  executor?: string;
   /**
    * agents-15 (forge-6gv.5.1) — the agent's full declared budgets block
    * (`@forge/contracts`'s `AgentBudgets`, reused rather than re-declared —
@@ -168,21 +153,19 @@ export type Agent = {
  */
 export function parseCapability(raw: unknown): AgentCapabilityDescriptor | undefined {
   const c = raw as Partial<AgentCapabilityDescriptor> | undefined;
-  if (!c || typeof c.interactive !== 'boolean' || !Array.isArray(c.runtimeSdks)) return undefined;
+  if (!c || typeof c.interactive !== 'boolean') return undefined;
   // fanoutCapable is optional-tolerant: an older bridge payload without it
   // degrades to false (not the whole descriptor to undefined).
-  return { interactive: c.interactive, runtimeSdks: c.runtimeSdks as string[], fanoutCapable: c.fanoutCapable === true };
+  return { interactive: c.interactive, fanoutCapable: c.fanoutCapable === true };
 }
 
 /** R2-03-F2 — carry the raw AgentDefinition.fanout block through; undefined if absent/malformed. */
 export function parseFanout(raw: unknown): AgentFanout | undefined {
   const f = raw as Partial<AgentFanout> | undefined;
-  if (!f || typeof f.drivingArtifact !== 'string' || typeof f.isolation !== 'string') return undefined;
+  if (!f || typeof f.drivingArtifact !== 'string') return undefined;
   return {
     drivingArtifact: f.drivingArtifact,
-    isolation: f.isolation,
     ...(typeof f.concurrencyCap === 'number' ? { concurrencyCap: f.concurrencyCap } : {}),
-    ...(typeof f.perItemGate === 'string' ? { perItemGate: f.perItemGate } : {}),
   };
 }
 
@@ -201,10 +184,6 @@ export function parseBudgets(raw: unknown): AgentBudgets | undefined {
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const b = raw as Record<string, unknown>;
   return {
-    ...(typeof b['iterationFloor'] === 'number' ? { iterationFloor: b['iterationFloor'] } : {}),
-    ...(typeof b['iterationCap'] === 'number' ? { iterationCap: b['iterationCap'] } : {}),
-    ...(typeof b['maxTurnsPerIteration'] === 'number' ? { maxTurnsPerIteration: b['maxTurnsPerIteration'] } : {}),
-    ...(typeof b['wedgeKillMs'] === 'number' ? { wedgeKillMs: b['wedgeKillMs'] } : {}),
     ...(typeof b['maxTurns'] === 'number' ? { maxTurns: b['maxTurns'] } : {}),
     ...(typeof b['maxBudgetUsd'] === 'number' ? { maxBudgetUsd: b['maxBudgetUsd'] } : {}),
     ...(typeof b['maxBudgetUsdShare'] === 'number' ? { maxBudgetUsdShare: b['maxBudgetUsdShare'] } : {}),
@@ -235,9 +214,9 @@ function parseAllowedTiers(raw: unknown): ModelTier[] | undefined {
 /**
  * Map a raw AgentDefinition (server shape) to the client Agent type.
  * Server: slug, composition.{skills,tools,mcps,guards}, body, name, purpose,
- *         interactivity, brainAccess, runtime, phase, allowedTools, disallowedTools, capability
+ *         interactivity, runtime, phase, allowedTools, disallowedTools, capability
  * Client: id, skills, tools, mcps, guards, process, name, purpose,
- *         interactivity, brainAccess, runtime, phase, allowedTools, disallowedTools, capability
+ *         interactivity, runtime, phase, allowedTools, disallowedTools, capability
  */
 export function parseAgentDefinition(raw: unknown): Agent {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -255,19 +234,16 @@ export function parseAgentDefinition(raw: unknown): Agent {
     hooks:          Array.isArray(comp['hooks'])   ? (comp['hooks']   as string[]) : [],
     process:        typeof r['body']          === 'string' ? r['body']          : '',
     interactivity:  typeof r['interactivity'] === 'string' ? r['interactivity'] : '',
-    brainAccess:    typeof r['brainAccess']   === 'string' ? r['brainAccess']   : 'none',
     phase:          typeof r['phase']         === 'string' ? r['phase']         : undefined,
     // agents-15 (forge-6gv.5.1): SKILL.md-authored metadata, same
     // "declared-or-absent, never fabricated" discipline as `phase` above.
     description:    typeof r['description']   === 'string'  ? r['description']   : '',
     library:        typeof r['library']       === 'boolean' ? r['library']       : undefined,
     surface:        typeof r['surface']       === 'string'  ? r['surface']       : undefined,
-    executor:       typeof r['executor']      === 'string'  ? r['executor']      : undefined,
     allowedTools:   Array.isArray(r['allowedTools'])    ? (r['allowedTools']    as string[]) : [],
     disallowedTools:Array.isArray(r['disallowedTools']) ? (r['disallowedTools'] as string[]) : [],
     capability:     parseCapability(r['capability']),
     fanout:         parseFanout(r['fanout']),
-    materials:      parseMaterials(r['materials']),
     costCeilingEnforceable: cap['costCeilingEnforceable'] === true,
     // W7-B5 (agents-21): the agent's OWN declared default ceiling
     // (SKILL.md `budgets.maxBudgetUsd`) — seeds the kickoff field ahead of
@@ -282,7 +258,6 @@ export function parseAgentDefinition(raw: unknown): Agent {
     allowedTiers:   parseAllowedTiers(cap['allowedTiers']),
     provenance:     parseProvenance(r['provenance']),
     runtime: {
-      sdk:           typeof rt.sdk           === 'string' ? rt.sdk           : 'claude-code',
       strategy:      (rt.strategy === 'fixed' || rt.strategy === 'range') ? rt.strategy : 'fixed',
       model:         typeof rt.model         === 'string' ? rt.model         : null,
       range:         Array.isArray(rt.range)             ? rt.range          : [],
@@ -303,7 +278,7 @@ export function parseAgentDefinition(raw: unknown): Agent {
  * Exists because `/api/studio/agents`' roster (`fetchStudioAgents`) filters
  * out every `library: false` agent (`@forge/agents`'s
  * `isStudioAgent`) — every kickoff-only system agent (demo-builder,
- * instructions-creator, brain-maintenance, creation-agent,
+ * instructions-creator, creation-agent,
  * project-brain-builder) sets that flag, so NONE of them were ever
  * resolvable through the roster. This type/fetch pair resolves ONE agent
  * directly against the bridge's UNFILTERED per-slug capability route
@@ -311,9 +286,7 @@ export function parseAgentDefinition(raw: unknown): Agent {
  */
 export type AgentCapability = {
   interactive: boolean;
-  runtimeSdks: string[];
   fanoutCapable: boolean;
-  materials: string[];
   costCeilingEnforceable: boolean;
   allowedTiers?: ModelTier[];
   /**
@@ -336,13 +309,11 @@ export type AgentCapability = {
 export function parseAgentCapability(raw: unknown): AgentCapability | null {
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const c = raw as Record<string, unknown>;
-  if (typeof c['interactive'] !== 'boolean' || !Array.isArray(c['runtimeSdks'])) return null;
+  if (typeof c['interactive'] !== 'boolean') return null;
   const allowedTiers = parseAllowedTiers(c['allowedTiers']);
   return {
     interactive: c['interactive'] as boolean,
-    runtimeSdks: c['runtimeSdks'] as string[],
     fanoutCapable: c['fanoutCapable'] === true,
-    materials: Array.isArray(c['materials']) ? (c['materials'] as string[]) : [],
     costCeilingEnforceable: c['costCeilingEnforceable'] === true,
     // Omit the key entirely when absent (never `allowedTiers: undefined`) —
     // same discipline as the server's own AgentCapabilityDescriptor

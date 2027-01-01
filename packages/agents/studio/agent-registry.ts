@@ -8,8 +8,8 @@
  * WHAT IS GENERIC AND WHAT IS NOT. Reading a frontmatter document is generic
  * and lives in `@forge/kernel`; deciding what a valid one
  * MEANS is this kind's, so every field name below stays here —
- * `runtime`, `library`, `provenance`, `quarantined`, `brainAccess`,
- * `composition`, `budgets`, `fanout`, `materials`. Kernel names none of them,
+ * `runtime`, `library`, `provenance`, `quarantined`,
+ * `composition`, `budgets`, `fanout`. Kernel names none of them,
  * and its own test asserts that against its source.
  */
 import { join, dirname, basename, resolve } from 'node:path';
@@ -17,7 +17,6 @@ import { join, dirname, basename, resolve } from 'node:path';
 import { readFrontmatter, loadStudioObject, type FrontmatterDoc } from '@forge/kernel';
 import { reqString, optString, optNumber, optBool, stringArray, reqObject, oneOf } from '@forge/kernel';
 import { listSkillMdDirs } from '../skill-path.ts';
-import { parseMaterials } from './materials.ts';
 import type {
   AgentBudgets,
   AgentComposition,
@@ -27,35 +26,15 @@ import type {
 } from '@forge/contracts';
 
 
-const BRAIN_ACCESS = ['mandatory', 'advisory', 'none'] as const;
 const MODEL_STRATEGIES = ['fixed', 'range'] as const;
 // R2-01-F5: the ONLY four `surface` values seen across the real roster
 // (verified 2026-07-18). Checked at LINT time (validateAgent), not load time —
-// unlike BRAIN_ACCESS/MODEL_STRATEGIES above, a bad value here should report
+// unlike MODEL_STRATEGIES above, a bad value here should report
 // with full lint context (agent:<slug>) instead of crashing the loader,
 // mirroring the kb.backend / flow.kickoff.kind precedent. Exported so
 // validate.ts (the enum check) and derive.ts (the execution-path mapping)
 // share this one source instead of duplicating the literal list.
 export const SURFACE_KINDS = ['unattended', 'interactive', 'operator-triggered', 'both'] as const;
-
-// R2-01-F2: the declared phase-executor allowlist. These are the ONLY
-// `AgentDefinition.executor` values the flow engine recognises as a
-// phase-specific NodeKind — the DECLARED replacement for the old hardcoded
-// AGENT_KIND object literal. Set via `executor:` frontmatter on the phase
-// SKILL.md files; an agent def with no `executor` resolves to the generic
-// 'agent' kind instead. Lives here (not flow-runner.ts) so validate.ts can
-// import it for the executor/enum lint check without creating a circular
-// import (flow-runner.ts already imports FROM validate.ts for
-// findFanOutViolations).
-//
-// R4-01-F2 (SPEC §1) retired the enum row by row as each phase moved to
-// declared dispatch (loopStrategy + band guards): 'reflect' with the reflector
-// migration, 'pm' with the plan agent, 'dev' with the ralph loopStrategy
-// routing. 'unifier' was the LAST row — retired in R4-01-F4 (the develop flow's
-// successor demo + adversarial-review nodes replace it). No phase executors
-// remain: every phase is now a generic agent or a band guard, so any `executor:`
-// declaration on an agent def is invalid (validate.ts rejects it).
-export const PHASE_EXECUTOR_KINDS = [] as const;
 
 /** Shared frontmatter read for `isStudioAgent`/`isUnfilteredStudioAgent` —
  *  one read for both predicates, not two independently-maintained copies.
@@ -87,7 +66,7 @@ export function isStudioAgent(skillMdPath: string): boolean {
  * (`listAgentDefinitions`) — it says nothing about whether the SKILL.md
  * itself is a valid studio agent with a real capability envelope to read.
  * Every kickoff-only system agent (demo-builder, instructions-creator,
- * brain-maintenance, creation-agent, project-brain-builder) sets
+ * creation-agent, project-brain-builder) sets
  * `library:false` for exactly that roster reason, yet still declares a real
  * `runtime:` block the session-kickoff page's model-tier picker needs (W6-B6
  * fix). Used by the capability-only route (`GET
@@ -126,9 +105,7 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
   const description = reqString(d, 'description', skillMdPath);
   const phase = optString(d, 'phase');
   const surface = optString(d, 'surface');
-  const executor = optString(d, 'executor');
   const purpose = reqString(d, 'purpose', skillMdPath);
-  const brainAccess = oneOf(reqString(d, 'brainAccess', skillMdPath), BRAIN_ACCESS, skillMdPath, 'brainAccess');
   const interactivity = reqString(d, 'interactivity', skillMdPath);
 
   const rawComposition = d['composition'];
@@ -154,7 +131,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
 
   const rawRuntime = reqObject(d, 'runtime', skillMdPath);
   const runtime: AgentRuntime = {
-    sdk: reqString(rawRuntime, 'sdk', skillMdPath),
     strategy: oneOf(reqString(rawRuntime, 'strategy', skillMdPath), MODEL_STRATEGIES, skillMdPath, 'strategy'),
     model: optString(rawRuntime, 'model'),
     range: rawRuntime['range'] !== undefined ? stringArray(rawRuntime, 'range', skillMdPath) : undefined,
@@ -167,10 +143,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
       ? (rawBudgets as Record<string, unknown>)
       : {};
   const budgets: AgentBudgets = {
-    iterationFloor: optNumber(budgetsRaw, 'iterationFloor'),
-    iterationCap: optNumber(budgetsRaw, 'iterationCap'),
-    maxTurnsPerIteration: optNumber(budgetsRaw, 'maxTurnsPerIteration'),
-    wedgeKillMs: optNumber(budgetsRaw, 'wedgeKillMs'),
     maxTurns: optNumber(budgetsRaw, 'maxTurns'),
     maxBudgetUsd: optNumber(budgetsRaw, 'maxBudgetUsd'),
     maxBudgetUsdShare: optNumber(budgetsRaw, 'maxBudgetUsdShare'),
@@ -182,9 +154,7 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
     rawFanout != null && typeof rawFanout === 'object' && !Array.isArray(rawFanout)
       ? {
           drivingArtifact: reqString(rawFanout as Record<string, unknown>, 'drivingArtifact', skillMdPath),
-          isolation: reqString(rawFanout as Record<string, unknown>, 'isolation', skillMdPath),
           concurrencyCap: optNumber(rawFanout as Record<string, unknown>, 'concurrencyCap'),
-          perItemGate: optString(rawFanout as Record<string, unknown>, 'perItemGate'),
         }
       : undefined;
 
@@ -193,17 +163,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
   // forge-6gv.20 escape hatch — see AgentDefinition.toolFenceExempt.
   const toolFenceExempt = optBool(d, 'tool-fence-exempt');
   const library = optBool(d, 'library');
-
-  // R2-09 D1 — lenient on VALUES (an unknown material string survives; lint's
-  // job, not the loader's), strict on SHAPE (parseMaterials throws on a
-  // non-array/non-string entry). Rethrown with the file path so this loader's
-  // error messages stay consistent with every other field in this function.
-  let materials: string[] | undefined;
-  try {
-    materials = parseMaterials(d['materials']);
-  } catch (err) {
-    throw new Error(`${skillMdPath}: ${(err as Error).message}`);
-  }
 
   const slug = basename(dirname(skillMdPath));
 
@@ -214,13 +173,10 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
     library,
     phase,
     surface,
-    executor,
     purpose,
     composition,
     runtime,
     ...(fanout ? { fanout } : {}),
-    ...(materials !== undefined ? { materials } : {}),
-    brainAccess,
     interactivity,
     budgets,
     allowedTools,

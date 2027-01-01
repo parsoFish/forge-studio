@@ -18,8 +18,7 @@
  * a result object — `{ nextRegistry, outcomes, errors }` — and never touches
  * the filesystem: THE CALLER OWNS THE WRITE. That keeps the whole thing unit
  * testable without a network (no test in this repo makes a real request) and
- * mirrors `migrateProjectConfig`'s own compute-then-hand-back contract
- * (packages/projects/project-migrate.ts).
+ * is a compute-then-hand-back contract.
  *
  * THE CREDENTIAL. `process.env.GH_TOKEN`, read by the ORCHESTRATOR PROCESS,
  * never by a spawned agent. It is deliberately absent from
@@ -77,7 +76,7 @@ export type CommunityRefreshErrorKind =
 
 /**
  * A DELIBERATELY NAMED error class with a `kind` discriminator, never a bare
- * `Error` — the CLI verb (`forge community refresh`, exit row E1) renders a
+ * `Error` — the refresh runner (`community-refresh-run.ts`) renders a
  * different operator remedy per kind, and a caller must be able to tell "the
  * refresh refused this" from an accidental crash bubbling through the same
  * call. Mirrors `InteractiveFinalizerError`'s own reasoning.

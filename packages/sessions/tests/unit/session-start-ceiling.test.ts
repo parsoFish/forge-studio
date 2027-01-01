@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { resolveStartCeiling } from '../../session-start-ceiling.ts';
 
 /** The agent behind every studio/session-kinds.yaml row. */
-const SESSION_AGENTS = ['architect', 'instructions-creator', 'project-brain-builder', 'demo-builder', 'onboarding-agent', 'creation-agent', 'brain-maintenance'];
+const SESSION_AGENTS = ['architect', 'instructions-creator', 'project-brain-builder', 'demo-builder', 'onboarding-agent', 'creation-agent', 'brain-fix'];
 
 test('every session kind\'s agent declares a budget: with FORGE_COST_CEILING_USD unset, each start still has a ceiling', () => {
   for (const agent of SESSION_AGENTS) {

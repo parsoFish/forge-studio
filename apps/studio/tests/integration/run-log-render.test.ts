@@ -12,12 +12,6 @@
  * rendering here: a future caller can feed it lines derived from a
  * DIFFERENT event source without this component changing at all.
  *
- * NOT `components/studio/EventTail.tsx` — that is a DIFFERENT, EXISTING,
- * already-wired cross-phase tail on the flow monitor page and must not be
- * retrofitted or modified (task brief, explicit — and this file does not
- * import or reference it). `RunLog` is a NEW sibling file for a DIFFERENT
- * surface: one run's own log, not a cross-phase multiplexed tail.
- *
  * Uses the SAME `renderToStaticMarkup` idiom as `./run-panel-render.test.ts`
  * — see that file's header for the full "no jsdom /
  * `@testing-library/react` in this repo" rationale, and for why the
@@ -48,6 +42,7 @@ import { test, expect } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { LiveLog } from '@/components/studio/LiveLog';
 import { RunLog } from '@/components/studio/RunLog';
 import type { RunLogLine } from '../../lib/run-log-line.ts';
 
@@ -92,4 +87,25 @@ test('lines render in the GIVEN order (the caller has already ordered them oldes
   ]);
   expect(html.indexOf('FIRST-MARKER')).toBeGreaterThanOrEqual(0);
   expect(html.indexOf('FIRST-MARKER')).toBeLessThan(html.indexOf('SECOND-MARKER'));
+});
+
+test('LiveLog renders its label and its lines, and a cost only when a real one is given', () => {
+  const lines: RunLogLine[] = [{ kind: 'tool', text: 'LIVE-MARKER', eventType: 'tool_use' }];
+  const withCost = renderToStaticMarkup(React.createElement(LiveLog, { label: 'agent run · issue-triage', lines, costUsd: 0.184 }));
+  expect(withCost).toContain('agent run · issue-triage');
+  expect(withCost).toContain('LIVE-MARKER');
+  expect(withCost).toContain('$0.18');
+  expect(renderToStaticMarkup(React.createElement(LiveLog, { label: 'kb drain', lines }))).not.toContain('$');
+});
+
+test('a line shows the time of its event, and no time when the event has none', () => {
+  const at = '2026-08-06T12:00:01.000Z';
+  const clock = new Date(at).toTimeString().slice(0, 8);
+  expect(render([{ kind: 'out', text: 'x', eventType: 'log', at }])).toContain(clock);
+  expect(render([{ kind: 'out', text: 'x', eventType: 'log', at: '' }])).not.toContain('Invalid');
+});
+
+test('an error line is marked as one', () => {
+  expect(render([{ kind: 'out', text: 'error: boom', eventType: 'error' }])).toContain('color:var(--red)');
+  expect(render([{ kind: 'out', text: 'fine', eventType: 'log' }])).not.toContain('color:var(--red)');
 });

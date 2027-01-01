@@ -20,7 +20,7 @@ import matter from 'gray-matter';
 
 import { startBridge } from '../../ui-bridge.ts';
 import { dispatchRoute } from '@forge/kernel'; import { libraryRoutes } from '../../../../packages/library/routes.ts';
-import { fixtureAgentFacts } from '../../../../packages/library/tests/test-fixtures/agent-fixture.ts'; import { fixtureFlowSource } from '../../../../packages/library/tests/test-fixtures/flow-fixture.ts'; import { inertAuthoringSession } from '../../../../packages/library/tests/test-fixtures/authoring-session-fixture.ts';
+import { fixtureAgentFacts } from '../../../../packages/library/tests/test-fixtures/agent-fixture.ts'; import { fixtureFlowSource } from '../../../../packages/library/tests/test-fixtures/flow-fixture.ts';
 
 // ---------------------------------------------------------------------------
 // Fixture helpers
@@ -41,7 +41,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio', 'flows'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
 
   const artifactDir = join(forgeRoot, 'studio', 'artifact-templates');
@@ -149,20 +149,6 @@ test('AT-48: POST /api/studio/templates stamps origin:"operator" server-side, ig
   assert.equal(detailBody['origin'], 'operator');
 });
 
-test('AT-49: duplicateOf also stamps origin:"operator" on the new copy, independent of the source template\'s own origin', async () => {
-  const res = await fetch(`${bridgeUrl}/api/studio/templates`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
-    body: JSON.stringify({ category: 'planning', id: 'duplicated-origin-template', duplicateOf: 'plan' }),
-  });
-  const text = await res.text();
-  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
-
-  const detailRes = await fetch(`${bridgeUrl}/api/studio/templates/duplicated-origin-template`);
-  const detailBody = (await detailRes.json()) as Record<string, unknown>;
-  assert.equal(detailBody['origin'], 'operator', `a duplicate must read origin:"operator" even though its source ("plan") is ootb, got ${JSON.stringify(detailBody['origin'])}`);
-});
-
 // ---------------------------------------------------------------------------
 // GET /api/studio/templates/:id — AT-42, AT-43, AT-44
 // ---------------------------------------------------------------------------
@@ -206,6 +192,6 @@ test('the library route table declines a non-matching URL (passthrough contract)
   const mockReq = {} as import('node:http').IncomingMessage;
   const ctx = { forgeRoot, logsRoot: join(forgeRoot, '_logs') };
 
-  const handled = await dispatchRoute(libraryRoutes({ agentFacts: fixtureAgentFacts(ctx.forgeRoot), isSdkAvailable: () => false, flowSource: fixtureFlowSource, authoringSession: inertAuthoringSession }), mockReq, mockRes, { ...ctx, readBody: async () => ({}) }, '/api/studio/nonexistent', 'GET');
+  const handled = await dispatchRoute(libraryRoutes({ agentFacts: fixtureAgentFacts(ctx.forgeRoot), flowSource: fixtureFlowSource }), mockReq, mockRes, { ...ctx, readBody: async () => ({}) }, '/api/studio/nonexistent', 'GET');
   assert.equal(handled, false, 'a non-matching studio-templates URL must return false');
 });

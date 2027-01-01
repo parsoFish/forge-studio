@@ -100,7 +100,7 @@ test('logger: writes JSONL events to _logs/<cycle-id>/events.jsonl', () => {
 // ---------------------------------------------------------------------------
 // S7 / plan 07a — new event types round-trip through `recordEvent`.
 // Each new EventType extension must serialise + deserialise losslessly so
-// downstream consumers (`metrics.ts`, `cycle-report.ts`, the reflector,
+// downstream consumers (`metrics.ts`, the run model, the reflector,
 // `forge watch`) can rely on the schema.
 // ---------------------------------------------------------------------------
 

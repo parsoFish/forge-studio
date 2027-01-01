@@ -22,7 +22,6 @@ import { validateKb } from '@forge/knowledge';
 import { validateAgent } from '@forge/agents';
 import { resolveProjectsDir } from '@forge/kernel';
 import { MODEL_BY_TIER } from '@forge/agents';
-import { MATERIAL_KINDS } from '@forge/agents/testing';
 
 const ROOT = process.cwd();
 
@@ -133,7 +132,7 @@ test('listAgentDefinitions returns the studio agent roster', () => {
       'brain-ingest',
       // W6-CR-3 once added community-refresh here — the FIRST interactive
       // session-kind agent to declare `library: true` (unlike creation-agent/
-      // brain-maintenance/demo-builder/instructions-creator/project-brain-
+      // demo-builder/instructions-creator/project-brain-
       // builder, which all opt out with `library: false`), a deliberate
       // choice making it operator-discoverable as a real forge capability
       // rather than an internal bridge-dispatched setup helper. W8-B5b
@@ -144,8 +143,8 @@ test('listAgentDefinitions returns the studio agent roster', () => {
       // band guard) — a composition.guards entry and studio/catalog.yaml row,
       // never spawned on the flow path (execOnboardPreflight intercepts it).
       'contract-check',
-      // R4-07: the demo agent is a library roster agent — composes it takes
-      // develop output + the demo skill to author demo.json and judge ACs.
+      // R4-07: the demo agent is a library roster agent — it plans how a
+      // finished change is demonstrated.
       'demo-agent',
       'developer-ralph',
       // R4-02: the onboarding agent — brings an existing project up to the
@@ -206,7 +205,6 @@ test('brain-ingest agent loads and validateAgent returns zero errors', () => {
   const brainIngest = agents.find((a) => a.slug === 'brain-ingest');
 
   assert.ok(brainIngest !== undefined, 'brain-ingest must be discoverable as a studio agent');
-  assert.strictEqual(brainIngest.brainAccess, 'mandatory', 'brain-ingest brainAccess must be mandatory');
   assert.strictEqual(brainIngest.runtime.strategy, 'fixed', 'brain-ingest runtime strategy must be fixed');
   assert.ok(brainIngest.composition.skills.includes('brain-query'), 'brain-ingest must compose brain-query');
 
@@ -261,25 +259,7 @@ test('forge-develop declares the merged→reflect-agent trigger (single source f
   const flow = loadFlowDefinition(join(ROOT, 'studio/flows/forge-develop/flow.yaml'));
   // R4-09-F1 standalone-reflect cutover: the shipped merge dispatch targets the
   // reflect AGENT (resolved via its reflection-close band hook), not the
-  // single-node reflect flow wrapper (retired in W7-C1). D-23 target shape, no schema
+  // single-node reflect flow wrapper (retired in W7-C1). `target: {kind, ref}` shape, no schema
   // change (was {on, flow} pre-R2-04; kind:flow→kind:agent at R4-09-F1).
   assert.deepEqual(flow.triggers, [{ on: 'merged', target: { kind: 'agent', ref: 'reflector' } }]);
-});
-
-// ---------------------------------------------------------------------------
-// materials (R2-09) — on-disk roster conformance
-// ---------------------------------------------------------------------------
-
-test('every roster agent that declares materials declares only vocabulary values', () => {
-  const agents = listAgentDefinitions(join(ROOT, 'skills'));
-  const vocab = new Set<string>(MATERIAL_KINDS);
-  for (const agent of agents) {
-    if (agent.materials === undefined) continue;
-    for (const value of agent.materials) {
-      assert.ok(
-        vocab.has(value),
-        `agent "${agent.slug}" declares materials value "${value}" outside the vocabulary (${MATERIAL_KINDS.join('|')})`,
-      );
-    }
-  }
 });

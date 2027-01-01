@@ -83,7 +83,7 @@ export type SpawnTurnOutcome =
   | { readonly ok: true; readonly spawned: boolean }
   | { readonly ok: false; readonly error: string };
 
-export type SpawnableTurnAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring' | 'kb-cleanup';
+export type SpawnableTurnAgentId = 'architect' | 'instructions' | 'demo-builder' | 'project-brain' | 'authoring';
 
 export type SessionHostSurface = {
   /** `spawnAgentTurn` — the detached per-kind runner spawn. */
@@ -141,14 +141,12 @@ export type SessionHostSurface = {
     costCeilingUsd?: number,
     logsRoot?: string,
   ) => void;
-  readonly spawnAgentSpecs: Readonly<Record<string, { readonly argvPrefix: readonly string[]; readonly logPrefix: string }>>;
+  readonly spawnAgentSpecs: Readonly<Record<string, { readonly logPrefix: string }>>;
   /** `safeParseJson` — still called by `handleReflect` in the host. */
   readonly safeParseJson: <T>(raw: string) => T | null;
   /** `servedFileHeaders` — still called by `handleHttp` in the host. */
   readonly servedFileHeaders: (filename: string, origin: string) => OutgoingHttpHeaders;
-  /** The dry bridge's turn marker. Its kernel move is half-done (`cli/dry-bridge.ts`
-   *  still owns this half), so it injects rather than imports — see the s1
-   *  outcome §6, which measures four rows that close when that move completes. */
+  /** The dry bridge's turn marker, injected from the host. */
   readonly dryBridgeAgentTurnMarker: (logsRoot: string, route: string, sessionId: string) => Record<string, unknown>;
   /** The shipped containment guard from `@forge/flows`, above this package. */
   readonly isContainedProjectRepoPath: ContainmentCheck;

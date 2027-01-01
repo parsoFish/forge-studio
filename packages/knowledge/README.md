@@ -14,25 +14,24 @@ the legacy `"./*"` door; every importer now goes through `@forge/knowledge`.
 `contract.test.ts` asserts this list against what the index actually
 exports, in both directions, and is required to FAIL against an empty index.
 
-### Values (49)
+### Values (48)
 
 | area | exports |
 |---|---|
-| brain paths | `cycleArchivePath` · `cycleArchiveRelPath` · `cyclesRawDir` · `cyclesThemesDir` · `deriveKbIdFromBrainPath` · `projectBrainDir` · `projectThemesDir` · `readArtifactRoot` · `resolveKbBrainDir` |
+| brain paths | `cyclesRawDir` · `cyclesThemesDir` · `deriveKbIdFromBrainPath` · `projectBrainDir` · `projectThemesDir` · `readArtifactRoot` · `resolveKbBrainDir` |
 | brain index | `loadBrainIndex` · `regenerateBrainIndex` |
 | brain lint | `CHECK_NAMES` · `classify` · `classifyFinding` · `lintThemeFiles` · `runBrainLint` · `brainTruthRates` · `formatTruthfulnessLines` |
 | KB descriptors | `loadKbDescriptor` · `serializeKbDescriptor` · `projectKbBindings` · `unroutableKbReason` · `kbReadPolicyViolation` |
 | KB surface | `KB_SEEDING_ANCHOR_PREFIX` · `KB_CLEANUP_KIND_DIR` · `approveKbCleanup` · `computeAgentCleanupFindings` · `loadKbDescriptors` · `releaseInterruptedKbCleanupApplies` · `activeJobReason` · `deriveKbActiveJob` · `runPostReflectionKbHealth` · `guardAgentKbEdits` · `snapshotBrainTree` · `noKbEdits` · `tryGetKbBackend` |
-| project brain seeding | `checkProjectBrainSeedContainment` · `seedProjectBrain` · `isUntouchedBrainSeedStub` · `PROJECT_BRAIN_KIND_DIR` · `buildAnalyzePlan` · `commitProjectBrain` · `listStagedThemes` |
+| project brain seeding | `checkProjectBrainSeedContainment` · `seedProjectBrain` · `isUntouchedBrainSeedStub` · `PROJECT_BRAIN_KIND_DIR` · `buildAnalyzePlan` · `commitProjectBrain` · `listStagedThemes` · `projectBrainTurnPlan` |
 | brain write lease | `acquireBrainWriteLease` · `BrainWriteLeaseContentionError` · `releaseHeldBrainWriteLeases` · `reapDeadBrainWriteLease` |
 | KB validation | `validateKb` |
-| cycle retention | `assignRetention` · `collectCitedBy` · `patchArchiveFrontmatter` |
 | HTTP routes | `knowledgeRoutes` |
 
-### Types (9)
+### Types (7)
 
 `Finding` · `RunBrainLintResult` · `Scope` · `UnroutableKb` · `KbEditGateResult` ·
-`RetentionTag` · `ThemeMeta` · `KbBackend` · `SessionStatusIoPort`
+`KbBackend` · `SessionStatusIoPort`
 
 ### The one test-only subpath
 
@@ -50,7 +49,7 @@ and write goes through **`KbBackend`** (`kb-backend.ts`) — `SPEC.md` §4, narr
 to a guarantee that is true and asserted rather than one enforced nowhere. Cross-brain
 navigation sits above the seam, deliberately and in writing.
 
-`routes.ts` is the package's HTTP surface: seventeen carved routes as an ordered,
+`routes.ts` is the package's HTTP surface: its carved routes as an ordered,
 first-match-wins table that `apps/forge/routes.ts` assembles. Order is part of the
 contract — several patterns genuinely overlap — so `tests/contract/routes-table.test.ts`
 pins each colliding URL to the entry that must claim it.

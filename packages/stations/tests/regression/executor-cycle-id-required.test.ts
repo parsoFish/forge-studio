@@ -21,7 +21,6 @@ import { createPhaseExecutor } from '../../phases/executor-table.ts';
 import { loadAgentDefinition } from '@forge/agents';
 import { createLogger } from '@forge/kernel';
 import type { CycleInput, NodeExecContext, NodeRunState } from '@forge/flows';
-import { WedgeDetector } from '@forge/flows';
 import type { AgentDefinition } from '@forge/contracts';
 
 /** A minimal, valid, non-canonical agent def: no band guard, no ralph
@@ -43,10 +42,8 @@ function writePlainAgentSkill(tmp: string, slug: string): AgentDefinition {
     '  mcps: []',
     '  guards: [event-log]',
     'runtime:',
-    '  sdk: claude',
     '  strategy: fixed',
     '  model: claude-sonnet-4-6',
-    'brainAccess: none',
     'interactivity: Fully autonomous; never blocks on the operator.',
     'allowed-tools: [Read]',
     'disallowed-tools: [Edit, MultiEdit, NotebookEdit, Bash, WebFetch, WebSearch, Task, Agent]',
@@ -81,9 +78,6 @@ function makeCtx(
     projectGate: { runPreflight: () => { throw new Error('unexpected preflight call in this fixture'); } },
     input,
     nodeLogger,
-    costLogger: nodeLogger,
-    wedgeDetector: new WedgeDetector({ wedgeKillMs: undefined, nodeId: node.id }),
-    nodeBudget: undefined,
     state,
     agents,
     inboundArtifacts: [],

@@ -14,7 +14,7 @@ import { test } from 'node:test';
 import { enqueueGateFixWorkItems } from '../../gate-fix-loop.ts';
 import { parseManifest } from '../../manifest.ts';
 import { writeWorkItem, readWorkItemsFromDir, type WorkItem } from '../../work-item.ts';
-import { reviewCapExhaustedPath } from '../../fix-work-items.ts';
+import { reviewCapExhaustedPath, type FixLoopCaps } from '../../fix-work-items.ts';
 
 const ID = 'INIT-2026-08-02-gatefix';
 const GATE = ['npm', 'test'];
@@ -65,13 +65,14 @@ function setup(opts: { reviewRounds?: number; gateFailure?: string } = {}): Fixt
   return { root, wt, manifestPath, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
-function enqueue(fx: Fixture, failedGate: 'local' | 'ci' = 'local') {
+function enqueue(fx: Fixture, caps?: FixLoopCaps, failedGate: 'local' | 'ci' = 'local') {
   return enqueueGateFixWorkItems({
     worktreePath: fx.wt,
     manifestPath: fx.manifestPath,
     initiativeId: ID,
     failedGate,
     projectGateCmd: GATE,
+    caps,
   });
 }
 
@@ -102,25 +103,33 @@ test('enqueue: compiles ONE gate-fix WI (full-suite scope + gate) + stamps the s
 });
 
 test('enqueue: shares the round cap with review/demo-fix — over the cap parks (marker, nothing enqueued)', () => {
-  const prior = process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-  process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS = '1';
   const fx = setup({ reviewRounds: 1 }); // currentRound 2 > 1
   try {
-    const result = enqueue(fx);
+    const result = enqueue(fx, { maxSendBackRounds: 1, maxTotalFixWorkItems: 24 });
     assert.equal(result.status, 'cap-parked');
     assert.equal(readWorkItemsFromDir(join(fx.wt, '.forge', 'work-items')).items.filter((w) => w.origin === 'gate-fix').length, 0);
     assert.equal(parseManifest(readFileSync(fx.manifestPath, 'utf8')).resume_from, undefined, 'no send-back stamp on a cap park');
     assert.ok(existsSync(reviewCapExhaustedPath(fx.wt)), 'a greppable park marker is dropped');
   } finally {
     fx.cleanup();
-    if (prior === undefined) delete process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS;
-    else process.env.FORGE_REVIEW_MAX_SEND_BACK_ROUNDS = prior;
+  }
+});
+
+// The merge-gate station passes no `caps` (executor-table.ts): the operator's own forge.config.json must decide.
+test('enqueue: without a caps argument the caps come from forge.config.json', () => {
+  const fx = setup({ reviewRounds: 1 }); // currentRound 2 > 1
+  const cwd = process.cwd();
+  try {
+    writeFileSync(join(fx.root, 'forge.config.json'), JSON.stringify({ review: { maxSendBackRounds: 1 } }));
+    process.chdir(fx.root);
+    assert.equal(enqueue(fx).status, 'cap-parked');
+  } finally {
+    process.chdir(cwd);
+    fx.cleanup();
   }
 });
 
 test('enqueue: shares the TOTAL cap — an existing full queue parks before writing', () => {
-  const prior = process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS;
-  process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS = '1';
   const fx = setup({ reviewRounds: 0 });
   try {
     // Seed one existing fix WI so existingFixCount(1) + 1 > 1.
@@ -139,21 +148,19 @@ test('enqueue: shares the TOTAL cap — an existing full queue parks before writ
       },
       fx.wt,
     );
-    const result = enqueue(fx);
+    const result = enqueue(fx, { maxSendBackRounds: 6, maxTotalFixWorkItems: 1 });
     assert.equal(result.status, 'cap-parked');
     assert.equal(readWorkItemsFromDir(join(fx.wt, '.forge', 'work-items')).items.filter((w) => w.origin === 'gate-fix').length, 0);
     assert.ok(existsSync(reviewCapExhaustedPath(fx.wt)));
   } finally {
     fx.cleanup();
-    if (prior === undefined) delete process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS;
-    else process.env.FORGE_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS = prior;
   }
 });
 
 test('enqueue: a missing last-gate-failure.md still compiles (terse fallback rationale)', () => {
   const fx = setup({ reviewRounds: 0 }); // no gateFailure seeded
   try {
-    const result = enqueue(fx, 'ci');
+    const result = enqueue(fx, undefined, 'ci');
     assert.equal(result.status, 'compiled');
     if (result.status !== 'compiled') return;
     const gateFix = readWorkItemsFromDir(join(fx.wt, '.forge', 'work-items')).items.find((w) => w.origin === 'gate-fix');

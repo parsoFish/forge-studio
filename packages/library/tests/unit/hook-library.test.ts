@@ -199,8 +199,8 @@ function writeAgentSkillMd(
 // was this file's only `AgentDefinition` fixture and had no other reader.
 
 // ---------------------------------------------------------------------------
-// HOOK_LIFECYCLE_EVENTS — closed registry (mirrors flow-trigger.ts's
-// TRIGGER_KINDS pattern per the task brief)
+// HOOK_LIFECYCLE_EVENTS — closed registry (a fixed vocabulary checked at
+// load time)
 // ---------------------------------------------------------------------------
 
 describe('HOOK_LIFECYCLE_EVENTS', () => {

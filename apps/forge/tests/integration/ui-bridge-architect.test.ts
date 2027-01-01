@@ -415,10 +415,8 @@ test('POST /api/architect/start with an out-of-envelope modelTier ("opus") 400s 
 // persists it verbatim — the field every downstream architect/runner call
 // (git ops, file writes under the "repo") trusts. Fix shape (binding): reuse
 // `isContainedProjectRepoPath` (packages/flows/manifest-path-guard.ts, SEC-02) at this
-// route too, per the brief's measurement that no legitimate caller
-// (scripts/verify-cycle.mjs's driveArchitect sends
-// join(FORGE_ROOT,'projects',PROJECT), which the guard accepts) is broken by
-// doing so.
+// route too: a contained path such as join(FORGE_ROOT,'projects',PROJECT) is
+// still accepted, so no legitimate caller is broken by doing so.
 // ===========================================================================
 
 async function postArchitectStart(body: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
@@ -477,14 +475,14 @@ test('R4-16 PIN 4, AT-A3: POST /api/architect/start with a RELATIVE projectRepoP
   assert.deepEqual(listArchitectSessionIds(), before_, 'a rejected /start must create NO new session dir under _architect/');
 });
 
-test('R4-16 PIN 4, AT-A4 (positive controls, green today): projectRepoPath ABSENT still defaults to join(projectsRoot, project); a genuinely-contained projectRepoPath is still accepted and persisted verbatim — this is the EXACT shape scripts/verify-cycle.mjs sends', async () => {
+test('R4-16 PIN 4, AT-A4 (positive controls, green today): projectRepoPath ABSENT still defaults to join(projectsRoot, project); a genuinely-contained projectRepoPath is still accepted and persisted verbatim', async () => {
   const started1 = await postArchitectStart({ project: 'demo', idea: 'Absent projectRepoPath.' });
   assert.equal(started1.status, 200, `absent projectRepoPath must still succeed, got ${started1.status}: ${JSON.stringify(started1.json)}`);
   const sid1 = started1.json.sessionId as string;
   const status1 = JSON.parse(readFileSync(join(sessionDir(sid1), 'status.json'), 'utf8'));
   assert.equal(status1.project_repo_path, join(forgeRoot, 'projects', 'demo'), 'absent projectRepoPath must default to join(projectsRoot, project)');
 
-  const containedPath = join(forgeRoot, 'projects', 'demo'); // the real shape scripts/verify-cycle.mjs's driveArchitect sends
+  const containedPath = join(forgeRoot, 'projects', 'demo');
   const started2 = await postArchitectStart({ project: 'demo', idea: 'Contained projectRepoPath.', projectRepoPath: containedPath });
   assert.equal(started2.status, 200, `a genuinely-contained projectRepoPath must still succeed, got ${started2.status}: ${JSON.stringify(started2.json)}`);
   const sid2 = started2.json.sessionId as string;
@@ -559,7 +557,7 @@ test('POST /api/plan-verdict concurrent double-approve → exactly one 200 (stat
 // ---------------------------------------------------------------------------
 // R5-01-F1: FORGE_DRY_BRIDGE alone (without FORGE_ARCHITECT_NO_SPAWN) must
 // suppress the already-NO_SPAWN-guarded spawn helper — but never silently:
-// the spawn routes are classified stub-actions, so the 200 body carries an
+// the spawn routes stub the spawn, so the 200 body carries an
 // explicit `dryBridge: { skipped: ['agent-turn'] }` marker. This module sets
 // FORGE_ARCHITECT_NO_SPAWN=1 at load time (top of file) for every other test
 // here; this one test deliberately unsets it to prove the dry-bridge seam is
@@ -597,7 +595,7 @@ test('R5-01-F1: FORGE_DRY_BRIDGE=1 alone suppresses the architect spawn (local s
     const sid5 = '2026-05-29T16-00-00';
     const dir5 = seedVerdictSession(sid5);
     const res = await postApprove(sid5);
-    // The route is stub-actions (never a 409) — approve still succeeds and
+    // The route never answers a 409 — approve still succeeds and
     // local state still advances; only the spawn underneath is suppressed,
     // and the response says so.
     assert.equal(res.status, 200);
@@ -620,76 +618,22 @@ test('R5-01-F1: FORGE_DRY_BRIDGE=1 alone suppresses the architect spawn (local s
   }
 });
 
-// ===========================================================================
-// W6-SW-3 reviewer HIGH finding: POST /api/runs/:id/gates/plan had NO test
-// coverage at all (the route is documented at this file's own top-of-header
-// comment, but never actually exercised here — /api/plan-verdict, the sibling
-// alias route, has coverage above; this route did not). GateBar's fix maps
-// verdict:'send-back' to an explicit kind:'revise' client-side (see
-// apps/studio/lib/gate-verdict-body.ts) — these three tests pin the route's
-// actual behaviour for both the direct-match ('revise') and GateBar's own
-// wire shape ('send-back' + kind:'revise'), plus the negative case that
-// proves the client-side kind mapping is load-bearing, not decorative.
-// ===========================================================================
-
-function postGatesPlan(sid: string, body: Record<string, unknown>): Promise<Response> {
-  return fetch(`${url}/api/runs/${encodeURIComponent(sid)}/gates/plan`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
-    body: JSON.stringify(body),
-  });
-}
-
-test('POST /api/runs/:id/gates/plan verdict:"revise" + project + rationale → 200, phase→interviewing, round+1, feedback.md written', async () => {
+test('POST /api/plan-verdict kind:"revise" → 200, phase→interviewing, round+1, feedback.md written; an unknown kind → 400 and the session is untouched', async () => {
   const sid6 = '2026-05-29T17-00-00';
   const dir6 = seedVerdictSession(sid6); // seeded at round:2, phase:'awaiting-verdict'
-
-  const res = await postGatesPlan(sid6, { verdict: 'revise', project: 'demo', rationale: 'needs another pass' });
-  assert.equal(res.status, 200, `revise must succeed (got ${res.status}: ${JSON.stringify(await res.json().catch(() => null))})`);
-
-  const status = JSON.parse(readFileSync(join(dir6, 'status.json'), 'utf8'));
-  assert.equal(status.phase, 'interviewing');
-  assert.equal(status.round, 3);
-  assert.equal(readFileSync(join(dir6, 'feedback.md'), 'utf8').trim(), 'needs another pass');
-});
-
-test('POST /api/runs/:id/gates/plan verdict:"send-back" + kind:"revise" (GateBar\'s own wire shape) + project + rationale → 200, same state change', async () => {
-  const sid7 = '2026-05-29T18-00-00';
-  const dir7 = seedVerdictSession(sid7);
-
-  // This is EXACTLY the body apps/studio/lib/gate-verdict-body.ts's
-  // buildGateVerdictBody produces for a plan-gate send-back — GateBar's
-  // `notes` textarea state re-keyed to `rationale` on the wire.
-  const res = await postGatesPlan(sid7, {
-    verdict: 'send-back',
-    kind: 'revise',
-    project: 'demo',
-    rationale: 'needs another pass',
+  const post = (kind: string): Promise<Response> => fetch(`${url}/api/plan-verdict`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-forge-csrf': '1' },
+    body: JSON.stringify({ project: 'demo', sessionId: sid6, kind, rationale: 'needs another pass' }),
   });
-  assert.equal(
-    res.status,
-    200,
-    `send-back must NOT 400 — GateBar's Send-back control must reach the route successfully (got ${res.status}: ${JSON.stringify(await res.json().catch(() => null))})`,
-  );
+  const statusOf = (): { phase: string; round: number } => JSON.parse(readFileSync(join(dir6, 'status.json'), 'utf8'));
 
-  const status = JSON.parse(readFileSync(join(dir7, 'status.json'), 'utf8'));
-  assert.equal(status.phase, 'interviewing');
-  assert.equal(status.round, 3);
-  assert.equal(readFileSync(join(dir7, 'feedback.md'), 'utf8').trim(), 'needs another pass');
-});
+  assert.equal((await post('send-back')).status, 400);
+  assert.equal(statusOf().phase, 'awaiting-verdict', 'a 400 must leave the session state untouched');
+  assert.ok(!existsSync(join(dir6, 'feedback.md')), 'a 400 must never write feedback.md');
 
-test('POST /api/runs/:id/gates/plan verdict:"send-back" WITHOUT kind → 400 "unknown kind" (pins the bug the client-side kind mapping repairs; session state untouched)', async () => {
-  const sid8 = '2026-05-29T19-00-00';
-  const dir8 = seedVerdictSession(sid8);
-
-  // The pre-fix GateBar body: verdict:'send-back' alone. The route maps
-  // `kind` from `verdict` only for 'approve'|'revise'|'reject' — 'send-back'
-  // matches none of those and falls through to body.kind (absent here), so
-  // applyPlanVerdict receives kind:'' and rejects it before writing anything.
-  const res = await postGatesPlan(sid8, { verdict: 'send-back', project: 'demo', rationale: 'needs another pass' });
-  assert.equal(res.status, 400, 'a bare send-back (no kind) must still 400 — this is why the client-side mapping is required, not optional');
-
-  const status = JSON.parse(readFileSync(join(dir8, 'status.json'), 'utf8'));
-  assert.equal(status.phase, 'awaiting-verdict', 'a 400 must leave the session state untouched — no partial write');
-  assert.ok(!existsSync(join(dir8, 'feedback.md')), 'a 400 must never write feedback.md');
+  assert.equal((await post('revise')).status, 200);
+  assert.equal(statusOf().phase, 'interviewing');
+  assert.equal(statusOf().round, 3);
+  assert.equal(readFileSync(join(dir6, 'feedback.md'), 'utf8').trim(), 'needs another pass');
 });

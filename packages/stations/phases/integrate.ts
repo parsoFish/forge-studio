@@ -62,7 +62,7 @@ export type IntegrateBandInput = {
   projectRepoPath: string;
   orchestratedCapture?: { argv?: string[]; timeoutMs?: number };
   /** The factory's demo planner (D-45), with the executing node's def; absent ⇒ derived checkpoints. */
-  planner?: { port: DemoPlannerPort; def: AgentDefinition; cycleId: string; signal?: AbortSignal };
+  planner?: { port: DemoPlannerPort; def: AgentDefinition; cycleId: string };
 };
 
 export type IntegrateResult =

@@ -37,16 +37,6 @@ export function cyclesRawDir(forgeRoot: string): string {
   return resolve(forgeRoot, 'brain', 'cycles', '_raw');
 }
 
-/** Path to a single cycle's raw archive markdown under Brain 2. */
-export function cycleArchivePath(forgeRoot: string, cycleId: string): string {
-  return resolve(cyclesRawDir(forgeRoot), `${cycleId}.md`);
-}
-
-/** Forge-root-relative form of {@link cycleArchivePath}, for display + frontmatter. */
-export function cycleArchiveRelPath(cycleId: string): string {
-  return `brain/cycles/_raw/${cycleId}.md`;
-}
-
 /**
  * The ONE kbId-from-path regex (forge-8vfn.8.3.5 / M7-C ABR). Matches a
  * `brain/` path SEGMENT — at the start of the string or after a `/`, so both

@@ -7,7 +7,7 @@
  * files rather than one; `../design.md` gives both reasons. In short: that
  * table answers `forge agent run <agent-id> <session-id>` and its keys feed
  * that command's usage line, which these two ids do not belong on (§15.79);
- * and it statically imports all four session kinds, so resolving through it
+ * and it statically imports all three session kinds, so resolving through it
  * would load ~2,400 lines of architect to repair one theme.
  *
  * §15.77 (`AT-7`): anything enumerating "every session-kind runner" must read

@@ -31,8 +31,8 @@ import { useServeStatus } from '@/lib/use-serve-status';
  *   Knowledge → /knowledge
  *
  * Active pillar resolved by `isNavItemActive()` from `usePathname()`.
- * Session-shell routes (`/sessions/*`, `/architect/*`, `/project-brain/*`,
- * `/instructions/*`, `/demo/*`) and `/artifact` deliberately light no
+ * Session-shell routes (`/sessions/*` and `/architect/new`) and `/artifact`
+ * match no rule below and deliberately light no
  * pillar — they're reached from within a page, not the top nav.
  */
 

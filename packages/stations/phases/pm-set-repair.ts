@@ -103,7 +103,6 @@ export type PmRepairLoopInput = {
   spentUsd: number;
   initial: PmSetValidation;
   revalidate: (read: { items: WorkItem[]; parseErrors: Record<string, string> }) => PmSetValidation;
-  signal?: AbortSignal;
 };
 
 export type PmRepairLoopResult = {
@@ -178,7 +177,7 @@ export async function runPmRepairLoop(p: PmRepairLoopInput): Promise<PmRepairLoo
       systemPrompt: p.systemPrompt,
       lifecycle: 'caller',
       logger,
-      streamGuard: { label: 'project-manager-repair', signal: p.signal },
+      streamGuard: { label: 'project-manager-repair' },
       kickoffCeilingUsd: ceiling,
       bindings: { initiative: { id: input.initiativeId, manifestPath: input.manifestPath, costBudgetUsd: p.costBudgetUsd } },
       queryFn: p.queryFn,

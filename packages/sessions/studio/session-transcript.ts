@@ -12,9 +12,8 @@
  * scans the same fixed candidate list (idea.md, prompt.md, answers.json,
  * questions.json, feedback.md) and reacts to whichever exist. This is what
  * makes the shell generic AND what makes project-brain's transcript
- * honestly ONE turn fall out naturally — its runner
- * (kinds/project-brain.ts) never writes answers.json/
- * questions.json/feedback.md; there is no interview for that kind.
+ * honestly ONE turn fall out naturally — its turn never writes
+ * answers.json/questions.json; there is no interview for that kind.
  *
  * Real on-disk shapes (verified against source, not guessed):
  *   - answers.json = AnswerRound[] (packages/sessions/interactive-session.ts:303).
@@ -536,9 +535,8 @@ export function deriveSessionTranscript(input: { descriptor: SessionKindDescript
 
 
 /**
- * Derives the artifact payload for a session's LIVE renderer kind. Throws
- * for a reserved (or otherwise unrecognised) artifact kind, naming it — zero
- * stub renderers exist anywhere for the reserved rows.
+ * Derives the artifact payload for a session's renderer kind. Throws
+ * for an unrecognised artifact kind, naming it.
  *
  * `label` is sourced from `descriptor.artifact.label` (studio/session-kinds.
  * yaml, via SessionKindDescriptor) and threaded straight into whichever
@@ -572,12 +570,8 @@ export function deriveSessionArtifact(input: {
   const { descriptor, sessionDir, contractStages, cleanupFindings, cleanupScan, parseManifest } = input;
   const kind = descriptor.artifact.kind;
   const label = descriptor.artifact.label;
-  const state = sessionArtifactKindState(kind);
 
-  if (state === 'reserved') {
-    throw new Error(`deriveSessionArtifact: artifact kind "${kind}" is reserved — no renderer has been implemented for it anywhere`);
-  }
-  if (state === undefined) {
+  if (sessionArtifactKindState(kind) === undefined) {
     throw new Error(`deriveSessionArtifact: artifact kind "${kind}" is not a recognised session-artifact kind`);
   }
 

@@ -14,8 +14,8 @@ import {
 import type { WorkItemSource } from './work-item-authoring.ts';
 
 /** W7-FIX-A1 (review): rides the shared classifier so a bridge-ANSWERED
- *  non-2xx carries its status (`BridgeReadError{status}`) — the showcase /
- *  project-page error states frame "the bridge refused (HTTP n)" vs "could not
+ *  non-2xx carries its status (`BridgeReadError{status}`) — the
+ *  project page's error state frames "the bridge refused (HTTP n)" vs "could not
  *  reach the bridge" honestly (library-13), never a plain Error with no status. */
 export async function fetchCycles(): Promise<CycleListSnapshot> {
   return bridgeReadOrThrow<CycleListSnapshot>('/api/cycles');
@@ -60,11 +60,9 @@ export async function fetchWorkItem(cycleId: string, wiId: string): Promise<Work
 
 /**
  * W6-RV-1: forge-ui cannot import `orchestrator/` TypeScript directly in
- * production code (the same constraint `SHIPPED_TRIGGER_KINDS` documents for
- * itself in `./studio-client.ts`), so this mirrors `packages/flows/work-item.ts`'s
+ * production code, so this mirrors `packages/flows/work-item.ts`'s
  * `WORK_ITEM_STATUSES` as a runtime array (not just a re-typed literal union)
- * so `./wi-status-parity.test.ts` can pin it against that SSOT — follows the
- * same precedent as `SHIPPED_TRIGGER_KINDS` / `./trigger-kind-parity.test.ts`.
+ * so `./wi-status-parity.test.ts` can pin it against that SSOT.
  * Keep in lockstep by hand; the parity test goes red the moment either drifts.
  */
 export const WI_STATUSES = ['pending', 'in-progress', 'complete', 'failed'] as const;
@@ -106,10 +104,9 @@ export type RoadmapInitiative = {
   /**
    * W6-RV-2: the real cycle-completion instant (ISO), sourced from
    * `Run.completedAt` (packages/flows/run-model.ts) via `buildProjectRoadmap`
-   * (apps/forge/bridge-studio.ts). Drives the roadmap canvas's completion-time X
-   * axis — absent (never fabricated) for a still-open initiative, or one
-   * whose cycle log carries no derivable completion; such a card lands in
-   * the canvas's projected zone with an honest "no date" marker instead.
+   * (apps/forge/bridge-studio.ts). Dates and orders the finished cards of the
+   * roadmap list — absent (never fabricated) for a still-open initiative, or
+   * one whose cycle log carries no derivable completion.
    */
   completedAt?: string;
   /** D-49: a FAILED initiative's recorded project-manager validation errors — Requeue repairs the set on them. */

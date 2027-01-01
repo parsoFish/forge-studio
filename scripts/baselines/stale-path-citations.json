@@ -1,11 +1,5 @@
 [
   {
-    "file": ".claude/skills/tiered-orchestration/reference/measured-lessons.md",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
     "file": "apps/forge/bridge-studio-writes.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
@@ -15,12 +9,6 @@
     "file": "apps/forge/bridge-studio.ts",
     "kind": "path",
     "cited": "orchestrator/architect-runner.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/dry-bridge.ts",
-    "kind": "path",
-    "cited": "tests/contract/routes-table.test.ts",
     "count": 1
   },
   {
@@ -48,12 +36,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/contract/band-agent-standalone-parity.test.ts",
-    "kind": "stem",
-    "cited": "agent-run.test",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/contract/bridge-studio-residual-containment.test.ts",
     "kind": "path",
     "cited": "cli/bridge-studio-kbs.test.ts",
@@ -76,12 +58,6 @@
     "kind": "stem",
     "cited": "demo-agent-spawn-capture.test",
     "count": 1
-  },
-  {
-    "file": "apps/forge/tests/contract/dry-bridge-coverage.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 4
   },
   {
     "file": "apps/forge/tests/contract/sec04-architect-containment.test.ts",
@@ -164,12 +140,6 @@
   {
     "file": "apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts",
     "kind": "path",
-    "cited": "orchestrator/studio/skill-library.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts",
-    "kind": "path",
     "cited": "skills/authored-skill/SKILL.md",
     "count": 1
   },
@@ -189,18 +159,6 @@
     "file": "apps/forge/tests/integration/bridge-studio-hooks.test.ts",
     "kind": "stem",
     "cited": "skill-library",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/bridge-studio-kb-ingest-activity.test.ts",
-    "kind": "path",
-    "cited": "cli/bridge-studio-kbs.test.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/bridge-studio-kb-ingest-activity.test.ts",
-    "kind": "stem",
-    "cited": "bridge-studio-kbs.test",
     "count": 1
   },
   {
@@ -240,12 +198,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/integration/bridge-studio-triggers.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/types.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/integration/bridge-studio-write.test.ts",
     "kind": "path",
     "cited": "cli/skill-md-path-guard.ts",
@@ -273,12 +225,6 @@
     "file": "apps/forge/tests/integration/connection-validate.test.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/dry-bridge.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -314,49 +260,13 @@
   {
     "file": "apps/forge/tests/integration/ui-bridge-agent-history.test.ts",
     "kind": "path",
-    "cited": "scripts/e2e-journey.mjs",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-history.test.ts",
-    "kind": "path",
     "cited": "scripts/journeys/agents.mjs",
-    "count": 4
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-ceiling.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
     "file": "apps/forge/tests/integration/ui-bridge-agent-run-ceiling.test.ts",
     "kind": "path",
     "cited": "orchestrator/cli.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.test.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "stem",
-    "cited": "agent-run.test",
     "count": 1
   },
   {
@@ -390,12 +300,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts",
-    "kind": "path",
-    "cited": "cli/bridge-studio-kbs.test.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/integration/ui-bridge-onboarding-briefing.test.ts",
     "kind": "stem",
     "cited": "bridge-studio-affordances",
@@ -408,12 +312,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/integration/ui-bridge-reflect.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/integration/ui-bridge-sendback.test.ts",
     "kind": "stem",
     "cited": "demo-fix-loop",
@@ -423,12 +321,6 @@
     "file": "apps/forge/tests/integration/ui-bridge-sessions-index.test.ts",
     "kind": "path",
     "cited": "packages/sessions/bridge-studio-sessions.test.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/regression/bridge-studio-demo-builder-containment.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
     "count": 1
   },
   {
@@ -548,12 +440,6 @@
   {
     "file": "apps/forge/tests/unit/flow-runner.test.ts",
     "kind": "path",
-    "cited": "studio/registry.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/unit/flow-runner.test.ts",
-    "kind": "path",
     "cited": "studio/validate.test.ts",
     "count": 1
   },
@@ -561,12 +447,6 @@
     "file": "apps/forge/tests/unit/studio-lint.test.ts",
     "kind": "path",
     "cited": "orchestrator/studio/session-kinds.test.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/unit/studio-lint.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/validate.test.ts",
     "count": 1
   },
   {
@@ -606,27 +486,9 @@
     "count": 1
   },
   {
-    "file": "apps/studio/app/hooks/page.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/app/hooks/page.tsx",
-    "kind": "path",
-    "cited": "scripts/journeys/hooks.mjs",
-    "count": 1
-  },
-  {
     "file": "apps/studio/app/page.tsx",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/app/projects/[id]/showcase/page.tsx",
-    "kind": "stem",
-    "cited": "demo-showcase",
     "count": 1
   },
   {
@@ -672,12 +534,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/components/PageLoadError.tsx",
-    "kind": "stem",
-    "cited": "demo-showcase",
-    "count": 1
-  },
-  {
     "file": "apps/studio/components/studio/agent-builder/ReadinessPanel.tsx",
     "kind": "path",
     "cited": "scripts/journeys/connections.mjs",
@@ -685,12 +541,6 @@
   },
   {
     "file": "apps/studio/components/studio/agent-builder/RunView.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/components/studio/agent-builder/StandingTriggers.tsx",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
@@ -714,12 +564,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/components/studio/InitiativeDetail.tsx",
-    "kind": "stem",
-    "cited": "roadmap-dag-render.test",
-    "count": 1
-  },
-  {
     "file": "apps/studio/components/studio/ProjectArchitectEntry.tsx",
     "kind": "stem",
     "cited": "views-projects",
@@ -727,12 +571,6 @@
   },
   {
     "file": "apps/studio/components/studio/session/CancelSessionButton.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/components/studio/session/SessionArchitectPanel.tsx",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
@@ -765,13 +603,7 @@
     "file": "apps/studio/components/studio/SessionsIndex.tsx",
     "kind": "stem",
     "cited": "sessions-index",
-    "count": 4
-  },
-  {
-    "file": "apps/studio/components/studio/UnresolvedHistoriesNotice.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
+    "count": 2
   },
   {
     "file": "apps/studio/lib/agent-builder-view.ts",
@@ -860,12 +692,6 @@
   {
     "file": "apps/studio/lib/projects-index-filter.ts",
     "kind": "stem",
-    "cited": "sessions-index",
-    "count": 3
-  },
-  {
-    "file": "apps/studio/lib/projects-index-filter.ts",
-    "kind": "stem",
     "cited": "stand-up-create",
     "count": 1
   },
@@ -873,12 +699,6 @@
     "file": "apps/studio/lib/projects-index-filter.ts",
     "kind": "stem",
     "cited": "stand-up-onboard",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/lib/projects-index-health.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
     "count": 1
   },
   {
@@ -906,40 +726,22 @@
     "count": 1
   },
   {
-    "file": "apps/studio/lib/sessions-index-filter.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
-    "count": 1
-  },
-  {
     "file": "apps/studio/lib/skill-client.ts",
     "kind": "path",
     "cited": "orchestrator/studio/skill-library.ts",
     "count": 2
   },
   {
-    "file": "apps/studio/lib/standing-triggers.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
     "file": "apps/studio/lib/status-colors.ts",
     "kind": "stem",
     "cited": "wi-status",
-    "count": 2
+    "count": 1
   },
   {
     "file": "apps/studio/lib/studio-client.ts",
     "kind": "path",
     "cited": "orchestrator/studio/types.ts",
-    "count": 4
-  },
-  {
-    "file": "apps/studio/next.config.mjs",
-    "kind": "stem",
-    "cited": "flows-run",
-    "count": 1
+    "count": 2
   },
   {
     "file": "apps/studio/tests/contract/bridge-transport-guard.test.ts",
@@ -990,24 +792,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/contract/recent-runs-unresolved-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/roadmap-canvas-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/roadmap-canvas-render.test.ts",
-    "kind": "stem",
-    "cited": "roadmap-dag-render.test",
-    "count": 3
-  },
-  {
     "file": "apps/studio/tests/contract/roadmap-serpentine-retired.test.ts",
     "kind": "path",
     "cited": "forge-ui/components/studio/SerpentineTimeline.tsx",
@@ -1026,12 +810,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/contract/standing-triggers-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/contract/studio-client.test.ts",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
@@ -1041,12 +819,6 @@
     "file": "apps/studio/tests/contract/studio-client.test.ts",
     "kind": "path",
     "cited": "forge-ui/app/knowledge/new/page.tsx",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/studio-client.test.ts",
-    "kind": "path",
-    "cited": "forge-ui/app/knowledge/page.tsx",
     "count": 1
   },
   {
@@ -1065,12 +837,6 @@
     "file": "apps/studio/tests/contract/wi-status-parity.test.ts",
     "kind": "stem",
     "cited": "wi-status",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/integration/activity-log-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
   },
   {
@@ -1116,12 +882,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/integration/projects-index-filter.test.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/integration/run-panel-render.test.ts",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
@@ -1140,21 +900,9 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/integration/run-view-render.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/agent-dispatch.ts",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/integration/session-artifact-view.test.ts",
     "kind": "stem",
     "cited": "knowledge-page-kb-maintenance.test",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/integration/session-artifact-view.test.ts",
-    "kind": "stem",
-    "cited": "session-kinds.test",
     "count": 1
   },
   {
@@ -1215,12 +963,6 @@
     "file": "apps/studio/tests/regression/demo-timeline-mint.test.ts",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/regression/detail-pages-fail-closed-wiring.test.ts",
-    "kind": "stem",
-    "cited": "demo-showcase",
     "count": 1
   },
   {
@@ -1368,12 +1110,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/unit/run-rail-collapse.test.ts",
-    "kind": "stem",
-    "cited": "flows-run",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/unit/session-client.test.ts",
     "kind": "path",
     "cited": "packages/sessions/bridge-studio-sessions.test.ts",
@@ -1395,12 +1131,6 @@
     "file": "apps/studio/tests/unit/session-client.test.ts",
     "kind": "stem",
     "cited": "session-transcript.test",
-    "count": 2
-  },
-  {
-    "file": "apps/studio/tests/unit/sessions-index-filter.test.ts",
-    "kind": "stem",
-    "cited": "sessions-index",
     "count": 2
   },
   {
@@ -1449,12 +1179,6 @@
     "file": "CHANGELOG.md",
     "kind": "path",
     "cited": "forge-ui/tsconfig.tests.json",
-    "count": 1
-  },
-  {
-    "file": "CHANGELOG.md",
-    "kind": "path",
-    "cited": "loops/_adapters/registry.ts",
     "count": 1
   },
   {
@@ -1526,14 +1250,8 @@
   {
     "file": "dev/user-stories.md",
     "kind": "stem",
-    "cited": "demo-showcase",
-    "count": 2
-  },
-  {
-    "file": "dev/user-stories.md",
-    "kind": "stem",
     "cited": "flows-author",
-    "count": 4
+    "count": 2
   },
   {
     "file": "dev/user-stories.md",
@@ -1650,12 +1368,6 @@
     "count": 1
   },
   {
-    "file": "packages/agents/bridge-agents-slug.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard",
-    "count": 2
-  },
-  {
     "file": "packages/agents/bridge-agents-studio.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
@@ -1674,21 +1386,9 @@
     "count": 1
   },
   {
-    "file": "packages/agents/design.md",
-    "kind": "path",
-    "cited": "packages/sessions/studio/session-kinds.test.ts",
-    "count": 1
-  },
-  {
     "file": "packages/agents/failure-classifier.ts",
     "kind": "path",
     "cited": "docs/adr/429-quota.md",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/materials-staging.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard",
     "count": 1
   },
   {
@@ -1718,19 +1418,7 @@
   {
     "file": "packages/agents/routes.ts",
     "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/routes.ts",
-    "kind": "path",
     "cited": "tests/contract/routes-table.test.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/run-agent.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -1777,18 +1465,6 @@
   },
   {
     "file": "packages/agents/tests/contract/hook-dispatch-coverage.test.ts",
-    "kind": "path",
-    "cited": "loops/_adapters/claude/index.ts",
-    "count": 2
-  },
-  {
-    "file": "packages/agents/tests/contract/hook-dispatch-coverage.test.ts",
-    "kind": "path",
-    "cited": "loops/_adapters/registry.ts",
-    "count": 2
-  },
-  {
-    "file": "packages/agents/tests/contract/hook-dispatch-coverage.test.ts",
     "kind": "stem",
     "cited": "brain-fix-runner",
     "count": 1
@@ -1797,12 +1473,6 @@
     "file": "packages/agents/tests/contract/hook-dispatch-coverage.test.ts",
     "kind": "stem",
     "cited": "preflight-fix-runner",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/tests/contract/pinned-sdk-query.enforce.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
     "count": 1
   },
   {
@@ -1815,12 +1485,6 @@
     "file": "packages/agents/tests/contract/skill-md-prose-migration.test.ts",
     "kind": "path",
     "cited": "tests/README.md",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/tests/integration/agent-dispatch-wiring.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.test.ts",
     "count": 1
   },
   {
@@ -1884,21 +1548,9 @@
     "count": 1
   },
   {
-    "file": "packages/flows/bridge-hooks.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/flows/bridge-studio-runs-review.ts",
     "kind": "stem",
     "cited": "demo-fix-loop",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/bridge-studio-runs.ts",
-    "kind": "stem",
-    "cited": "architect-runner",
     "count": 1
   },
   {
@@ -1929,12 +1581,6 @@
     "file": "packages/flows/fix-work-items.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/flow-artifacts.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -2040,51 +1686,15 @@
     "count": 1
   },
   {
-    "file": "packages/flows/tests/integration/agent-complete-trigger.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/agent-dispatch.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/agent-complete-trigger.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/validate.test.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/flow-trigger-projects.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/types.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/flow-trigger-projects.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/validate.test.ts",
-    "count": 1
-  },
-  {
     "file": "packages/flows/tests/integration/initiative-title.test.ts",
     "kind": "stem",
     "cited": "architect-runner",
     "count": 1
   },
   {
-    "file": "packages/flows/tests/integration/mint-triggered-initiative.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/registry.test.ts",
-    "count": 1
-  },
-  {
     "file": "packages/flows/tests/integration/orchestrated-capture.test.ts",
     "kind": "stem",
     "cited": "developer-loop.gate-events.test",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/trigger-provenance.test.ts",
-    "kind": "path",
-    "cited": "studio/registry.ts",
     "count": 1
   },
   {
@@ -2124,12 +1734,6 @@
     "count": 1
   },
   {
-    "file": "packages/kernel/dry-bridge.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/kernel/event-cost.ts",
     "kind": "path",
     "cited": "docs/investigations/2026-07-holistic-review/cost-autopsy.md",
@@ -2145,12 +1749,6 @@
     "file": "packages/kernel/ids.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/kernel/index.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -2212,12 +1810,6 @@
     "kind": "path",
     "cited": "cli/studio-provenance.ts",
     "count": 1
-  },
-  {
-    "file": "packages/kernel/route-entry.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 3
   },
   {
     "file": "packages/kernel/studio-object.ts",
@@ -2325,18 +1917,6 @@
     "file": "packages/knowledge/bridge-studio-kb-routes-lifecycle.ts",
     "kind": "stem",
     "cited": "studio-path-guard",
-    "count": 2
-  },
-  {
-    "file": "packages/knowledge/bridge-studio-kb-routes-maintenance.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/bridge-studio-kb-routes-maintenance.ts",
-    "kind": "path",
-    "cited": "tests/contract/routes-table.test.ts",
     "count": 1
   },
   {
@@ -2350,12 +1930,6 @@
     "kind": "path",
     "cited": "tests/contract/routes-table.test.ts",
     "count": 1
-  },
-  {
-    "file": "packages/knowledge/bridge-studio-kbs.ts",
-    "kind": "path",
-    "cited": "cli/bridge-studio-affordances.ts",
-    "count": 3
   },
   {
     "file": "packages/knowledge/bridge-studio-kbs.ts",
@@ -2376,18 +1950,6 @@
     "count": 1
   },
   {
-    "file": "packages/knowledge/cycle-retention.ts",
-    "kind": "path",
-    "cited": "docs/planning/2026-05-20-refinement/06-reflect.md",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/design.md",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/knowledge/design.md",
     "kind": "path",
     "cited": "tests/contract/routes-table.test.ts",
@@ -2403,12 +1965,6 @@
     "file": "packages/knowledge/kb-graph.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/kb-job-state.ts",
-    "kind": "stem",
-    "cited": "brain-fix-runner",
     "count": 1
   },
   {
@@ -2438,14 +1994,8 @@
   {
     "file": "packages/knowledge/routes.ts",
     "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
-  },
-  {
-    "file": "packages/knowledge/routes.ts",
-    "kind": "path",
     "cited": "tests/contract/routes-table.test.ts",
-    "count": 2
+    "count": 1
   },
   {
     "file": "packages/knowledge/studio/kb-descriptor.ts",
@@ -2464,12 +2014,6 @@
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
     "count": 1
-  },
-  {
-    "file": "packages/knowledge/tests/contract/routes-table.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
   },
   {
     "file": "packages/knowledge/tests/integration/brain-paths-containment.test.ts",
@@ -2511,12 +2055,6 @@
     "file": "packages/knowledge/tests/integration/bridge-studio-kbs-maintenance.test.ts",
     "kind": "stem",
     "cited": "bridge-studio-kbs.test",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/tests/integration/bridge-studio-kbs-maintenance.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
     "count": 1
   },
   {
@@ -2606,12 +2144,6 @@
   {
     "file": "packages/library/bridge-studio-authoring.ts",
     "kind": "path",
-    "cited": "cli/bridge-studio-affordances.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/bridge-studio-authoring.ts",
-    "kind": "path",
     "cited": "cli/studio-path-guard.ts",
     "count": 1
   },
@@ -2670,12 +2202,6 @@
     "count": 1
   },
   {
-    "file": "packages/library/community-refresh-cmd.ts",
-    "kind": "path",
-    "cited": "orchestrator/cli.ts",
-    "count": 2
-  },
-  {
     "file": "packages/library/design.md",
     "kind": "path",
     "cited": "orchestrator/studio/registry.ts",
@@ -2688,27 +2214,9 @@
     "count": 1
   },
   {
-    "file": "packages/library/routes.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 27
-  },
-  {
     "file": "packages/library/skill-path.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/skill-staging.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/skill-staging.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard",
     "count": 1
   },
   {
@@ -2868,12 +2376,6 @@
     "count": 1
   },
   {
-    "file": "packages/library/tests/contract/route-table.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/library/tests/integration/community-index.test.ts",
     "kind": "stem",
     "cited": "skill-library",
@@ -2890,12 +2392,6 @@
     "kind": "stem",
     "cited": "skill-library",
     "count": 2
-  },
-  {
-    "file": "packages/library/tests/integration/hook-runtime.test.ts",
-    "kind": "stem",
-    "cited": "agent-run.test",
-    "count": 1
   },
   {
     "file": "packages/library/tests/integration/hook-scan.test.ts",
@@ -2976,27 +2472,9 @@
     "count": 1
   },
   {
-    "file": "packages/library/tests/unit/skill-staging.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/library/tests/unit/skill-staging.test.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard.test",
-    "count": 1
-  },
-  {
     "file": "packages/library/tests/unit/template-library.test.ts",
     "kind": "stem",
     "cited": "skill-library",
-    "count": 1
-  },
-  {
-    "file": "packages/projects/bridge-studio-project-reset.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -3042,12 +2520,6 @@
     "count": 2
   },
   {
-    "file": "packages/projects/project-config.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/registry.ts",
-    "count": 1
-  },
-  {
     "file": "packages/projects/project-preflight-read.ts",
     "kind": "stem",
     "cited": "studio-path-guard",
@@ -3069,18 +2541,6 @@
     "file": "packages/projects/README.md",
     "kind": "stem",
     "cited": "preflight-fix-runner",
-    "count": 1
-  },
-  {
-    "file": "packages/projects/routes.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/projects/routes.ts",
-    "kind": "path",
-    "cited": "tests/contract/routes-table.test.ts",
     "count": 1
   },
   {
@@ -3123,12 +2583,6 @@
     "file": "packages/projects/tests/integration/project-contract-scaffold.test.ts",
     "kind": "path",
     "cited": "brain/profile.md",
-    "count": 1
-  },
-  {
-    "file": "packages/projects/tests/integration/project-create.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/cli.ts",
     "count": 1
   },
   {
@@ -3176,12 +2630,6 @@
   {
     "file": "packages/sessions/bridge-studio-session-helpers.ts",
     "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/bridge-studio-session-helpers.ts",
-    "kind": "path",
     "cited": "cli/studio-path-guard.ts",
     "count": 1
   },
@@ -3193,21 +2641,9 @@
   },
   {
     "file": "packages/sessions/bridge-studio-session-index.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/bridge-studio-session-index.ts",
     "kind": "stem",
     "cited": "architect-runner",
     "count": 1
-  },
-  {
-    "file": "packages/sessions/bridge-studio-sessions-affordance-shell.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
   },
   {
     "file": "packages/sessions/bridge-studio-sessions-affordances.ts",
@@ -3309,7 +2745,7 @@
     "file": "packages/sessions/interactive-runner.ts",
     "kind": "stem",
     "cited": "interactive-runner.test",
-    "count": 2
+    "count": 1
   },
   {
     "file": "packages/sessions/interactive-session.ts",
@@ -3381,12 +2817,6 @@
     "file": "packages/sessions/kinds/instructions.ts",
     "kind": "path",
     "cited": "packages/sessions/instructions-runner.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/kinds/project-brain.ts",
-    "kind": "path",
-    "cited": "orchestrator/project-brain-builder-runner.ts",
     "count": 1
   },
   {
@@ -3492,21 +2922,9 @@
     "count": 1
   },
   {
-    "file": "packages/sessions/tests/contract/session-kinds-vocab.test.ts",
-    "kind": "stem",
-    "cited": "session-transcript.test",
-    "count": 1
-  },
-  {
     "file": "packages/sessions/tests/contract/session-transcript-cleanup-plan.test.ts",
     "kind": "path",
     "cited": "brain/cycles/themes/bar.md",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/tests/contract/session-transcript-derive.test.ts",
-    "kind": "stem",
-    "cited": "session-kinds.test",
     "count": 1
   },
   {
@@ -3900,123 +3318,9 @@
     "count": 1
   },
   {
-    "file": "scripts/journey-residue-sweep.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/architect-runner.ts",
-    "count": 2
-  },
-  {
-    "file": "scripts/lane-lsp.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/boot-studio.mjs",
-    "kind": "stem",
-    "cited": "e2e-deadpaths",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-assertions.mjs",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-assertions.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-assertions.mjs",
-    "kind": "stem",
-    "cited": "sessions-index",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "path",
-    "cited": "docs/known-gaps.md",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-daemon-guard.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "orchestrator/architect-runner.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "orchestrator/initiative-id.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "scripts/e2e-journey.mjs",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "path",
-    "cited": "scripts/lib/journey-fixtures.mjs",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 3
-  },
-  {
-    "file": "scripts/lib/journey-residue.mjs",
-    "kind": "stem",
-    "cited": "journey-fixtures",
-    "count": 2
-  },
-  {
-    "file": "scripts/lib/journey-runtime.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 5
-  },
-  {
-    "file": "scripts/lib/post-run-boundary.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
     "file": "scripts/no-live-tree-plants.test.ts",
     "kind": "path",
     "cited": "packages/kernel/__assembly_probe__.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/owner-census.test.ts",
-    "kind": "path",
-    "cited": "scripts/shared-ac.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/perf-snapshot.mjs",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 2
-  },
-  {
-    "file": "scripts/post-run-boundary.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
     "count": 1
   },
   {
@@ -4065,18 +3369,6 @@
     "file": "scripts/stories/story-wait-schema.mjs",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "skills/brain-maintenance/brain-maintenance.test.ts",
-    "kind": "path",
-    "cited": "cli/brain-lint.ts",
-    "count": 3
-  },
-  {
-    "file": "skills/brain-maintenance/brain-maintenance.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/skill-path.ts",
     "count": 1
   },
   {

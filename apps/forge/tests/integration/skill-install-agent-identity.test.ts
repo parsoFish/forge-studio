@@ -99,7 +99,7 @@ describe('a library action never mints an agent (D4)', () => {
     const packageDir = makePackageDir({
       name: 'Vendored Agent',
       description: 'x',
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     });
 
     installSkillPackage({ forgeRoot: root, id: 'not-an-agent', packageDir, upstream: { source: 'https://x' } });
@@ -114,10 +114,9 @@ describe('a library action never mints an agent (D4)', () => {
       description: 'x',
       phase: 'tester',
       purpose: 'test',
-      brainAccess: 'none',
       interactivity: 'auto',
       composition: { skills: ['some-other-skill'], tools: [], mcps: [], guards: [] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       'allowed-tools': [],
       'disallowed-tools': [],
       budgets: {},
@@ -134,7 +133,7 @@ describe('a library action never mints an agent (D4)', () => {
   it('AT-30: does NOT restore runtime/allowed-tools — quarantined preserved verbatim, isStudioAgent stays false (D4)', () => {
     const root = makeForgeRoot();
     installDraft(root, 'approve-agent-shaped', {
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       'allowed-tools': ['Read'],
     });
     const quarantinedBefore = readFrontmatter(root, 'approve-agent-shaped')['quarantined'];
@@ -154,10 +153,9 @@ describe('a library action never mints an agent (D4)', () => {
       description: 'x',
       phase: 'tester',
       purpose: 'test',
-      brainAccess: 'none',
       interactivity: 'auto',
       composition: { skills: ['some-other-skill'], tools: [], mcps: [], guards: [] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       'allowed-tools': [],
       'disallowed-tools': [],
       budgets: {},
@@ -180,8 +178,7 @@ describe('isStudioAgent / listAgentDefinitions — an installed package is never
     phase: 'tester',
     purpose: 'Test things.',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     'allowed-tools': [],
     'disallowed-tools': [],
@@ -207,7 +204,7 @@ describe('isStudioAgent / listAgentDefinitions — an installed package is never
     const root = makeForgeRoot();
     writeSkillMd(root, 'fake-installed-agent-quarantined', {
       ...FULL_AGENT_FRONTMATTER,
-      quarantined: { runtime: { sdk: 'claude', strategy: 'fixed' }, library: true },
+      quarantined: { runtime: { strategy: 'fixed' }, library: true },
     });
 
     assert.equal(isStudioAgent(skillPath('fake-installed-agent-quarantined', root)), false);

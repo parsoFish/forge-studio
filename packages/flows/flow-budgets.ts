@@ -1,17 +1,9 @@
 /**
  * flow-budgets.ts — Runner-level budget enforcement (SPEC §2, M3-3).
  *
- * Three classes, each a single concern:
- *   CostTracker    — accumulates cost_usd from events; warns at 70%, stops at 100%
- *   WedgeDetector  — heartbeat-without-tool-progress timer; detects wedged agents
- *   RateLimitGate  — holds a resetsAt timestamp; gates spawns until reset time
- *
- * All classes are additive / opt-in: a flow without the relevant fields
- * (costCeilingUsd unset or 0, wedgeKillMs unset, no rate-limit recorded)
+ * CostTracker accumulates cost_usd from events; it warns at 70% and stops at
+ * 100%. It is opt-in: a flow without a ceiling (costCeilingUsd unset or 0)
  * behaves exactly as today — no enforcement fires.
- *
- * Clocks are injectable for testability (RateLimitGate receives `now()` and
- * `setTimeout`).
  */
 
 import type { EventLogEntry, EventLogger } from '@forge/kernel';
@@ -38,28 +30,6 @@ export class CostCeilingError extends Error {
     this.name = 'CostCeilingError';
     this.spentUsd = spentUsd;
     this.ceilingUsd = ceilingUsd;
-  }
-}
-
-/**
- * Thrown (or returned as an error marker) when WedgeDetector fires.
- * Classified as resumable — the operator can re-queue from the wedged node.
- */
-export class WedgeKillError extends Error {
-  readonly nodeId: string;
-  readonly lastProgressAt: number;
-  readonly wedgeKillMs: number;
-  constructor(nodeId: string, lastProgressAt: number, wedgeKillMs: number, nowMs: number) {
-    const sinceMs = nowMs - lastProgressAt; // the injected now — a fresh Date.now() here discarded it (forge-8vfn.7.6.50)
-    super(
-      `wedge-kill: node "${nodeId}" received agent_heartbeat events but no tool ` +
-        `progress for ${wedgeKillMs}ms (last progress ${Math.round(sinceMs / 1000)}s ago) — ` +
-        `aborting node as a likely wedged agent (resumable).`,
-    );
-    this.name = 'WedgeKillError';
-    this.nodeId = nodeId;
-    this.lastProgressAt = lastProgressAt;
-    this.wedgeKillMs = wedgeKillMs;
   }
 }
 
@@ -392,167 +362,5 @@ export class CostTracker {
 
   get totalSpentUsd(): number {
     return this.spentUsd;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// WedgeDetector
-// ---------------------------------------------------------------------------
-
-export type WedgeDetectorOptions = {
-  /**
-   * Maximum ms of heartbeat-only activity (no tool_use / file_change /
-   * test_run) before the node is declared wedged. Undefined → disabled.
-   */
-  wedgeKillMs: number | undefined;
-  nodeId: string;
-};
-
-/**
- * Detects a wedged agent: one whose heartbeats continue but no tool/file/test
- * progress events have been seen for wedgeKillMs milliseconds.
- *
- * Usage (per-node):
- *   detector.onHeartbeat(nowMs)    — call on every agent_heartbeat event
- *   detector.onToolProgress(nowMs) — call on tool_use / file_change / test_run events
- *   detector.check(nowMs)          — returns true iff wedge condition is met
- *   detector.buildKillError(nowMs) — returns a WedgeKillError for logging/throwing
- *
- * The detector only fires if AT LEAST ONE heartbeat has been observed
- * (so a slow-starting agent is not prematurely killed).
- */
-export class WedgeDetector {
-  private readonly wedgeKillMs: number | undefined;
-  private readonly nodeId: string;
-  private lastProgressAt: number | null = null;
-  private firstHeartbeatAt: number | null = null;
-
-  constructor(opts: WedgeDetectorOptions) {
-    this.wedgeKillMs = opts.wedgeKillMs;
-    this.nodeId = opts.nodeId;
-  }
-
-  /** Returns true iff wedge detection is active. */
-  get active(): boolean {
-    return typeof this.wedgeKillMs === 'number' && this.wedgeKillMs > 0;
-  }
-
-  onHeartbeat(nowMs: number): void {
-    if (!this.active) return;
-    if (this.firstHeartbeatAt === null) {
-      this.firstHeartbeatAt = nowMs;
-      // First heartbeat counts as implicit "started" — set progress to now so
-      // the window begins from the first heartbeat, not from construction.
-      if (this.lastProgressAt === null) {
-        this.lastProgressAt = nowMs;
-      }
-    }
-  }
-
-  onToolProgress(nowMs: number): void {
-    if (!this.active) return;
-    this.lastProgressAt = nowMs;
-  }
-
-  /**
-   * Check at the current time. Returns true iff:
-   *   - Active (wedgeKillMs is set)
-   *   - At least one heartbeat has been seen
-   *   - Time since last tool progress ≥ wedgeKillMs
-   */
-  check(nowMs: number): boolean {
-    if (!this.active) return false;
-    if (this.firstHeartbeatAt === null) return false; // no heartbeats yet
-    if (this.lastProgressAt === null) return false;
-
-    const sinceProgress = nowMs - this.lastProgressAt;
-    return sinceProgress >= this.wedgeKillMs!;
-  }
-
-  buildKillError(nowMs: number): WedgeKillError {
-    return new WedgeKillError(this.nodeId, this.lastProgressAt ?? nowMs, this.wedgeKillMs ?? 0, nowMs);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// RateLimitGate
-// ---------------------------------------------------------------------------
-
-export type RateLimitGateOptions = {
-  /** Injected clock; defaults to Date.now. Tests supply a fake clock. */
-  now?: () => number;
-  /**
-   * Injected timer scheduler; defaults to the real global `setTimeout`.
-   * Tests pair this with a fake `now()` to drive the poll loop below by
-   * hand — asserting the requested poll cadence instead of depending on a
-   * real timer firing on schedule under host load (forge-m7-c: a real
-   * setTimeout tick can fire seconds late here — see
-   * _1.0/reports/m7-c-clockprobe-1.log).
-   */
-  setTimeout?: (fn: () => void, ms: number) => unknown;
-};
-
-/**
- * Gates spawns when a rate-limit error recorded a future reset time.
- *
- * Usage:
- *   gate.recordRateLimit(resetsAtMs) — call when an SDK error carries a reset time
- *   await gate.waitIfNeeded()        — call before spawning any node; resolves after resetsAt
- *
- * The `now()` clock AND the `setTimeout` scheduler are injected for
- * testability — tests drive a fake clock paired with a fake scheduler so
- * the gate never depends on a real timer firing on schedule.
- *
- * Implementation: polls `now()` in 10ms ticks until now >= resetsAt. This keeps
- * the logic simple and testable without real timers while staying accurate in
- * production (polling at 10ms with a 30–60s gate is essentially free).
- */
-export class RateLimitGate {
-  /** @internal — exposed for test assertions only */
-  resetsAt: number | null = null;
-  private readonly now: () => number;
-  private readonly scheduleTimeout: (fn: () => void, ms: number) => unknown;
-
-  constructor(opts: RateLimitGateOptions = {}) {
-    this.now = opts.now ?? (() => Date.now());
-    this.scheduleTimeout = opts.setTimeout ?? ((fn, ms) => setTimeout(fn, ms));
-  }
-
-  /**
-   * Record a rate-limit reset time. Keeps the latest (largest) value so
-   * multiple errors within a burst converge to the furthest reset.
-   */
-  recordRateLimit(resetsAtMs: number): void {
-    if (this.resetsAt === null || resetsAtMs > this.resetsAt) {
-      this.resetsAt = resetsAtMs;
-    }
-  }
-
-  /**
-   * Wait until the recorded resetsAt has passed. If no resetsAt is set (or it
-   * has already passed), resolves immediately. Clears resetsAt after waiting.
-   */
-  async waitIfNeeded(): Promise<void> {
-    if (this.resetsAt === null) return;
-
-    const target = this.resetsAt;
-    const remaining = target - this.now();
-    if (remaining <= 0) {
-      this.resetsAt = null;
-      return;
-    }
-
-    // Poll in 10ms ticks until the injected clock passes the target.
-    await new Promise<void>((resolve) => {
-      const tick = () => {
-        if (this.now() >= target) {
-          this.resetsAt = null;
-          resolve();
-        } else {
-          this.scheduleTimeout(tick, 10);
-        }
-      };
-      this.scheduleTimeout(tick, 10);
-    });
   }
 }

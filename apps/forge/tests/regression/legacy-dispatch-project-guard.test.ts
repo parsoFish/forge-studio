@@ -13,7 +13,7 @@
  * no identity check on `root` — only on `segments[]`.
  *
  * Drives the real CLI entry point `cmdAgentRun` with agent-id `architect` —
- * the one `AGENT_RUNNERS` entry with `requiresProject: false`, so it is
+ * the one `SESSION_KIND_RUNNERS` row with `requiresProject: false`, so it is
  * reachable with a caller-supplied `--project` while carrying no `turnSpec`
  * (see `packages/sessions/studio/session-kinds.ts`), which is what keeps it on
  * this branch rather than the already-guarded turnSpec road. Runs under

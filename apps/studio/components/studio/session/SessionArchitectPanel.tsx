@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { rerunArchitectSession, type ArchitectSessionSummary, type EventLogEntry } from '@/lib/bridge-client';
 import { StageHex } from '@/components/StageHex';
 import { ArchitectQuestionForm } from '@/components/ArchitectQuestionForm';
-import { ActivityLog } from '@/components/studio/ActivityLog';
+import { LiveLog } from '@/components/studio/LiveLog';
+import { activityEvents, deriveLogLine } from '@/lib/run-log-line';
 import { ArchitectCommittedView } from '@/components/studio/session/ArchitectCommittedView';
 import {
   architectHexMeta, architectHexMetaForLifecycle, architectInterviewState, isArchitectWorking, isSessionStale,
@@ -23,11 +24,7 @@ import { useLoopClosureState } from '@/lib/use-loop-closure-state';
 // name below is byte-identical to the retired page's — the journeys that
 // drive it by name must not need to change when this panel replaces it.
 //
-// W6-B7: the working-phase activity log is now the shared full-width bottom
-// `ActivityLog` drawer (`components/studio/ActivityLog.tsx`), replacing the
-// retired `ArchitectActivityLog` inline panel — `data-section="architect-
-// activity"` is gone, superseded by the drawer's own `data-component=
-// "activity-drawer"` contract (`docs/forge-ui-dom-and-harness.md`).
+// The activity log is the shared `LiveLog`, in the page under the affordance.
 //
 // W7-A3 (sessions-kinds-08/12/13, artifact-plan-22/23):
 //   - `[data-action="open-plan"]` renders EXACTLY ONCE, in every phase where
@@ -37,9 +34,8 @@ import { useLoopClosureState } from '@/lib/use-loop-closure-state';
 //     ids → queue state → run link, and a headline driven by the live serve
 //     status (the hardcoded "the autonomous loop is building it now →
 //     /flows/forge-develop" is gone);
-//   - the activity drawer stays available in EVERY phase (collapsed once the
-//     architect is no longer working) so the reasoning trail is there exactly
-//     when the operator judges the plan.
+//   - the activity log stays available in EVERY phase so the reasoning trail
+//     is there exactly when the operator judges the plan.
 // ---------------------------------------------------------------------------
 
 export function SessionArchitectPanel({
@@ -166,17 +162,9 @@ export function SessionArchitectPanel({
           </Link>
         )}
 
-        {/* The reasoning trail, in every phase (W7-A3, sessions-kinds-13) —
-            open while the architect works, collapsed once it is waiting on the
-            operator or terminal, never gone. */}
+        {/* The reasoning trail, in every phase (W7-A3, sessions-kinds-13). */}
         {events.length > 0 && (
-          <ActivityLog
-            label="architect activity"
-            events={events}
-            phaseLabel={session.phase}
-            phaseActive={active}
-            defaultOpen={active}
-          />
+          <LiveLog label="architect activity" lines={activityEvents(events).map(deriveLogLine)} />
         )}
       </div>
     </div>

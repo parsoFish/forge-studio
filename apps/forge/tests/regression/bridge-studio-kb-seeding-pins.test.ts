@@ -42,7 +42,7 @@ import { tmpdir } from 'node:os';
 import { startBridge } from '../../ui-bridge.ts';
 import { loadKbDescriptors } from '@forge/knowledge';
 import { resolveKbBrainDir } from '@forge/knowledge';
-import { runProjectBrainTurn, type ProjectBrainStatus } from '../../../../packages/sessions/kinds/project-brain.ts';
+import { runProjectBrain, type ProjectBrainStatus } from '../../../../packages/sessions/tests/test-fixtures/project-brain-turn.ts';
 
 // ---------------------------------------------------------------------------
 // Fixture (mirrors apps/forge/tests/integration/bridge-studio-kb-create.test.ts's minimal forge root)
@@ -57,7 +57,6 @@ name: ${slug}
 description: A test ${band} agent.
 library: true
 purpose: Does ${band} things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -65,7 +64,6 @@ composition:
   mcps: []
   guards: [${band}]
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -147,7 +145,7 @@ async function post(
 
 /** Flip a hand-off session's status.json to `committing` (preserving the
  *  descriptor-derived kb_id/kb_binding create wrote) and stage a theme +
- *  profile.md, so runProjectBrainTurn drives runCommitStep. */
+ *  profile.md, so the next turn is the commit. */
 function stageForCommit(sessionDir: string): void {
   const statusPath = join(sessionDir, 'status.json');
   const status = JSON.parse(readFileSync(statusPath, 'utf8')) as ProjectBrainStatus;
@@ -182,10 +180,9 @@ test('PIN MAJOR-1: project-bound KB create+seed commits to a single brain/<id> â
   assert.ok(existsSync(join(sessionDir, 'status.json')), 'hand-off session exists under the bound project');
   stageForCommit(sessionDir);
 
-  const r = await runProjectBrainTurn({
+  const r = await runProjectBrain({
     sessionId,
     project: 'demo-project',
-    projectRoot: join(forgeRoot, 'projects', 'demo-project'),
     forgeRoot,
     logsRoot: join(forgeRoot, '_logs'),
   });
@@ -251,10 +248,9 @@ test('PIN MAJOR-2: flow-bound KB create leaves NO phantom project, and the runne
   assert.ok(existsSync(statusPath), `seeding session status.json must exist under the dot-anchor _logs/_sessions/${anchor}/`);
   stageForCommit(dirname(statusPath));
 
-  const r = await runProjectBrainTurn({
+  const r = await runProjectBrain({
     sessionId,
     project: anchor,
-    projectRoot: join(forgeRoot, 'projects', anchor),
     forgeRoot,
     logsRoot: join(forgeRoot, '_logs'),
   });

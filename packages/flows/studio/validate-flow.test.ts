@@ -26,8 +26,7 @@ function makeAgent(overrides: Partial<AgentDefinition> = {}): AgentDefinition {
     description: 'An agent.',
     purpose: 'Do things.',
     composition: { skills: ['demo'], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -200,12 +199,6 @@ describe('validateFlow — node-executor (R2-01-F2; descriptor-sourced R2-02-F3)
   it('node references an unattended agent with no declared executor → no node-executor finding', () => {
     const unattendedAgent = makeAgent({ slug: 'my-agent', surface: 'unattended' });
     const findings = validateFlow(makeFlow(), makeAgentMap(unattendedAgent));
-    assert.ok(!findings.some((x) => x.check === 'node-executor'));
-  });
-
-  it('node references an interactive agent that DOES declare an executor (a phase agent) → no node-executor finding', () => {
-    const phaseAgent = makeAgent({ slug: 'my-agent', surface: 'interactive', executor: 'pm' });
-    const findings = validateFlow(makeFlow(), makeAgentMap(phaseAgent));
     assert.ok(!findings.some((x) => x.check === 'node-executor'));
   });
 
@@ -382,7 +375,7 @@ describe('validateFlow — fan-out', () => {
   });
 
   it('node with fanOut and matching inbound artifact on a fanout-capable agent → no fan-out/capability finding', () => {
-    const fanoutAgent = makeAgent({ fanout: { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1 } });
+    const fanoutAgent = makeAgent({ fanout: { drivingArtifact: 'work-items', concurrencyCap: 1 } });
     const flow = makeFlow({
       nodes: [
         { id: 'pm', agent: 'my-agent' },

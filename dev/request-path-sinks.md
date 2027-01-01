@@ -4,7 +4,7 @@
 
 A request-path sink is a filesystem or process call, in a module reachable from a bridge route or a CLI dispatch entry, whose path may derive from request data. `node scripts/check-request-path-sinks.mjs` counts them per file and fails when a count grows. To add one: run the checker, route the path through a guard, add the file's entry (class, guard, verified, note) to `scripts/request-path-sinks.classes.json`, then run the checker with `--write` and `node scripts/dev-gen.mjs`. The model behind the classes is `dev/security-model.md`.
 
-258 files, 1474 sink calls; 190 classified (accidentally-safe 8, guarded 47, not-request-derived 39, other 82, unguarded 14). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `projectBrainSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
+234 files, 1309 sink calls; 177 classified (accidentally-safe 8, guarded 46, not-request-derived 38, other 72, unguarded 13). Verified: exec = escape reproduced live, read = code read only, unver = never claimed safe. Designated unguarded functions (callers are counted as `<fn>@caller`): `readSessionStatus`, `writeSessionStatus`, `architectSessionDir`, `instructionsSessionDir`, `demoSessionDir`, `readStatus`, `sessionPaths`, `_architectSessionDir`, `_readStatus`.
 
 | file | sinks | class | guard | verified | note |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `apps/forge/agent-run.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `apps/forge/brain-fix-turn.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `apps/forge/bridge-agent-dispatch.ts` | 6 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `apps/forge/bridge-cycle-scan.ts` | 10 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
+| `apps/forge/bridge-cycle-scan.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `apps/forge/bridge-halt.ts` | 2 | other |  | read | `GET /api/health`, `POST /api/halt` (the drain counts) |
 | `apps/forge/bridge-review-comments.ts` | 1 | unclassified |  |  |  |
 | `apps/forge/bridge-roadmap-work-items.ts` | 5 | unguarded |  | read | `GET /api/studio/projects/:id/roadmap` — the work-item readers moved verbatim out of bridge-studio.ts (forge-nk1y.32); the WI dir joins a scanned manifest's cycle_id / initiative id with no realpath containment (raw-fs allowlist GUARD-NEXT row `tryReadWorkItemDir`) |
@@ -21,16 +21,10 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `apps/forge/forge-watch.ts` | 16 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `apps/forge/reflection-pending.ts` | 2 | not-request-derived | `resolveGuardedPath` | read | `GET /api/reflections/pending` takes no request field: it lists the host's trusted `logsRoot` (as bridge-cycle-scan.ts does) and reads each listed cycle dir's files only through guardedReadFile/guardedFile |
 | `apps/forge/ui-bridge.ts` | 3 | unguarded |  | read | body `project`, `sessionId` |
-| `packages/agents/_adapters/aider/index.ts` | 6 | unclassified |  |  |  |
-| `packages/agents/_adapters/gemini/index.ts` | 1 | unclassified |  |  |  |
-| `packages/agents/agent-dispatch.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/agents/agents-md-compose.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/agents/band-agent-run.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/agents/bridge-agents-history-rows.ts` | 7 | guarded | `resolveGuardedPath` | read | `_logs/` entry NAMES read by `readdirSync` (never a route's own `slug`, per D5) |
 | `packages/agents/bridge-agents-run-state.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/agents/bridge-agents-slug.ts` | 1 | unclassified |  |  |  |
 | `packages/agents/bridge-agents-studio.ts` | 11 | guarded | `resolveGuardedPath` | exec | URL param `slug`, gated by `SLUG_RE` + `isReservedId` before any path is built |
-| `packages/agents/materials-staging.ts` | 2 | guarded | `resolveGuardedPath` | exec | `POST /api/agents/:slug/run` body `materials[].filename` |
 | `packages/agents/phases/agent-scope-guard.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/agents/ralph/branch-diff.ts` | 2 | not-request-derived |  | exec | no request field (git diff/rev-parse in the gate's own worktree; moved out of stop-conditions.ts) |
 | `packages/agents/ralph/claude-agent.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
@@ -41,16 +35,14 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/agents/spawn-marker.ts` | 6 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/factory/class-profiles.ts` | 1 | not-request-derived | `isContainedProjectRepoPath` | exec | Not a route: the phase executor's dependency wiring (`packages/stations/phases/executor-deps.ts`) and the dev-loop… |
 | `packages/factory/demo-planner.ts` | 1 | not-request-derived |  | read | `def.path` — the executing agent def's own SKILL.md, resolved by the agent registry, as agent-skill-text.ts reads it |
-| `packages/flows/bridge-recovery.ts` | 20 | guarded |  | exec | `initiativeId` (route param, `INIT_ID_RE`-gated) |
+| `packages/flows/bridge-recovery.ts` | 18 | guarded |  | exec | `initiativeId` (route param, `INIT_ID_RE`-gated) |
 | `packages/flows/bridge-studio-runs-review.ts` | 8 | unclassified |  |  |  |
-| `packages/flows/bridge-studio-runs.ts` | 11 | unguarded |  | read | `POST /api/plan-verdict` body `project`, `sessionId` |
 | `packages/flows/ci-gate.ts` | 1 | unclassified |  |  |  |
 | `packages/flows/claim-validator.ts` | 2 | not-request-derived |  | read | realpathSync only canonicalises the claimed manifest's project_repo_path (validated upstream by assertManifestPathFields) and the roster's own paths, to match the project against the roster Studio reads (forge-8vfn.30.4); no content is read through it |
 | `packages/flows/cost-by-class.ts` | 5 | not-request-derived |  |  | `forgeRoot` |
 | `packages/flows/cycle-context.ts` | 2 | unclassified |  |  |  |
 | `packages/flows/cycle-helpers.ts` | 20 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. forge-mfv5.1.40: preservingForgeScratch moves the paths git ls-files --others lists under <worktreePath>/.forge aside to <worktreePath>.forge-scratch-resume-bak and back (renameSync/rmSync/one execFileSync); worktreePath reaches rebaseForResume from a claimed manifest that drain-fix-loop.ts / scheduler-run-one.ts containment-check (isContainedWorktreePath) first; the cpSync/readdirSync backup it replaces is gone. |
 | `packages/flows/cycle-pr-open.ts` | 2 | not-request-derived | `isContainedWorktreePath` | read | Not a route: the develop flow's PR-open step |
-| `packages/flows/cycle-report.ts` | 1 | unclassified |  |  |  |
 | `packages/flows/cycle.ts` | 14 | unclassified |  |  |  |
 | `packages/flows/daemon.ts` | 16 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/flows/drain-fix-loop.ts` | 7 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
@@ -59,16 +51,10 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/flows/finalize-merged.ts` | 11 | guarded | `isContainedWorktreePath` | exec | `POST /api/verdict` approve → `finalizeAfterMerge` → `pruneMergedWorktrees`: manifest `worktree_path` + `initiative_id` |
 | `packages/flows/fix-work-items.ts` | 1 | other | `resolveGuardedPath` | read | forge-mfv5.1.27 `readPendingFixWorkItems`: the manifest `worktree_path` (contained by every caller: the drain's `isContainedWorktreePath`, `runRequeue`'s `assertManifestPathFields`, the scheduler's own worktree) is read only after `guardedFile(worktree, ['.forge','work-items'], 'readdir')` passes; the one `existsSync` only names a guard rejection |
 | `packages/flows/flow-artifacts.ts` | 6 | other | `isSafeCycleId` | exec | `manifest.cycle_id` |
-| `packages/flows/flow-run-requests.ts` | 13 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/flows/flow-runner.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/flows/forge-metrics.ts` | 31 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/flows/forge-requeue.ts` | 17 | other |  | exec | `POST /api/initiatives` body manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.60: existsSync(projectRepoPath / worktreePath) gating the stranded-WI keep, both validated by assertManifestPathFields above it |
+| `packages/flows/forge-requeue.ts` | 17 | other |  | exec | on-disk queue manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.60: existsSync(projectRepoPath / worktreePath) gating the stranded-WI keep, both validated by assertManifestPathFields above it |
 | `packages/flows/gate-fix-loop.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/flows/gh-pinned.ts` | 2 | accidentally-safe |  |  | the PR lifecycle |
-| `packages/flows/initiative-id.ts` | 2 | unclassified |  |  |  |
 | `packages/flows/manifest.ts` | 24 | not-request-derived |  |  | `manifestPath` |
-| `packages/flows/mint-triggered-initiative.ts` | 3 | other |  | exec | `PUT /api/studio/flows/:id` body `project` → background flow-trigger sweep → minted manifest's `project` / `project_repo_path` |
-| `packages/flows/notify.ts` | 3 | unclassified |  |  |  |
 | `packages/flows/operator-stop.ts` | 5 | not-request-derived |  | read | no request field |
 | `packages/flows/orchestrator-event.ts` | 3 | not-request-derived |  | read | best-effort JSONL append under a trusted logs root; the initiative id is the scheduler's own claim-loop id, or the queue directory-entry stem after isSafeSegment (scheduler-sweeps' worktree-path.refused event), never a request-supplied path |
 | `packages/flows/phases/closure.ts` | 3 | not-request-derived |  | read | forge-mfv5.1.27: `closure-with-pending-fix-wi` reads `CycleInput.manifestPath`, the scheduler's own `_queue/in-flight/<id>.md`, never a request field; the worktree read is `pendingFixWorkItems` on the cycle's own worktree |
@@ -76,13 +62,12 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/flows/phases/orchestrated-capture.ts` | 8 | guarded | `resolveGuardedPath` | read | a filename under `.capture/<side>/` (command-checkpoint-influenced) |
 | `packages/flows/phases/ralph-spec-lint.ts` | 4 | unclassified |  |  |  |
 | `packages/flows/phases/wi-spec-compile.ts` | 2 | unclassified |  |  |  |
-| `packages/flows/planned-initiatives.ts` | 1 | unclassified |  |  |  |
 | `packages/flows/pr-branch-sync.ts` | 23 | accidentally-safe |  |  | the dev-loop close, reached from the cycle |
 | `packages/flows/pr-media.ts` | 1 | not-request-derived |  | exec | `ref` (this same file's own `git rev-parse` result, see row above), `relDir` (`worktreeDemoRelDir`) |
 | `packages/flows/pr.ts` | 13 | not-request-derived |  | exec | no request field |
 | `packages/flows/promote-manifests.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/flows/queue.ts` | 23 | not-request-derived |  | exec | `GET /api/runs/planned` (the forge-develop kickoff surface) via `listPlannedInitiatives` |
-| `packages/flows/requeue-resume.ts` | 10 | other |  | exec | `POST /api/initiatives` body manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.27 `fixRoundHeadRefusal` reads `_logs/<cycle_id>/events.jsonl` and runs `git -C project_repo_path` only after `runRequeue`'s `assertManifestPathFields` passed; forge-mfv5.1.56 `recordedRoundHalt` reads the drain's own `_logs/<cycle_id>/events.jsonl` (cycle_id `isSafeCycleId`-checked first) and `resumableFixCount` probes the guarded worktree's work-items |
+| `packages/flows/queue.ts` | 21 | not-request-derived |  | read | `GET /api/cycles` via `listInFlight` (`apps/forge/bridge-cycle-scan.ts`); the architect step's `takenInitiativeIds` via `listAllInitiativeIds`; both enumerate server-owned queue dirs |
+| `packages/flows/requeue-resume.ts` | 10 | other |  | exec | on-disk queue manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.27 `fixRoundHeadRefusal` reads `_logs/<cycle_id>/events.jsonl` and runs `git -C project_repo_path` only after `runRequeue`'s `assertManifestPathFields` passed; forge-mfv5.1.56 `recordedRoundHalt` reads the drain's own `_logs/<cycle_id>/events.jsonl` (cycle_id `isSafeCycleId`-checked first) and `resumableFixCount` probes the guarded worktree's work-items |
 | `packages/flows/resume-branch.ts` | 1 | other |  |  | forge-mfv5.1.47: one execFileSync('git', ['-C', projectRepoPath, ...]) arg-array helper; projectRepoPath and the forge/<initiativeId> branch come from a claimed manifest that runOne's validateClaimable has already contained, never request bytes. |
 | `packages/flows/review-comments.ts` | 4 | guarded |  | read | `/api/review-comments/:cycleId` |
 | `packages/flows/run-list-cache.ts` | 8 | unclassified |  |  |  |
@@ -98,7 +83,6 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/flows/wi-worktree.ts` | 16 | other |  |  | forge-mfv5.1.56: git -C projectRepoPath (rev-parse / rev-list --count / branch -D / branch -m to `forge/parked/…`) on `forge/wi/<initiativeId>/<workItemId>` refs, and a `merge` of the cycle tip inside the per-WI worktree it just created; projectRepoPath reaches here only from a claimed manifest scheduler-run-one / drain-fix-loop containment-check (isContainedProjectRepoPath), ids are WORK_ITEM_ID_PATTERN / validated initiative ids, execFileSync with argv arrays, never a shell. forge-mfv5.1.60: keepStrandedWorkItems (reached from runRequeue after assertManifestPathFields) reads git for-each-ref / rev-parse on the same forge/wi refs and writes kept_branch into <worktree>/.forge/work-items/<id>.md — every id refused by name unless DEV_WORK_ITEM_ID_PATTERN, before any git call or write. |
 | `packages/flows/work-item.ts` | 11 | guarded |  | read | `hasWorkItemFiles` moved here from enqueue-flow-run.ts and `rawWorkItemStatuses` added (forge-mfv5.1.25): reads WI dirs under `_logs/<cycle_id>`, the manifest worktree and `_worktrees/<initiative_id>`; kickoff-facts.ts checks isCanonicalInitiativeId and validateManifestPathFields (cycle_id segment, worktree/repo containment) before any path is built, and reads nothing when they fail. |
 | `packages/flows/worktree.ts` | 17 | other |  |  | forge-mfv5.1.47: add() refuses a resume onto an existing unregistered dir (one existsSync on resolve(worktreesRoot, initiativeId)); worktreesRoot is forge config and initiativeId a validated manifest id, never request bytes. |
-| `packages/kernel/case-folding-probe.ts` | 4 | not-request-derived |  | read | Not a route: reached from `POST /api/agents/:slug/run` via `packages/agents/materials-staging.ts` and from `POST… |
 | `packages/kernel/checkpoint-command.ts` | 8 | not-request-derived | `resolveDeclaredBin containment + realpath re-check; a path-bearing head is lexically and realpath contained` | exec | checkpoint command head, the project's own demoMeans.run, and the claim's worktree; reads the worktree package.json, never a request field |
 | `packages/kernel/claude-cli-path.ts` | 1 | not-request-derived |  | read | Not a route: the SDK spawn path, read once per `query()` |
 | `packages/kernel/config.ts` | 5 | not-request-derived |  | exec | `GET /api/studio/projects/starters` via `packages/projects/project-roster.ts`'s `handleProjectsStarters` |
@@ -109,7 +93,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/kernel/gh-identity.ts` | 1 | not-request-derived | `resolveGuardedPath` | exec | Not a route: reached from `POST /api/studio/projects/create` via `packages/projects/project-create.ts`'s creation path, and from `forge… |
 | `packages/kernel/guarded-scan.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/kernel/halt.ts` | 5 | other |  | read | `POST /api/halt`, `POST /api/halt/release`, `GET /api/health` (through `apps/forge/bridge-halt.ts`), plus the daemon's queue claim and… |
-| `packages/kernel/init.ts` | 5 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
+| `packages/kernel/init.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/kernel/log-cycles.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/kernel/logging.ts` | 4 | other | `isSafeCycleId` | exec | `manifest.cycle_id` |
 | `packages/kernel/path-guard.ts` | 13 | unguarded |  | exec | any caller with a multi-segment tail |
@@ -123,24 +107,21 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/knowledge/brain-index.ts` | 19 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-checks-filing.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-checks-graph.ts` | 2 | unclassified |  |  |  |
-| `packages/knowledge/brain-lint-checks-integrity.ts` | 13 | unclassified |  |  |  |
+| `packages/knowledge/brain-lint-checks-integrity.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-checks-truth.ts` | 5 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint-theme-paths.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint.ts` | 3 | accidentally-safe |  | read | no request field |
 | `packages/knowledge/brain-paths.ts` | 4 | unguarded | `resolveGuardedPath` | exec | `:id` on every `/api/studio/kbs/*` route |
-| `packages/knowledge/brain-write-lease.ts` | 8 | not-request-derived |  | read | Not a route: the brain-write lease every brain writer (reflector, KB drain/consolidate/brain-fix) takes |
-| `packages/knowledge/bridge-studio-kb-consolidate.ts` | 5 | unclassified |  |  |  |
-| `packages/knowledge/bridge-studio-kb-routes-lifecycle.ts` | 8 | unclassified |  |  |  |
-| `packages/knowledge/bridge-studio-kb-routes-maintenance.ts` | 5 | unclassified |  |  |  |
-| `packages/knowledge/bridge-studio-kbs.ts` | 8 | unguarded |  | exec | `POST /api/studio/kbs/:id/guidance` |
-| `packages/knowledge/cycle-retention.ts` | 7 | unclassified |  |  |  |
+| `packages/knowledge/brain-write-lease.ts` | 8 | not-request-derived |  | read | Not a route: the brain-write lease every brain writer (reflector, KB drain, brain-fix) takes |
+| `packages/knowledge/bridge-studio-kb-routes-lifecycle.ts` | 3 | unclassified |  |  |  |
+| `packages/knowledge/bridge-studio-kb-routes-maintenance.ts` | 4 | unclassified |  |  |  |
+| `packages/knowledge/bridge-studio-kbs.ts` | 7 | unguarded |  | exec | `POST /api/studio/kbs/:id/guidance` |
 | `packages/knowledge/kb-backend.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/knowledge/kb-drain-edit-soundness.ts` | 4 | accidentally-safe |  | read | no request field |
-| `packages/knowledge/kb-drain-store.ts` | 11 | unclassified |  |  |  |
+| `packages/knowledge/kb-drain-store.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/kb-drain-structural.ts` | 2 | unclassified |  |  |  |
 | `packages/knowledge/kb-graph.ts` | 15 | unguarded |  | exec | `GET /api/studio/kbs/:id`, `/nodes/:nodeId` |
-| `packages/knowledge/kb-health.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/knowledge/kb-job-state.ts` | 6 | accidentally-safe |  | exec | no request field |
+| `packages/knowledge/kb-job-state.ts` | 4 | accidentally-safe |  | exec | no request field |
 | `packages/knowledge/kb-lint-summary.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/knowledge/kb-sites.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/knowledge/project-brain-seed.ts` | 7 | guarded |  | read | `projectId`/`dirName` |
@@ -155,18 +136,17 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/library/bridge-studio-connections.ts` | 1 | unclassified |  |  |  |
 | `packages/library/bridge-studio-hooks-detail.ts` | 2 | guarded | `resolveGuardedPath` | read | URL `:id`, body `scriptBody` |
 | `packages/library/bridge-studio-hooks.ts` | 4 | unguarded |  | exec | `POST /api/studio/hooks`, `/:id/approve`, `/:id/override`, `GET /:id` |
-| `packages/library/bridge-studio-skills.ts` | 9 | unguarded |  | exec | `GET /api/studio/skills/:id`, `POST /:id/approve` |
+| `packages/library/bridge-studio-skills.ts` | 7 | unguarded |  | exec | `GET /api/studio/skills/:id`, `POST /:id/approve` |
 | `packages/library/bridge-studio-templates.ts` | 6 | guarded |  | read | body/URL `id` as the staging LEAF (`${id}.md`) |
 | `packages/library/community-refresh-run.ts` | 5 | accidentally-safe |  |  | no request field |
 | `packages/library/instruction-seed-match.ts` | 4 | unclassified |  |  |  |
 | `packages/library/skill-path.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/library/skill-staging.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/library/studio-lint-library-passes.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/library/studio-lint-tool-fence.ts` | 1 | not-request-derived |  | read | no request field |
 | `packages/library/studio/artifact-registry.ts` | 6 | unclassified |  |  |  |
 | `packages/library/studio/community-fetch-package.ts` | 7 | guarded |  | read | `POST /api/studio/community/skill/:id/install`, for a row whose package is not yet on disk |
 | `packages/library/studio/community-index.ts` | 13 | unguarded |  | read | `GET /api/studio/community/:kind/:id` |
-| `packages/library/studio/community-install.ts` | 8 | unguarded |  | read | `POST /api/studio/skills/install` body `packageDir`; community install |
+| `packages/library/studio/community-install.ts` | 8 | unguarded |  | read | `POST /api/studio/community/:kind/:id/install` |
 | `packages/library/studio/community-registry.ts` | 1 | unclassified |  |  |  |
 | `packages/library/studio/connection-probe.ts` | 7 | unclassified |  |  |  |
 | `packages/library/studio/hook-approval-ledger.ts` | 4 | unclassified |  |  |  |
@@ -184,7 +164,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/projects/constraint-blocks.ts` | 5 | unclassified |  |  |  |
 | `packages/projects/contract-stages.ts` | 2 | guarded | `resolveSafeSessionDir` | read | `GET /api/studio/sessions/onboarding/:sessionId?project=`, `GET /api/studio/projects/:id/contract-stages`, and |
 | `packages/projects/gate-recipes.ts` | 1 | unclassified |  |  |  |
-| `packages/projects/preflight-build.ts` | 5 | unclassified |  |  |  |
+| `packages/projects/preflight-artifacts.ts` | 2 | guarded |  | read | bridge preflight routes (via the validated project dir) |
 | `packages/projects/preflight-demo.ts` | 1 | unclassified |  |  |  |
 | `packages/projects/preflight-deps.ts` | 3 | unclassified |  |  |  |
 | `packages/projects/preflight-fix-auto.ts` | 8 | unclassified |  |  |  |
@@ -196,21 +176,19 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/projects/project-config-write.ts` | 4 | guarded | `resolveGuardedPath` |  | `projectRoot` (the PUT route's discovered project dir; the demo lock's `status.project_repo_path`, validated at `/start` by… |
 | `packages/projects/project-contract-scaffold.ts` | 18 | unclassified |  |  |  |
 | `packages/projects/project-create.ts` | 24 | guarded |  | read | `POST` body `name`, `appType` |
-| `packages/projects/project-migrate.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/projects/project-preflight-read.ts` | 1 | unclassified |  |  |  |
 | `packages/projects/project-repo-github.ts` | 1 | not-request-derived |  | exec | runs `gh` with a fixed argv: the slug is parsed from the project repo's own `remote.origin.url` (owner/repo charset-checked), the base from its own branches; cwd is the managed project root the route already resolved — no request field reaches it |
 | `packages/projects/project-repo-tx.ts` | 4 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/projects/reset.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/bash-fence.ts` | 1 | guarded |  | exec | the resolved candidate of a `Bash` tool call's OWN command text |
 | `packages/sessions/bridge-studio-architect.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot` |
-| `packages/sessions/bridge-studio-demo.ts` | 1 | unguarded |  | exec | `project` / `sessionId` / `element` / generation number and filename |
-| `packages/sessions/bridge-studio-instructions.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot` |
-| `packages/sessions/bridge-studio-kickoff.ts` | 12 | guarded |  | exec | `project` / `sessionId` / `kbId`, each its own `segments[]` element under the fixed `projectsRoot` or `logsRoot` |
+| `packages/sessions/bridge-studio-demo.ts` | 1 | unguarded |  | exec | `POST /api/demo-builder/start` mode probe `<repoPath>/.forge/demo/demo.lock.json`: the root is guarded, the tail is not, so a symlinked `.forge` answers for a file outside it (one boolean, no bytes) |
+| `packages/sessions/bridge-studio-kickoff.ts` | 11 | guarded |  | exec | `project` / `sessionId` / `kbId`, each its own `segments[]` element under the fixed `projectsRoot` or `logsRoot` |
 | `packages/sessions/bridge-studio-lifecycle.ts` | 4 | guarded | `resolveGuardedPath` | exec | `GET /api/studio/sessions` rows + `GET /api/studio/sessions/:kind/:sessionId` (`project`/`kind`/`sessionId`) |
 | `packages/sessions/bridge-studio-session-index.ts` | 1 | guarded | `resolveGuardedPath` | exec | `project` and `sessionId` as directory ENTRY NAMES read by `readdirSync`, never a route parameter |
 | `packages/sessions/heartbeat.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/interactive-agent-step.ts` | 7 | unclassified |  |  |  |
-| `packages/sessions/interactive-finalizers.ts` | 8 | guarded | `resolveGuardedPath` | read | no request field |
+| `packages/sessions/interactive-finalizers.ts` | 6 | guarded | `resolveGuardedPath` | read | no request field |
 | `packages/sessions/interactive-session.ts` | 5 | guarded |  | read | `dirname(candidatePath)`, where `candidatePath` is the GATED tool's own input (`file_path`/`notebook_path`/`path`) |
 | `packages/sessions/kinds/architect-brain-read.ts` | 1 | not-request-derived |  | read | reads the session's own events.jsonl through the logger's logFilePath (the session dir the architect runner already resolved); no request field reaches the path (forge-mfv5.1.24) |
 | `packages/sessions/kinds/architect-critic.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
@@ -218,23 +196,21 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/sessions/kinds/architect-session.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/kinds/architect-steps.ts` | 7 | guarded |  | exec | no request field |
 | `packages/sessions/kinds/architect.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/sessions/kinds/demo-builder.ts` | 9 | accidentally-safe |  | read | `status.project_repo_path` joined with the fixed literal `.forge/demo` dropped the two composer literals,… |
+| `packages/sessions/kinds/demo-builder.ts` | 5 | accidentally-safe |  | read | `status.project_repo_path` joined with the fixed literal `.forge/demo` dropped the two composer literals,… |
 | `packages/sessions/kinds/demo-generate.ts` | 10 | guarded | `resolveGuardedPath` |  | `status.project_repo_path` |
 | `packages/sessions/kinds/demo-session-store.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/kinds/fix-turn.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/kinds/instructions.ts` | 3 | unclassified |  |  |  |
 | `packages/sessions/kinds/kind-turn.ts` | 1 | guarded |  |  | no request field |
-| `packages/sessions/kinds/project-brain.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/session-readability.ts` | 3 | guarded | `resolveGuardedPath` | exec | `GET /api/studio/sessions/:kind/:sessionId` (the LEGACY arm), and the four pre-existing `apps/forge/ui-bridge.ts` call sites that now… |
 | `packages/sessions/session-resolution.ts` | 1 | unclassified |  |  |  |
 | `packages/sessions/session-status-io.ts` | 6 | unclassified |  |  |  |
 | `packages/sessions/session-write-fence.ts` | 3 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/studio/session-artifact-derivers.ts` | 6 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/sessions/studio/session-kinds-validate.ts` | 2 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
+| `packages/sessions/studio/session-kinds-validate.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/studio/session-kinds.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/sessions/turn-budget.ts` | 2 | other |  | read | `logsRoot` |
 | `packages/sessions/turn-cost-rows.ts` | 1 | not-request-derived |  | read | Not a route: the session/story spend emitters' FAILURE path |
-| `packages/stations/cycle-recap.ts` | 17 | unclassified |  |  |  |
 | `packages/stations/demo-delta.ts` | 2 | guarded |  | read | `bundleDir` (`before`/`after` `.out` or `.filmstrip.png`) |
 | `packages/stations/demo-model.ts` | 8 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/stations/demo-planner-port.ts` | 5 | not-request-derived |  | read | `worktreeDemoDir(input.worktreePath, input.initiativeId)` — the same flow-input demo dir integrate.ts writes demo.json into; and (forge-mfv5.1.41) `dirname(logger.logFilePath)` + `demo-plan-invalid-<integer>.json`, the cycle's own log dir with an integer name; no request value reaches either |
@@ -247,7 +223,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/stations/phases/dev-work-items-restore.ts` | 18 | other | `isSafeSegment` | read | forge-mfv5.1.47: reads <logsRoot>/<cycleId>/{work-items-snapshot,events.jsonl} (forge-owned; cycleId refused unless isSafeSegment), the claimed manifest's specs, and `git -C <worktreePath> log --format=%s` (arg array); writes <worktreePath>/.forge/work-items via a sibling staging dir, never over an existing file; worktreePath is the scheduler-contained cycle worktree, and a symlinked .forge or work-items is refused, never followed. |
 | `packages/stations/phases/developer-loop.ts` | 5 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
 | `packages/stations/phases/executor-deps.ts` | 1 | other |  |  | Narrative mention only in the retired audit; no per-file classification was recorded. |
-| `packages/stations/phases/executor-table.ts` | 5 | not-request-derived |  | exec | forge-mfv5.1.27 `worktreeHead`: `git rev-parse HEAD` with cwd = the cycle's own scheduler-created worktree (`CycleInput.worktreePath`), never a request field |
+| `packages/stations/phases/executor-table.ts` | 2 | not-request-derived |  | exec | forge-mfv5.1.27 `worktreeHead`: `git rev-parse HEAD` with cwd = the cycle's own scheduler-created worktree (`CycleInput.worktreePath`), never a request field |
 | `packages/stations/phases/gate-feedback.ts` | 11 | not-request-derived |  | read | no request field: every path is `<per-WI worktree>/.forge/last-gate-failure.md` and the git exec reads that worktree's HEAD; the worktree path is the orchestrator's own (moved from developer-loop.ts, forge-nk1y.35) |
 | `packages/stations/phases/integrate.ts` | 13 | guarded |  | read | `demoJsonAbs` |
 | `packages/stations/phases/merge-boundary.ts` | 1 | guarded |  | exec | `input.worktreePath` as `cwd` |
@@ -257,10 +233,10 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/stations/phases/pm-rejected-set.ts` | 6 | not-request-derived | `isContainedWorktreePath` | exec | Not a route: the project-manager PHASE's failure path (`packages/stations/phases/project-manager.ts`) |
 | `packages/stations/phases/pm-set-repair.ts` | 4 | not-request-derived |  | read | Not a route: the project-manager phase's repair turns read `.forge/work-items` and `_needs-replan.md` under `input.worktreePath` (D-49) |
 | `packages/stations/phases/project-manager.ts` | 7 | not-request-derived |  | read | Not a route: the project-manager phase; every path is under `input.worktreePath/.forge` (D-49 repair mode restores the newest `work-items-rejected-*` set by rename) |
-| `packages/stations/phases/reflector-brain-writes.ts` | 6 | unclassified |  |  |  |
+| `packages/stations/phases/reflector-brain-writes.ts` | 3 | unclassified |  |  |  |
 | `packages/stations/phases/reflector-fold.ts` | 5 | not-request-derived |  | read | reads theme files under the forge root's own brain theme dirs (project from the closed manifest, `brain/cycles/themes`); the cycleId it matches on is the one `bridge-reflect.ts` already resolved with resolveGuardedPath, and it is matched as text, never joined into a path (forge-nk1y.27) |
 | `packages/stations/phases/reflector-questions.ts` | 3 | not-request-derived |  | read | `user-questions.md`/`.json` under the reflector's own `cycleLogDir`, resolved by runReflector from the cycle id it was dispatched with (moved out of reflector.ts, forge-nk1y.3) |
-| `packages/stations/phases/reflector.ts` | 21 | guarded | `resolveGuardedPath` | read | the reflector rerun fired by `POST /api/reflect/<id>/answer` (`apps/forge/bridge-reflect.ts`), and the post-merge reflector |
+| `packages/stations/phases/reflector.ts` | 18 | guarded | `resolveGuardedPath` | read | the reflector rerun fired by `POST /api/reflect/<id>/answer` (`apps/forge/bridge-reflect.ts`), and the post-merge reflector |
 | `packages/stations/phases/release-finalize.ts` | 3 | unclassified |  |  |  |
 | `packages/stations/phases/review-refusal.ts` | 2 | not-request-derived |  | read | Not a route: the adversarial-review phase's findings harvest |
 | `packages/stations/reflect-reconcile.ts` | 8 | unclassified |  |  |  |

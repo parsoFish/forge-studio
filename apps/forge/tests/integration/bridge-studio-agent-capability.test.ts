@@ -36,11 +36,9 @@ import { startBridge } from '../../ui-bridge.ts';
 // Fixture helpers
 // ---------------------------------------------------------------------------
 
-const CATALOG_FIXTURE = `sdks:
-  - { id: claude, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, sdk: claude, tier: sonnet, costIn: 3, costOut: 15 }
-  - { id: claude-opus-4-8, name: Claude Opus 4.8, sdk: claude, tier: opus, costIn: 5, costOut: 25 }
+const CATALOG_FIXTURE = `models:
+  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, tier: sonnet, costIn: 3, costOut: 15 }
+  - { id: claude-opus-4-8, name: Claude Opus 4.8, tier: opus, costIn: 5, costOut: 25 }
 tools: []
 mcps: []
 guards: []
@@ -54,7 +52,6 @@ function makeRangeLibraryFalseAgent(): string {
     'phase: unifier',
     'library: false',
     'purpose: Exercise the capability route for a range, library:false agent.',
-    'brainAccess: none',
     'interactivity: Operator-driven.',
     'composition:',
     '  skills: []',
@@ -62,7 +59,6 @@ function makeRangeLibraryFalseAgent(): string {
     '  mcps: []',
     '  guards: []',
     'runtime:',
-    '  sdk: claude',
     '  strategy: range',
     '  range:',
     '    - claude-sonnet-4-6',
@@ -84,7 +80,6 @@ function makeFixedLibraryFalseAgent(): string {
     'phase: unifier',
     'library: false',
     'purpose: Exercise the capability route for a fixed, library:false agent.',
-    'brainAccess: none',
     'interactivity: Fully autonomous.',
     'composition:',
     '  skills: []',
@@ -92,7 +87,6 @@ function makeFixedLibraryFalseAgent(): string {
     '  mcps: []',
     '  guards: []',
     'runtime:',
-    '  sdk: claude',
     '  strategy: fixed',
     '  model: claude-sonnet-4-6',
     'allowed-tools: []',
@@ -122,7 +116,6 @@ function makeQuarantinedAgent(): string {
     'description: An installed package that happens to carry a runtime block.',
     'quarantined: true',
     'runtime:',
-    '  sdk: claude',
     '  strategy: fixed',
     '  model: claude-sonnet-4-6',
     '---',
@@ -241,7 +234,7 @@ test('a SYMLINKED SKILL.md FILE escaping the forge root → 404, no leak', async
   const outsideFile = join(outsideDir, 'secret.md');
   writeFileSync(
     outsideFile,
-    `---\nname: leaked\npurpose: ${marker}\nruntime:\n  sdk: claude\n  strategy: fixed\n  model: claude-sonnet-4-6\n---\n\n${marker}\n`,
+    `---\nname: leaked\npurpose: ${marker}\nruntime:\n  strategy: fixed\n  model: claude-sonnet-4-6\n---\n\n${marker}\n`,
     'utf8',
   );
 

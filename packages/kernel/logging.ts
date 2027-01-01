@@ -66,9 +66,7 @@ export type EventType =
   /**
    * S7 / C13 — sidecar liveness pulse during a silent SDK call.
    * Emit site: `packages/agents/ralph/claude-agent.ts` (NOT the runner).
-   * Cadence: default 15s, configurable per-project via
-   * `.forge/project.json` `logging.heartbeat_seconds`. Tail-emit
-   * on idle > 30s. Metadata: `{ tool_use_count, last_tool,
+   * Cadence: 15s. Tail-emit on idle > 30s. Metadata: `{ tool_use_count, last_tool,
    * since_ms }`.
    */
   | 'agent_heartbeat'
@@ -299,7 +297,7 @@ export function writeProjectGroundFile(args: {
 /**
  * Row 206 follow-on (MEDIUM-4, forge-8vfn.8.5.56) — the ONE error-end
  * metadata shape every runner that terminates on a thrown error emits
- * (`runAgent`/`runBandAgentStandalone` in @forge/agents, `runKindTurn`/
+ * (`runAgent` in @forge/agents, `runKindTurn`/
  * `runFixTurn` in @forge/sessions): `status: 'failed'` is the marker a
  * reader checks — `endMetaIndicatesFailure` (@forge/flows) already reads
  * it — never the mere presence of an `end` event. `error` names the thrown

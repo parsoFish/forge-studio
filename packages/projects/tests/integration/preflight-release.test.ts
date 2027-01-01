@@ -7,8 +7,8 @@
  * past the 800-line baseline cap — see scripts/baselines/file-size.json /
  * scripts/check-file-size.mjs. Siblings: preflight-gate.test.ts (C1/C1b/C7),
  * preflight-repo.test.ts (C2/C6), preflight-instructions.test.ts (C5/C8),
- * preflight-demo.test.ts (DEMO family), preflight-build.test.ts
- * (BUILD/ARTIFACTS), preflight.test.ts (the barrel — C4/BRAIN, the composer,
+ * preflight-demo.test.ts (DEMO family), preflight-artifacts.test.ts
+ * (ARTIFACTS), preflight.test.ts (the barrel — C4/BRAIN, the composer,
  * buildVerdictEvent, formatPreflightReport).
  *
  * happyProject()/tmp()/clause() are duplicated from the pre-split file into

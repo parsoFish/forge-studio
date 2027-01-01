@@ -46,10 +46,6 @@ Pinned by three TOCTOU cases in `hook-runtime-toctou.test.ts` (entry script; unc
 
 On top of that, `forge-6gv.8.2` added a review step: an unconfirmed request returns a **preview** (package, version, registry, the exact argv, whether lifecycle scripts run) and performs zero network and executor calls; `{ confirm: true }` is the only path that installs. The preview is derived from the same function that builds the real argv, so it cannot describe a command other than the one that would run — and it is rendered in Studio, because a confirm the operator cannot read is not a confirm.
 
-### `declined` is a review outcome, not a permission
-
-The hook approval ledger carries `approved`, a `revoked` history, and `declined`. `declined` grants nothing: `hookRunState` never reads it, so a declined hook is `runnable: false` exactly like a never-reviewed one. It exists so the review queue can close honestly — a hook an operator looked at and rejected had no state but "needs-review forever". Approve and decline clear each other through the writers; a hand-edited ledger carrying both resolves to `approved` silently, which is the safe direction but is not a contradiction the surface reports.
-
 ### Agent facts arrive by injection
 
 Three modules here — `packages/library/studio/skill-trust.ts`, `packages/library/studio/hook-library.ts`, `packages/library/studio/connection-library.ts` — each kept a private copy of the same resilient agent-roster walk, reaching `isStudioAgent` and `loadAgentDefinition` through `orchestrator/studio/registry.ts`. Library is rank 2 and agents is rank 3, so that read is what ruling 13 forbids. All three copies are gone. `packages/library/studio/agent-facts.ts` declares what library needs in library's own vocabulary and `apps/forge/library-agent-facts.ts` binds it, beside the Agent-kind loaders.
@@ -67,9 +63,9 @@ Two things follow from the boundary rather than from taste. Library's own tests 
 
 ### The palette is scanned, not declared
 
-`GET /api/studio/catalog` was the last library route left in the bridge, and the reason is worth keeping: it reconciles each catalog SDK against the LIVE adapter registry, and `isSdkAvailable` belongs to `@forge/agents` (rank 3). That was a real rank violation — proven at the time by planting a probe and watching `check-boundaries` fail, not assumed — so the route could not move until the route table became a factory that takes the answer injected. It now does, from `apps/forge`, exactly as the agent facts do.
+`GET /api/studio/catalog` was the last library route left in the bridge: it needs the agent facts, which belong to `@forge/agents` (rank 3), so it could not move until the route table became a factory that takes them injected from `apps/forge`.
 
-What the palette unions, and why each half is real rather than declared: community skills come from `studio/community/registry.yaml`, not `catalog.yaml` (W6-CR-1); local plain skills are filesystem-scanned, so one authored through `/skills/new` appears on the next fetch with no bridge restart (R3-01-F2); and library hooks are scanned from `studio/hooks/<id>/` rather than read from a catalog list (R3-03-F4). Community entries win an id collision because they carry the provenance and stars metadata. Only well-formed (`ok: true`) hooks are offered — a malformed one has nothing safe to bind. An SDK's availability is the one field in the response that is not on disk, which is precisely why it is the one field that has to be injected.
+What the palette unions, and why each half is real rather than declared: community skills come from `studio/community/registry.yaml`, not `catalog.yaml` (W6-CR-1); local plain skills are filesystem-scanned, so one authored through `/skills/new` appears on the next fetch with no bridge restart (R3-01-F2); and library hooks are scanned from `studio/hooks/<id>/` rather than read from a catalog list (R3-03-F4). Community entries win an id collision because they carry the provenance and stars metadata. Only well-formed (`ok: true`) hooks are offered — a malformed one has nothing safe to bind.
 
 ### The template library's seven decisions
 
@@ -128,12 +124,12 @@ one bad sibling never hides the rest.
 
 ### The authoring turn arrives by injection
 
-`bridge-studio-authoring.ts`'s finalize route drives a real session: it reads and writes `status.json` through the guarded pair, loads the `authoring` session kind, runs one interactive turn on it, and tells an honest named refusal from the staging copy layer apart from a structural failure. All four reads were `@forge/sessions` imports — rank 4 from a rank-2 package, handoffs L1–L4. `packages/library/studio/authoring-session.ts` declares them as this package's own `AuthoringSessionPort`; `apps/forge/library-authoring-session.ts` binds it, and it reaches `packages/sessions/kinds/authoring.ts` — which calls `runFinalize` directly — through the deps that package already threads.
+`bridge-studio-authoring.ts`'s `runFinalize` drives a real session: it reads and writes `status.json` through the guarded pair, loads the `authoring` session kind, runs one interactive turn on it, and tells an honest named refusal from the staging copy layer apart from a structural failure. All four reads were `@forge/sessions` imports — rank 4 from a rank-2 package, handoffs L1–L4. `packages/library/studio/authoring-session.ts` declares them as this package's own `AuthoringSessionPort`; `apps/forge/library-authoring-session.ts` binds it, and it reaches `packages/sessions/kinds/authoring.ts` — which calls `runFinalize` directly — through the deps that package already threads.
 
 Two collapses keep the port to four members and sessions' vocabulary out of library:
 
 - **`runAuthoringTurn` folds `loadSessionKinds` + `runInteractiveTurn` into one call.** Taking the descriptor separately would have put sessions' `SessionKindDescriptor` into library's types for no gain. `null` means the authoring kind is absent — the route's own 500. The turn stays a DYNAMIC import on the binding side, because a static one pulls the Claude Agent SDK into bridge start-up.
-- **`isFinalizerError` replaces an `instanceof`, and the classification stays here.** `InteractiveFinalizerError` carries only a message; which message shapes are an honest entry-scoped refusal (400) rather than a structural failure (500) is a fact about THIS route's contract, so the regex stays in library and only the "did it come from the copy layer" half is injected.
+- **`isFinalizerError` replaces an `instanceof`, and the classification stays here.** `InteractiveFinalizerError` carries only a message; which message shapes are an honest entry-scoped refusal (400) rather than a structural failure (500) is a fact about the finalize sequence's contract, so the regex stays in library and only the "did it come from the copy layer" half is injected.
 
 ### The Flow kind arrives by injection too
 

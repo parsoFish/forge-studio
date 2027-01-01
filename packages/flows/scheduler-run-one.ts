@@ -16,7 +16,6 @@ import { flowPathForId } from './flow-runner.ts';
 import type { PhaseWiring } from './phase-wiring.ts';
 import { parseManifest as parseFullManifest, type InitiativeManifest } from './manifest.ts';
 import { defaultConfigPath, FORGE_ROOT, loadConfig, resolveProjectsDir, type EventLogEntry } from '@forge/kernel';
-import { notify, type NotifyConfig } from './notify.ts';
 import { dispatchTerminalStatus } from './scheduler-dispatch.ts';
 import { runDrainSweep } from './scheduler-sweeps.ts';
 import { emitOrchestratorEvent } from './orchestrator-event.ts';
@@ -217,7 +216,7 @@ export async function runOne(
   manifestPath: string,
   filename: string,
   // logsRoot (forge-8vfn.8.1.10): ABSOLUTE; omitted ⇒ `<forgeRoot>/_logs`.
-  cfg: Required<Omit<SchedulerConfig, 'notify' | 'logsRoot'>> & { notify: NotifyConfig; logsRoot?: string },
+  cfg: Required<Omit<SchedulerConfig, 'logsRoot'>> & { logsRoot?: string },
   tee: ((entry: EventLogEntry) => void) | undefined,
   wiring: PhaseWiring,
   isStopping: () => boolean = () => false, // forge-mfv5.1.27: the scheduler's SIGTERM stop flag
@@ -282,14 +281,6 @@ export async function runOne(
           `[serve] ${manifest.initiativeId} — claim refused (terminal): ${claimCheck.reason}`,
         );
         moveTo(filename, 'failed', paths);
-        await notify(
-          {
-            type: 'failed',
-            title: `Claim refused (terminal): ${manifest.initiativeId}`,
-            body: claimCheck.reason,
-          },
-          cfg.notify,
-        );
         return; // runOne done — no worktree, no cycle
       } else {
         // Non-terminal (project not contract-ready): move back to pending/ and
@@ -305,8 +296,8 @@ export async function runOne(
       }
     }
 
-    // Record the flow version at claim time (edit-lock seam, SPEC §2).
-    // If the on-disk flow version changes mid-run the runner warns (M4 will enforce).
+    // Record the flow version at claim time: the manifest's note of which
+    // definition this run started on. Nothing re-reads it during the run.
     annotateManifest(manifestPath, { flow_version: String(claimCheck.flowVersion), claim_blocked_clauses: '' });
 
     const branch = `forge/${manifest.initiativeId}`;
@@ -355,7 +346,6 @@ export async function runOne(
       if (reason !== null) {
         emitOrchestratorEvent(logsRoot, manifest.initiativeId, 'error', 'resume-branch.refused', { branch, resume_from: manifest.resumeFrom, reason });
         moveTo(filename, 'failed', paths);
-        await notify({ type: 'failed', title: `Resume refused: ${manifest.initiativeId}`, body: reason }, cfg.notify);
         return;
       }
       if (settled.ok) emitOrchestratorEvent(logsRoot, manifest.initiativeId, 'log', 'resume-branch.settled', { branch, action: settled.action, sha: settled.sha, origin_unknown: settled.originUnknown ?? null });
@@ -375,10 +365,6 @@ export async function runOne(
       });
       console.error(`[serve] ${manifest.initiativeId} — attempt refused (probe failed, retryable): ${reason}`);
       moveTo(filename, 'failed', paths);
-      await notify(
-        { type: 'failed', title: `Stale-branch probe failed for ${manifest.initiativeId}`, body: reason },
-        cfg.notify,
-      );
       return; // runOne done — no worktree, no cycle, zero agent spend, no ownership recorded
     } else {
       // bead forge-8vfn.8.1.8: fail fast, before any spend — fresh ('add') only; 'reuse' owns its own branch,
@@ -392,10 +378,6 @@ export async function runOne(
         });
         console.error(`[serve] ${manifest.initiativeId} — claim refused (terminal): ${reason}`);
         moveTo(filename, 'failed', paths);
-        await notify(
-          { type: 'failed', title: `Stale remote branch blocks ${manifest.initiativeId}`, body: reason },
-          cfg.notify,
-        );
         return; // runOne done — no worktree, no cycle, zero agent spend
       }
       wtHandle = worktree.add({
@@ -495,17 +477,7 @@ export async function runOne(
       result.status === 'awaiting-kickoff' ||
       result.status === 'failed';
     cycleFailed = result.status === 'failed';
-    await dispatchTerminalStatus(
-      {
-        filename,
-        manifest: { initiativeId: manifest.initiativeId, project: manifest.project },
-        result,
-      },
-      {
-        paths,
-        notifyFn: (event) => notify(event, cfg.notify),
-      },
-    );
+    dispatchTerminalStatus({ filename, result }, paths);
     // forge-mfv5.1.27: a fix round parked by a red merge gate re-enters NOW through
     // the D-20 drain (this manifest only), never waiting on the 5-min sweep timer.
     // Never while serve is stopping (SIGTERM); an unreadable fix-WI queue skips it, never failing the attempt.
@@ -515,6 +487,10 @@ export async function runOne(
     }
   } catch (err) {
     cycleFailed = true;
+    // A throw outside `runCycle` (e.g. `worktree.add`) reaches no cycle log: this event is its only record.
+    const reason = err instanceof Error ? err.message : String(err);
+    emitOrchestratorEvent(logsRoot, filename.replace(/\.md$/, ''), 'error', 'attempt.threw', { reason });
+    console.error(`[serve] ${filename} — attempt threw: ${reason}`);
     if (existsSync(join(paths.inFlight, filename))) {
       try {
         moveTo(filename, 'failed', paths);
@@ -522,14 +498,6 @@ export async function runOne(
         /* best-effort — manifest may have moved during throw */
       }
     }
-    await notify(
-      {
-        type: 'failed',
-        title: `Failed: ${filename}`,
-        body: err instanceof Error ? err.message : String(err),
-      },
-      cfg.notify,
-    );
   } finally {
     clearInterval(heartbeat);
     // row 163 (S10 run 42, ruling 1899): a branch this attempt pushed is kept

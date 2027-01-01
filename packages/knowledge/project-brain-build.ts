@@ -129,6 +129,57 @@ export function buildAnalyzePlan(
   return { cwd, prompt };
 }
 
+/**
+ * `buildAnalyzePlan` in the shape the session turn runner asks a kind for (its
+ * `turnPlan` seam): the analyze turn's working directory and prompt for a
+ * project-brain session, nothing for any other kind. The staging directory is
+ * the one write root the kind's `analyzing` row declares.
+ *
+ * A revise round (operator notes present) also carries `verify`: the earlier
+ * round's themes are already staged, so "the turn staged nothing" can never
+ * catch a turn that applied none of the notes. `verify` throws by name when
+ * the staged themes are what they were when the plan was made; the runner
+ * calls it before it clears the notes or advances the session.
+ */
+export function projectBrainTurnPlan(args: {
+  descriptor: { id: string };
+  status: Record<string, unknown>;
+  forgeRoot: string;
+  logsRoot: string;
+  sessionId: string;
+  writeRoots: readonly string[];
+  feedback: string | null;
+  skillFor: (turnId: string) => string;
+}): { cwd: string; prompt: string; verify?: () => void } | undefined {
+  const staging = args.writeRoots[0];
+  if (args.descriptor.id !== 'project-brain' || staging === undefined) return undefined;
+  const status = args.status as ProjectBrainAnalyzeInput;
+  const plan = buildAnalyzePlan(status, args.forgeRoot, staging, args.skillFor, args.feedback);
+  if (args.feedback === null) return plan;
+  const before = stagedThemeContents(args.logsRoot, status.project, args.sessionId);
+  const verify = (): void => {
+    const after = stagedThemeContents(args.logsRoot, status.project, args.sessionId);
+    if (after.size === before.size && [...before].every(([name, content]) => after.get(name) === content)) {
+      throw new Error("project-brain: revise round changed no staged theme — the operator's notes were not applied — re-run to retry; the notes are kept.");
+    }
+  };
+  return { ...plan, verify };
+}
+
+/** name -> content of each staged theme, read through the same guard
+ *  `listStagedThemes` lists with. A read the guard refuses throws by name (the
+ *  file was listed a moment ago) rather than comparing as empty. */
+function stagedThemeContents(logsRoot: string, project: string, sessionId: string): Map<string, string> {
+  const dir = [...sessionDirSegments(project, PROJECT_BRAIN_KIND_DIR, sessionId), 'themes'];
+  const out = new Map<string, string>();
+  for (const name of listStagedThemes(logsRoot, project, sessionId)) {
+    const content = guardedReadFile(logsRoot, [...dir, name]);
+    if (content === null) throw new Error(`project-brain: staged theme ${name} could not be read for the revise check`);
+    out.set(name, content);
+  }
+  return out;
+}
+
 /** forge-mfv5.1.15 — "Revise with notes": no feedback adds NO lines (the first
  *  round's prompt stays byte-identical, pinned by the golden spawn capture). */
 function revisionSection(feedback: string | null | undefined, staging: string): string[] {

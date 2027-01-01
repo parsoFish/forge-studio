@@ -20,7 +20,6 @@ import type { CeilingSource } from './flow-budgets.ts';
 import { createLogger, errorEndMetadata, parseCeilingEnv, COST_CEILING_ENV } from '@forge/kernel';
 import { classifyCycleFailure } from '@forge/agents';
 import { OperatorStopError } from './operator-stop.ts';
-import { writeCycleReport } from './cycle-report.ts';
 import { readManifestOrigin, readManifestCycleId, readManifestFlowId, readManifestCostCeiling, persistManifestCycleId, parseManifest } from './manifest.ts';
 import { worktreeDemoDir } from './demo-paths.ts';
 
@@ -228,7 +227,7 @@ export async function runCycle(input: CycleInput, wiring: PhaseWiring): Promise<
     tee: input.eventTee,
   });
 
-  // G6: tag the cohort on the cycle's first event so `forge metrics` (which
+  // G6: tag the cohort on the cycle's first event so `metrics.ts` (which
   // reconstructs everything from the JSONL log) and the reflector can
   // separate autonomous-progress cycles from hand-directed project surgery.
   // Single read of the manifest's `origin` field; defaults to `architect`.
@@ -335,7 +334,7 @@ export async function runCycle(input: CycleInput, wiring: PhaseWiring): Promise<
       message: err instanceof Error ? err.message : String(err),
     });
     // F-27: classify the failure mode from the event log so the scheduler
-    // (and humans reading the cycle report) can see a concrete diagnosis
+    // (and humans reading the event log) can see a concrete diagnosis
     // instead of grepping events.jsonl. The classifier reads the log we
     // just finished writing — including the orchestrator-level error event
     // emitted above.
@@ -344,19 +343,17 @@ export async function runCycle(input: CycleInput, wiring: PhaseWiring): Promise<
     // cycle.end. An operator stop ends `stopped`, anything else carries the
     // shared failed marker; the CycleResult the scheduler routes on stays 'failed'.
     const failedEnd = { ...errorEndMetadata(err), ...(err instanceof OperatorStopError ? { status: 'stopped' } : {}) };
-    return finishCycle({ input, logger, logsRoot, cycleId, started, status: 'failed', reflectionStatus, lintStatus, endMetadata: failedEnd });
+    return finishCycle({ input, logger, cycleId, started, status: 'failed', reflectionStatus, lintStatus, endMetadata: failedEnd });
   }
-  return finishCycle({ input, logger, logsRoot, cycleId, started, status: cycleOutcome, reflectionStatus, lintStatus });
+  return finishCycle({ input, logger, cycleId, started, status: cycleOutcome, reflectionStatus, lintStatus });
 }
 
 /**
  * The ONE way out of `runCycle`, success or throw: snapshot the artefacts
- * (AWAITED, so the report's decomposition/verification sections find the
- * copied work-items + demo dirs), write `cycle.end`, then the best-effort
- * report — a failed report write never fails the cycle.
+ * (AWAITED: the worktree may be cleaned up once this returns), then write `cycle.end`.
  */
 async function finishCycle(a: {
-  input: CycleInput; logger: EventLogger; logsRoot: string; cycleId: string; started: number;
+  input: CycleInput; logger: EventLogger; cycleId: string; started: number;
   status: CycleResult['status']; reflectionStatus: ReflectionStatus; lintStatus: LintStatus; endMetadata?: Record<string, unknown>;
 }): Promise<CycleResult> {
   await snapshotCycleArtefacts(a.input, a.cycleId).catch(() => { /* best-effort */ });
@@ -369,14 +366,13 @@ async function finishCycle(a: {
     input_refs: [a.input.manifestPath], output_refs: [a.logger.logFilePath], duration_ms: result.duration_ms, message: 'cycle.end',
     metadata: { status: result.status, reflection_status: result.reflection_status, lint_status: result.lint_status, ...a.endMetadata },
   });
-  writeCycleReportSafely(a.cycleId, a.logsRoot);
   return result;
 }
 
 /**
  * Snapshot ephemeral cycle artefacts from the worktree to durable
  * `_logs/<cycleId>/` paths so they survive `worktree.cleanup()` and are
- * available for the cycle report (and re-generation later).
+ * available to the run model, the bridge and a later resume.
  *
  * Best-effort: missing dirs are skipped silently, copy failures are
  * surfaced via the returned promise rejection so the caller can decide
@@ -390,8 +386,8 @@ export async function snapshotCycleArtefacts(
   const cycleLogDir = resolve(logsRoot, cycleId);
   if (!existsSync(cycleLogDir)) mkdirSync(cycleLogDir, { recursive: true });
 
-  // Work-item specs: the PM's output, valuable evidence for the report's
-  // "How the system decomposed it" section.
+  // Work-item specs: the PM's output, read by the run page, the roadmap and a
+  // resumed develop run.
   const wiSrc = resolve(input.worktreePath, '.forge', 'work-items');
   if (existsSync(wiSrc)) {
     const wiDst = resolve(cycleLogDir, 'work-items-snapshot');
@@ -439,22 +435,6 @@ export async function snapshotCycleArtefacts(
   if (existsSync(prSrc)) {
     mkdirSync(artifactsDst, { recursive: true });
     cpSync(prSrc, resolve(artifactsDst, 'pr-description.md'), { force: true });
-  }
-}
-
-/**
- * Best-effort report write at end of cycle. Catches all errors so a failure
- * to render the report (missing data, malformed event log, etc.) cannot
- * fail the cycle itself — the merge has already happened by the time we
- * reach this point.
- */
-function writeCycleReportSafely(cycleId: string, logsRoot: string): void {
-  try {
-    writeCycleReport({ cycleId, logsRoot });
-  } catch (err) {
-    process.stderr.write(
-      `[cycle-report] failed to write report for ${cycleId}: ${err instanceof Error ? err.message : String(err)}\n`,
-    );
   }
 }
 

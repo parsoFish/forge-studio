@@ -85,7 +85,7 @@ function developFlow(): Flow {
     goal: 'Build the initiative.',
     nodes: [
       { id: 'dev', agent: 'developer-ralph' },
-      { id: 'integrate', agent: 'demo-agent', resumable: true },
+      { id: 'integrate', agent: 'demo-agent' },
     ],
     edges: [],
     triggers: [],

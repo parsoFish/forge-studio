@@ -55,7 +55,7 @@ const CHARTER_MODULES = [
   'apps/forge/ui-bridge.ts', 'packages/flows/metrics.ts', 'packages/projects/contract-stages.ts', 'apps/forge/agent-run.ts', 'packages/sessions/kinds/architect-plan.ts',
   'packages/sessions/interactive-session.ts', 'packages/sessions/interactive-finalizers.ts', 'packages/sessions/interactive-runner.ts',
   'packages/sessions/kinds/architect.ts', 'packages/sessions/kinds/instructions.ts',
-  'packages/sessions/kinds/project-brain.ts', 'packages/sessions/kinds/demo-builder.ts', 'packages/sessions/kinds/demo-generate.ts',
+  'packages/sessions/kinds/demo-builder.ts', 'packages/sessions/kinds/demo-generate.ts',
   'packages/projects/project-config.ts', // SEC-04 blind-spot #b: the delegated config loader
   'packages/library/studio/skill-install.ts', 'packages/library/studio/skill-package.ts', 'packages/library/studio/skill-trust.ts', 'packages/library/bridge-studio-authoring-hook.ts', 'packages/library/bridge-studio-authoring-template.ts',
   'packages/library/studio/community-install.ts', 'packages/library/studio/community-index.ts',
@@ -868,7 +868,6 @@ test('G6 (RED): cli/bridge-recovery.ts — a REAL bridge route module with renam
   // outside it, because its basename is `bridge-recovery`, not `bridge-studio`.
   const mods = targetModules();
   assert.ok(mods.includes('packages/flows/bridge-recovery.ts'), 'the recovery routes must be dataflow-linted');
-  assert.ok(mods.includes('packages/flows/bridge-hooks.ts'), 'the hooks routes must be dataflow-linted');
 });
 
 test('G7: the sweep is LIVE and disjoint from the declared surface (false-negative discipline, C2 for the second tier)', () => {

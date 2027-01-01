@@ -49,7 +49,7 @@
  */
 
 // --- config: `.forge/project.json`, the agent-instruction file ------------
-export { loadProjectConfig, readAgentInstructionsFile, resolveProjectIdForRepo, PROJECT_CONFIG_REL_PATH } from './project-config.ts';
+export { loadProjectConfig, readAgentInstructionsFile, PROJECT_CONFIG_REL_PATH } from './project-config.ts';
 export type { ProjectConfig, AcceptanceGateConfig } from './project-config.ts';
 export { parseDemoMeans, isOwnServerPath, DEMO_EVIDENCE_FORMS, type DemoMeans, type DemoEvidenceForm } from './demo-means.ts';
 export { allowedDemoMeans, validateDemoPlan, NARRATIVE_MAX_WORDS, type AllowedDemoMeans, type DemoPlan, type DemoPlanCheckpoint, type DemoPlanResult } from './demo-plan.ts';
@@ -104,7 +104,6 @@ export { deriveGateRecipe, renderGateRecipeBlock } from './gate-recipes.ts';
 export { scaffoldContractArtifacts } from './project-contract-scaffold.ts';
 export { demoProcessChanged } from './bridge-studio-project-onboard.ts';
 export { loadProjectsWithMeta } from './project-roster.ts';
-export { cmdProjectMigrate } from './project-migrate.ts';
 
 // --- the HTTP route table ---------------------------------------------------
-export { projectsRoutes, type ProjectsRouteDeps } from './routes.ts';
+export { projectsRoutes } from './routes.ts';

@@ -11,7 +11,6 @@ composition:
   mcps: []
   guards: [event-log, cost-guard, stall-watchdog, scratch-strip]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: ralph
@@ -22,10 +21,7 @@ runtime:
 # class-profiles.ts) but the mechanism is unchanged.
 fanout:
   drivingArtifact: work-items
-  isolation: worktree
   concurrencyCap: 1
-  perItemGate: item-declared
-brainAccess: advisory
 interactivity: Fully autonomous; never blocks on the operator.
 allowed-tools: [Read, Write, Edit, MultiEdit, Bash, Grep, Glob]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Task, Agent]

@@ -8,7 +8,6 @@ import type { AuthoringSessionPort } from '@forge/library';
 import type { ServerResponse } from 'node:http';
 
 import { sendJson, guardedReadFile, guardedWriteFile, type StudioContext } from '@forge/kernel';
-import type { approveKbCleanup } from '@forge/knowledge';
 import type { SessionKindDescriptor } from './studio/session-kinds.ts';
 import type { SessionAffordance, SessionAffordanceKind } from './studio/session-kinds-affordances.ts';
 import { guardedWriteSessionStatus } from './session-status-io.ts';
@@ -44,7 +43,7 @@ export function unhandledAffordanceBody(kind: SessionAffordanceKind, error: stri
 /** The subset of `SpawnableAgentId` (`apps/forge/ui-bridge.ts`) this route ever
  *  spawns a turn for — never `architect` (no writable affordance) or
  *  `project-brain` (no verdict/question-form row in its panel). W7-C2: the
- *  generic-spine kinds (`authoring`/`kb-cleanup`) joined for the REVISE
+ *  generic-spine kind (`authoring`) joined for the REVISE
  *  verdict, which sends the session back to its agent phase through the SAME
  *  detached `spawnAgentTurn` their own start routes use (authoring's APPROVE
  *  still runs its turn INSIDE `runFinalize`, unchanged). The architect's
@@ -52,7 +51,7 @@ export function unhandledAffordanceBody(kind: SessionAffordanceKind, error: stri
  *  architect has no generic writable affordance" and
  *  `packages/sessions/tests/contract/architect-affordance-exclusion.test.ts`, which reds either
  *  way it is undone. */
-export type LegacySpawnableAgentId = 'instructions' | 'demo-builder' | 'authoring' | 'kb-cleanup';
+export type LegacySpawnableAgentId = 'instructions' | 'demo-builder' | 'authoring';
 
 /**
  * What this dispatch needs from the bridge it runs on.
@@ -69,9 +68,7 @@ export type AffordanceRouteContext = StudioContext & {
    *  host owns request policy (the 1 MiB cap, CSRF); this package never
    *  reaches into `cli/` for a body reader. */
   readBody: () => Promise<unknown>;
-  /** `cli/dry-bridge.ts`'s turn marker, injected for the same reason
-   *  `spawnAgentTurn` is: host machinery, and its kernel move is only
-   *  half-done (see `SessionHostSurface`'s own note). */
+  /** The dry bridge's turn marker, injected from the host like `spawnAgentTurn`. */
   dryBridgeAgentTurnMarker: (logsRoot: string, route: string, sessionId: string) => Record<string, unknown>;
   authoringSession: AuthoringSessionPort;
   /** Injected from `apps/forge/ui-bridge.ts` — see this file's header for why this
@@ -90,12 +87,6 @@ export type AffordanceRouteContext = StudioContext & {
   /** The SPAWN half: assumes `claimAgentTurnSlot` already secured the slot
    *  (or made the claim moot under dry-bridge/no-spawn) — NEVER claims again. */
   spawnClaimedAgentTurn: (forgeRoot: string, agentId: LegacySpawnableAgentId, project: string, sessionId: string) => SpawnTurnOutcome;
-  /** M4 ruling 86 — the real brain-fix turn, injected like `spawnAgentTurn`:
-   *  knowledge declares the port (rank 2), sessions implements it (rank 4),
-   *  the binding is at the assembly. DERIVED from `approveKbCleanup`'s own
-   *  parameter, not imported: naming the port type would mint a fresh
-   *  `cli/ -> packages/knowledge` row for a type this file already reaches. */
-  runFixTurn: NonNullable<Parameters<typeof approveKbCleanup>[3]>['runFixTurn'];
   /** W7-C2 T1 review (A12) — the ONE per-kind live-refresh seam, the SAME
    *  mapping `handleSessionCancelRoute` is already injected with
    *  (apps/forge/ui-bridge.ts). Replaces the two hand-kept
@@ -265,9 +256,8 @@ export function answersCapReason(answers: readonly { question: string; answer: s
 // `POST /api/instructions/brief`, `apps/forge/ui-bridge.ts:3310`), a parity gap
 // this batch has otherwise been careful to close. ONE shared helper (not
 // four repeated `...dryBridgeAgentTurnMarker(...)` call sites) — `route` is
-// a fixed, literal identifier for this generic dispatch point (mirrors
-// `BRIDGE_ROUTE_CLASSIFICATION`'s own `:id`-style placeholder convention,
-// `cli/dry-bridge.ts` — documentation, not a router pattern), never the
+// a fixed, literal identifier for this generic dispatch point
+// (documentation, not a router pattern), never the
 // bespoke route name a given call happens to mirror, so the emitted
 // `dry-bridge.skip` event names what ACTUALLY handled the request.
 // ---------------------------------------------------------------------------
@@ -288,9 +278,8 @@ export function affordanceDryBridgeMarker(ctx: AffordanceRouteContext, sessionId
 // from the phase table, never a hand-kept per-kind map: the drafting phase
 // is the `step: agent` row whose own `next` lands on the verdict row this
 // affordance was derived from (instructions drafting→awaiting-verdict, demo
-// generating→awaiting-review, authoring analyzing→awaiting-review,
-// kb-cleanup drafting→awaiting-approval — all four real tables have exactly
-// one). No such row ⇒ 501, fail LOUD — a yaml row declaring `revise` with no
+// generating→awaiting-review, authoring analyzing→awaiting-review — each
+// of those three tables has exactly one). No such row ⇒ 501, fail LOUD — a yaml row declaring `revise` with no
 // agent producer to re-run is authored-data-with-no-consumer, never guessed
 // around.
 //
@@ -311,7 +300,6 @@ export function reviseSpawnAgentId(descriptorId: string): LegacySpawnableAgentId
     case 'instructions': return 'instructions';
     case 'demo': return 'demo-builder';
     case 'authoring': return 'authoring';
-    case 'kb-cleanup': return 'kb-cleanup';
     default: return null;
   }
 }

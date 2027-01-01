@@ -6,10 +6,10 @@
  *
  * Drives the REAL bridge (`startBridge`) against real on-disk session
  * fixtures seeded directly (never through a route) — mirrors
- * `packages/sessions/bridge-studio-sessions.test.ts` / `apps/forge/tests/integration/bridge-studio-authoring.test.ts`
- * / `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts`'s own idioms, reusing their fixture
+ * `packages/sessions/bridge-studio-sessions.test.ts` / `apps/forge/tests/integration/bridge-studio-authoring.test.ts`'s
+ * own idioms, reusing their fixture
  * shapes exactly (real, checked-in `studio/session-kinds.yaml`; real
- * `brain/<kb>/kb.yaml` for kb-cleanup's drain).
+ * `brain/<kb>/kb.yaml` for kb-cleanup).
  *
  * Coverage map (task brief §4 "security tests" + the table-test brief):
  *   - traversal sessionIds (literal .., percent-encoded, absolute-shaped) -> 404, no echo
@@ -20,14 +20,11 @@
  *   - onboarding / architect derive NO writable affordances -> 409 on any affordance id
  *   - (adversarial-review round) a symlinked session dir (the [project,
  *     kindDir, sessionId] leaf itself) -> 404, no write, no leak
- *   - (adversarial-review round) two CONCURRENT verdict-approve POSTs
- *     against the SAME kb-cleanup session -> exactly one 200 + one 409,
- *     exactly one _brainfix-<runId> log dir (the atomic-claim fix)
  *   - (adversarial-review round) answers[] count/size caps -> 400
  *   - (adversarial-review round) a structural pin that this file makes zero
  *     raw fs sink calls (kind/affordanceId never reach one directly)
  *   - per-kind table: instructions (answer + verdict), demo (verdict), kb-cleanup
- *     (verdict approve), authoring (verdict approve -> finalize)
+ *     (verdict approve refused without a draft, reject), authoring (verdict approve -> finalize)
  *   - parity: the generic verdict write reaches the IDENTICAL phase the bespoke
  *     per-kind route reaches, for instructions / demo / kb-cleanup
  *   - noop-phase discipline: a rejected call (409/422) never advances phase —
@@ -73,7 +70,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'projects'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   // The REAL, checked-in session-kinds.yaml — byte-for-byte, mirrors
   // bridge-studio-authoring.test.ts's own "design call #1".
@@ -137,8 +134,7 @@ async function postJson(url: string, body: unknown): Promise<Response> {
  *  literal ".." path segment away BEFORE the request ever leaves the
  *  process, so the server-side guard for that shape can only be exercised
  *  via a client that performs NO normalization. Node's low-level
- *  `http.request({ path })` places `path` directly on the request line —
- *  mirrors `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts`'s own `rawPost` exactly. */
+ *  `http.request({ path })` places `path` directly on the request line. */
 function rawPost(rawPath: string, bodyText = '{}'): Promise<{ status: number; text: string }> {
   return new Promise((resolvePromise, reject) => {
     const u = new URL(bridgeUrl);
@@ -523,10 +519,10 @@ test('TBL-demo-3: verdict reject at awaiting-review -> 200, phase -> abandoned',
 });
 
 // ===========================================================================
-// TABLE TEST — kb-cleanup (verdict: approve -> apply; reject unsupported)
+// TABLE TEST — kb-cleanup (verdict: approve applies a parked draft; reject)
 // ===========================================================================
 
-test('TBL-kbcleanup-1: verdict approve at awaiting-approval -> 200, phase -> applied, runId returned', async () => {
+test('TBL-kbcleanup-1: verdict approve at awaiting-approval on a session that carries no draft -> 422 named, phase unchanged, nothing queued', async () => {
   const kbId = 'w6b4-cleanup-kb-1';
   writeKb(kbId, '{ kind: unique }');
   const project = `${KB_SEEDING_ANCHOR_PREFIX}${kbId}`;
@@ -535,12 +531,13 @@ test('TBL-kbcleanup-1: verdict approve at awaiting-approval -> 200, phase -> app
     session_id: sessionId, project, phase: 'awaiting-approval', kb_id: kbId, kb_binding: { kind: 'unique' }, findings: [],
   });
   const res = await postJson(affordanceUrl('kb-cleanup', sessionId, 'awaiting-approval-verdict'), { project, verdict: 'approve' });
-  const text = await res.text();
-  assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
-  const body = JSON.parse(text) as { ok: boolean; runId: string };
-  assert.equal(body.ok, true);
-  assert.ok(body.runId && body.runId.startsWith(kbId), `expected runId to start with the kbId, got: ${body.runId}`);
-  assert.equal(readPhase(sessionDir), 'applied');
+  const body = (await res.json()) as { error: string };
+  assert.equal(res.status, 422, `expected 422, got ${res.status}: ${JSON.stringify(body)}`);
+  assert.match(body.error, /draft_apply/);
+  assert.equal(readPhase(sessionDir), 'awaiting-approval', 'a refused approve must not claim the session');
+  const logsDir = join(forgeRoot, '_logs');
+  const runDirs = existsSync(logsDir) ? readdirSync(logsDir).filter((d) => d.startsWith(`_brainfix-${kbId}-`)) : [];
+  assert.deepEqual(runDirs, [], 'no fix run is started for a session with nothing to apply');
 });
 
 test('TBL-kbcleanup-2: verdict reject at awaiting-approval -> 200, phase -> rejected (W7-C2: the yaml row now declares the three-way gate; the old approve-only 422 is gone)', async () => {
@@ -554,10 +551,8 @@ test('TBL-kbcleanup-2: verdict reject at awaiting-approval -> 200, phase -> reje
   const res = await postJson(affordanceUrl('kb-cleanup', sessionId, 'awaiting-approval-verdict'), { project, verdict: 'reject' });
   const text = await res.text();
   assert.equal(res.status, 200, `expected 200, got ${res.status}: ${text}`);
-  // W6-B6 post-merge review discipline unchanged: the gate is still driven
-  // by the SAME derived meta.verdicts the yaml row declares — the row itself
-  // now says [approve, revise, reject] (sessions-kinds-23: a plan the
-  // operator does not want needs an exit), so reject lands on the terminal
+  // The gate is driven by the SAME derived meta.verdicts the yaml row
+  // declares — [approve, reject] — so reject lands on the terminal
   // `rejected` row rather than 422ing.
   assert.equal(readPhase(sessionDir), 'rejected');
 });
@@ -692,10 +687,10 @@ test('W6-B9 (reviewer finding on W6-B8) TBL-authoring-6: neither SKILL.md nor ho
 // awaiting-review-verdict — the ONLY route the UI's Approve button calls)
 // 409'd forever, because `deriveAuthoringPackageKind` only ever recognised
 // two of the three drafted-package shapes. The dedicated
-// `POST /api/studio/authoring/finalize` route (bridge-studio-authoring.ts)
-// already understood `kind:'template'` — WI3's own suite there is green —
-// which is exactly why the gap was invisible: nothing exercised the SAME
-// claim through the route the operator actually uses.
+// finalize route (since deleted) already understood `kind:'template'` and
+// WI3's own suite drove that route, which is exactly why the gap was
+// invisible: nothing exercised the SAME claim through the route the operator
+// actually uses.
 // ===========================================================================
 
 test('TBL-authoring-7 (W8-B4 FIX-1, reviewer repro): verdict approve with a staged template.md (no SKILL.md/hook.yaml) at awaiting-review -> 200 via the SAME generic verdict route the Approve button calls, never 409; installs into studio/artifact-templates/<id>.md', async () => {
@@ -806,37 +801,8 @@ test('UNHANDLED-2: a valid, currently-derived next-turn affordance -> 501 Unhand
 });
 
 // ===========================================================================
-// PARITY — the generic verdict write reaches the SAME phase the bespoke
-// per-kind route reaches, for an equivalent sibling session
-// ===========================================================================
-
-// There is no `PARITY-instructions` or `PARITY-demo-brief` test: neither
-// `/api/instructions/verdict` nor `/api/demo-builder/brief` has a bespoke
-// route to compare the generic twin against (row 206 sweep,
-// forge-8vfn.8.5.56 — neither has a forge-ui caller). The TABLE TESTS above
-// pin each generic route's own behaviour directly. `PARITY-demo` below
-// covers the one case with a bespoke route still called from forge-ui:
-// `/api/demo-builder/lock`.
-
-test('PARITY-demo: generic verdict-approve and the bespoke /api/demo-builder/lock route reach the SAME phase', async () => {
-  const project = 'paritydemo';
-  const bespokeId = freshSessionId();
-  const genericId = freshSessionId();
-  const bespokeDir = seedSession(project, '_demo', bespokeId, { session_id: bespokeId, project, project_repo_path: '', phase: 'awaiting-review', iteration: 1 });
-  const genericDir = seedSession(project, '_demo', genericId, { session_id: genericId, project, project_repo_path: '', phase: 'awaiting-review', iteration: 1 });
-
-  const bespokeRes = await postJson(`${bridgeUrl}/api/demo-builder/lock`, { project, sessionId: bespokeId });
-  assert.equal(bespokeRes.status, 200);
-  const genericRes = await postJson(affordanceUrl('demo', genericId, 'awaiting-review-verdict'), { project, verdict: 'approve' });
-  assert.equal(genericRes.status, 200);
-
-  assert.equal(readPhase(bespokeDir), readPhase(genericDir));
-  assert.equal(readPhase(genericDir), 'locking');
-});
-
-// ===========================================================================
-// noop-phase discipline — an approve on a noop row advances EXACTLY like the
-// bespoke route did; nothing else ever advances it
+// noop-phase discipline — only an accepted verdict write advances a noop row;
+// nothing else ever does
 // ===========================================================================
 
 test('NOOP-1: a session at a noop phase (awaiting-approval) stays there under repeated GETs — the phase only ever advances via the accepted verdict write', async () => {
@@ -852,9 +818,9 @@ test('NOOP-1: a session at a noop phase (awaiting-approval) stays there under re
     assert.equal(readPhase(sessionDir), 'awaiting-approval', 'a read-only GET must never advance a noop phase');
   }
 
-  const res = await postJson(affordanceUrl('kb-cleanup', sessionId, 'awaiting-approval-verdict'), { project, verdict: 'approve' });
+  const res = await postJson(affordanceUrl('kb-cleanup', sessionId, 'awaiting-approval-verdict'), { project, verdict: 'reject' });
   assert.equal(res.status, 200);
-  assert.equal(readPhase(sessionDir), 'applied', 'only the accepted verdict write advances a noop phase');
+  assert.equal(readPhase(sessionDir), 'rejected', 'only the accepted verdict write advances a noop phase');
 });
 
 // ===========================================================================
@@ -900,42 +866,6 @@ test('SEC-SYMLINK: the session dir itself is a SYMLINK (not a real directory) po
   const victimStatus = JSON.parse(readFileSync(join(victimDir, 'status.json'), 'utf8')) as { phase: string; prompt: string };
   assert.equal(victimStatus.phase, 'awaiting-verdict', 'a blocked symlink escape must never write through to the victim session');
   assert.equal(victimStatus.prompt, SECRET, 'the victim session content must be byte-unchanged');
-});
-
-test('RACE-1 (W6-B4 adversarial-review fix): two CONCURRENT verdict-approve POSTs against the SAME kb-cleanup session -> exactly one 200 + one 409, exactly one _brainfix-<runId> log dir, phase ends at "applied" (never stuck at "applying")', async () => {
-  const kbId = 'w6b4-race-kb';
-  writeKb(kbId, '{ kind: unique }');
-  const project = `${KB_SEEDING_ANCHOR_PREFIX}${kbId}`;
-  const sessionId = freshSessionId();
-  const sessionDir = seedSession(project, '_kb-cleanup', sessionId, {
-    session_id: sessionId, project, phase: 'awaiting-approval', kb_id: kbId, kb_binding: { kind: 'unique' }, findings: [],
-  });
-
-  const [resA, resB] = await Promise.all([
-    postJson(affordanceUrl('kb-cleanup', sessionId, 'awaiting-approval-verdict'), { project, verdict: 'approve' }),
-    postJson(affordanceUrl('kb-cleanup', sessionId, 'awaiting-approval-verdict'), { project, verdict: 'approve' }),
-  ]);
-  const [textA, textB] = await Promise.all([resA.text(), resB.text()]);
-  const statuses = [resA.status, resB.status].sort((a, b) => a - b);
-  assert.deepEqual(
-    statuses,
-    [200, 409],
-    `expected exactly ONE 200 and ONE 409 for two concurrent approves against the SAME session, got ${JSON.stringify([resA.status, resB.status])} (bodies: ${textA} / ${textB})`,
-  );
-  assert.equal(readPhase(sessionDir), 'applied', 'the session must end at "applied" — never left stuck at the transient "applying" claim phase');
-
-  // Exactly ONE drain actually ran — the pre-fix repro produced two
-  // independent runBrainConsolidateNow runs (two distinct runIds, two
-  // _brainfix-<runId> log dirs) for what should be ONE approved action.
-  const logsDir = join(forgeRoot, '_logs');
-  const brainfixDirs = existsSync(logsDir)
-    ? readdirSync(logsDir).filter((d) => d.startsWith(`_brainfix-${kbId}-consolidate-`))
-    : [];
-  assert.equal(
-    brainfixDirs.length,
-    1,
-    `expected exactly ONE _brainfix-<runId> log dir for two concurrent approves against the same session, got ${brainfixDirs.length}: ${JSON.stringify(brainfixDirs)}`,
-  );
 });
 
 test('HARDEN-1: answers[] with more than 64 entries -> 400 naming the cap, nothing written', async () => {

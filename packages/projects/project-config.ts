@@ -17,37 +17,20 @@
  *
  * This file is the BARREL of a concern split (it grew past the 800-line
  * baseline cap): `loadProjectConfig`, `readAgentInstructionsFile` and
- * `resolveProjectIdForRepo` stay here (moving `resolveProjectIdForRepo` would
- * create a literal circular import with `loadProjectConfig`, which it calls in
- * a loop). `validateProjectConfig` and its one cross-package field parser,
- * `parseRepo`, ALSO stay here rather than moving to `project-config-validate.ts`
- * with the rest of the field parsers: moving `validateProjectConfig` out (so
- * it could call a validate.ts-resident `parseRepo`) would create a real
- * barrel↔validate.ts import cycle (the barrel already needs
- * `validateProjectConfig` for `loadProjectConfig`). `parseRepo`'s own
- * `REPO_RE` dependency no longer constrains this split either way: `REPO_RE`
- * is the `@forge/contracts` SSOT (pure transfer, forge-8vfn M7-E boundary
- * fix — it was `@forge/flows/trigger-payload.ts` and this file's import of it
- * was a baselined `package-layer-order` violation; `@forge/contracts` sits
- * below every package, so importing it from here crosses no boundary at all).
- * Every symbol this file exported before the split is still exported
- * (directly or re-exported) from this same path. Siblings:
+ * `validateProjectConfig` stay here. Siblings:
  * `project-config-types.ts` (the `ProjectConfig` type family),
- * `project-config-validate.ts` (the other field parsers),
+ * `project-config-validate.ts` (the field parsers),
  * `project-config-sidecar.ts` (the `.forge/quality_gate_cmd` sidecar).
  */
 
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { guardedReadFile } from '@forge/kernel';
-import { REPO_RE } from '@forge/contracts';
-import { defaultConfigPath, discoverProjects, loadConfig, resolveProjectsDir } from '@forge/kernel';
 
 export type { DemoStep, DemoStepKind } from '@forge/contracts';
 export { DEMO_STEP_KINDS } from '@forge/contracts';
-export type { ReleaseStep, ReleaseConfig, BuildProcess } from '@forge/contracts';
+export type { ReleaseStep, ReleaseConfig } from '@forge/contracts';
 
 export type {
-  LoggingConfig,
   AcceptanceGateConfig,
   TestProcessLocal,
   TestProcessCi,
@@ -64,11 +47,9 @@ import { parseDemoMeans } from './demo-means.ts';
 import {
   parseAppType,
   parseArtifactRoot,
-  parseBuildProcess,
   parseDemoProcess,
   parseInstructions,
   parseKb,
-  parseLogging,
   parseNorthStar,
   parseReleaseProcess,
   parseSkills,
@@ -98,7 +79,7 @@ export function loadProjectConfig(projectRoot: string): ProjectConfig | null {
   // `<projectRoot>/.forge/project.json` path — LEAF INCLUDED — through the guard.
   // `projectRoot` is the TRUSTED root: the verdict send-back validates it with
   // isContainedProjectRepoPath BEFORE this call; contract-stages realpath-contains
-  // it; resolveProjectIdForRepo passes only discovered project dirs. `.forge` +
+  // it. `.forge` +
   // `project.json` ride as their OWN segments (split from the REL_PATH constant,
   // never a second hardcoded literal). A symlinked `.forge/project.json` leaf — or
   // a symlinked `.forge` dir — inside the blessed projectRoot fails the guard's
@@ -218,8 +199,6 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
     'standing_work_item_acs',
   );
 
-  const logging = parseLogging(obj.logging);
-
   // M2 optional fields
   const northStar = parseNorthStar(obj.northStar);
   const instructions = parseInstructions(obj.instructions);
@@ -229,8 +208,6 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
   const kb = parseKb(obj.kb);
   const artifactRoot = parseArtifactRoot(obj.artifactRoot);
   const releaseProcess = parseReleaseProcess(obj.releaseProcess);
-  const buildProcess = parseBuildProcess(obj.buildProcess);
-  const repo = parseRepo(obj.repo);
   const appType = parseAppType(obj.appType);
 
   return {
@@ -241,7 +218,6 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
     ...(ci_gate_unset_env ? { ci_gate_unset_env } : {}),
     ...(standing_work_item_acs ? { standing_work_item_acs } : {}),
     ...(acceptance_gate ? { acceptance_gate } : {}),
-    ...(logging ? { logging } : {}),
     ...(northStar !== undefined ? { northStar } : {}),
     ...(instructions !== undefined ? { instructions } : {}),
     ...(demoProcess !== undefined ? { demoProcess } : {}),
@@ -251,75 +227,5 @@ export function validateProjectConfig(raw: unknown): ProjectConfig {
     ...(artifactRoot !== undefined ? { artifactRoot } : {}),
     ...(appType !== undefined ? { appType } : {}),
     ...(releaseProcess !== undefined ? { releaseProcess } : {}),
-    ...(buildProcess !== undefined ? { buildProcess } : {}),
-    ...(repo !== undefined ? { repo } : {}),
   };
-}
-
-/**
- * Parse + validate the optional `repo` field ("owner/name"). Fail-closed:
- * present-but-malformed throws (mirrors every other project.json field —
- * silently ignoring or coercing a bad value would let a project THINK it is
- * wired to a repo it never validly declared). Validated by the SAME `REPO_RE`
- * `packages/flows/trigger-payload.ts` exports and payload extraction already
- * uses — never a second, hand-copied regex (R2-08-F3 anti-duplication rule).
- */
-function parseRepo(v: unknown): string | undefined {
-  if (v === undefined || v === null) return undefined;
-  if (typeof v !== 'string' || !REPO_RE.test(v)) {
-    throw new Error(
-      `project-config: repo must be a valid "owner/name" string matching ${REPO_RE} when present (got ${JSON.stringify(v)})`,
-    );
-  }
-  return v;
-}
-
-/**
- * R2-08-F3 (the crux) — resolve a webhook payload's `owner/repo` string to a
- * REAL project id from the enumeration (`discoverProjects` /
- * `normalizeProjectId`, `orchestrator/studio/registry.ts`) — NEVER the raw
- * payload string, never a raw/un-normalized directory name.
- *
- * Resolution is a pure IDENTITY match against each discovered project's
- * declared `repo:` (this module's own `loadProjectConfig`, so the SAME
- * `REPO_RE` validation `parseRepo` above already applied backs every
- * candidate). No auto-discover arm, no directory-name/tail fallback: an
- * undeclared `repo` can never match. Ambiguity — two projects declaring the
- * SAME repo — fails closed too (`null`), never an arbitrary
- * first/last-wins pick.
- *
- * CONTAINMENT: `repo` is compared, never propagated into a path. A malformed
- * `repo` (fails `REPO_RE`) is rejected BEFORE any directory scan even starts
- * — the untrusted string never reaches the filesystem in any form. The scan
- * itself only ever touches the REAL, already-enumerated project directories
- * `discoverProjects` returns (fixed, trusted roots); `repo` never becomes a
- * path segment anywhere in this function.
- *
- * Best-effort per project: a project whose `.forge/project.json` fails to
- * load (malformed, unrelated to `repo`) is skipped rather than crashing
- * resolution for an event about a DIFFERENT project — mirrors
- * `packages/flows/bridge-hooks.ts`'s `findWebhookTrigger` per-flow try/catch precedent.
- */
-export function resolveProjectIdForRepo(forgeRoot: string, repo: string): string | null {
-  if (!REPO_RE.test(repo)) return null;
-  const root = resolve(forgeRoot);
-  const projectsDir = resolveProjectsDir(root, loadConfig(defaultConfigPath(root)));
-  const discovered = discoverProjects(projectsDir, root);
-
-  let matchedId: string | null = null;
-  let matchCount = 0;
-  for (const proj of discovered) {
-    if (!proj.hasConfig) continue;
-    let cfg: ProjectConfig | null;
-    try {
-      cfg = loadProjectConfig(proj.absPath);
-    } catch {
-      continue; // a malformed sibling project must not break resolution for THIS event
-    }
-    if (cfg?.repo === repo) {
-      matchCount++;
-      matchedId = proj.id;
-    }
-  }
-  return matchCount === 1 ? matchedId : null;
 }

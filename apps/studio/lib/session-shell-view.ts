@@ -116,8 +116,6 @@ export type SessionShellReadyState = {
   /** S9 beat 8 — the session's own spend, as the route derived it. `null` =
    *  not recorded (no priced row in its log), never "cost nothing". */
   costUsd: number | null;
-  /** M6-A row 1 — the SDK the session runs under. */
-  sdk: string;
   /** W6-B8 — the payload's own `terminal` (server-derived, see session-
    *  client.ts), carried through UNCHANGED across a `selectStage` switch — a
    *  session-level fact (like `phase`), never a per-stage one. */
@@ -229,7 +227,10 @@ function emptyStageMessageFor(
 //   - turns exist  → a transcript is the honest way to read this session;
 //   - a `question-form` affordance is live → the operator is being asked to
 //     type right now, and the answer lands in the transcript, so the pane
-//     belongs even before the first turn exists;
+//     belongs even before the first turn exists. Live means the page renders
+//     a control for it: the caller passes no affordances for a kind whose own
+//     panel takes the operator's input (project-brain's brief form), because
+//     the derived question form is not on that page;
 //   - otherwise    → no transcript pane; the panel and the artifact stand on
 //     their own, and `reason` says why in the DOM rather than in prose the
 //     operator has to read.
@@ -308,7 +309,6 @@ function readyDataAttrs(input: {
   legacy: boolean;
   costUsd: number | null;
   ceiling: SessionCeiling | null;
-  sdk: string;
 }): SessionShellDataAttrs {
   return {
     'data-session-status': 'ready',
@@ -336,8 +336,6 @@ function readyDataAttrs(input: {
     ...(input.ceiling !== null
       ? { 'data-session-ceiling-usd': input.ceiling.usd.toFixed(2), 'data-session-ceiling-source': input.ceiling.source }
       : { 'data-session-ceiling-usd': 'none' }),
-    // M6-A row 1 / 418 — stated, not chosen; always present, like the tier.
-    'data-sdk': input.sdk,
     // W8-B3 (ON-5) — the derived pane set, in the DOM so a journey asserts
     // WHICH panes a kind renders instead of scraping the copy inside them.
     'data-session-panes': input.panes.ids.join(','),
@@ -361,13 +359,13 @@ export function sessionCeilingLine(ceiling: SessionCeiling | null): string {
     : `Session spend ceiling $${ceiling.usd.toFixed(2)} (${CEILING_SOURCE_LABEL[ceiling.source]})`;
 }
 
-function buildReadyState(payload: SessionShellPayload, stage: string): SessionShellReadyState {
+function buildReadyState(payload: SessionShellPayload, stage: string, rendersAffordances: boolean): SessionShellReadyState {
   const turns = turnsForStage(payload.turns, stage);
   const artifactKind = payload.artifact.kind;
   const stageSelectorVisible = payload.stages.length > 1;
   const panes = deriveSessionPanes({
     allTurns: payload.turns,
-    affordances: payload.affordances,
+    affordances: rendersAffordances ? payload.affordances : [],
     transcriptError: payload.transcriptError,
     transcriptSources: payload.transcriptSources,
     legacy: payload.legacy,
@@ -392,7 +390,6 @@ function buildReadyState(payload: SessionShellPayload, stage: string): SessionSh
     affordances: payload.affordances,
     modelTier: payload.modelTier,
     costUsd: payload.costUsd,
-    sdk: payload.sdk,
     terminal: payload.terminal,
     legacy: payload.legacy,
     transcriptSources: [...payload.transcriptSources],
@@ -412,15 +409,19 @@ function buildReadyState(payload: SessionShellPayload, stage: string): SessionSh
       legacy: payload.legacy,
       costUsd: payload.costUsd,
       ceiling: payload.ceiling,
-      sdk: payload.sdk,
     }),
   };
 }
 
 /** Derives the initial ready state for a freshly-fetched session payload,
- *  selecting `defaultStage` (never `stages[0]` — AT-48). */
-export function sessionShellState(payload: SessionShellPayload): SessionShellReadyState {
-  return buildReadyState(payload, payload.defaultStage);
+ *  selecting `defaultStage` (never `stages[0]` — AT-48).
+ *
+ *  `rendersAffordances` says whether the page renders the payload's derived
+ *  affordances at all: the generic panel does, a kind with its own panel
+ *  (architect, project-brain) does not. It is read by the pane decision only
+ *  (`deriveSessionPanes`); `affordances` itself is carried through unchanged. */
+export function sessionShellState(payload: SessionShellPayload, rendersAffordances = true): SessionShellReadyState {
+  return buildReadyState(payload, payload.defaultStage, rendersAffordances);
 }
 
 export type SelectStageResult =
@@ -467,7 +468,6 @@ export function selectStage(state: SessionShellReadyState, stage: string): Selec
         // which stage of its transcript the operator is reading.
         costUsd: state.costUsd,
         ceiling: state.ceiling,
-        sdk: state.sdk,
       }),
     },
   };
@@ -485,12 +485,12 @@ export function selectStage(state: SessionShellReadyState, stage: string): Selec
  *  preserving the server's message VERBATIM — a 409 stage-conflict must
  *  reach the operator, never be smoothed into "no-session" or a generic
  *  message. */
-export function deriveSessionShellViewState(result: SessionShellFetchResult | null): SessionShellViewState {
+export function deriveSessionShellViewState(result: SessionShellFetchResult | null, rendersAffordances = true): SessionShellViewState {
   if (result === null) {
     return { status: 'loading', dataAttrs: { 'data-session-status': 'loading' } };
   }
   if (result.ok) {
-    return sessionShellState(result.payload);
+    return sessionShellState(result.payload, rendersAffordances);
   }
   if (result.errorKind === 'not-found') {
     return {

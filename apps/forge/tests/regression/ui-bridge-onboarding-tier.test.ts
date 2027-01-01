@@ -72,20 +72,3 @@ test('M6-A row 1: a modelTier OUTSIDE the skill-declared envelope is refused by 
   const body = JSON.parse(await res.text()) as { error: string };
   assert.match(body.error, /haiku/, 'the refusal must name the offending value');
 });
-
-test('M6-A row 1: an unknown sdk is refused by name; the agent\'s own declared sdk is accepted', async () => {
-  const bad = await fetch(`${url}/api/studio/onboarding/start`, {
-    method: 'POST', headers: CSRF,
-    body: JSON.stringify({ project: 'demoproj', sdk: 'not-a-real-sdk' }),
-  });
-  assert.equal(bad.status, 400, 'ruling 418: an unknown sdk is refused by name, never silently defaulted');
-  const badBody = JSON.parse(await bad.text()) as { error: string };
-  assert.match(badBody.error, /not-a-real-sdk/);
-  assert.match(badBody.error, /claude/, 'the refusal names the real allowed set, like resolveSessionModel\'s own contract');
-
-  const ok = await fetch(`${url}/api/studio/onboarding/start`, {
-    method: 'POST', headers: CSRF,
-    body: JSON.stringify({ project: 'demoproj', sdk: 'claude' }),
-  });
-  assert.equal(ok.status, 200, await ok.text());
-});

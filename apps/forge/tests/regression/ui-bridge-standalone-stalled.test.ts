@@ -63,7 +63,7 @@ before(async () => {
   for (const state of ['in-flight', 'done', 'failed', 'pending']) mkdirSync(join(forgeRoot, '_queue', state), { recursive: true });
   mkdirSync(logsRoot, { recursive: true });
   mkdirSync(join(forgeRoot, 'studio', 'flows'), { recursive: true });
-  writeFileSync(join(forgeRoot, 'studio', 'catalog.yaml'), ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'));
+  writeFileSync(join(forgeRoot, 'studio', 'catalog.yaml'), ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'));
 
   // A run with NO terminal marker, silent well past the stall ceiling, no
   // live turn.pid at all (a dead/absent pid).

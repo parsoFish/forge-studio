@@ -3,8 +3,7 @@
  * — the field-level validation concern behind the production
  * `project-config-validate.ts` parsers (`parseTestProcess`, `parseNorthStar`,
  * `parseInstructions`, `parseDemoProcess`, `parseSkills`, `parseKb`,
- * `parseArtifactRoot`, `parseReleaseProcess`, `parseBuildProcess`,
- * `parseLogging`, `optionalArgv`) plus the
+ * `parseArtifactRoot`, `parseReleaseProcess`, `optionalArgv`) plus the
  * derived flat-accessor equality and the flat-gate-key migration rejection
  * that `validateProjectConfig` itself owns (see project-config.ts's header —
  * that function stays in the BARREL to avoid a circular import, but every
@@ -19,8 +18,7 @@
  * scripts/baselines/file-size.json / scripts/check-file-size.mjs. Siblings:
  * project-config.test.ts (the barrel — load-path mechanics,
  * `readAgentInstructionsFile`, `PROJECT_CONFIG_REL_PATH`),
- * project-config-sidecar.test.ts (the `.forge/quality_gate_cmd` interplay),
- * project-config-repo.test.ts (pre-existing — `repo:`/`REPO_RE`).
+ * project-config-sidecar.test.ts (the `.forge/quality_gate_cmd` interplay).
  *
  * No filesystem fixtures needed here — every case is a pure in-memory call.
  */
@@ -145,7 +143,7 @@ test('forge-mfv5.3.5: the retired testProcess.acceptance.required is REFUSED by 
             acceptance: { match: 'acceptancetests', required: value },
           },
         }),
-      /`testProcess\.acceptance\.required` is retired: whether an initiative must carry a live-acceptance work item is its change class's `acceptance` column \(D-35\) — run `forge project migrate <project-id>` to delete it/,
+      /`testProcess\.acceptance\.required` is retired: whether an initiative must carry a live-acceptance work item is its change class's `acceptance` column \(D-35\) — delete the key/,
     );
   }
 });

@@ -10,7 +10,7 @@ Three things live here, and the difference matters:
   `github:obra/superpowers`. Several items share one repo, so a repo fact has
   exactly one home and the item has no field to hold a divergent copy. Today
   every source row is `fetchedBy: seed` — hand-curated, never a verified live
-  signal from the upstream host; `forge community refresh` replaces that with
+  signal from the upstream host; a community refresh from Studio replaces that with
   `api:github` / `api:npm` / `api:mcp-registry` only for a source it genuinely
   got a 200 for. See `@forge/library`'s
   `loadCommunityRegistry`.

@@ -1,34 +1,34 @@
 'use client';
 
 /**
- * InitiativeDetail — the R4-13 roadmap DAG node's detail body, extracted from
- * `RoadmapNode` (RoadmapDag.tsx) as a PURE re-home (W6-RV-1, the
- * direction-agnostic first step toward the time-axis canvas, RV-2). Every
- * data-* attribute and the surrounding DOM shape are byte-identical to the
- * markup this replaces — see `lib/roadmap-dag-render.test.ts` (the AT4/AT5
- * cases plus the W6-RV-1 collapsed-card/badge-arithmetic block) for the pin;
- * there is no separate `initiative-detail-render.test.ts` file.
+ * InitiativeDetail — the detail body of one roadmap initiative, shown in the
+ * drawer beside the roadmap list (`RoadmapCanvas`: the component keeps the
+ * name of the canvas the list replaced). A card in the list is only the
+ * collapsed header; everything an operator reads or presses about one
+ * initiative is here. The pins are
+ * `apps/studio/tests/contract/roadmap-canvas-render.test.ts` and the three
+ * `InitiativeDetail.*.test.ts` files under `apps/studio/tests/regression/`.
  *
  * Deps line, blocked/blocked-until-planned locks, WI badges (via
  * `topoLevels`), the run dig-in (active + prior cycles), demo-builder link,
  * plan/start-development triggers, and the recovery region
- * (`data-section="recovery-detail"`) all live here. `RoadmapNode` now owns
- * only the click-to-toggle header + the default-collapsed uniform card; this
- * component owns everything that used to be `[data-node-detail]`'s children
- * — including the `[data-node-detail]` wrapper itself, so the caller only
- * has to pass `expanded` and does not have to re-implement the
- * always-mounted / display-toggled contract (AT5: the recovery-detail region
- * must never be reachable only through a click, or it silently vanishes from
- * a re-homed subtree).
+ * (`data-section="recovery-detail"`) all live here.
  *
- * W6-RV-2: hosted inside `RoadmapCanvas`'s push drawer now (always rendered
- * `expanded={true}` there — the canvas itself never inline-expands a card).
- * One small ADDITIVE change for the canvas world: `onDepJump`, when passed,
- * turns the "Depends on" line's ids into individually-clickable
- * `[data-dep-jump]` spans (the b-prime mock's dep-chip jump/pan behaviour) —
- * every existing data-* attribute and the rest of the DOM shape are
- * untouched; omitting the prop (no consumer does, post-RV-2) falls back to
- * the original plain-text join.
+ * This component owns the `[data-node-detail]` wrapper itself, so the
+ * caller only has to pass `expanded` and does not have to re-implement
+ * the always-mounted / display-toggled contract (AT5: the recovery-detail
+ * region must never be reachable only through a click, or it silently
+ * vanishes from a re-homed subtree).
+ *
+ * The drawer always renders it `expanded={true}`: the list never expands
+ * a card in place.
+ *
+ * `onDepJump`, when passed, turns the "Depends on" line's ids into
+ * individually-clickable `[data-dep-jump]` spans. In the roadmap a press
+ * selects that initiative's card and scrolls the list to it.
+ *
+ * Omitting the prop (no consumer does) falls back to the plain-text
+ * join of the ids.
  */
 
 import * as React from 'react';
@@ -59,6 +59,8 @@ export type InitiativeDetailProps = {
   dependsOnInitiatives: string[];
   blocked: boolean;
   blockedBy: string[];
+  /** The hard clauses the scheduler's refused claim named. */
+  blockedClauses?: string[];
   unplanned: boolean;
   wiLevels: TopoLevelResult<RoadmapWorkItem> | null;
   /**
@@ -115,6 +117,7 @@ export function InitiativeDetail({
   dependsOnInitiatives,
   blocked,
   blockedBy,
+  blockedClauses = [],
   unplanned,
   wiLevels,
   runCycleIds,
@@ -171,7 +174,7 @@ export function InitiativeDetail({
     void onRecoveryAction('abandon');
   }, [onRecoveryAction]);
   // Reviewer finding (MEDIUM): a dep-jump chip is a real interactive
-  // control (it selects + pans the canvas), not decorative text, so it
+  // control (it selects a card and scrolls to it), not decorative text, so it
   // needs the same activation contract a native <button> gets for free —
   // a bare <span onClick> is mouse/pointer-only and invisible to keyboard
   // navigation and screen readers.
@@ -216,6 +219,12 @@ export function InitiativeDetail({
       {blocked && (
         <div data-section="initiative-blocked" style={{ fontSize: 11, color: 'var(--amber, #d29922)' }}>
           Blocked by: {blockedBy.join(', ')}
+        </div>
+      )}
+
+      {blockedClauses.length > 0 && (
+        <div style={{ fontSize: 11, color: 'var(--amber, #d29922)' }}>
+          {`Not contract-ready: ${blockedClauses.join(', ')}. Fix the project contract.`}
         </div>
       )}
 

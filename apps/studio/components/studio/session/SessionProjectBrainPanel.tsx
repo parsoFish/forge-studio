@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 
 import { projectBrainBrief, projectBrainApprove, projectBrainRevise, projectBrainAbandon, type ProjectBrainSession, type EventLogEntry } from '@/lib/bridge-client';
 import { disabledAttrs } from '@/lib/disabled-reason';
-import { ActivityLog } from '@/components/studio/ActivityLog';
+import { LiveLog } from '@/components/studio/LiveLog';
+import { activityEvents, deriveLogLine } from '@/lib/run-log-line';
 import { ProvenanceStrip } from '@/components/studio/session/ProvenanceStrip';
 
 // ---------------------------------------------------------------------------
@@ -18,14 +19,14 @@ import { ProvenanceStrip } from '@/components/studio/session/ProvenanceStrip';
 // for visual uniformity.
 //
 // W8-B3 (sessions-kinds-R02) — project-brain was the ONLY one of the eight
-// session kinds with NO activity drawer and NO provenance strip. The events
+// session kinds with NO activity log and NO provenance strip. The events
 // were being SERVED the whole time (`GET /api/events/_project-brain-<sid>`
 // returned 35 rows against a live session) and the page already subscribes to
 // them; nothing rendered them. So the kind that runs longest with no
 // intermediate output — "Reading the project and authoring themes… this can
 // take a minute." was the entire page — was also the only one with no window
 // into whether anything was happening. Both now render from the SAME shared
-// components every other kind uses (`ActivityLog`, `ProvenanceStrip`), never a
+// components every other kind uses (`LiveLog`, `ProvenanceStrip`), never a
 // second local copy.
 //
 // W7-C2 (sessions-kinds-21/22):
@@ -59,7 +60,7 @@ export function SessionProjectBrainPanel({
   onRefresh: () => void;
   /** W8-B3 (sessions-kinds-R02) — this session's live event stream, the SAME
    *  `useCycleEvents(cycleId)` feed the page already computes for every other
-   *  kind. Defaulted so a DOM-pin test that predates the drawer still renders;
+   *  kind. Defaulted so a DOM-pin test that predates the log still renders;
    *  the real page always passes it. */
   events?: EventLogEntry[];
   /** The shell payload's phase — shown only in the provenance strip. Optional
@@ -69,7 +70,7 @@ export function SessionProjectBrainPanel({
   /** The session's kickoff-selected tier, or null when none was recorded. */
   modelTier?: string | null;
   /** The shell payload's server-derived `terminal` — the ONE gate for the
-   *  activity drawer, identical to `SessionInteractivePanel`'s: a settled
+   *  activity log, identical to `SessionInteractivePanel`'s: a settled
    *  session has nothing left to watch work. */
   terminal?: boolean;
 }): JSX.Element {
@@ -268,10 +269,10 @@ export function SessionProjectBrainPanel({
           Session abandoned.
         </div>
       )}
-      {/* W8-B3 (sessions-kinds-R02) — the activity drawer, gated exactly the
+      {/* W8-B3 (sessions-kinds-R02) — the activity log, gated exactly the
           way SessionInteractivePanel gates its own: only while the session is
           not terminal, because a settled session has nothing left to watch. */}
-      {!terminal && <ActivityLog label="project-brain activity" events={events} phaseLabel={phase ?? session.phase} phaseActive />}
+      {!terminal && <LiveLog label="project-brain activity" lines={activityEvents(events).map(deriveLogLine)} />}
     </div>
   );
 }

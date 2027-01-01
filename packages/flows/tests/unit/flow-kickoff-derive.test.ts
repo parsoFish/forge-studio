@@ -42,8 +42,7 @@ function makeAgentDef(overrides: Partial<AgentDefinition> = {}): AgentDefinition
     description: 'An agent.',
     purpose: 'Do things.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -65,7 +64,7 @@ const AGENTS: ReadonlyMap<string, AgentDefinition> = new Map([
     makeAgentDef({
       slug: 'developer-ralph',
       name: 'Developer (Ralph)',
-      fanout: { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1, perItemGate: 'item-declared' },
+      fanout: { drivingArtifact: 'work-items', concurrencyCap: 1 },
     }),
   ],
 ]);

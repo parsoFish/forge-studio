@@ -4,4 +4,3 @@ binding:
   kind: project
   ref: trafficGame
 desc: Per-project brain for trafficGame — themes the reflector distils from each cycle (SPEC §4, central forge-owned).
-backend: filesystem

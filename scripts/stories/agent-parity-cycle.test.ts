@@ -239,7 +239,7 @@ describe('wiring — the deferred final attempt is judged AFTER the serve stop, 
     const releaseAt = s.lastIndexOf('await release();');
     assert.ok(stopAt > 0 && judgeAt > stopAt && releaseAt > judgeAt, `order stop ${stopAt} < judge ${judgeAt} < release ${releaseAt}`);
     assert.match(s.slice(judgeAt, judgeAt + 200), /deferred: deferredCycleParity, stop,/);
-    assert.match(s, /await runStory\(story, uiUrl, startedMs, args\.ceilingUsd, writtenThisRun, deferredCycleParity\)/);
+    assert.match(s, /await runStory\(story, uiUrl, startedMs, args\.ceilingUsd, deferredCycleParity\)/);
   });
 
   test('run-story.mjs: story-end parity hands every deferred channel to the batch; run-observe reads the live serve pid for it', () => {

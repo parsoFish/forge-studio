@@ -14,7 +14,7 @@
  * ITS OWN STORY RATHER THAN A BEAT BOLTED ONTO `proof` (C's call, and right):
  * proof's header names the three things it exists to prove and ground
  * classification is none of them. A story that quietly becomes about two
- * subjects is worse than a second gallery entry.
+ * subjects is worse than a second story.
  *
  * COSTLESS BY CONSTRUCTION — `realSpawn: false`, `budget_usd: 0` — so CI runs it
  * on every push and the classification is exercised continuously rather than
@@ -31,7 +31,7 @@
  * THE OTHER HALF IS A DOOR, NOT A BEAT. A DELETED TRACKED file must be
  * UNDECLARED and must never be downgraded to ignored (§15.435) — but the
  * runner reds on any undeclared path, so proving it here would make this story
- * permanently red and its gallery entry meaningless. It lives in
+ * permanently red and its verdict meaningless. It lives in
  * `scripts/stories/ground-ignore-live.test.ts`, where the red IS the assertion.
  */
 export default {

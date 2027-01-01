@@ -80,7 +80,7 @@ before(async () => {
   writeFileSync(join(forgeRoot, 'studio', 'session-kinds.yaml'), readFileSync(join(REPO_ROOT_FOR_YAML, 'studio', 'session-kinds.yaml'), 'utf8'));
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
 
   process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
@@ -247,7 +247,6 @@ test('R4-17 AT-6 (D6, AMENDED — R6-04 D22): the onboarding runId is a REAL run
 name: ${equivSlug}
 description: AT-6 equivalence fixture
 purpose: prove the onboarding route's runId behaves identically to the generic dispatch route's runId on the shared status-poll surface
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:
@@ -256,7 +255,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 allowed-tools: [Read]

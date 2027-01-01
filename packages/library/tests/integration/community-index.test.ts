@@ -222,8 +222,7 @@ function writeCatalog(
   opts: { tools?: RawTool[]; mcps?: RawTool[]; communitySkills?: RawCommunitySkill[] } = {},
 ): void {
   const doc = {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: (opts.tools ?? []).map(toolDoc),
     mcps: (opts.mcps ?? []).map(mcpDoc),
     guards: [],
@@ -588,9 +587,8 @@ describe('listCommunityIndex — MAJOR 2: missing vs malformed studio/catalog.ya
   // previously untested — nothing asserted the console.warn actually fires,
   // or what it says. console.warn (not createLogger's structured JSONL
   // event log) is the right choke point here and matches this repo's own
-  // house precedent for a warn with no cycle/run context to log through
-  // (see packages/flows/bridge-hooks.ts's own "no cycle context exists" console.warn
-  // family) — this is a synchronous read helper, not a phase or agent run.
+  // house precedent for a warn with no cycle/run context to log through —
+  // this is a synchronous read helper, not a phase or agent run.
   it('a MISSING studio/community/registry.yaml warns loud via console.warn, naming the file (registrySource, community-index.ts)', (t) => {
     const root = makeForgeRoot();
     // Deliberately: no writeRegistry call — registry.yaml absent, the

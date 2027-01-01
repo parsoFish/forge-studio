@@ -1,18 +1,16 @@
 /**
- * sweep-teardown.mjs — what a run PUTS BACK and STOPS when it ends.
+ * sweep-teardown.mjs — what a run RELEASES and STOPS when it ends.
  *
  * Split out of `sweep.mjs` at the 800-line cap (SPLIT, NEVER BASELINE — T1
  * ruling 492). The seam is a real one rather than a line count: `sweep.mjs`
  * decides what a run REMOVES before it starts and what the fence judges
- * afterwards; this file is the paired half — the committed artifacts the
- * leading sweep deleted and did not regenerate, and the daemon the run's own
- * beat started.
+ * afterwards; this file is the paired half — the daemon the run's own beat
+ * started, and the claims it held.
  *
- * Both exist because a run that ends badly used to leave the tree lying about
- * itself: files git still tracks reported as deleted, and a scheduler still
+ * It exists because a run that ends badly used to leave a scheduler still
  * running that would red the NEXT run's beat 7 at t+0.
  *
- * A THIRD SHAPE JOINED THEM AT FINDING ROW 75 (T1 rulings 1258, 1332):
+ * A SECOND SHAPE JOINED IT AT FINDING ROW 75 (T1 rulings 1258, 1332):
  * `reapCensusAndSweep` census-gates the STORY's OWN trailing sweep the same
  * way `stopSchedulerCensusAndRelease` census-gates the scheduler's — one file,
  * because both are "confirm the writer is actually dead before trusting a
@@ -20,8 +18,7 @@
  * drift from the other.
  */
 import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { readProcTable, descendantsOf, agentRunsReadable } from './reap.mjs';
 import { waitForCensusEmpty, describeCensus, identifyPid, verifiedKill } from './reap-census.mjs';
 import { quiesceWriters, describeQuiesce } from './quiesce.mjs';
@@ -37,59 +34,6 @@ import { killBridgeProcessGroup } from './bridge.mjs';
 // bounds for a bridge group's own exit — see `stopStudioThenScheduler` below.
 import { liveGroupMembers, BRIDGE_EXIT_BOUND_MS, BRIDGE_KILL_GRACE_MS } from './stop-path.mjs';
 
-
-/**
- * Put back the COMMITTED artifacts the leading sweep removed and the run never
- * regenerated — T1 ruling 594's second half.
- *
- * THE SWEEP HAS NO PAIRED RESTORE. `demos/stories/<id>/` is deleted before the
- * bridge boots, so a run cannot inherit dead state, and it is rebuilt as beats
- * pass. Any exit between those two points leaves the repo holding whatever the
- * run reached and MISSING every committed file it had not got to — which
- * `git status` then shows as deliberate deletions.
- *
- * The motivating case is not a crash. Lane C's run refused at preflight because
- * a healthy bridge from another lane's worktree held 4123 — the runner doing
- * exactly the right thing — and that correct refusal still left three committed
- * files deleted: two frames and `story.json`. **A preflight refusal is the most
- * likely abort there is, and it was the one that guaranteed the damage.** Lane A
- * measured the same shape from a kill at beat 6 (frames 06–11 plus
- * `story.json`), and S10 has far more frames than S1.
- *
- * ONLY WHAT IS STILL MISSING. A run that finished regenerated its artifacts, and
- * those legitimately differ from HEAD — restoring them would destroy the very
- * output the run exists to produce. So a path is restored only if git tracks it
- * AND it is absent from the disk right now. That single condition is what makes
- * this safe to run unconditionally on every exit path.
- *
- * @param {string} root the run's own worktree
- * @param {string[]} sweptPaths absolute paths the leading sweep reported removing
- * @returns {{restored: string[], failed: {path: string, error: string}[]}}
- */
-export function restoreSweptCommitted(root, sweptPaths) {
-  const restored = [];
-  const failed = [];
-  for (const abs of sweptPaths) {
-    const rel = relative(root, abs);
-    if (rel === '' || rel.startsWith('..')) continue; // never reach outside the run's own tree
-    let tracked = [];
-    try {
-      tracked = execFileSync('git', ['ls-files', '-z', '--', rel], { cwd: root, encoding: 'utf8' })
-        .split('\0').filter((p) => p !== '');
-    } catch {
-      continue; // not a repo, or git unavailable — nothing to restore against
-    }
-    const missing = tracked.filter((p) => !existsSync(join(root, p)));
-    if (missing.length === 0) continue;
-    try {
-      execFileSync('git', ['checkout', '--', ...missing], { cwd: root, encoding: 'utf8' });
-      restored.push(...missing);
-    } catch (e) {
-      failed.push({ path: rel, error: e instanceof Error ? e.message : String(e) });
-    }
-  }
-  return { restored: restored.sort(), failed };
-}
 
 /**
  * Release the `_queue/in-flight/` claims this TREE owns — the fallback for a

@@ -2,8 +2,7 @@
 title: 'Alternative loop runtimes — Aider, OpenHands, OpenClaw, Hermes'
 description: >-
   Reference profiles for loop runtimes forge could swap to. Each rejected at
-  scaffold for shape-mismatch reasons; loops/_adapters/ holds future adapter
-  slots.
+  scaffold for shape-mismatch reasons; forge keeps no adapter slot for them.
 category: reference
 keywords:
   - aider
@@ -23,7 +22,7 @@ related_themes:
 
 # Alternative loop runtimes
 
-Forge v2 ships with the Ralph loop pattern (ADR 002) over the Claude Agent SDK (ADR 001), but `loops/_adapters/` holds slots for swap-in alternatives. The four most-discussed at scaffold time:
+Forge v2 ships with the Ralph loop pattern (ADR 002) over the Claude Agent SDK (ADR 001), and keeps no slot for swap-in alternatives: the runtime adapter registry was deleted with only the Claude adapter in it. The four most-discussed at scaffold time:
 
 - **Aider** ([aider.chat](https://aider.chat/)) — Python, terminal-native, Git-first. Model-agnostic (Claude / OpenAI / DeepSeek / local). Iterative loop model with codebase mapping. Strong runner-up if Anthropic lock-in becomes a concern. Trade-off: Python — would require shelling from forge's TS orchestrator.
 
@@ -35,7 +34,7 @@ Forge v2 ships with the Ralph loop pattern (ADR 002) over the Claude Agent SDK (
 
 The framing is: **adopt-don't-build cuts both ways.** Prefer battle-tested tools, but only when they fit the shape of the system. A tool that bundles too much (its own registry, its own memory, its own orchestrator) is just as wrong-shape as one that's hand-rolled.
 
-Adapter slots in `loops/_adapters/` exist so future "should we swap loops?" decisions have prior research to point to.
+These profiles exist so future "should we swap loops?" decisions have prior research to point to.
 
 ## Sources
 

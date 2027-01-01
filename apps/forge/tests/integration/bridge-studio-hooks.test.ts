@@ -72,7 +72,7 @@ import { tmpdir } from 'node:os';
 import yaml from 'js-yaml';
 
 import { startBridge } from '../../ui-bridge.ts';
-import { dispatchRoute } from '@forge/kernel'; import { libraryRoutes } from '../../../../packages/library/routes.ts'; import { fixtureAgentFacts } from '../../../../packages/library/tests/test-fixtures/agent-fixture.ts'; import { fixtureFlowSource } from '../../../../packages/library/tests/test-fixtures/flow-fixture.ts'; import { inertAuthoringSession } from '../../../../packages/library/tests/test-fixtures/authoring-session-fixture.ts';
+import { dispatchRoute } from '@forge/kernel'; import { libraryRoutes } from '../../../../packages/library/routes.ts'; import { fixtureAgentFacts } from '../../../../packages/library/tests/test-fixtures/agent-fixture.ts'; import { fixtureFlowSource } from '../../../../packages/library/tests/test-fixtures/flow-fixture.ts';
 
 // ---------------------------------------------------------------------------
 // Fixture helpers
@@ -93,7 +93,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio', 'hooks'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
 
   process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
@@ -193,15 +193,13 @@ composition:
   guards: []
   hooks: [${hooks.join(', ')}]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Fully autonomous.
 allowed-tools: []
 disallowed-tools: []
 budgets:
-  iterationCap: 5
+  maxTurns: 5
 ---
 
 Process body.
@@ -663,7 +661,7 @@ test('the library route table declines a non-matching URL (passthrough contract)
   const mockReq = {} as import('node:http').IncomingMessage;
   const ctx = { forgeRoot, logsRoot: join(forgeRoot, '_logs') };
 
-  const handled = await dispatchRoute(libraryRoutes({ agentFacts: fixtureAgentFacts(ctx.forgeRoot), isSdkAvailable: () => false, flowSource: fixtureFlowSource, authoringSession: inertAuthoringSession }), mockReq, mockRes, { ...ctx, readBody: async () => ({}) }, '/api/studio/nonexistent', 'GET');
+  const handled = await dispatchRoute(libraryRoutes({ agentFacts: fixtureAgentFacts(ctx.forgeRoot), flowSource: fixtureFlowSource }), mockReq, mockRes, { ...ctx, readBody: async () => ({}) }, '/api/studio/nonexistent', 'GET');
   assert.equal(handled, false, 'a non-matching studio-hooks URL must return false');
 });
 

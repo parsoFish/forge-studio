@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { StudioPage } from '@/components/StudioPage';
 import { fetchTemplateLibrary, type TemplateLibraryEntry } from '@/lib/template-client';
-import { groupTemplateLibrary, filterTemplates, templateBadges, previewClassFor } from '@/lib/template-library-view';
+import { groupTemplateLibrary, templateBadges, previewClassFor } from '@/lib/template-library-view';
 import { ProvenanceBadge } from '@/components/ProvenanceBadge';
 
 // ---------------------------------------------------------------------------
 // Templates library — /templates (R3-06, WI-4). Every registry item — the
 // demo-output / planning / project-scaffold artifact templates a flow can
-// declare — grouped and searchable, mirroring /skills's page shape. `usedBy`
+// declare — grouped, mirroring /skills's page shape. `usedBy`
 // is server-derived (never re-derived here) and its `usedByDerivation`
 // carries the scan provenance so an empty result reads as "scanned N,
 // found none", never a bare zero or a blank that could be misread as
@@ -35,7 +35,6 @@ export default function TemplateLibraryPage() {
   // dead bridge, and vice versa (house rule: no silent empty-list fallback).
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
 
   async function load(): Promise<void> {
     const r = await fetchTemplateLibrary();
@@ -53,8 +52,7 @@ export default function TemplateLibraryPage() {
     void load();
   }, []);
 
-  const filtered = filterTemplates(entries, query);
-  const grouped = groupTemplateLibrary(filtered);
+  const grouped = groupTemplateLibrary(entries);
 
   return (
     <StudioPage
@@ -89,20 +87,6 @@ export default function TemplateLibraryPage() {
       }
     >
 
-        <input
-          type="text"
-          data-field="template-search"
-          aria-label="Search templates"
-          placeholder="Search templates by name or description…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          style={{
- width: '100%', maxWidth: 420, marginBottom: 24, background: 'var(--bg-2)',
-            border: '1px solid var(--line)', borderRadius: 'var(--radius-sm, 6px)', color: 'var(--text)',
-            fontSize: 13, padding: '8px 11px', boxSizing: 'border-box',
-          }}
-        />
-
         {status === 'loading' && (
           <div style={{ color: 'var(--dim)', fontSize: 13.5, padding: '24px 0' }}>Loading templates…</div>
         )}
@@ -119,7 +103,7 @@ export default function TemplateLibraryPage() {
 
         {status === 'ready' && grouped.total === 0 && (
           <div style={{ color: 'var(--faint)', fontSize: 13, fontStyle: 'italic', padding: '24px 0' }}>
-            {query ? 'No templates match your search.' : 'No templates registered yet.'}
+            No templates registered yet.
           </div>
         )}
 

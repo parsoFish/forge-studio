@@ -7,15 +7,16 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import lockfile from 'proper-lockfile';
 
 import {
   addKickoffWorkItem,
   deleteKickoffWorkItem,
   editKickoffWorkItem,
+  kickoffAddedWorkItemFields,
   type KickoffWorkItemEdit,
   type KickoffWorkItemSource,
 } from '../../kickoff-add-work-item.ts';
@@ -95,6 +96,15 @@ test('delete with an unreadable events log: refused (fail closed); an unknown id
   assert.match(detail(r), /events\.jsonl/);
   assert.equal(existsSync(join(wiDir, 'WI-14.md')), true);
   assert.equal((await del(root, 'WI-99')).status, 'not-found');
+}));
+
+test('a torn events.jsonl line is skipped: the edit prefill still answers and the delete still lands', () => withRoot(async (root) => {
+  const { wiDir, logDir } = live(root);
+  appendFileSync(join(logDir, 'events.jsonl'), '{"skill":"kickoff-gate","message":"kickoff.work-item-ad\n');
+  assert.ok('WI-14' in kickoffAddedWorkItemFields({ ...gate(root), cycleId: basename(logDir) }));
+  const r = await del(root, 'WI-14');
+  assert.equal(r.status, 'deleted', detail(r));
+  assert.equal(existsSync(join(wiDir, 'WI-14.md')), false);
 }));
 
 test('delete lock: Start development landing while it waits is refused by the in-lock re-check', () => withRoot(async (root) => {

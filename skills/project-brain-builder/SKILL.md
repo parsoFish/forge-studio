@@ -14,15 +14,14 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: advisory
 interactivity: Authors a draft set of themes for operator review; never blocks mid-turn.
 allowed-tools: [Read, Grep, Glob, Write]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Bash, Edit, Task, Agent]
 budgets:
   maxBudgetUsd: 3
+  maxTurns: 30
 ---
 
 # Project-Brain Builder

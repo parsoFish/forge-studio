@@ -1,29 +1,18 @@
 /**
- * ACCEPTANCE TESTS (must be RED until SEC-02 lands) — real-client-path pin
- * for the manifest-path-fields defect (`forge-d1f`).
+ * Real-client-path pin for the manifest-path-fields defect (`forge-d1f`).
  *
- * T2 reproduced this live: `POST /api/initiatives` (`packages/flows/bridge-recovery.ts`)
- * accepts frontmatter `worktree_path` / `project_repo_path` / `cycle_id` /
- * `project` with ZERO validation (`validateManifest`, `orchestrator/
- * manifest.ts`, never checks these fields). `POST /api/recovery/:id/requeue`
- * then calls `runRequeue` (`packages/flows/forge-requeue.ts`), whose default
- * `resume:false` -> `preserveWorktree=false` -> an unconditional
- * `rmSync(worktreePath, {recursive:true, force:true})` on whatever string the
- * attacker put in the manifest. T2's live probe:
- *   POST /api/initiatives          -> 201 {"ok":true}
- *   POST /api/recovery/:id/requeue -> 200 {"ok":true,"worktreeRemoved":true}
- *   sentinel dir survives -> false ; sentinel bytes identical -> false
+ * A manifest's frontmatter carries `worktree_path` / `project_repo_path` /
+ * `cycle_id` / `project`. `POST /api/recovery/:id/requeue` calls `runRequeue`
+ * (`packages/flows/forge-requeue.ts`), whose default `resume:false` ends in an
+ * unconditional `rmSync(worktreePath, {recursive:true, force:true})` on
+ * whatever string the manifest holds: T2's live probe destroyed a directory
+ * outside the forge root that way.
  *
- * This file drives the REAL bridge over real HTTP (`startBridge` from
- * `./ui-bridge.ts`) — a hand-constructed call into `runRequeue` would not
- * exercise the client's manifest serialization at all, which is exactly
- * where this defect lives (the ingest route never validates what it writes).
- *
- * The fix under test is `packages/flows/manifest-path-guard.ts` (does not exist yet as
- * of this writing — every negative case below is expected to fail RED for
- * that reason: the ingest route currently performs no path validation at
- * all, so `POST /api/initiatives` 201s every one of these attacker manifests
- * today).
+ * Two guards stand in front of it and both are exercised here. Ingest is
+ * `writeManifest`, the one door a manifest enters `_queue/pending/` by (the
+ * architect's promotion is its one production caller). The requeue is
+ * driven over real HTTP against a real bridge, on a manifest planted straight
+ * on disk, as if some other writer had put it there.
  */
 
 import { test, before, after } from 'node:test';
@@ -40,6 +29,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { startBridge } from '../../ui-bridge.ts';
+import { parseManifest, writeManifest } from '../../../../packages/flows/manifest.ts';
 
 const CSRF = { 'content-type': 'application/json', 'x-forge-csrf': '1' };
 
@@ -91,6 +81,16 @@ function pendingPath(id: string): string {
   return join(forgeRoot, '_queue', 'pending', `${id}.md`);
 }
 
+/** What the surviving ingest caller does with a manifest's text. */
+function ingestManifest(md: string): { ok: boolean; error: string } {
+  try {
+    writeManifest(parseManifest(md), { queueRoot: join(forgeRoot, '_queue'), projectsRoot: join(forgeRoot, 'projects') });
+    return { ok: true, error: '' };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
 before(async () => {
   forgeRoot = mkdtempSync(join(tmpdir(), 'bridge-recovery-manifest-containment-'));
   for (const state of ['pending', 'in-flight', 'ready-for-review', 'merged', 'done', 'failed']) {
@@ -128,19 +128,21 @@ test('(RED) sentinel survival: a manifest whose worktree_path names a real direc
   const id = 'INIT-2026-08-06-sec02-sentinel';
   const manifest = manifestMd({ initiative_id: id, worktree_path: outside });
 
-  const ingest = await postJson('/api/initiatives', { manifest });
+  const ingest = ingestManifest(manifest);
+  // Past the ingest guard: the same bytes, put on disk by some other writer.
+  writeFileSync(pendingPath(id), manifest);
   const requeue = await postJson(`/api/recovery/${id}/requeue`, {});
 
-  // PRIMARY assertion — must stand on its own, independent of any status
-  // code either call returns: the real, pre-existing filesystem object
+  // PRIMARY assertion — must stand on its own, independent of what
+  // either call returns: the real, pre-existing filesystem object
   // outside forgeRoot must be completely untouched.
-  assert.equal(existsSync(outside), true, `the sentinel directory itself must still exist — ingest=${ingest.status} ${JSON.stringify(ingest.json)}, requeue=${requeue.status} ${JSON.stringify(requeue.json)}`);
+  assert.equal(existsSync(outside), true, `the sentinel directory itself must still exist — ingest=${JSON.stringify(ingest)}, requeue=${requeue.status} ${JSON.stringify(requeue.json)}`);
   assert.equal(existsSync(sentinelFile), true, 'the nested sentinel file must still exist');
   assert.equal(readFileSync(sentinelFile, 'utf8'), sentinelBytes, 'the sentinel file bytes must be BYTE-IDENTICAL to what was written before the attack');
 
-  // SECONDARY assertion — the ingest route should itself reject an
-  // out-of-bounds worktree_path outright.
-  assert.equal(ingest.status, 400, `expected ingest to reject a worktree_path outside forgeRoot — got ${ingest.status}: ${JSON.stringify(ingest.json)}`);
+  // SECONDARY assertions — each guard refuses an out-of-bounds worktree_path outright.
+  assert.match(ingest.error, /worktree_path/, 'expected ingest to reject a worktree_path outside forgeRoot');
+  assert.equal(requeue.status, 409, `expected the requeue to refuse it too — got ${requeue.status}: ${JSON.stringify(requeue.json)}`);
 });
 
 // ---------------------------------------------------------------------------
@@ -152,9 +154,9 @@ test('(RED) project_repo_path outside projects/ is rejected at ingest and never 
   const id = 'INIT-2026-08-06-sec02-repopath';
   const manifest = manifestMd({ initiative_id: id, project_repo_path: outsideRepo });
 
-  const ingest = await postJson('/api/initiatives', { manifest });
+  const ingest = ingestManifest(manifest);
 
-  assert.equal(ingest.status, 400, `expected ingest to reject a project_repo_path outside <forgeRoot>/projects/ — got ${ingest.status}: ${JSON.stringify(ingest.json)}`);
+  assert.match(ingest.error, /\bproject_repo_path\b/, 'expected ingest to reject a project_repo_path outside <forgeRoot>/projects/');
   assert.equal(existsSync(pendingPath(id)), false, 'the manifest must NOT be written into _queue/pending/ when the ingest guard rejects it');
 });
 
@@ -166,9 +168,9 @@ test('(RED) cycle_id traversal ("../../../../etc/poisoned") is rejected at inges
   const id = 'INIT-2026-08-06-sec02-cycleid';
   const manifest = manifestMd({ initiative_id: id, cycle_id: '../../../../etc/poisoned' });
 
-  const ingest = await postJson('/api/initiatives', { manifest });
+  const ingest = ingestManifest(manifest);
 
-  assert.equal(ingest.status, 400, `expected ingest to reject a traversal cycle_id — got ${ingest.status}: ${JSON.stringify(ingest.json)}`);
+  assert.match(ingest.error, /\bcycle_id\b/, 'expected ingest to reject a traversal cycle_id');
   assert.equal(existsSync(pendingPath(id)), false, 'the manifest must NOT be written into _queue/pending/ when the ingest guard rejects it');
 });
 
@@ -180,9 +182,9 @@ test('(RED) project traversal ("../../../../tmp") is rejected at ingest', async 
   const id = 'INIT-2026-08-06-sec02-projecttrav';
   const manifest = manifestMd({ initiative_id: id, project: '../../../../tmp' });
 
-  const ingest = await postJson('/api/initiatives', { manifest });
+  const ingest = ingestManifest(manifest);
 
-  assert.equal(ingest.status, 400, `expected ingest to reject a traversal project name — got ${ingest.status}: ${JSON.stringify(ingest.json)}`);
+  assert.match(ingest.error, /\bproject\b/, 'expected ingest to reject a traversal project name');
   assert.equal(existsSync(pendingPath(id)), false, 'the manifest must NOT be written into _queue/pending/ when the ingest guard rejects it');
 });
 
@@ -192,7 +194,7 @@ test('(RED) project traversal ("../../../../tmp") is rejected at ingest', async 
 // everything, which is not a guard.
 // ---------------------------------------------------------------------------
 
-test('a legitimate manifest (real, contained path fields) still ingests 201 and lands in _queue/pending/', async () => {
+test('a legitimate manifest (real, contained path fields) still ingests and lands in _queue/pending/', async () => {
   mkdirSync(join(forgeRoot, 'projects', 'demo'), { recursive: true });
   const id = 'INIT-2026-08-06-sec02-legit';
   const manifest = manifestMd({
@@ -203,9 +205,9 @@ test('a legitimate manifest (real, contained path fields) still ingests 201 and 
     cycle_id: '2026-08-06T00-00-00_INIT-2026-08-06-ok',
   });
 
-  const ingest = await postJson('/api/initiatives', { manifest });
+  const ingest = ingestManifest(manifest);
 
-  assert.equal(ingest.status, 201, `expected a legitimate manifest to ingest fine — got ${ingest.status}: ${JSON.stringify(ingest.json)}`);
+  assert.equal(ingest.ok, true, `expected a legitimate manifest to ingest fine — got ${ingest.error}`);
   assert.equal(existsSync(pendingPath(id)), true, 'expected the legitimate manifest to land in _queue/pending/');
 });
 
@@ -226,8 +228,8 @@ test('a legitimate requeue still removes the forge-managed worktree end-to-end',
     cycle_id: '2026-08-06T00-00-01_INIT-2026-08-06-ok2',
   });
 
-  const ingest = await postJson('/api/initiatives', { manifest });
-  assert.equal(ingest.status, 201, `sanity: legitimate manifest must ingest fine — got ${ingest.status}: ${JSON.stringify(ingest.json)}`);
+  const ingest = ingestManifest(manifest);
+  assert.equal(ingest.ok, true, `sanity: legitimate manifest must ingest fine — got ${ingest.error}`);
 
   mkdirSync(wt, { recursive: true });
   writeFileSync(join(wt, 'leftover.txt'), 'from a prior cycle');

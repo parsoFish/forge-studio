@@ -23,9 +23,9 @@ reach into factory, and they are disclosed rather than described away:
 |---|---|---|
 | `cycle.ts` | `orchestrator/phases/executor-{table,deps}.ts` | `package-to-legacy` ×2 |
 | `finalize-merged.ts` | `@forge/stations/phases/reflector.ts` | `package-layer-order` |
-| `cycle-pm-hallucination.test.ts`, `wi-dispatch-scheduler.test.ts` | factory phases | `package-layer-order` ×2 |
+| `cycle-pm-hallucination.test.ts` | factory phases | `package-layer-order` |
 
-All five are baselined, owned by **M5-A**, and listed in this lane's handoffs.
+All four are baselined, owned by **M5-A**, and listed in this lane's handoffs.
 `cycle.ts` is the shape to fix first: it constructs the executor itself instead
 of receiving one, which is the port being half-applied — exactly the thing
 `runFlow` avoids one level up.
@@ -38,7 +38,7 @@ like when it is measured instead of assumed.
 
 The same rule produced the injection in `apps/forge/routes.ts`:
 `makeRouteTable(deps)` is built per bridge instance, and this package
-contributes route factories (`handleHookRoutes`, `handleRecoveryRoutes`,
+contributes route factories (`handleRecoveryRoutes`,
 `handleStudioPostRoutes`) rather than a router it owns.
 
 ## The flow IS the ordered path of stations
@@ -77,8 +77,8 @@ package door deliberately does not claim it.
 and the guarded-file route are the choke points. The rule that keeps this
 package out of the raw-fs guard's findings list is the one the guard states:
 a request-derived id rides as a **segment** under a trusted root and is never
-folded into the root. Bead 5.36 applied it to `idExistsInQueue` even though a
-`idToken()` slugify already made the site safe — because "safe because a
+folded into the root. The rule applies even where a slugify upstream already
+makes a site safe — because "safe because a
 function forty lines up says so" is an invariant held by a comment, and the
 guard should hold it instead.
 
@@ -157,8 +157,8 @@ for real seams, not a cap-driven move.
 `scheduler.ts` keeps the daemon loop and admission: `serve`'s poll/claim
 cycle and `checkInitiativeDeps` decide WHETHER and WHEN to claim an
 initiative. `scheduler-sweeps.ts` holds the startup/periodic background
-sweeps `serve` dispatches alongside admission (recovery, finalize, drain,
-flow-trigger, cron sync) — every function is best-effort and none may throw
+sweeps `serve` dispatches alongside admission (recovery, finalize, drain)
+— every function is best-effort and none may throw
 out of a `setInterval` tick, which is a different discipline from admission's
 own code. `runRecoverySweep` there is deliberately NOT reused by `serve()`'s
 inline startup recovery: startup must throw on a real failure, the interval

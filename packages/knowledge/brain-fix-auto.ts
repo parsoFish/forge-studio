@@ -14,7 +14,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
-import { join, basename, relative } from 'node:path';
+import { join, basename, relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 import matter from 'gray-matter';
@@ -96,13 +96,11 @@ function linkLine(slug: string, description: string): string {
  * Idempotently append a theme's link line to a category index file, given the
  * EXACT index file path (rather than deriving it from `category` via
  * `categoryIndexPath`/`CATEGORY_TO_BRAIN_SUBDIR`, which only covers the
- * top-level cycles/forge-dev brains). Exported so a caller that already knows
- * its target index file by another means — e.g. `packages/knowledge/bridge-studio-kbs.ts`'s
- * `op:'consolidate'` obligation, which reads the exact path straight out of a
+ * top-level cycles/forge-dev brains). `applyDeterministicConsolidateFixes`
+ * below is its caller: it reads the exact path straight out of a
  * `checkProjectBrainIndexes` finding's own message for a project brain under
- * `brain/projects/<id>/` — can apply the SAME deterministic, no-LLM repair
- * this file's own `ensureLinked` uses for the top-level brains, without
- * hand-rolling a second copy of the append/dedupe convention.
+ * `brain/projects/<id>/`, and applies the SAME deterministic, no-LLM repair
+ * this file's own `ensureLinked` uses for the top-level brains.
  */
 export function ensureLinkedAt(indexPath: string, themeFile: string): { ok: boolean; detail: string } {
   const parsed = parseTheme(themeFile);
@@ -120,6 +118,56 @@ export function ensureLinkedAt(indexPath: string, themeFile: string): { ok: bool
   }
   writeFileSync(indexPath, next);
   return { ok: true, detail: `linked into ${indexPath}` };
+}
+
+export type AgentFinding = Finding & { check: string; kind: string };
+
+/**
+ * Best-effort extraction of the target index-file path a
+ * `checkProjectBrainIndexes` finding's message embeds (e.g. "not listed in
+ * project category index: brain/projects/<id>/patterns.md") — the file the
+ * FIX actually writes, which is NOT `f.file` (that's the unrelated theme
+ * file the finding is keyed by). Falls back to the finding's own `file` when
+ * no index path is embedded.
+ */
+function notListedTargetFile(forgeRoot: string, f: AgentFinding): string {
+  const m = /category index:\s*(\S+)\s*$/.exec(f.message);
+  return m ? resolve(forgeRoot, m[1]) : f.file;
+}
+
+/**
+ * True for the ONE `checkProjectBrainIndexes` message shape with a fully
+ * deterministic repair — "not listed in project category index" — where the
+ * finding's own message names the EXACT index file to append into, and the
+ * theme's link line is a pure function of its own frontmatter (no judgment
+ * call). The sibling "category index missing" (would need a whole new file
+ * authored) and "listed N times" (needs a keep/drop decision) message shapes
+ * stay agent-tier — this deterministic path only ever claims the shape it can
+ * prove is safe.
+ */
+export function isDeterministicNotListedFinding(f: AgentFinding): boolean {
+  return f.check === 'checkProjectBrainIndexes' && /not listed in project category index:/.test(f.message);
+}
+
+/**
+ * Resolve every deterministically-repairable finding IN-PROCESS — zero child
+ * spawns, zero SDK turns — through `ensureLinkedAt` above. The maintenance
+ * route's `op=index` is the caller. Returns the findings this pass could NOT
+ * resolve.
+ */
+export function applyDeterministicConsolidateFixes(
+  forgeRoot: string,
+  findings: readonly AgentFinding[],
+): AgentFinding[] {
+  const residual: AgentFinding[] = [];
+  for (const f of findings) {
+    if (!isDeterministicNotListedFinding(f)) { residual.push(f); continue; }
+    const result = ensureLinkedAt(notListedTargetFile(forgeRoot, f), f.file);
+    // A failed deterministic attempt (unparseable theme, missing index file,
+    // …) is reported as unresolved rather than silently dropped.
+    if (!result.ok) residual.push(f);
+  }
+  return residual;
 }
 
 /**

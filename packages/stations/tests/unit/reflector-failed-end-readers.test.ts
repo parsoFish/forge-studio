@@ -2,8 +2,7 @@
  * Row 207 (bead `forge-8vfn.8.5.57`), T1 ruling 1973qh (2) — a lost
  * reflection's own `reflector.end` carries the failed marker
  * (`status: 'failed'`), and no stations reader may count it as a completed
- * reflection: the boot reconcile must still rerun over newer feedback, and
- * the recap must still add the closing pass's own cost.
+ * reflection: the boot reconcile must still rerun over newer feedback.
  *
  * Fixture rows are the R6j capture's (S10 `2026-10-02T05-13-08_…`), plus the
  * end the emitter now writes after the loss row.
@@ -15,7 +14,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { lastReflectorEndMs } from '../../reflect-reconcile.ts';
-import { renderCycleRecap } from '../../cycle-recap.ts';
 
 const CYCLE = '2026-10-02T05-13-08_INIT-2026-10-02-exclude-author-flag-complete';
 const INIT = 'INIT-2026-10-02-exclude-author-flag-complete';
@@ -55,20 +53,6 @@ test('lastReflectorEndMs: a closed rerun end after the failed one is the last in
   const { root, path } = writeLog([R6J_START, R6J_LOST, R6J_FAILED_END, rerunEnd]);
   try {
     assert.equal(lastReflectorEndMs(path), Date.parse('2026-10-02T06:10:15.722Z'));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('renderCycleRecap: a lost pass\'s failed reflector.end does not stand in for the closing pass — its cost is still added', () => {
-  const { root } = writeLog([R6J_START, R6J_LOST, R6J_FAILED_END]);
-  try {
-    const md = renderCycleRecap({
-      forgeRoot: root, logsRoot: join(root, '_logs'), cycleId: CYCLE, initiativeId: INIT,
-      manifestPath: join(root, 'missing.md'), projectName: 'gitpulse', themesWritten: [], cycleArchivePath: join(root, 'a.md'),
-      lintStatus: 'clean', reflectorCostUsd: 0.34, reflectorDurationMs: 50_685,
-    });
-    assert.match(md, /Cost \(total\): \$0\.34/, 'the closing pass has no end yet — its own $0.34 is counted');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

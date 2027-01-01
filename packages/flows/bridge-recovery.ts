@@ -2,7 +2,7 @@
  * bridge-recovery — the operator RECOVERY surface on the bridge (DEC-6).
  *
  * S9 retires the CLI as an operator surface; the recovery verbs that used to live
- * on `forge review --inspect / --abandon` + `forge requeue` + `forge enqueue` move
+ * on `forge review --inspect / --abandon` + `forge requeue` move
  * here as bridge routes the UI recovery screen drives:
  *
  *   GET  /api/recovery/:id          → inspect a stuck cycle (read-only: worktree /
@@ -16,9 +16,6 @@
  *                                     clean boundary; gated (no live agent)
  *                                     moves straight to failed/. NEVER
  *                                     touches the worktree or branch.
- *   POST /api/initiatives           → enqueue a fresh manifest from a spec body
- *                                     (recovery-grade; the architect flow is the
- *                                     canonical authoring path)
  *
  * All git invocations use execFileSync with arg arrays (no shell) and every :id is
  * validated against INIT_ID_RE before any path construction, so a malformed id can
@@ -30,7 +27,7 @@ import { existsSync, readFileSync, renameSync, rmSync, mkdirSync, writeFileSync 
 import { join } from 'node:path';
 
 import { getPaths } from './queue.ts';
-import { parseManifest, validateManifest, writeManifest } from './manifest.ts';
+import { parseManifest } from './manifest.ts';
 import { BranchDiscardRefusedError, runRequeue } from './forge-requeue.ts';
 import { sendJson, pathOnly, allowedOrigin, sanitizeError, decodeUrlPart, guardedReadFile } from '@forge/kernel';
 import { INIT_ID_RE } from './bridge-studio-runs.ts';
@@ -42,7 +39,6 @@ import {
   type OperatorStopRequest,
 } from './operator-stop.ts';
 import {
-  validateManifestPathFields,
   isContainedWorktreePath,
   isContainedProjectRepoPath,
 } from './manifest-path-guard.ts';
@@ -240,8 +236,7 @@ export function moveGatedManifestToFailed(
  * process boundary) and does not try to build one. It writes a flag file the
  * runner already polls at its existing clean-boundary checks (the SAME
  * mechanism the cost ceiling halts at — `flow-runner.ts`, SPEC §2
- * amendment). Pure filesystem write, so no dry-bridge refusal is needed
- * (`apps/forge/dry-bridge.ts` classifies this route `exempt-local`).
+ * amendment). Pure filesystem write, so no dry-bridge refusal is needed.
  *
  * GATED (ready-for-review): there is NO live agent at all — the cycle
  * already finished and is idle, waiting on the operator's PR merge. This is
@@ -279,7 +274,7 @@ export function recoveryStop(
 }
 
 /**
- * Handle the recovery + initiatives routes. Returns true iff handled. Never throws
+ * Handle the recovery routes. Returns true iff handled. Never throws
  * (errors → JSON). GET is read-only; POSTs are CSRF-guarded upstream (ui-bridge).
  */
 export async function handleRecoveryRoutes(
@@ -319,9 +314,8 @@ export async function handleRecoveryRoutes(
   }
 
   // POST /api/recovery/:id/stop — non-destructive (M7 row 150, ruling 1774).
-  // exempt-local under the dry bridge: active writes a flag file, gated
-  // moves a manifest — neither spawns, neither touches git (dry-bridge.ts's
-  // HAND_ROUTE_CLASSIFICATION row for this route states the same).
+  // Runs for real under the dry bridge: active writes a flag file, gated
+  // moves a manifest — neither spawns, neither touches git.
   const stopMatch = url.match(/^\/api\/recovery\/([^/]+)\/stop$/);
   if (method === 'POST' && stopMatch) {
     const id = decodeUrlPart(stopMatch[1]);
@@ -360,37 +354,6 @@ export async function handleRecoveryRoutes(
       if (err instanceof BranchDiscardRefusedError) sendJson(res, 400, { error: err.message, code: 'branch-discard-refused', branch: err.branch, unmergedCommits: err.unmergedCommits }, origin);
       else sendJson(res, 409, { error: sanitizeError(err) }, origin);
     }
-    return true;
-  }
-
-  // POST /api/initiatives — enqueue a fresh manifest from a spec body
-  if (method === 'POST' && url === '/api/initiatives') {
-    try {
-      const body = (await ctx.readBody().catch(() => null)) as { manifest?: string } | null;
-      if (!body || typeof body.manifest !== 'string') {
-        sendJson(res, 400, { error: 'body must be { manifest: "<manifest markdown>" }' }, origin);
-        return true;
-      }
-      let manifest;
-      try { manifest = parseManifest(body.manifest); }
-      catch (err) { sendJson(res, 400, { error: `unparseable manifest: ${sanitizeError(err)}` }, origin); return true; }
-      const errors = validateManifest(manifest);
-      if (errors.length > 0) { sendJson(res, 400, { error: 'invalid manifest', detail: errors }, origin); return true; }
-      // SEC-02 (forge-d1f): reject an out-of-bounds worktree_path /
-      // project_repo_path / cycle_id / project BEFORE writeManifest ever
-      // runs, so the ingest route reports a clean 400 instead of the
-      // writeManifest guard's throw surfacing as a 500.
-      const pathErrors = validateManifestPathFields(manifest, { forgeRoot: ctx.forgeRoot, projectsRoot: ctx.projectsRoot });
-      if (pathErrors.length > 0) { sendJson(res, 400, { error: 'invalid manifest', detail: pathErrors }, origin); return true; }
-      const paths = getPaths(ctx.queueRoot);
-      const filename = `${manifest.initiative_id}.md`;
-      if (existsSync(join(paths.inFlight, filename)) || existsSync(join(paths.pending, filename))) {
-        sendJson(res, 409, { error: 'initiative already pending or in-flight', initiativeId: manifest.initiative_id }, origin);
-        return true;
-      }
-      const out = writeManifest(manifest, { queueRoot: ctx.queueRoot, projectsRoot: ctx.projectsRoot });
-      sendJson(res, 201, { ok: true, initiativeId: manifest.initiative_id, path: out }, origin);
-    } catch (err) { sendJson(res, 500, { error: sanitizeError(err) }, origin); }
     return true;
   }
 

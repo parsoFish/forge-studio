@@ -15,8 +15,7 @@ import { isSafeRunId, decodeUrlPart } from '@forge/kernel';
 import { tryGetKbBackend } from './kb-backend.ts';
 import { createLogger } from '@forge/kernel';
 import { requireValidKbId } from './bridge-studio-kbs.ts';
-import { enqueueConsolidate } from './bridge-studio-kb-consolidate.ts';
-import { deriveKbActiveJob, activeJobReason, KB_DRAIN_STALE_MS } from './kb-job-state.ts';
+import { deriveKbActiveJob, activeJobReason, enqueueConsolidate, KB_DRAIN_STALE_MS } from './kb-job-state.ts';
 import { sendJson, allowedOrigin, sanitizeError, pathOnly, type StudioContext } from '@forge/kernel';
 import { withReadableDraftSessions, type SessionReadabilityProbe } from './kb-drain-model.ts';
 import {
@@ -148,7 +147,7 @@ export async function handleKbRuns(
   const origin = allowedOrigin(req);
 
   // ---- GET /api/studio/kbs/:id/runs (W7-B2, knowledge-20) ------------------
-  // Every drain / consolidate / kb-cleanup run recorded for this KB — the
+  // Every drain / kb-cleanup run recorded for this KB — the
   // data source for the KB screen's RecentRuns widget. All names are
   // SERVER-enumerated directory listings (same class as findKbDrainRuns
   // above); the kbId only ever selects among them, never builds a path tail.
@@ -181,9 +180,9 @@ export function createKbRunsHandler(deps: { sessionIsReadable: SessionReadabilit
  * this package) supply neither and must keep working unchanged. Without
  * this, a live drain's `events.jsonl` is written correctly (`emitProgress`
  * already tags every transition `metadata.kind:'progress'`, including
- * `turn-start` — pinned in `activity-log-view.test.ts`) but the bridge never
+ * `turn-start` — pinned in `apps/studio/tests/unit/run-log-line.test.ts`) but the bridge never
  * arms a WS tail for its cycle, so `useCycleEvents`' one-shot snapshot fetch
- * on mount never updates again: the activity drawer freezes at whatever
+ * on mount never updates again: the live log freezes at whatever
  * existed the instant the panel opened (knowledge-01), which in practice
  * means turn-start rows the drain DOES emit correctly never reach an
  * already-open panel (knowledge-34 — a symptom of this SAME missing
@@ -312,18 +311,7 @@ export async function handleKbDrainStart(
         sendJson(res, 409, { error: 'a drain run is already active for this kb', runId: active.runId }, origin);
         return true;
       }
-      // W7-B2 (knowledge-05): a live CONSOLIDATE also blocks a new drain —
-      // queueing behind it invisibly is exactly the confusion the action
-      // group exists to end; the 409 carries the same reason the UI shows.
-      const otherJob = deriveKbActiveJob(ctx.forgeRoot, kbId);
-      if (otherJob && otherJob.kind !== 'drain') {
-        sendJson(res, 409, { error: activeJobReason(otherJob), runId: otherJob.runId }, origin);
-        return true;
-      }
-
-      // Server-minted, kbId-prefixed — mirrors consolidate's own
-      // `${kbId}-consolidate-${Date.now().toString(36)}` runId shape
-      // (packages/knowledge/bridge-studio-kbs.ts).
+      // Server-minted, kbId-prefixed.
       const runId = `${kbId}-drain-${Date.now().toString(36)}`;
 
       // Write the initial 'running' snapshot SYNCHRONOUSLY, before queuing —

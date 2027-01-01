@@ -13,7 +13,6 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { startBridge } from '../../ui-bridge.ts';
 import { spawnPreflightFix } from '../../bridge-studio-writes.ts';
-import { BRIDGE_ROUTE_CLASSIFICATION } from '../../dry-bridge.ts';
 import { makePreflightWriteHandlers } from '../../../../packages/projects/bridge-studio-project-preflight-write.ts';
 import { claim, getPaths } from '../../../../packages/flows/queue.ts';
 import { readHalt } from '@forge/kernel';
@@ -158,12 +157,4 @@ test('preflight fix-agent (spawnPreflightFix family) under halt: 409 { error: "h
   assert.equal(captured.status, 409, captured.body);
   assert.deepEqual(JSON.parse(captured.body), { error: 'halted', since: '2026-10-04T10:00:00.000Z' });
   assert.equal(existsSync(join(forgeRoot, '_logs')), false, 'nothing written under _logs');
-});
-
-test('dry-bridge classifies POST /api/halt and /api/halt/release as exempt-local', () => {
-  for (const route of ['/api/halt', '/api/halt/release']) {
-    const row = BRIDGE_ROUTE_CLASSIFICATION.find((r) => r.method === 'POST' && r.route === route);
-    assert.ok(row, `${route} has a classification row`);
-    assert.equal(row.classification, 'exempt-local');
-  }
 });

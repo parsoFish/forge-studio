@@ -6,16 +6,14 @@ phase: integrate
 surface: unattended
 purpose: Plan how THIS change is demonstrated — the evidence form per checkpoint, within the project's declared means — and say what it enables.
 composition:
-  skills: [demo]
+  skills: []
   tools: []
   mcps: []
   guards: [event-log, integrate-band]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: one-shot
-brainAccess: advisory
 interactivity: One unattended turn inside the integrate band, for a class whose profile captures checkpoints. No tools; the reply is the plan.
 allowed-tools: []
 disallowed-tools: [Bash, Read, Write, Edit, NotebookEdit, WebFetch, WebSearch, Task, Agent]

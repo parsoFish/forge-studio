@@ -98,7 +98,7 @@ import { ProjectCycleLedger } from '@/components/studio/project-builder/ProjectC
 
 // ---------------------------------------------------------------------------
 // Fixture — the SAME completed gitpulse cycle the adapter test uses (a real,
-// archived, merged cycle from the gitpulse verify-cycle ground). It is an
+// archived, merged cycle from the gitpulse ground). It is an
 // ARCHIVED/recent cycle, so it arrives in `snapshot.recent`, not `.live`.
 // ---------------------------------------------------------------------------
 

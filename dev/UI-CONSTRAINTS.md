@@ -81,8 +81,8 @@ Measured on main `94fd0b39`, 2026-10-10.
   `fullPage: true` for every beat, so a frame is as tall as the page.
 - **Studio routes.** Only the flow builder and Knowledge are fixed shells;
   every other route grows with its data. `/agents/[id]` stacks about 15
-  sections, `/artifact` about 8, `/monitor` 6. Tallest committed story
-  frame per route (`demos/stories/*/frames`, 1600 wide, px):
+  sections, `/artifact` about 8, `/monitor` 6. Tallest story frame per
+  route in that commit's recorded runs (1600 wide, px):
 
   | route | tallest | budget | at |
   |---|---|---|---|

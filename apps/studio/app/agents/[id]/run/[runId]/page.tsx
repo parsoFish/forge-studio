@@ -180,7 +180,6 @@ export default function AgentRunPage() {
           state={detail!.state}
           costUsd={detail!.costUsd}
           lines={detail!.lines}
-          materials={detail!.materials}
           ceilingUsd={detail!.ceilingUsd}
           outputRefs={detail!.outputRefs}
           errorText={detail!.errorText}

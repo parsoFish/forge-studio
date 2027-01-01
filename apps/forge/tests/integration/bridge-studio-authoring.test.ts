@@ -118,8 +118,7 @@ before(async () => {
       description: 'binds bound-skill',
       purpose: 'test fixture',
       composition: { skills: ['bound-skill'], tools: [], mcps: [], guards: ['event-log'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-      brainAccess: 'none',
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       interactivity: 'autonomous',
     }),
     'utf8',
@@ -149,8 +148,7 @@ before(async () => {
       description: 'carries carried-hook',
       purpose: 'test fixture',
       composition: { skills: [], tools: [], mcps: [], guards: ['event-log'], hooks: ['carried-hook'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-      brainAccess: 'none',
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       interactivity: 'autonomous',
     }),
     'utf8',
@@ -206,7 +204,7 @@ before(async () => {
   );
 
   // W7-B4 review findings 6/7 fixtures: `trigger-target-flow` is named by
-  // `trigger-source-flow`'s flow-complete trigger (its delete must 409), and
+  // `trigger-source-flow`'s trigger (its delete must 409), and
   // `broken-flow` is an AUTHORED flow whose yaml no longer parses (its delete
   // must still work — a corrupted flow that cannot be removed from Studio is
   // stuck forever).
@@ -227,7 +225,7 @@ before(async () => {
         nodes: [{ id: 'work', agent: 'binder-agent' }],
         edges: [],
         triggers: fid === 'trigger-source-flow'
-          ? [{ on: 'flow-complete', target: { kind: 'flow', ref: 'trigger-target-flow' } }]
+          ? [{ on: 'merged', target: { kind: 'flow', ref: 'trigger-target-flow' } }]
           : [],
       }),
       'utf8',
@@ -319,8 +317,7 @@ function writeSkillFixtureAgent(slug: string): void {
       description: `agent ${slug}`,
       purpose: 'test fixture',
       composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-      brainAccess: 'none',
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       interactivity: 'autonomous',
     }),
     'utf8',
@@ -556,20 +553,6 @@ test('POST /api/studio/templates — duplicate 409, bad category 400, id mismatc
   );
 });
 
-test('POST /api/studio/templates duplicates an existing template (duplicateOf)', async () => {
-  const res = await send('POST', '/api/studio/templates', {
-    category: 'planning',
-    id: 'editable-tpl-copy',
-    duplicateOf: 'editable-tpl',
-  });
-  assert.equal(res.status, 200);
-  const { data, content } = matter(
-    readFileSync(join(forgeRoot, 'studio', 'artifact-templates', 'editable-tpl-copy.md'), 'utf8'),
-  );
-  assert.equal(data['id'], 'editable-tpl-copy'); // id rewritten
-  assert.match(content, /Template body\./); // body carried over
-});
-
 test('PUT /api/studio/templates/:id updates content; invalid content 400 leaves the file untouched', async () => {
   const updated = matter.stringify('\nUpdated body.\n', { id: 'editable-tpl', name: 'Editable v2', kind: 'file' });
   const ok = await send('PUT', '/api/studio/templates/editable-tpl', { content: updated });
@@ -615,9 +598,8 @@ const NEW_AGENT_BODY = {
   purpose: 'created via the builder',
   process: 'Do the work.',
   interactivity: 'autonomous',
-  brainAccess: 'none',
   composition: { skills: [], tools: [], mcps: [], guards: ['event-log'], hooks: [] },
-  runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' }, disallowedTools: ['Task', 'Agent'],
+  runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' }, disallowedTools: ['Task', 'Agent'],
 };
 
 test('PUT /api/studio/agents/:slug with create:true mints a NEW agent WITH a synthesised phase (agents-18)', async () => {

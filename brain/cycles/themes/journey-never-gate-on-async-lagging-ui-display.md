@@ -7,7 +7,7 @@ keywords:
   - async-lagging-display
   - assert-the-terminal-state
   - api-pin-the-transition
-  - data-consolidate-state
+  - data-drain-state
   - two-reopen-stop
   - per-check-status-inversion
   - ui-regression-gate
@@ -32,7 +32,7 @@ The kb-maintain surface renders a per-check status that flows through an async-l
 
 ## The rule — assert the terminal, API-pin the transition
 
-- **Gate on the robust terminal state, not the in-flight display.** Assert `data-consolidate-state=cleared` (the settled end state that only exists once the operation is truly done), never the transient per-check badge that races the refresh.
+- **Gate on the robust terminal state, not the in-flight display.** Assert `data-drain-state=green` (the settled end state that only exists once the operation is truly done), never the transient per-check badge that races the refresh.
 - **API-pin the data transition.** Prove the value *changed correctly* by reading it from the API/server derivation — the authoritative source — rather than from the screen mid-lag. The DOM confirms the terminal; the API confirms the transition.
 - **One terminal + one pin beats N per-check assertions.** Enumerating every transient check multiplies the flake surface; the terminal state is singular and monotonic.
 

@@ -7,10 +7,7 @@
  * `bridge-studio-session-helpers.ts`, host spawn/serve surface injected.
  *
  * `approve` and `abandon` share ONE arm (`url === '…/approve' || url === '…/abandon'`)
- * and therefore ONE handler — but they get their OWN table entries, because
- * their dry-bridge classifications genuinely differ: approve is `stub-actions`
- * (it spawns), abandon is `exempt-local` (it does not). Collapsing them into a
- * single entry would have to pick one classification and lie about the other.
+ * and therefore ONE handler behind two table entries; only approve spawns.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
@@ -38,14 +35,9 @@ import {
 } from './bridge-studio-session-helpers.ts';
 
 /**
- * The row shape this route reads, declared structurally.
- *
- * The real `ProjectBrainRow` still lives in
- * `packages/sessions/kinds/project-brain.ts` — that runner's shell is
- * handoff K21, sessions' own carve-in, and it has not landed yet. Naming the
- * legacy type from here would mint a `package-to-legacy` row for the duration,
- * so the three fields the arm actually reads are declared instead. When K21
- * lands this becomes an import of the real type.
+ * The row shape this route reads, declared structurally: the fields the arms
+ * read, and an index signature for the rest of the status document. The kind
+ * runs on the generic turn runner, so no runner module declares a fuller type.
  */
 export type ProjectBrainRow = {
   readonly phase: string;
@@ -230,10 +222,8 @@ export async function handleProjectBrainRoutes(
       // `briefing` phase, so a stale/duplicate brief press after the
       // session has already moved past it (the first brief already
       // transitioned it to `analyzing` or beyond) is refused rather than
-      // re-transitioning+re-spawning. The phase gate reads the SAME
-      // `LEGACY_SESSION_AWAITS_PHASES['project-brain']` table this kind's
-      // lifecycle derivation already uses (`briefing` -> `questions`) — not a
-      // second, hand-kept copy of which phase this write belongs to.
+      // re-transitioning+re-spawning. `briefing` is the phase the kind's row
+      // of studio/session-kinds.yaml declares `awaits: questions`.
       if (status.phase !== 'briefing') {
         sendJson(res, 409, { error: `session is not awaiting a brief (phase: ${status.phase})`, sessionId: body.sessionId }, origin);
         return true;
@@ -270,9 +260,9 @@ export async function handleProjectBrainRoutes(
       // Row 206 — ONLY `approve` spawns (the line below, inside `if
       // (approve)`), so only `approve` carries row 206's exposure: a
       // stale/duplicate approve press after the session has already moved
-      // past `awaiting-review` must not re-transition+re-spawn, gated via
-      // the SAME `LEGACY_SESSION_AWAITS_PHASES['project-brain']` table brief's
-      // gate above reads (`awaiting-review` -> `verdict`). `abandon` never
+      // past `awaiting-review` (the phase the kind's row of
+      // studio/session-kinds.yaml declares `awaits: verdict`) must not
+      // re-transition+re-spawn. `abandon` never
       // spawns and keeps its existing, wider contract unchanged — callable
       // from any non-terminal phase (e.g. `briefing` too, the fixture
       // `ui-bridge-project-brain.test.ts`'s "abandon transitions the session
@@ -307,7 +297,7 @@ export async function handleProjectBrainRoutes(
       }
       if (approve) ctx.spawnClaimedAgentTurn(ctx.forgeRoot, 'project-brain', body.project, body.sessionId);
       ctx.broadcastProjectBrainChanged();
-      // Only approve spawns — abandon is exempt-local and carries no marker.
+      // Only approve spawns — abandon carries no marker.
       sendJson(res, 200, { ok: true, ...(approve ? ctx.dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/project-brain/approve', body.sessionId) : {}) }, origin);
     } catch (err) {
       if (!sendIfDispatchRefused(res, err, origin)) sendJson(res, 500, { error: String(err) }, origin);

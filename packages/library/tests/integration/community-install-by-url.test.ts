@@ -37,7 +37,6 @@ import { routeCommunityInstall } from '../../studio/community-install.ts';
 import { libraryRoutes } from '../../routes.ts';
 import { fixtureAgentFacts } from '../test-fixtures/agent-fixture.ts';
 import { fixtureFlowSource } from '../test-fixtures/flow-fixture.ts';
-import { inertAuthoringSession } from '../test-fixtures/authoring-session-fixture.ts';
 
 let forgeRoot: string;
 
@@ -60,9 +59,7 @@ async function callRoute(
   const handled = await dispatchRoute(
     libraryRoutes({
       agentFacts: fixtureAgentFacts(forgeRoot),
-      isSdkAvailable: () => false,
       flowSource: fixtureFlowSource,
-      authoringSession: inertAuthoringSession,
     }),
     {} as IncomingMessage,
     res,

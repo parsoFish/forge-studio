@@ -10,7 +10,7 @@
  *   Server AgentDefinition: composition.{skills,tools,mcps,guards} + body
  *   UI flat state: skills/tools/mcps/guards arrays + process (= body)
  *   On load: server composition.* → flat arrays; body → process
- *   On save: flat → PUT {composition:{...}, process, name, purpose, interactivity, brainAccess, runtime}
+ *   On save: flat → PUT {composition:{...}, process, name, purpose, interactivity, runtime}
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,7 +34,6 @@ import { StarterPicker } from '@/components/studio/agent-builder/StarterPicker';
 import { ZoneWrap } from '@/components/studio/agent-builder/ZoneWrap';
 import { ReadOnlyFields } from '@/components/studio/agent-builder/ReadOnlyFields';
 import { InstructionsField } from '@/components/studio/agent-builder/InstructionsField';
-import { MaterialsPicker } from '@/components/studio/agent-builder/MaterialsPicker';
 import { HistoryLedger } from '@/components/studio/HistoryLedger';
 import {
   fetchStudioAgentsWithMeta,
@@ -42,7 +41,6 @@ import {
   fetchStudioFlows,
   fetchStarters,
   fetchStudioProjects,
-  fetchStandingTriggers,
   saveAgent,
   requestInstructionsDraft,
   type Agent,
@@ -51,12 +49,10 @@ import {
   type Flow,
   type Project,
 } from '@/lib/studio-client';
-import type { StandingTrigger } from '@/lib/standing-triggers';
 import { fetchConnections, type ConnectionWire } from '@/lib/connection-client';
 import { unreadyBoundConnections, blockedRunMessage, type BoundConnectionRef } from '@/lib/connection-library-view';
 import { fetchAgentHistory, type AgentHistoryResolution } from '@/lib/agent-ledger';
 import {
-  toggleMaterial,
   applyInstructionsDraft,
   clearInstructionsDraftFlag,
   editInstructionsText,
@@ -140,12 +136,6 @@ export default function AgentBuilderPage() {
   // never a literal in RunPanel.tsx).
   const [projects, setProjects] = useState<Project[]>([]);
   const [defaultCostCeilingUsd, setDefaultCostCeilingUsd] = useState(0);
-  // R6-01 WI-4: every standing trigger declared across the flow roster
-  // (GET /api/triggers), fetched ONCE and threaded to RunPanel whole. The
-  // roster is agent-independent, so it rides in the same load() as flows /
-  // projects / catalog rather than being re-fetched per agent; the filter to
-  // "targets THIS agent" lives in StandingTriggers.tsx, never here.
-  const [standingTriggers, setStandingTriggers] = useState<StandingTrigger[]>([]);
   const [state,   setState]   = useState<AgentState>({ ...EMPTY_STATE });
   const [dirty,   setDirty]   = useState(false);
   const [ready,   setReady]   = useState(false);
@@ -247,12 +237,6 @@ export default function AgentBuilderPage() {
     markDirty();
   }
 
-  // ---- materials (C4) ----
-  function toggleMaterialInState(kind: string) {
-    setState((s) => ({ ...s, materials: toggleMaterial(s.materials, kind) }));
-    markDirty();
-  }
-
   // ---- instructions draft assist (C3, D9: never auto-saved) ----
   async function handleGenerateInstructions() {
     // A brand-new, not-yet-saved agent has no SKILL.md on disk yet — the
@@ -298,13 +282,12 @@ export default function AgentBuilderPage() {
 
     async function load() {
       try {
-        const [agentsMeta, c, f, s, p, tr] = await Promise.all([
+        const [agentsMeta, c, f, s, p] = await Promise.all([
           fetchStudioAgentsWithMeta(),
           fetchStudioCatalog(),
           fetchStudioFlows(),
           fetchStarters(),
           fetchStudioProjects(),
-          fetchStandingTriggers(),
         ]);
         if (signal.cancelled) return;
         const a = agentsMeta.agents;
@@ -313,7 +296,6 @@ export default function AgentBuilderPage() {
         setFlows(f);
         setStarters(s);
         setProjects(p);
-        setStandingTriggers(tr);
         setDefaultCostCeilingUsd(agentsMeta.defaultCostCeilingUsd);
 
         // load the agent for this slug
@@ -510,7 +492,7 @@ export default function AgentBuilderPage() {
   const usedIds = [...state.skills, ...state.tools, ...state.mcps, ...state.guards, ...state.hooks];
 
   // ---- readiness check inputs ----
-  // R2-02-F4: `capability` (the runtime-SDK + interactive facts) is the
+  // R2-02-F4: `capability` (the interactive and fanout facts) is the
   // server-computed F1 descriptor, threaded through verbatim — NOT
   // re-derived from `state.runtime` here (that client re-derivation was the
   // "hardcoded heuristic" the AC replaces). See apps/studio/lib/agent-readiness.ts.
@@ -720,11 +702,6 @@ export default function AgentBuilderPage() {
                 onChange={(e) => patchState({ interactivity: e.target.value })}
               />
             </div>
-
-            {/* Allowed input materials (C4) — the closed upload-kind vocabulary
-                this agent declares it accepts. Surfaced on the agent's kickoff
-                screen; ENFORCEMENT happens at R6-04-F2's upload seam, not here. */}
-            <MaterialsPicker materials={state.materials} onToggle={toggleMaterialInState} />
           </section>
 
           <section data-page-section="runtime" aria-label="Runtime" style={{ padding: '0 var(--space-5) var(--space-5)' }}>
@@ -763,14 +740,11 @@ export default function AgentBuilderPage() {
                   </div>
                 </div>
 
-                {/* Runtime (SDK + strategy + models + brain access) */}
+                {/* Runtime (strategy + models) */}
                 <RuntimePicker
                   runtime={state.runtime}
-                  brainAccess={state.brainAccess}
                   catalog={catalog}
                   onRuntimeChange={(rt) => patchState({ runtime: rt })}
-                  onBrainAccessChange={(v) => patchState({ brainAccess: v })}
-                  onToast={(msg) => pushToast(msg)}
                 />
 
                 {/* Read-only fields (SKILL.md-authored) */}
@@ -854,7 +828,6 @@ export default function AgentBuilderPage() {
             canRun={!isNew && !dirty && state.slug.length > 0}
             blockedMessage={runBlockMessage}
             projects={projects}
-            declaredMaterialKinds={state.materials}
             defaultCostCeilingUsd={state.declaredMaxBudgetUsd ?? defaultCostCeilingUsd}
             costCeilingEnforceable={state.costCeilingEnforceable}
             standaloneBlockedReason={standaloneBlockedReasonFor({
@@ -863,16 +836,15 @@ export default function AgentBuilderPage() {
             })}
             unreadyConnectionIds={(connectionsUnready ?? []).map((c) => c.id)}
             sessionEntryHref={sessionEntryHrefForAgent(state.slug)}
-            standingTriggers={standingTriggers}
             onRunDispatched={() => setHistoryNonce((n) => n + 1)} onRunSettled={() => setHistoryNonce((n) => n + 1)}
           />
 
-          <YamlPreview definition={buildAgentPreviewModel(state)} catalog={catalog} />
+          <YamlPreview definition={buildAgentPreviewModel(state)} />
           <ReadinessPanel state={readinessState} />
           {/* W7-C1 (agents-27): the dispatch-provenance note keeps an agent
               dispatched OUTSIDE the flow graph (release-finalizer's merge
               chain, project-scoped-review's operator entry, reflector's
-              on-merged standing trigger) from reading as an orphan. */}
+              on-merged trigger) from reading as an orphan. */}
           <UsedInFlows agentSlug={state.slug} flows={flows} dispatchNote={dispatchProvenanceNote(state.phase || undefined)} />
           </section>
 

@@ -18,8 +18,7 @@ import { join } from 'node:path';
 import { parseManifest, persistManifestSendBack, persistManifestSpecs } from './manifest.ts';
 import type { AcceptanceCriterion } from './work-item.ts';
 import { compileFixWorkItems, writeReviewCapExhaustedMarker, hasReviewCapExhaustedMarker, FixLoopCapError, FixConcernInvalidError } from './fix-work-items.ts';
-import { loadConfig, resolveReviewLoopCaps, sendJson, allowedOrigin, stringList, type StudioContext } from '@forge/kernel';
-import { notify } from './notify.ts';
+import { defaultConfigPath, loadConfig, resolveReviewLoopCaps, sendJson, allowedOrigin, stringList, type StudioContext } from '@forge/kernel';
 import { writeVerdictJson } from './flow-artifacts.ts';
 import { createLogger, type EventLogger } from '@forge/kernel';
 import { loadProjectConfig } from '@forge/projects';
@@ -62,7 +61,6 @@ export type StudioPostContext = StudioContext & {
    */
   singleWiAllowedFor?: (changeClass: string) => boolean | null;
   broadcastArchitectChanged: () => void;
-  spawnArchitectTurnFn?: (forgeRoot: string, project: string, sessionId: string) => void;
 };
 
 /** The manifest-derived input the approve handler hands the release-finalize hook. */
@@ -83,7 +81,7 @@ export async function applyReviewVerdict(
     kind: 'approve' | 'send-back';
     rationale: string;
     acceptanceCriteria?: AcceptanceCriterion[];
-    /** forge-mfv5.1.43: the prose doors (blocking comments, gate notes) say so; any other send-back is typed and every criterion carries its check. */
+    /** forge-mfv5.1.43: the comment door (blocking review comments) says so; any other send-back is typed and every criterion carries its check. */
     derivedFrom?: 'comments';
     concernKind?: 'packaging' | 'code-fix';
     qualityGateCmd?: string[];
@@ -108,7 +106,7 @@ export async function applyReviewVerdict(
     sendJson(res, 400, { error: `unknown kind: ${kind}` }, origin);
     return;
   }
-  // forge-mfv5.1.28: both send-back doors' one boundary check, before any manifest or worktree access.
+  // forge-mfv5.1.28: the send-back's one boundary check, before any manifest or worktree access.
   const gateError = body.qualityGateCmd === undefined ? null : stringList('qualityGateCmd', body.qualityGateCmd, 64, 500);
   const scopeError = body.filesInScope === undefined ? null : stringList('filesInScope', body.filesInScope, 200, 500);
   const listError = gateError ?? scopeError;
@@ -203,7 +201,7 @@ export async function applyReviewVerdict(
     // (see the try/catch around the reviewer.verdict.send-back emit below) —
     // createLogger touches the filesystem (creates/opens the cycle's
     // events.jsonl) and must never block verdict application if that I/O
-    // fails. emitDryBridgeSkip itself already never throws (dry-bridge.ts),
+    // fails. emitDryBridgeSkip itself already never throws,
     // so only the logger's own construction needs guarding here.
     let dryBridgeLogger: EventLogger | null = null;
     if (dryBridgeActive) {
@@ -404,7 +402,7 @@ export async function applyReviewVerdict(
     // D-20: the round this send-back opens + the config-owned caps. The
     // compiler enforces both caps BEFORE writing (reject-then-park — accepting
     // would enqueue work that never runs).
-    const caps = resolveReviewLoopCaps();
+    const caps = resolveReviewLoopCaps(loadConfig(defaultConfigPath(ctx.forgeRoot)));
     const currentRound = (manifest.review_rounds ?? 0) + 1;
     const { appended, workItem, supersedes } = compileFixWorkItems({
       worktreePath,
@@ -426,7 +424,7 @@ export async function applyReviewVerdict(
     // Plan 2.7 — the structured send-back event. Appends to the SAME cycle's
     // events.jsonl the fix-loop drain re-claims (one lineage), carrying the
     // operator's feedback verbatim so send-backs are auditable from the event
-    // log alone. cycle-retention + cycle-recap count `reviewer.verdict.send-back`.
+    // log alone; a develop resume re-mints lost fix WIs from it.
     // Best-effort: the fix WIs are already compiled, so a logging failure must
     // not fail the verdict. The per-WI `pm.work-item-emitted` emits give the
     // run page its hex + drawer spec for each fix WI before dispatch
@@ -504,8 +502,8 @@ export async function applyReviewVerdict(
     if (appendErr instanceof FixLoopCapError) {
       // D-20: reject-then-park, LOUDLY — the 409 (UI error surface), the
       // greppable worktree marker (the drain reports needs-operator while it
-      // exists), a `sendback.cap-exhausted` event, and an operator
-      // notification. All best-effort except the 409 itself.
+      // exists) and a `sendback.cap-exhausted` event. Both best-effort,
+      // unlike the 409 itself.
       const capMsg = (appendErr as Error).message;
       try { writeReviewCapExhaustedMarker(worktreePath, capMsg); } catch { /* best-effort */ }
       try {
@@ -520,17 +518,6 @@ export async function applyReviewVerdict(
           message: 'sendback.cap-exhausted',
           metadata: { detail: capMsg },
         });
-      } catch { /* best-effort */ }
-      try {
-        const uc = loadConfig();
-        void notify(
-          {
-            type: 'failed',
-            title: `${initiativeId} — send-back cap exhausted`,
-            body: capMsg,
-          },
-          { desktop: uc.notify?.desktop ?? true, webhook_url: uc.notify?.webhook_url ?? null },
-        ).catch(() => { /* best-effort */ });
       } catch { /* best-effort */ }
       sendJson(res, 409, { error: capMsg, parked: 'needs-operator' }, origin);
     } else if (appendErr instanceof FixConcernInvalidError) {
@@ -550,7 +537,7 @@ export async function applyReviewVerdict(
  */
 /**
  * Validates the INIT-YYYY-MM-DD-slug format used as initiativeId in manifest
- * file paths.  Exported so callers (applyReviewVerdict, POST /api/runs) share
+ * file paths.  Exported so callers (applyReviewVerdict, the recovery routes) share
  * one source of truth for path-traversal prevention (C1).
  */
 export const INIT_ID_RE = /^INIT-[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*$/;

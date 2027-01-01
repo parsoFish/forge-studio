@@ -1,35 +1,16 @@
 /**
  * The KB surface's shared base: descriptors, health, and cleanup approval.
  *
- * What this file is NOT any more. Until M4 PR 4b it was 2,068 lines and held
- * the whole knowledge-base surface behind one `handleStudioKbRoutes`
- * if-chain. That PR carved the eleven routes into
- * `packages/knowledge/routes.ts`'s table and split the module five ways under
- * the 800-line cap:
+ * `packages/knowledge/routes.ts`'s table holds the KB routes; the handlers live
+ * in `bridge-studio-kb-routes-read.ts`, `bridge-studio-kb-routes-lifecycle.ts`
+ * and `bridge-studio-kb-routes-maintenance.ts`, and this file holds everything
+ * they share. The dependency edges all point INTO this module; it imports no
+ * route file.
  *
- *   · `bridge-studio-kb-consolidate.ts`        the consolidate pipeline
- *   · `bridge-studio-kb-routes-read.ts`        the 4 read routes
- *   · `bridge-studio-kb-routes-lifecycle.ts`   create · delete · guidance
- *   · `bridge-studio-kb-routes-maintenance.ts` the 4 maintenance routes
- *   · this file                                everything they share
- *
- * WHAT STAYED, AND WHY HERE. Four symbols are imported from OUTSIDE the
- * package and must keep the module path their consumers already use —
+ * Four symbols are imported from OUTSIDE the package and keep this module path:
  * `loadKbDescriptors`, `KB_SEEDING_ANCHOR_PREFIX`, `computeAgentCleanupFindings`
- * (`apps/forge/ui-bridge.ts`, `packages/sessions/bridge-studio-sessions.ts`,
- * `apps/forge/tests/contract/id-rule.test.ts`, three bridge tests) and `approveKbCleanup`
- * (`cli/bridge-studio-affordances.ts`, `kb-drain-structural.test.ts`). No
- * barrel re-export was added for them: they did not move, so nothing needed
- * re-pointing, and a barrel here would have made this file import its own
- * route files back — a cycle bought for nothing.
- *
- * The dependency edges all point INTO this module and into
- * `bridge-studio-kb-consolidate.ts`; neither imports a route file.
- *
- * `handleStudioKbRoutes` is GONE, not deprecated. Its last caller
- * (`apps/forge/ui-bridge.ts`) now reaches these routes through the table, which
- * `dispatchRoute` runs before the host's own arms. `tests/contract/routes-table.test.ts`
- * pins all 17 carved routes so that "carved" and "lost" can never be confused.
+ * and `approveKbCleanup`. `tests/contract/routes-table.test.ts` pins every
+ * route of the table.
  */
 
 import { requireSessionStatusIo } from './kb-drain-model.ts';
@@ -43,7 +24,7 @@ import { loadKbDescriptor } from './studio/kb-descriptor.ts';
 import { tryGetKbBackend } from './kb-backend.ts';
 import { kbSites, unroutableKbReason, type UnroutableKb } from './kb-sites.ts';
 import { type KbBinding } from '@forge/contracts';
-import type { KbDrainRunFixTurnFn, SessionStatusIoPort, GuardedWriteSessionStatusFn } from './bridge-studio-kb-drain.ts';
+import type { SessionStatusIoPort, GuardedWriteSessionStatusFn } from './bridge-studio-kb-drain.ts';
 
 import { classify, CHECK_NAMES, type Finding } from './brain-lint.ts';
 import { auditKbEdit, buildKbEditSoundnessCtx, brainRootDir } from './kb-drain-edit-soundness.ts';
@@ -55,7 +36,7 @@ import {
 } from './kb-lint-summary.ts';
 import { sanitizeError } from '@forge/kernel';
 
-import { enqueueConsolidate, recordConsolidateDispatch, runBrainConsolidateNow } from './bridge-studio-kb-consolidate.ts';
+import { enqueueConsolidate } from './kb-job-state.ts';
 
 // ---------------------------------------------------------------------------
 // KBs with layer counts
@@ -96,63 +77,28 @@ function countLayerFiles(dir: string): number {
 }
 
 // ---------------------------------------------------------------------------
-// approveKbCleanup — the kb-cleanup session's ONE approve choreography
-// (W6-B4 adversarial-review fix, closing a live-reproduced double-drain
-// race).
+// approveKbCleanup — the kb-cleanup session's ONE approve choreography.
 //
-// BEFORE this fix, both `POST /api/studio/kbs/:id/cleanup/apply`
-// (apps/forge/ui-bridge.ts) and the generic `POST /api/studio/sessions/kb-cleanup/
-// :sid/:affordance` (cli/bridge-studio-affordances.ts) independently ran:
-// read status -> check phase === 'awaiting-approval' -> `await
-// enqueueConsolidate(...)` -> write phase:'applied'. `enqueueConsolidate`
-// serializes the DRAIN per kbId (so two concurrent runs never corrupt the
-// SAME on-disk category-index file concurrently), but it does NOT prevent a
-// SECOND caller from being enqueued at all: two concurrent approves both
-// read `awaiting-approval` (both pass the check) BEFORE either write landed,
-// so both proceeded to `enqueueConsolidate` — reproduced live as two
-// independent `runBrainConsolidateNow` runs, two distinct `runId`s, two
-// `_logs/_brainfix-<runId>/` dirs, for what should have been ONE approved
-// action.
+// A kb-cleanup session is minted by the drain (`mintKbCleanupDraftSession`)
+// and carries the parked prose edits as `draft_apply`. Approving it writes
+// exactly those drafts, re-audited against the files as they stand now. A
+// session with no `draft_apply` has nothing to apply and is refused.
 //
-// THE FIX — check-then-act made atomic via a SYNCHRONOUS claim, not a lock:
-// the status read, the phase (and, when `expectedKbId` is supplied, kb_id
-// identity) check, and the phase:'applying' write below are ALL
-// synchronous — zero `await` between them. Node's single-threaded event
-// loop never preempts a synchronous span: once this function's synchronous
-// prefix starts running (after whatever awaits got it dispatched — e.g. the
-// caller's own `await readJson(req)`), it runs to completion — read,
-// check, AND the 'applying' write — before the event loop can process any
-// OTHER callback, including a second concurrent request's own continuation.
-// A second caller therefore either (a) has not started this function's
-// synchronous prefix yet, in which case it starts AFTER the first caller's
-// 'applying' write has already landed and reads 'applying' (not
-// 'awaiting-approval') itself, or (b) — impossible — interleaves mid-span,
-// which Node's execution model does not allow. Either way, the SECOND
-// caller 409s BEFORE ever calling `enqueueConsolidate` or minting a runId.
+// Check-then-act is made atomic with a SYNCHRONOUS claim, not a lock: the
+// status read, the phase check and the phase:'applying' write below are ALL
+// synchronous — zero `await` between them. Node's single-threaded event loop
+// never preempts a synchronous span, so a second concurrent approve starts
+// after the first caller's 'applying' write has landed, reads 'applying', and
+// 409s before it queues anything.
 //
 // SYNC INVARIANT (do not violate): nothing between the `guardedReadSessionStatus`
 // call and the `guardedWriteSessionStatus(..., {phase:'applying'})` call may
 // ever become `await`ed, or ever call anything that itself awaits. Doing so
-// reopens exactly the race this function exists to close — see
-// studio/session-kinds.yaml's own comment on the `applying` phase row for
-// the state-machine side of this fix, and this file's header note on
-// `enqueueConsolidate` ("Always invoked via enqueueConsolidate (never
-// directly)") for the SEPARATE, already-existing same-kbId serialization
-// this fix does not replace, only complements: serialization alone was
-// never sufficient, because it never stopped a second unapproved caller
-// from being enqueued in the first place.
+// reopens the double-apply race this function exists to close — see
+// studio/session-kinds.yaml's own comment on the `applying` phase row.
 //
-// BOTH callers used to funnel through this ONE function — the duplicated
-// choreography that independently existed in each is deleted, not merely
-// mirrored. W6-B9 (reviewer finding on W6-B8): the bespoke `/cleanup/apply`
-// route (which additionally checked `expectedKbId` against the URL's own
-// `:id` segment — DEFECT B) is now DELETED — kb-cleanup migrated onto the
-// generic session shell, and the bespoke route had no production caller
-// left. The generic affordance route (`cli/bridge-studio-affordances.ts`)
-// is the ONLY caller now; it carries no URL-supplied kb id at all, so it
-// omits `expectedKbId`. The parameter itself is left in place (optional,
-// unused today) rather than stripped along with its one caller — a narrower
-// removal than this fix's own scope.
+// The generic affordance route (`packages/sessions/kinds/kb-cleanup.ts`) is the
+// only caller.
 // ---------------------------------------------------------------------------
 
 export type ApproveKbCleanupOutcome = { ok: true; runId: string } | { ok: false; status: number; error: string };
@@ -161,14 +107,7 @@ export async function approveKbCleanup(
   forgeRoot: string,
   logsRoot: string,
   dirSegs: readonly string[],
-  /**
-   * `runFixTurn` (M4 ruling 86) is the real brain-fix turn, supplied by the
-   * caller because this package (rank 2) may not import `@forge/sessions`
-   * (rank 4). Its non-draft arm reaches `runBrainConsolidateNow`, which
-   * dispatches one turn per agent-tier group; absent, that call refuses by
-   * name rather than reporting every finding uncleared.
-   */
-  opts: { expectedKbId?: string; runFixTurn?: KbDrainRunFixTurnFn; sessionStatusIo?: SessionStatusIoPort } = {},
+  opts: { sessionStatusIo?: SessionStatusIoPort } = {},
 ): Promise<ApproveKbCleanupOutcome> {
   // Ruling 99: the guarded status IO arrives as a PORT this package declares
   // (`SessionStatusIoPort`, kb-drain-model.ts) rather than an import of
@@ -187,22 +126,13 @@ export async function approveKbCleanup(
   if (typeof status.kb_id !== 'string') {
     return { ok: false, status: 500, error: 'kb-cleanup apply: status.json has no string "kb_id"' };
   }
-  // DEFECT B (preserved from the bespoke route this replaces): a well-formed
-  // but MISMATCHED expectedKbId is a 404 — no (kbId, project, sessionId)
-  // triple names this pairing — never a silent drain of whichever kb the
-  // session happens to carry. Checked BEFORE the phase gate: 409 is reserved
-  // for a CORRECTLY-identified resource in the wrong state.
-  if (opts.expectedKbId !== undefined && opts.expectedKbId !== status.kb_id) {
-    return { ok: false, status: 404, error: `session does not belong to kb "${opts.expectedKbId}"` };
-  }
   if (status.phase !== 'awaiting-approval') {
     return { ok: false, status: 409, error: `session is not awaiting-approval (current phase: "${status.phase}")` };
   }
   const kbId = status.kb_id;
   // W7-C2 T1 review (P0-4, sessions-kinds-36) — the permanent "what this
-  // session produced" pointer, written alongside EVERY `applied` transition
-  // below (both the draft-apply arm and the consolidate arm). It was
-  // declared REQUIRED on the session-shell payload and rendered by
+  // session produced" pointer, written alongside the `applied` transition
+  // below. It was declared REQUIRED on the session-shell payload and rendered by
   // `FinalizedLink`, but only 2 of the 5 finalizing kinds ever wrote it — a
   // field surfaced everywhere and produced by 40% of its producers is
   // declared-data-fails-open. What a kb-cleanup session produces is the
@@ -211,55 +141,54 @@ export async function approveKbCleanup(
   // KB still resolves rather than trusting the pointer's mere presence.
   const finalized = { kind: 'kb', id: kbId };
 
-  // ---- W7-B2 (orch-01): a DRAFT-carrying session (minted by the drain's
-  // structural-only gate — `mintKbCleanupDraftSession`, cli/bridge-studio-
-  // kb-drain.ts) applies EXACTLY the parked draft files on approve, never a
-  // consolidate. Validated fully — every target contained to THIS session's
-  // own KB brain dir, every draft readable — BEFORE the atomic claim below,
-  // so a refused draft leaves the session still approvable after the
-  // problem is fixed (all checks here are synchronous; the SYNC INVARIANT
-  // span is preserved). ------------------------------------------------------
+  // ---- W7-B2 (orch-01): the session (minted by the drain's structural-only
+  // gate — `mintKbCleanupDraftSession`, kb-drain-store.ts) applies EXACTLY the
+  // parked draft files on approve. Validated fully — every target contained
+  // to THIS session's own KB brain dir, every draft readable — BEFORE the
+  // atomic claim below, so a refused draft leaves the session still
+  // approvable after the problem is fixed (all checks here are synchronous;
+  // the SYNC INVARIANT span is preserved). -----------------------------------
   const draftApplyRaw = (status as Record<string, unknown>)['draft_apply'];
-  let draftWrites: Array<{ target: string; content: string }> | null = null;
-  if (Array.isArray(draftApplyRaw) && draftApplyRaw.length > 0) {
-    // M7-C KN1 (bead forge-8vfn.5.25.3): resolved through the KbBackend seam
-    // — `rootDir()` is its one deliberate raw-path exception, needed below
-    // for an EISDIR-safe boundary check (`contains()` accepts the root
-    // itself; this must reject it).
-    const brainDir = tryGetKbBackend(forgeRoot, kbId)?.rootDir() ?? null;
-    if (!brainDir) {
-      return { ok: false, status: 500, error: `kb-cleanup apply: kb id "${kbId}" does not resolve to any brain directory` };
+  if (!Array.isArray(draftApplyRaw) || draftApplyRaw.length === 0) {
+    return { ok: false, status: 422, error: 'kb-cleanup apply: this session carries no draft_apply, so there is nothing to apply' };
+  }
+  const draftWrites: Array<{ target: string; content: string }> = [];
+  // M7-C KN1 (bead forge-8vfn.5.25.3): resolved through the KbBackend seam
+  // — `rootDir()` is its one deliberate raw-path exception, needed below
+  // for an EISDIR-safe boundary check (`contains()` accepts the root
+  // itself; this must reject it).
+  const brainDir = tryGetKbBackend(forgeRoot, kbId)?.rootDir() ?? null;
+  if (!brainDir) {
+    return { ok: false, status: 500, error: `kb-cleanup apply: kb id "${kbId}" does not resolve to any brain directory` };
+  }
+  for (const raw of draftApplyRaw) {
+    const entry = raw as Record<string, unknown> | null;
+    const file = entry && typeof entry['file'] === 'string' ? entry['file'] : null;
+    const draft = entry && typeof entry['draft'] === 'string' ? entry['draft'] : null;
+    if (!file || !draft) {
+      return { ok: false, status: 422, error: 'kb-cleanup apply: malformed draft_apply entry (need string "file" and "draft")' };
     }
-    draftWrites = [];
-    for (const raw of draftApplyRaw) {
-      const entry = raw as Record<string, unknown> | null;
-      const file = entry && typeof entry['file'] === 'string' ? entry['file'] : null;
-      const draft = entry && typeof entry['draft'] === 'string' ? entry['draft'] : null;
-      if (!file || !draft) {
-        return { ok: false, status: 422, error: 'kb-cleanup apply: malformed draft_apply entry (need string "file" and "draft")' };
-      }
-      const target = resolve(forgeRoot, file);
-      // Real containment to the session's OWN kb dir — a draft may only ever
-      // replace a file inside the brain dir status.kb_id resolves to (never
-      // a sibling KB, never anything outside brain/). `brainDir` is already
-      // realpath-resolved by resolveKbBrainDir; `resolve` collapses any
-      // lexical `..` in the target before the boundary check.
-      // `target === brainDir` is refused too (W7-B2 code-review round): the
-      // brain dir is a DIRECTORY, so letting it through only bought an EISDIR
-      // deeper in — a containment check must reject the boundary itself, not
-      // rely on the write failing.
-      if (!target.startsWith(brainDir + sep)) {
-        return { ok: false, status: 422, error: `kb-cleanup apply: draft target escapes kb "${kbId}"'s own brain dir: ${file}` };
-      }
-      // The draft body is read through the SAME guarded read the session
-      // status came through — a draft path escaping the session dir reads
-      // null and refuses.
-      const content = guardedReadFile(logsRoot, [...dirSegs, ...draft.split('/')]);
-      if (content === null) {
-        return { ok: false, status: 422, error: `kb-cleanup apply: draft file unreadable or escapes the session dir: ${draft}` };
-      }
-      draftWrites.push({ target, content });
+    const target = resolve(forgeRoot, file);
+    // Real containment to the session's OWN kb dir — a draft may only ever
+    // replace a file inside the brain dir status.kb_id resolves to (never
+    // a sibling KB, never anything outside brain/). `brainDir` is already
+    // realpath-resolved by resolveKbBrainDir; `resolve` collapses any
+    // lexical `..` in the target before the boundary check.
+    // `target === brainDir` is refused too (W7-B2 code-review round): the
+    // brain dir is a DIRECTORY, so letting it through only bought an EISDIR
+    // deeper in — a containment check must reject the boundary itself, not
+    // rely on the write failing.
+    if (!target.startsWith(brainDir + sep)) {
+      return { ok: false, status: 422, error: `kb-cleanup apply: draft target escapes kb "${kbId}"'s own brain dir: ${file}` };
     }
+    // The draft body is read through the SAME guarded read the session
+    // status came through — a draft path escaping the session dir reads
+    // null and refuses.
+    const content = guardedReadFile(logsRoot, [...dirSegs, ...draft.split('/')]);
+    if (content === null) {
+      return { ok: false, status: 422, error: `kb-cleanup apply: draft file unreadable or escapes the session dir: ${draft}` };
+    }
+    draftWrites.push({ target, content });
   }
 
   // THE ATOMIC CLAIM — the write that makes this a claim, not merely a
@@ -272,114 +201,73 @@ export async function approveKbCleanup(
   }
   // --- SYNC INVARIANT SPAN END — everything below may safely await. ---
 
-  if (draftWrites !== null) {
-    const writes = draftWrites;
-    const draftRunId = `${kbId}-draftapply-${Date.now().toString(36)}`;
-    // Same per-kbId serialization as the consolidate path below (forge-sqn's
-    // invariant): the draft write may never interleave with a live drain's
-    // own agent turns against the same files.
-    // The callback owns its OWN error handling (W7-B2 code-review round).
-    // `enqueueConsolidate` always RESOLVES — its queue continuation swallows
-    // the run's rejection by contract (see its doc comment) — so a callback
-    // that lets a write throw made the failure vanish entirely: the session
-    // was stamped 'applied' and ok:true returned while nothing had landed.
-    // The operator was told a drain-gated prose draft applied, the theme file
-    // still held the old content, and the finding re-flagged next drain.
-    let writeError: string | null = null;
-    await enqueueConsolidate(kbId, async () => {
-      try {
-        // W8-F1 (review round 2, S1) — RE-AUDIT AT APPLY, against the bytes on
-        // disk RIGHT NOW.
-        //
-        // The drain audits a proposal when it MINTS the draft
-        // (`mintKbCleanupDraftSession`), against the file as it stood then.
-        // This write puts the agent's `after` back byte-for-byte over whatever
-        // the file holds at APPROVE time, which can be minutes or days later —
-        // so every edge added to that theme in between died silently, with
-        // `ok:true` and the session stamped `applied`. That is forge-d8l with
-        // one extra click, and the plan page's own promise ("audited for graph
-        // soundness before it was parked") is a claim about the mint instant
-        // that this apply has to make true again.
-        //
-        // Reachable without any external actor: a later round of the SAME
-        // drain run can land a sound structural edit on the same file, and
-        // `runBrainConsolidateNow`, `forge brain fix` or the reflector can all
-        // touch it while the session waits.
-        const ctx = buildKbEditSoundnessCtx(forgeRoot, brainRootDir(forgeRoot));
-        const stale: string[] = [];
-        for (const w of writes) {
-          const current = readFileSync(w.target, 'utf8');
-          if (current === w.content) continue; // nothing to destroy
-          const relFromBrain = relative(brainRootDir(forgeRoot), w.target).split(sep).join('/');
-          for (const u of auditKbEdit({ relPath: relFromBrain, before: current, after: w.content, klass: 'prose' }, ctx)) {
-            stale.push(u.message);
-          }
+  const draftRunId = `${kbId}-draftapply-${Date.now().toString(36)}`;
+  // The per-kbId serialization the drain uses (forge-sqn's invariant): the
+  // draft write may never interleave with a live drain's own agent turns
+  // against the same files.
+  // The callback owns its OWN error handling (W7-B2 code-review round).
+  // `enqueueConsolidate` always RESOLVES — its queue continuation swallows
+  // the run's rejection by contract (see its doc comment) — so a callback
+  // that lets a write throw made the failure vanish entirely: the session
+  // was stamped 'applied' and ok:true returned while nothing had landed.
+  // The operator was told a drain-gated prose draft applied, the theme file
+  // still held the old content, and the finding re-flagged next drain.
+  let writeError: string | null = null;
+  await enqueueConsolidate(kbId, async () => {
+    try {
+      // W8-F1 (review round 2, S1) — RE-AUDIT AT APPLY, against the bytes on
+      // disk RIGHT NOW.
+      //
+      // The drain audits a proposal when it MINTS the draft
+      // (`mintKbCleanupDraftSession`), against the file as it stood then.
+      // This write puts the agent's `after` back byte-for-byte over whatever
+      // the file holds at APPROVE time, which can be minutes or days later —
+      // so every edge added to that theme in between died silently, with
+      // `ok:true` and the session stamped `applied`. That is forge-d8l with
+      // one extra click, and the plan page's own promise ("audited for graph
+      // soundness before it was parked") is a claim about the mint instant
+      // that this apply has to make true again.
+      //
+      // Reachable without any external actor: a later round of the SAME
+      // drain run can land a sound structural edit on the same file, and
+      // `forge brain fix` or the reflector can touch it while the session
+      // waits.
+      const ctx = buildKbEditSoundnessCtx(forgeRoot, brainRootDir(forgeRoot));
+      const stale: string[] = [];
+      for (const w of draftWrites) {
+        const current = readFileSync(w.target, 'utf8');
+        if (current === w.content) continue; // nothing to destroy
+        const relFromBrain = relative(brainRootDir(forgeRoot), w.target).split(sep).join('/');
+        for (const u of auditKbEdit({ relPath: relFromBrain, before: current, after: w.content, klass: 'prose' }, ctx)) {
+          stale.push(u.message);
         }
-        if (stale.length > 0) {
-          writeError = `the parked draft is no longer sound against the file as it stands now — ${stale.join('; ')}`;
-          return;
-        }
-        for (const w of writes) {
-          mkdirSync(dirname(w.target), { recursive: true });
-          writeFileSync(w.target, w.content, 'utf8');
-        }
-      } catch (err) {
-        writeError = sanitizeError(err);
       }
-    });
-    if (writeError !== null) {
-      // Release the claim back to 'awaiting-approval' rather than wedging the
-      // session at 'applying' forever: every draft write is a whole-file
-      // replacement, so a retry after the operator fixes the underlying
-      // problem is idempotent. The failure itself is recorded on the session
-      // AND returned — never only one of the two.
-      guardedWriteSessionStatus(logsRoot, dirSegs, { ...status, phase: 'awaiting-approval', apply_error: writeError });
-      return { ok: false, status: 500, error: `kb-cleanup apply: draft write failed: ${writeError}` };
+      if (stale.length > 0) {
+        writeError = `the parked draft is no longer sound against the file as it stands now — ${stale.join('; ')}`;
+        return;
+      }
+      for (const w of draftWrites) {
+        mkdirSync(dirname(w.target), { recursive: true });
+        writeFileSync(w.target, w.content, 'utf8');
+      }
+    } catch (err) {
+      writeError = sanitizeError(err);
     }
-    const draftDone = guardedWriteSessionStatus(logsRoot, dirSegs, { ...status, phase: 'applied', finalized });
-    if (draftDone === null) {
-      return { ok: false, status: 500, error: 'kb-cleanup apply: status.json write for phase "applied" failed containment' };
-    }
-    return { ok: true, runId: draftRunId };
+  });
+  if (writeError !== null) {
+    // Release the claim back to 'awaiting-approval' rather than wedging the
+    // session at 'applying' forever: every draft write is a whole-file
+    // replacement, so a retry after the operator fixes the underlying
+    // problem is idempotent. The failure itself is recorded on the session
+    // AND returned — never only one of the two.
+    guardedWriteSessionStatus(logsRoot, dirSegs, { ...status, phase: 'awaiting-approval', apply_error: writeError });
+    return { ok: false, status: 500, error: `kb-cleanup apply: draft write failed: ${writeError}` };
   }
-
-  // The drain's SOLE source of truth is `status.kb_id`, never `expectedKbId`
-  // — the equality check above makes the two identical by construction from
-  // here on, which is why a caller cannot observe a swap to `expectedKbId`.
-  const runId = `${kbId}-consolidate-${Date.now().toString(36)}`;
-  // Stake out this run's log dir SYNCHRONOUSLY, exactly as the sibling
-  // maintenance op=consolidate route does (W7-B2 code-review round).
-  // `runBrainConsolidateNow` only creates `_logs/_brainfix-<runId>/` at its
-  // OWN terminal write, so without this the run was invisible to
-  // `deriveKbActiveJob` for its whole duration — minutes of real agent turns
-  // during which the knowledge-05 mutual gate reported NO active job for this
-  // KB and index / delete / drain were all still dispatchable against the
-  // files this run was editing. SEC-04: routed through the shared guard, same
-  // as that route — `runId` embeds the KB_ID_RE-validated `kbId`, but the
-  // whole compound directory name is still built from request-derived text.
-  const consolidateLogGuard = resolveGuardedPath(forgeRoot, ['_logs', `_brainfix-${runId}`]);
-  if (consolidateLogGuard.ok) mkdirSync(consolidateLogGuard.realPath, { recursive: true });
-  // forge-6esp: record this process's own dispatch, exactly as the sibling
-  // maintenance op=consolidate route does — see `lastConsolidateDispatchFor`'s
-  // header (bridge-studio-kb-consolidate.ts) for why `.../consolidate/active`
-  // must prefer this pointer over sorting `_brainfix-*` directory names.
-  recordConsolidateDispatch(kbId, runId);
-  // `enqueueConsolidate` — the SAME per-kbId serialization queue the sibling
-  // maintenance op=consolidate route uses (see its own doc comment: "Always
-  // invoked via enqueueConsolidate, never directly"). Awaited so this
-  // function can still write `phase: 'applied'` and return only once the
-  // QUEUED run has actually finished, not merely been enqueued. This
-  // serialization is a SEPARATE, complementary property to the atomic claim
-  // above — it protects the on-disk category-index file from two
-  // concurrently-RUNNING drains; the claim above protects against a SECOND
-  // drain ever being enqueued in the first place for one approval.
-  await enqueueConsolidate(kbId, () => runBrainConsolidateNow(forgeRoot, kbId, runId, opts.runFixTurn));
-
-  const written = guardedWriteSessionStatus(logsRoot, dirSegs, { ...status, phase: 'applied', finalized });
-  if (written === null) {
+  const draftDone = guardedWriteSessionStatus(logsRoot, dirSegs, { ...status, phase: 'applied', finalized });
+  if (draftDone === null) {
     return { ok: false, status: 500, error: 'kb-cleanup apply: status.json write for phase "applied" failed containment' };
   }
-  return { ok: true, runId };
+  return { ok: true, runId: draftRunId };
 }
 
 // ---------------------------------------------------------------------------
@@ -522,19 +410,16 @@ export function buildKbHealth(
 }
 
 /**
- * R4-19-F2 — the kb-cleanup session's live-findings computation. Exported
- * (cli/ is uncapped) so both the session kickoff (`POST /api/studio/kbs/:id/
- * cleanup/start`, apps/forge/ui-bridge.ts) and the session read branch
- * (`GET /api/studio/sessions/kb-cleanup/:id`, packages/sessions/bridge-studio-sessions.ts)
- * share ONE implementation of this union rather than each duplicating it.
+ * R4-19-F2 — the kb-cleanup session's live-findings computation, read by the
+ * session read branch (`GET /api/studio/sessions/kb-cleanup/:id`,
+ * packages/sessions/bridge-studio-sessions.ts).
  *
  * Routed through `collectKbFindings` — the ONE per-KB lens, shared with the
  * health read path and the drain's fix path, so a cleanup plan is drafted over
  * exactly the findings `forge brain lint` reports for this KB and no others.
  *
- * Filtered to `resolution === 'agent'` — the tier brain-maintenance's
- * SKILL.md is scoped to drafting a plan for: 'auto' findings are handled by
- * the deterministic consolidate drain with no plan needed, and 'user'
+ * Filtered to `resolution === 'agent'` — the tier a fix turn works on:
+ * 'auto' findings are repaired in-process with no plan needed, and 'user'
  * findings need an operator decision neither the agent nor this session can
  * make. Every finding is stamped via `classify` (idempotent, total — safe to
  * call on an already-stamped Finding) so `.kind` is always populated, which
@@ -695,9 +580,9 @@ function newProjectBrainSessionId(): string {
  * states its own provenance constant rather than importing `cli/`'s.
  *
  * `phase` is the literal this function always writes, not the full
- * `ProjectBrainPhase` union: a seeding hand-off session is born briefing, and
+ * kind's phase vocabulary: a seeding hand-off session is born briefing, and
  * a type that admits more than its writer produces is a weaker claim. The
- * runner owns every later transition and keeps its own wider type.
+ * turn runner and the kind's routes own every later transition.
  */
 type ProjectBrainSeedingSessionStatus = {
   session_id: string;

@@ -35,8 +35,8 @@ const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
  * derives the on-disk session dir as `<project>/_demo/<sid>`, and
  * apps/studio/ensureSessionTail both key the WS cycle-id on that same 'demo'
  * string) while the SPAWN_AGENT_SPECS row that spawns its turns is keyed
- * 'demo-builder' (the CLI verb `demo-builder run`, preserved byte-for-byte
- * from before the R2-01-F3b spawn-helper collapse). This map makes that ONE
+ * 'demo-builder' (the agent-id `forge agent run demo-builder` resolves in
+ * `SESSION_KIND_RUNNERS`). This map makes that ONE
  * divergence an explicit, named fact instead of an implicit assumption the
  * loop below would otherwise have to special-case silently.
  */
@@ -51,9 +51,10 @@ const SESSION_KIND_ID_TO_SPAWN_AGENT_ID: Readonly<Partial<Record<string, Spawnab
  * ensureSessionTail assumes. Listed EXPLICITLY (not silently skipped) so a
  * FUTURE session kind that's missing its spec entry by ACCIDENT — rather
  * than by this documented design choice — fails this test loudly instead of
- * being swept under the same "expected gap" umbrella.
+ * being swept under the same "expected gap" umbrella. `kb-cleanup` runs no
+ * agent turn at all: the KB drain mints it already awaiting approval.
  */
-const EXPECTED_NO_SPAWN_SPEC_KIND_IDS: ReadonlySet<string> = new Set(['onboarding']);
+const EXPECTED_NO_SPAWN_SPEC_KIND_IDS: ReadonlySet<string> = new Set(['onboarding', 'kb-cleanup']);
 
 test(
   'W6-B2 RATCHET: for every real studio/session-kinds.yaml descriptor with a corresponding SPAWN_AGENT_SPECS entry, ' +
@@ -94,17 +95,17 @@ test(
       );
     }
 
-    // Non-vacuous floor: today exactly 6 real session kinds carry a
+    // Non-vacuous floor: today exactly 5 real session kinds carry a
     // SPAWN_AGENT_SPECS entry (architect/instructions/demo/project-brain/
-    // authoring/kb-cleanup) — asserted as a FLOOR (>=), not an exact count,
+    // authoring) — asserted as a FLOOR (>=), not an exact count,
     // so a future NEW spawnable kind doesn't need this test edited, but a
     // regression that silently drops coverage to zero (e.g. every kind
     // ending up in EXPECTED_NO_SPAWN_SPEC_KIND_IDS by mistake) still fails
     // loudly here rather than passing vacuously.
     assert.ok(
-      checkedCount >= 6,
+      checkedCount >= 5,
       `NON-VACUOUS CHECK FAILED: only ${checkedCount} session kind(s) were actually checked against a real ` +
-        `SPAWN_AGENT_SPECS entry (expected at least 6) — uncovered kind ids: ${JSON.stringify(uncoveredKindIds)}. ` +
+        `SPAWN_AGENT_SPECS entry (expected at least 5) — uncovered kind ids: ${JSON.stringify(uncoveredKindIds)}. ` +
         'A parity sweep that checks nothing passes trivially no matter what either table says.',
     );
 

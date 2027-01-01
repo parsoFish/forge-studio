@@ -247,11 +247,6 @@ export function computeKbLintChecks(
  *                              (packages/knowledge/brain-lint.ts:970), never resolved to a path → confined to brain/
  *   checkDuplicateThemes       pure — operates on readThemeFiles' already-parsed
  *                              results, no fs read of its own                    → confined to brain/
- *   checkCleanupCandidates     brain/cycles/_raw                                 → EXCLUDED: only runs
- *                              under `scope:'cleanup-dry-run'` (runBrainLint's
- *                              conditional spread), never reached by
- *                              `runBrainLintFullMemoized`/`FullFresh`'s fixed
- *                              `scope:'full'` — not part of this derivation.
  *
  * Net: every check's domain is brain/, except checkReflectorLoss (_queue/done,
  * bounded) and checkSourceLinks (forgeRoot-wide, unbounded). Given that, the
@@ -278,8 +273,8 @@ const FINGERPRINT_SKIP_TOPLEVEL = new Set([
   // 2026-08-15 wave-6 bridge measured 64k files / 290ms per fingerprint on a
   // tree carrying 27 `.claude/worktrees/*` clones (22 GB) — the key cost
   // exceeded the lint it memoized. Anything matching /^_wave\d+$/ is also
-  // skipped below. Git-tracked dirs (demos/) stay WALKED — a theme
-  // may cite them (checkSourceLinks' domain is unbounded).
+  // skipped below. Every other dir (demos/ among them) stays WALKED — a theme
+  // may cite it (checkSourceLinks' domain is unbounded).
   '.claude', '_dry-bridge',
 ]);
 const FINGERPRINT_SKIP_TOPLEVEL_RE = /^_wave\d+$/;
@@ -378,8 +373,8 @@ const brainLintFullMemoByRoot = new Map<string, { key: string; result: RunBrainL
  * Memory-only, mtime-keyed memo of `runBrainLint({ cwd: forgeRoot, scope:
  * 'full' })` (D-27). Every full-scope read path behind the Studio bridge
  * — `GET /api/studio/kbs` (via `attachKbLintSummaries` below), the per-KB
- * detail/health route, the kb-cleanup session's live findings, and the KB
- * maintenance `op:'lint'` action, all in packages/knowledge/bridge-studio-kbs.ts — shares
+ * detail/health route and the kb-cleanup session's live findings, all in
+ * packages/knowledge/bridge-studio-kbs.ts — shares
  * this ONE memo keyed by forgeRoot, so a long-lived bridge process serving
  * many requests against an unchanged brain tree pays the full ~500-file lint
  * once, not once per request.
@@ -434,7 +429,7 @@ export function runBrainLintFullMemoized(forgeRoot: string): RunBrainLintResult 
  * with this fresh result, keyed on a fingerprint computed AFTER the fresh
  * run. Reviewer-flagged (2026-08-15): a post-mutation re-lint that runs
  * moments after a PRE-mutation `runBrainLintFullMemoized` read in the same
- * function (`runBrainConsolidateNow`, packages/knowledge/bridge-studio-kbs.ts) cannot trust
+ * function cannot trust
  * the memo it may have just seeded — a size-neutral write landing in the
  * same millisecond as the pre-mutation read is exactly the blind spot
  * `statWalkFingerprint` accepts by design (same trade-off D-27 names for
@@ -450,8 +445,7 @@ export function runBrainLintFullMemoized(forgeRoot: string): RunBrainLintResult 
  *
  * Every OTHER full-scope call site (a pre-mutation read, or a route that
  * performs no write of its own — `attachKbLintSummaries`, `buildKbHealth`,
- * `computeAgentCleanupFindings`, the maintenance `op:'lint'` action, and
- * `runBrainConsolidateNow`'s own initial scan) stays on
+ * `computeAgentCleanupFindings`) stays on
  * `runBrainLintFullMemoized` — forcing every read would defeat the whole
  * point of W6-P2.
  */

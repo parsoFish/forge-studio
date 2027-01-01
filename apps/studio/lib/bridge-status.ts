@@ -176,7 +176,7 @@ export function createBridgeStatusStore(deps: BridgeStatusDeps): BridgeStatusSto
     if (!started) return;
     if (s === 'open') { transitionUp(); return; }
     if (s === 'connecting') return; // every (re)connect attempt passes through here
-    // 'reconnecting' | 'no-bridge' | 'daemon-stalled' — the socket is not open.
+    // 'reconnecting' | 'no-bridge' — the socket is not open.
     if (snapshot.status === 'up') {
       set({ status: 'reconnecting' });
       scheduleProbe(BRIDGE_LOST_PROBE_DELAY_MS);

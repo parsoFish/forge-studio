@@ -103,11 +103,6 @@
       "items": { "type": "string" },
       "description": "Acceptance criteria that forge appends to every work item it plans, under a \"Standing acceptance criteria\" heading."
     },
-    "repo": {
-      "type": "string",
-      "pattern": "^[\\w.-]+/[\\w.-]+$",
-      "description": "The project's GitHub name as `owner/name`. Webhook events for that repository resolve to this project. A project that omits it matches no event."
-    },
     "northStar": {
       "type": "string",
       "maxLength": 140,
@@ -194,70 +189,6 @@
       "minLength": 1,
       "pattern": "\\S",
       "description": "Id of the app-type template the project was created from."
-    },
-    "buildProcess": {
-      "type": "object",
-      "description": "How the project builds. Both fields are optional.",
-      "properties": {
-        "local": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Build command as an argument array. An empty array counts as unset."
-        },
-        "remote": {
-          "type": "string",
-          "description": "Worktree-relative path to the CI workflow file. No leading slash, backslash or `..` segment."
-        }
-      }
-    },
-    "logging": {
-      "type": "object",
-      "description": "Logging settings.",
-      "properties": {
-        "heartbeat_seconds": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "Seconds between agent heartbeat events. Must be greater than 0."
-        }
-      }
-    },
-    "metrics": {
-      "type": "object",
-      "description": "Metrics command and baseline settings.",
-      "properties": {
-        "command": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Command as an argument array that prints scalar metrics to standard output."
-        },
-        "baselines_dir": {
-          "type": "string",
-          "description": "Directory of locked baseline files."
-        },
-        "tolerance_pct": {
-          "type": "number",
-          "description": "Percentage drift allowed before a regression is flagged."
-        }
-      }
-    },
-    "sweep": {
-      "type": "object",
-      "description": "Parameter-sweep hooks.",
-      "properties": {
-        "start_command": {
-          "type": "array",
-          "items": { "type": "string" },
-          "description": "Command as an argument array that starts the test bed."
-        },
-        "draw_function": {
-          "type": "string",
-          "description": "Worktree-relative path to a module that exports a sample-draw function."
-        },
-        "measurement_extractor": {
-          "type": "string",
-          "description": "Worktree-relative path to a module that parses the output of `metrics.command`."
-        }
-      }
     },
     "releaseProcess": {
       "type": "object",

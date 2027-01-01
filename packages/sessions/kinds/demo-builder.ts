@@ -8,7 +8,7 @@
  * `.forge/project.json` — the sole cycle-time demo input — once it passes the
  * drive rule `forge preflight`'s DEMO-SKILL clause applies.
  *
- * THE NAME TRAP, which is real and load-bearing (`AgentRunnerEntry.kindDir`'s
+ * THE NAME TRAP, which is real and load-bearing (`SessionKindRunner.kindDir`'s
  * own doc calls it out): the operator types the agent-id `demo-builder`, but
  * the SESSION KIND is `demo` and its on-disk dir is `_demo`. So the registry
  * KEY is `demo-builder` while `demoKind.id` is `demo` — which is what drives
@@ -42,7 +42,6 @@ import {
 import { emitGroundFileChanges, guardedFile, guardedReadFile, guardedWriteFile, sendJson, sessionDirSegments } from '@forge/kernel';
 import { guardedWriteSessionStatus } from '../session-status-io.ts';
 import {
-  DEMO_HISTORY_REL_DIR,
   DEMO_REL_DIR,
   DEMO_HTML_REL_PATH,
   DEMO_KIND_DIR,
@@ -178,7 +177,7 @@ function runLockStep(args: {
   // R4-16 (D6) — the chosen generation, else the newest on disk, is validated
   // BEFORE any write happens. Fail closed: a generation with no readable
   // snapshot throws, naming the requested number AND the generations that DO
-  // exist — no project.json write, no lock file, no history entry, phase not
+  // exist — no project.json write, no lock file, phase not
   // flipped (declared-data-fails-open is exactly the antipattern this guards
   // against; it must never silently lock something else).
   const existing = listExistingGenerationNumbers({ logsRoot: plumbing.logsRoot, project: input.project }, input.sessionId);
@@ -254,13 +253,6 @@ function runLockStep(args: {
   };
   writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
 
-  // Archive this locked demo into history/<sessionId>/ so previous demos remain
-  // viewable — the latest stays at .forge/demo/DEMO.html, each lock is snapshotted.
-  const histDir = join(status.project_repo_path, DEMO_HISTORY_REL_DIR, status.session_id);
-  mkdirSync(histDir, { recursive: true });
-  writeFileSync(join(histDir, 'DEMO.html'), readFileSync(demoPath, 'utf8'));
-  writeFileSync(join(histDir, 'meta.json'), `${JSON.stringify(lock, null, 2)}\n`);
-
   // forge-qm4d's EIGHTH writer, undeclared until S1 run 7 because no run had
   // ever REACHED this step: it throws without a DEMO.html, which the write
   // pass could not produce until #666. The `log` event below names two of
@@ -276,12 +268,6 @@ function runLockStep(args: {
   emit([PROJECT_CONFIG_REL_PATH], configExisted ? 'modify' : 'write');
   emit([DEMO_HTML_REL_PATH], demoExisted ? 'modify' : 'write');
   emit([DEMO_LOCK_REL_PATH], lockExisted ? 'modify' : 'write');
-  // `history/<sessionId>/` is per-session, so these two are always creations —
-  // stated as a fact about the path, not assumed from the lock's own op.
-  emit([
-    `${DEMO_HISTORY_REL_DIR}/${status.session_id}/DEMO.html`,
-    `${DEMO_HISTORY_REL_DIR}/${status.session_id}/meta.json`,
-  ], 'write');
 
   // W7-C2 T1 review (P0-4, sessions-kinds-36) — the permanent "what this
   // session produced" pointer (see instructions-runner's own note for why
@@ -296,12 +282,12 @@ function runLockStep(args: {
 
   logger.emit({
     initiative_id: initiativeId, phase: 'demo', skill: 'demo-builder-runner',
-    event_type: 'log', input_refs: [snapshotDemoPath], output_refs: [join(status.project_repo_path, PROJECT_CONFIG_REL_PATH), lockPath, join(histDir, 'DEMO.html')],
-    message: `demo-locked (generation ${generation}: ${declaration.steps.length} declared step(s) written to demoProcess; snapshotted to history)`,
-    metadata: { session_id: input.sessionId, lock_path: lockPath, history_dir: histDir, generation },
+    event_type: 'log', input_refs: [snapshotDemoPath], output_refs: [join(status.project_repo_path, PROJECT_CONFIG_REL_PATH), lockPath],
+    message: `demo-locked (generation ${generation}: ${declaration.steps.length} declared step(s) written to demoProcess)`,
+    metadata: { session_id: input.sessionId, lock_path: lockPath, generation },
   });
 
-  return { phase: 'locked', wrote: [join(status.project_repo_path, PROJECT_CONFIG_REL_PATH), lockPath, join(histDir, 'DEMO.html')], lockPath };
+  return { phase: 'locked', wrote: [join(status.project_repo_path, PROJECT_CONFIG_REL_PATH), lockPath], lockPath };
 }
 
 // W6-B1 review round 2 removed this file's local makeReasoningSink/
@@ -365,9 +351,9 @@ export async function handleDemoBrief(
 }
 
 // ---------------------------------------------------------------------------
-// verdict — demo (approve => lock; reject => abandon). Mirrors
-// `POST /api/demo-builder/lock` / `POST /api/demo-builder/abandon`
-// (`apps/forge/ui-bridge.ts:4618`/`4661`).
+// verdict — demo (approve => lock; reject => abandon). The only way to lock a
+// demo: the dispatcher has already refused a phase that derives no `verdict`
+// affordance (409) and a registry it could not load (500).
 // ---------------------------------------------------------------------------
 
 export async function handleDemoVerdict(
@@ -398,8 +384,8 @@ export async function handleDemoVerdict(
     return;
   }
 
-  // approve => lock. `generation` mirrors the bespoke lock route's own
-  // structural validation (integer >= 1) BEFORE any write.
+  // approve => lock. `generation` is optional and structurally validated
+  // (integer >= 1) BEFORE any write.
   const hasGeneration = Object.prototype.hasOwnProperty.call(body, 'generation') && body.generation !== undefined;
   if (hasGeneration && !(typeof body.generation === 'number' && Number.isInteger(body.generation) && (body.generation as number) >= 1)) {
     sendJson(res, 400, { error: `generation must be an integer >= 1, got ${JSON.stringify(body.generation)}` }, origin);

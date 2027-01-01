@@ -38,7 +38,6 @@ test('deriveAgentSpec: project-manager spec matches known-good literal', () => {
     tier: 'sonnet',
     allowedTools: ['Read', 'Grep', 'Glob', 'Write', 'Edit'],
     disallowedTools: ['Bash', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task', 'Agent'],
-    sdk: 'claude',
   });
 });
 
@@ -49,7 +48,6 @@ test('deriveAgentSpec: developer-loop spec matches known-good literal', () => {
     tier: 'sonnet',
     allowedTools: ['Read', 'Write', 'Edit', 'MultiEdit', 'Bash', 'Grep', 'Glob'],
     disallowedTools: ['NotebookEdit', 'WebFetch', 'WebSearch', 'Task', 'Agent'],
-    sdk: 'claude',
   });
 });
 
@@ -60,7 +58,6 @@ test('deriveAgentSpec: reflector spec matches known-good literal', () => {
     tier: 'sonnet',
     allowedTools: ['Read', 'Grep', 'Glob', 'Write', 'Edit', 'Bash'],
     disallowedTools: ['NotebookEdit', 'WebFetch', 'WebSearch', 'Task', 'Agent'],
-    sdk: 'claude',
   });
 });
 
@@ -77,7 +74,6 @@ test('deriveAgentSpec: architect spec matches known-good literal (full tool-fenc
     tier: 'sonnet',
     allowedTools: ['Read', 'Grep', 'Glob', 'Bash'],
     disallowedTools: ['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task', 'Agent'],
-    sdk: 'claude',
   });
 });
 
@@ -93,7 +89,6 @@ test('deriveAgentSpec: brain-ingest spec matches known-good literal (full tool-f
     tier: 'haiku',
     allowedTools: ['Read', 'Write', 'Edit', 'Bash'],
     disallowedTools: ['Grep', 'Glob', 'MultiEdit', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task', 'Agent'],
-    sdk: 'claude',
   });
 });
 
@@ -119,13 +114,11 @@ composition:
   tools: []
   mcps: []
   guards: []
-brainAccess: advisory
 interactivity: Fully autonomous.
 allowed-tools: [Read]
 disallowed-tools: [Bash]
 budgets: {}
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6`;
 
@@ -291,8 +284,7 @@ function baseAgentDefFixture(overrides: Partial<AgentDefinition> = {}): AgentDef
     description: 'A fixture agent for descriptor tests.',
     purpose: 'Testing descriptor computation.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -321,12 +313,12 @@ function baseAgentDefFixture(overrides: Partial<AgentDefinition> = {}): AgentDef
 test('agentCapabilityDescriptor: surface unattended → interactive:false', () => {
   const def = baseAgentDefFixture({ surface: 'unattended' });
   // W7-B5: absent loopStrategy = legacy invocation path = ceiling enforceable (see derive-cost-ceiling-enforceable.test.ts).
-  assert.deepEqual(agentCapabilityDescriptor(def), { interactive: false, runtimeSdks: ['claude'], fanoutCapable: false, materials: [], costCeilingEnforceable: true, fixedTier: 'sonnet' });
+  assert.deepEqual(agentCapabilityDescriptor(def), { interactive: false, fanoutCapable: false, costCeilingEnforceable: true, fixedTier: 'sonnet' });
 });
 
 test('agentCapabilityDescriptor: surface interactive → interactive:true', () => {
   const def = baseAgentDefFixture({ surface: 'interactive' });
-  assert.deepEqual(agentCapabilityDescriptor(def), { interactive: true, runtimeSdks: ['claude'], fanoutCapable: false, materials: [], costCeilingEnforceable: true, fixedTier: 'sonnet' });
+  assert.deepEqual(agentCapabilityDescriptor(def), { interactive: true, fanoutCapable: false, costCeilingEnforceable: true, fixedTier: 'sonnet' });
 });
 
 test('W8-B3 (sessions-kinds-R06): fixedTier is present ONLY for strategy:fixed — exactly one of {allowedTiers, fixedTier} ever appears', () => {
@@ -344,7 +336,7 @@ test('W8-B3 (sessions-kinds-R06): fixedTier is present ONLY for strategy:fixed �
 test('agentCapabilityDescriptor: R2-03-F2 — fanoutCapable reflects a declared fanout: block', () => {
   const without = baseAgentDefFixture({ surface: 'unattended' });
   assert.equal(agentCapabilityDescriptor(without).fanoutCapable, false, 'no fanout block ⇒ not fanout-capable');
-  const withFanout = baseAgentDefFixture({ surface: 'unattended', fanout: { drivingArtifact: 'work-items', isolation: 'worktree', concurrencyCap: 1 } });
+  const withFanout = baseAgentDefFixture({ surface: 'unattended', fanout: { drivingArtifact: 'work-items', concurrencyCap: 1 } });
   assert.equal(agentCapabilityDescriptor(withFanout).fanoutCapable, true, 'a declared fanout block ⇒ fanout-capable');
 });
 
@@ -363,16 +355,6 @@ test('agentCapabilityDescriptor: absent surface → interactive:false', () => {
   assert.equal(agentCapabilityDescriptor(def).interactive, false);
 });
 
-test('agentCapabilityDescriptor: runtimeSdks is a one-element set from runtime.sdk', () => {
-  const def = baseAgentDefFixture({ runtime: { sdk: 'codex', strategy: 'fixed', model: 'gpt' } });
-  assert.deepEqual(agentCapabilityDescriptor(def).runtimeSdks, ['codex']);
-});
-
-test('agentCapabilityDescriptor: empty-string runtime.sdk yields empty runtimeSdks (defensive)', () => {
-  const def = baseAgentDefFixture({ runtime: { sdk: '', strategy: 'fixed', model: 'x' } });
-  assert.deepEqual(agentCapabilityDescriptor(def).runtimeSdks, []);
-});
-
 // ---------------------------------------------------------------------------
 // agentCapabilityDescriptor — allowedTiers (SPEC §5, B5 reviewer
 // fix): present + cost-sorted cheapest-first for strategy:range, entirely
@@ -384,7 +366,7 @@ test('agentCapabilityDescriptor: strategy:range populates allowedTiers cheapest-
   // mapped declaration order it would report ['opus','sonnet'] — asserting
   // ['sonnet','opus'] proves it actually reuses the SAME cost-sorted
   // rangeTiers computation deriveAgentSpec uses for PhaseAgentSpec.allowedTiers.
-  const def = baseAgentDefFixture({ runtime: { sdk: 'claude', strategy: 'range', range: ['claude-opus-4-8', 'claude-sonnet-4-6'] } });
+  const def = baseAgentDefFixture({ runtime: { strategy: 'range', range: ['claude-opus-4-8', 'claude-sonnet-4-6'] } });
   assert.deepEqual(agentCapabilityDescriptor(def).allowedTiers, ['sonnet', 'opus']);
 });
 
@@ -415,51 +397,5 @@ test('agentCapabilityDescriptor: computes for every real roster agent, interacti
       executionPathForSurface(def.surface) === 'interactive',
       `${def.slug}: interactive must match executionPathForSurface(surface)`,
     );
-    assert.ok(Array.isArray(descriptor.runtimeSdks), `${def.slug}: runtimeSdks must be an array`);
   }
-});
-
-// ---------------------------------------------------------------------------
-// agentCapabilityDescriptor — materials (R2-09 D4)
-// ---------------------------------------------------------------------------
-
-test('descriptor materials equals the declared list', () => {
-  const def = baseAgentDefFixture({ materials: ['images', 'audio'] });
-  assert.deepEqual(agentCapabilityDescriptor(def).materials, ['images', 'audio']);
-});
-
-test('descriptor materials is [] when the definition materials is undefined, and [] when it is []', () => {
-  const undeclared = baseAgentDefFixture({ materials: undefined });
-  assert.deepEqual(agentCapabilityDescriptor(undeclared).materials, []);
-  const declaredEmpty = baseAgentDefFixture({ materials: [] });
-  assert.deepEqual(agentCapabilityDescriptor(declaredEmpty).materials, []);
-});
-
-test('descriptor FILTERS OUT a value not in MATERIAL_KINDS — a def that slipped past lint must never advertise a non-vocabulary capability on the wire', () => {
-  const def = baseAgentDefFixture({ materials: ['images', 'holograms'] });
-  assert.deepEqual(agentCapabilityDescriptor(def).materials, ['images']);
-});
-
-// ---------------------------------------------------------------------------
-// agentCapabilityDescriptor — fail-CLOSED on a malformed def.materials
-// (2026-08-05 adversarial-review round 2, finding B/3). Same reachability
-// argument as materials.test.ts's agentAcceptsMaterial coverage: this
-// descriptor is computed from ANY AgentDefinition, not only one that passed
-// through loadAgentDefinition. Today `(def.materials ?? []).filter(...)`
-// throws `TypeError: (...).filter is not a function` for a non-array
-// materials value (a bare string, in particular) — a capability-descriptor
-// computation must never crash the whole GET /api/studio/agents response
-// over one malformed agent def.
-// ---------------------------------------------------------------------------
-
-test('agentCapabilityDescriptor: a non-array (bare string) materials value does not throw — descriptor.materials is []', () => {
-  const def = baseAgentDefFixture({ materials: 'images' as unknown as string[] });
-  assert.doesNotThrow(() => agentCapabilityDescriptor(def));
-  assert.deepEqual(agentCapabilityDescriptor(def).materials, []);
-});
-
-test('agentCapabilityDescriptor: materials: null does not throw — descriptor.materials is []', () => {
-  const def = baseAgentDefFixture({ materials: null as unknown as string[] });
-  assert.doesNotThrow(() => agentCapabilityDescriptor(def));
-  assert.deepEqual(agentCapabilityDescriptor(def).materials, []);
 });

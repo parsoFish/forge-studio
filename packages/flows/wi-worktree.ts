@@ -1,11 +1,11 @@
 /**
  * Phase 4 step 4 — per-WI worktree bootstrap.
  *
- * Parallel work-item dev-loops each need their own git worktree so they
- * don't collide on the shared cycle worktree's working tree while running
- * concurrently. This module is a PURE helper: it creates/removes a sibling
- * worktree scoped to one work item. It does NOT decide *when* to create one
- * (the dispatcher) or invoke ralph — those are later steps.
+ * Each work item's dev loop gets its own git worktree, so an unfinished or
+ * failed one never touches the shared cycle worktree. This module is a PURE
+ * helper: it creates/removes a sibling worktree scoped to one work item. It
+ * does NOT decide *when* to create one (the dispatcher) or invoke ralph —
+ * those are later steps.
  *
  * Layout: `<worktreesRoot>/wi/<initiativeId>/<workItemId>` — a SIBLING
  * subtree next to the cycle worktree (`<worktreesRoot>/<initiativeId>`,
@@ -21,8 +21,7 @@
  *
  * Branch: `forge/wi/<initiativeId>/<workItemId>`, created at the EXPLICIT
  * `startPointRef` supplied by the caller (the cycle branch tip captured at
- * dispatch time) — never at whatever `HEAD` happens to be when this runs,
- * since parallel WI dispatch must not race on a moving ref.
+ * dispatch time) — never at whatever `HEAD` happens to be when this runs.
  *
  * NOTE on the `wi/` segment placement: the cycle/initiative branch itself is
  * literally named `forge/<initiativeId>` (see `scheduler.ts`). Git stores

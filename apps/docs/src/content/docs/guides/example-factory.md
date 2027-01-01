@@ -25,13 +25,13 @@ After the merge, the reflector runs. Its reflection appears under **Waiting on y
 | Gate | You decide | Controls |
 |---|---|---|
 | Plan | Whether the plan is the work you want built | **Approve**, **Send back**, **Reject** |
-| Kickoff | When a planned initiative starts building; its card reads KICKOFF and nothing is built until you press this | **Start development** on the card, or **Start eligible** |
+| Kickoff | When a planned initiative starts building; its card reads KICKOFF and nothing is built until you press this | **Start development** on the card |
 | Verdict | Whether the reviewed change merges | **approve and merge**, or **add work items** |
 | Reflection | What the cycle taught | **Submit reflection** |
 
 At the plan gate, an optional note goes with your choice; add one when you send back. **Send back** gives the architect another turn.
 
-At the verdict gate, read the review findings first. **approve and merge** merges the pull request. **add work items** writes new acceptance criteria and runs them in the same cycle; no new cycle starts. On the demo page, a **blocking** comment makes the verdict a send-back and no rationale is asked for; a run with no demo shows a plain form that needs one. The headline counts your open blocking comments and the reviewer's blockers together, so it reads *Not ready* while either is open. You can still approve over a reviewer blocker, but only with your reason. If the latest review failed, the page says *No current findings* with the head and the reason, never an earlier round's findings, and approving needs your reason too. Any reason you give is recorded in the verdict and the pull request body.
+At the verdict gate, read the review findings first. **approve and merge** merges the pull request. **add work items** writes new acceptance criteria and runs them in the same cycle; no new cycle starts. On the verdict page, a **blocking** comment makes the verdict a send-back and no rationale is asked for; a run with no demo shows a plain form that needs one. The headline counts your open blocking comments and the reviewer's blockers together, so it reads *Not ready* while either is open. You can still approve over a reviewer blocker, but only with your reason. If the latest review failed, the page says *No current findings* with the head and the reason, never an earlier round's findings, and approving needs your reason too. Any reason you give is recorded in the verdict and the pull request body.
 
 The reflection gate lists questions; answer all of them to submit. A question that allows several answers shows checkboxes. The reflector folds your answers into the themes it wrote for the run, and your corrections override its own claims. Agents read those themes in Knowledge before they act on later runs. If no theme changed, the run's log says so by name.
 
@@ -42,7 +42,7 @@ The plan flow stops at 10 USD. A develop run stops at the **ceiling** shown on i
 To override it for one run:
 
 - For an idea, fill **Cost ceiling (USD, optional)** in the new-idea form before **Start architect**.
-- For development, set **ceiling ($)** on the project's Roadmap tab before pressing **Start development**. The field applies to one card at a time, not to **Start eligible**.
+- For development, set **ceiling ($)** on the project's Roadmap tab before pressing **Start development**. The field applies to one card at a time.
 
 ## Replace it
 

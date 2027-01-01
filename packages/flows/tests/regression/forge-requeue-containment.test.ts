@@ -4,13 +4,13 @@
  * site (`rmSync(worktreePath, {recursive:true, force:true})` /
  * `git -C <projectRepoPath> branch -D` / `push origin --delete`).
  *
- * `POST /api/initiatives` is only ONE way a manifest reaches disk. This file
+ * `writeManifest` is only ONE way a manifest reaches disk. This file
  * plants the manifest DIRECTLY with `writeFileSync` into
  * `<forgeRoot>/_queue/pending/<id>.md`, bypassing ingest entirely — this
  * simulates a future ingest path that forgets to validate, or a manifest
  * poisoned by some other writer. `runRequeue` re-serializes via
  * `serializeManifest` without validating anything today, so this is a
- * genuinely independent choke point from the bridge-route fix in
+ * genuinely independent choke point from the ingest guard pinned in
  * `apps/forge/tests/regression/bridge-recovery-manifest-containment.test.ts`.
  */
 

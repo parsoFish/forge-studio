@@ -40,7 +40,7 @@ import {
 // fields (create → null; edit → carried forward from the existing row). v2
 // deletes the per-item field instead of protecting it: those are REPO facts,
 // they live in the registry's top-level `sources` map keyed by sourceUrl, and
-// only `forge community refresh` writes them. So an item carries curation
+// only a community refresh writes them. So an item carries curation
 // only, and the sole operator-authored signal left on this form is the
 // attribution note. Kind is fixed to "skill" — the index sources every other
 // kind outside the registry (F1).
@@ -70,7 +70,7 @@ function toInput(form: FormState): RegistryItemInput {
   // W8-B5 (schema v2, exit row E5): stars/starsDisplay/upstreamUpdatedAt are
   // REPO facts and are not properties of an item at all — they live in the
   // registry's top-level `sources` map, keyed by sourceUrl, and are written
-  // only by a `forge community refresh` that actually got a 200. The form
+  // only by a community refresh that actually got a 200. The form
   // therefore sends only the operator-authored attribution note, and does not
   // send the retired keys even as `null`: a key the schema no longer has has
   // no business on the wire, and leaving it there would keep the bridge's

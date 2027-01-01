@@ -30,7 +30,7 @@ accepts: [code, docs, config, infra]
 # post-develop fix loop — integrate AC-miss, verdict send-back — re-dispatches the ONE
 # develop executor via orchestrator-band re-entry (resume_from:'develop',
 # drain-fix-loop.ts); the flow stays a DAG as data (no back-edges). The integrate node
-# is `resumable` — it is the resume target once dev's per-WI commits are on the
+# is the resume target once dev's per-WI commits are on the
 # branch. `execUnifier`/the `developer-unifier` slug stay in the registry until
 # R4-01-F4 retires them, but are no longer on this flow.
 #
@@ -41,19 +41,18 @@ accepts: [code, docs, config, infra]
 # events in the shared cycle log (not from this static topology hint).
 nodes:
   - { id: dev, agent: developer-ralph }
-  - { id: integrate, agent: demo-agent, resumable: true }
+  - { id: integrate, agent: demo-agent }
   - { id: adversarial-review, agent: adversarial-review }
   - { id: review, gate: verdict }
 edges:
   - { from: dev, to: integrate, artifact: wi-branches }
   - { from: integrate, to: adversarial-review, artifact: pr }
   - { from: adversarial-review, to: review, artifact: review-findings }
-# Declaration-driven reflect trigger (D-23 target shape). Develop terminates
-# at `ready-for-review` (PR open), BEFORE merge, so the flow-runner (which fires
-# `on: flow-complete`) deliberately skips this `on: merged` trigger. The real
-# merge signal is async + post-run: orchestrator/finalize-merged.ts reads THIS
-# declaration and dispatches the standalone reflect agent once the merged PR is
-# confirmed. R4-09-F1: the target is the reflect AGENT (resolved via its
+# Declaration-driven reflect trigger. Develop terminates at `ready-for-review`
+# (PR open), BEFORE merge, so the flow-runner does not fire this `on: merged`
+# trigger. The real merge signal is async + post-run: the finalize sweep reads
+# THIS declaration and dispatches the standalone reflect agent once the merged
+# PR is confirmed. R4-09-F1: the target is the reflect AGENT (resolved via its
 # `reflection-close` band guard), not a flow wrapper — the shipped shape is a
 # standalone agent (W7-C1 retired the vestigial single-node flow wrapper).
 # Single source of "merge fires reflect" = this line (no hardcoded runReflector).

@@ -42,15 +42,12 @@ export type CycleInput = {
   /** ABSOLUTE `_logs` root for this cycle's logger/snapshot/report (forge-8vfn.8.1.10); omitted ⇒ `<FORGE_ROOT>/_logs`. */
   logsRoot?: string;
   /**
-   * R2-08 (forge-f9g fix, W8-A1): the manifest's own `project` binding,
-   * threaded through so a merge-time `on: merged` trigger dispatch — which
-   * fires INLINE from finalize-merged.ts, never through the staged-request
-   * queue — has an event project to scope-check against, via the SAME
-   * `decideTriggerProjectScope` choke point `drainFlowRunRequests` already
-   * uses for every other trigger kind (flow-run-requests.ts). Absent/null ⇒
-   * unresolved (a manifest whose project could not be determined) — a
-   * scoped `on: merged` trigger fails closed rather than silently
-   * dispatching.
+   * The manifest's own `project` binding, threaded through so a merge-time
+   * `on: merged` trigger dispatch (finalize-merged.ts) has an event project
+   * to scope-check against through `decideTriggerProjectScope` (D-10).
+   * Absent/null ⇒ unresolved (a manifest whose project could not be
+   * determined) — a scoped `on: merged` trigger fails closed rather than
+   * silently dispatching.
    */
   project?: string | null;
   /** R4-09-F3: reflect mode for a merge-dispatched reflect. Absent ⇒ interactive. */
@@ -102,7 +99,7 @@ export type CycleInput = {
    *   - `'integrate'` — D-06 (successor develop flow, R4-10-F6): crash / env-failure
    *     recovery when every WI is already `complete`. Skips the architect, PM, and
    *     per-WI dev-loop (the WI commits already exist on the branch) and resumes at
-   *     the `integrate` node — the post-develop band's `resumable` re-entry point — then
+   *     the `integrate` node — the post-develop band's re-entry point — then
    *     adversarial-review/verdict. Set by `forge requeue --resume-from=integrate`.
    *     (Was `'demo'` pre-rename, forge-8vfn.6.10.18; `'unifier'` pre-cutover.)
    *   - `'develop'` — D-20: review send-back re-entry. PM rebases onto

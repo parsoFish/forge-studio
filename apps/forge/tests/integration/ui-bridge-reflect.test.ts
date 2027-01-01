@@ -3,13 +3,11 @@
  * /api/reflect/:cycleId/answer) — the in-UI moment converting the old
  * old reflect slash command's answer-submission into an HTTP route.
  *
- * R5-01-F1 (amended by task A-finalfix FIX 1): POST .../answer is a
- * `stub-actions`-classified dry-bridge route — it does two things, writing
- * user-feedback.md (bookkeeping) and detached-firing ctx.rerunReflector (the
+ * R5-01-F1 (amended by task A-finalfix FIX 1): POST .../answer does
+ * two things: writing user-feedback.md (bookkeeping) and detached-firing ctx.rerunReflector (the
  * real agent-turn spawn). Under dry-bridge only the rerun is skipped; the
  * write proceeds and the route returns its normal 200 with the agent-turn
- * skip marker attached — see BRIDGE_ROUTE_CLASSIFICATION in
- * cli/dry-bridge.ts. This is the route's first-ever test file; it also pins
+ * skip marker attached. This is the route's first-ever test file; it also pins
  * the normal (non-dry) behaviour so the dry-bridge assertion has a
  * known-good baseline to diff against.
  */

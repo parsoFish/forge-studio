@@ -3,7 +3,7 @@
   "version": "0.8.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
-  "description": "Forge operator UI — Next.js app served by `forge watch`. Read-only in M2-A; intervention forms land in M2-C.",
+  "description": "Forge operator UI — Next.js app served by `forge studio`.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

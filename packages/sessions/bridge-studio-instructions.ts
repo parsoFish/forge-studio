@@ -2,7 +2,7 @@
  * bridge-studio-instructions.ts — the instructions session kind's
  * `/api/instructions/*` routes, carved out of `apps/forge/ui-bridge.ts` (M4 §4 step 2).
  *
- * Three arms: `GET /sessions`, `GET /file/...` and `POST /start`. The
+ * Two arms: `GET /sessions` and `POST /start`. The
  * generic question-form/verdict affordance route
  * (`/api/studio/sessions/:kind/:id/:affordance`) is the one write surface
  * for briefing, the interview round and the verdict (row 206,
@@ -15,16 +15,13 @@
  * the session index collector, which is itself sessions-owned and carves too.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { readFileSync } from 'node:fs';
 
-
-
-import { allowedOrigin, decodeUrlPart, sendJson } from '@forge/kernel';
-import { guardedFile, guardedReadFile, resolveGuardedPath, sessionDirSegments } from '@forge/kernel';
+import { allowedOrigin, sendJson } from '@forge/kernel';
+import { guardedReadFile, resolveGuardedPath, sessionDirSegments } from '@forge/kernel';
 
 import { readAgentInstructionsFile } from '@forge/projects';
 
-import { DRAFT_FILENAME, INSTRUCTIONS_KIND_DIR, type InstructionsStatus } from './kinds/instructions.ts';
+import { INSTRUCTIONS_KIND_DIR, type InstructionsStatus } from './kinds/instructions.ts';
 import { listInstructionsSessions } from './bridge-studio-session-index.ts';
 import { guardedWriteSessionStatus, type InterviewQuestion } from './session-status-io.ts';
 import { LEGACY_SESSION_TERMINAL_PHASES } from './session-phases.ts';
@@ -76,7 +73,7 @@ export async function handleInstructionsRoutes(
       // guarded, so this is the same contained dir; keeps this file free of
       // bare request-derived session-dir builders).
       // SEC-04 (bd forge-ebj) — route each leaf through the guard (the dir was
-      // already contained, but the `questions.json`/draft leaves were then
+      // already contained, but the `questions.json` leaf was then
       // raw-appended and would follow a symlinked leaf).
       const dirSegs = sessionDirSegments(s.project, INSTRUCTIONS_KIND_DIR, s.session_id);
       const questionsRaw =
@@ -84,10 +81,6 @@ export async function handleInstructionsRoutes(
           ? guardedReadFile(ctx.logsRoot, [...dirSegs, 'questions.json'])
           : null;
       const questions = questionsRaw !== null ? ctx.safeParseJson<InterviewQuestion[]>(questionsRaw) : null;
-      const draftUrl = guardedFile(ctx.logsRoot, [...dirSegs, DRAFT_FILENAME], 'read') !== null
-        ? `/api/instructions/file/${encodeURIComponent(s.project)}/${encodeURIComponent(s.session_id)}/${encodeURIComponent(DRAFT_FILENAME)}`
-        : null;
-
       // W8-A2 (ON-7 defect 1) — see the architect route: the derived lifecycle,
       // and `staleMs` from the runner's own heartbeat/`updated_at`, never the
       // status file's mtime.
@@ -108,7 +101,6 @@ export async function handleInstructionsRoutes(
         round: s.round,
         prompt: s.prompt,
         questions,
-        draftUrl,
         currentInstructions: current ? current.content : null,
         currentInstructionsFile: current ? current.file : null,
         legacyInstructionsFile: guardedReadFile(s.project_repo_path, ['CLAUDE.md']) !== null ? 'CLAUDE.md' : null,
@@ -117,40 +109,6 @@ export async function handleInstructionsRoutes(
       };
     });
     sendJson(res, 200, { sessions }, origin);
-    return true;
-  }
-
-  // GET /api/instructions/file/<project>/<sid>/<filename> — serve a session-dir
-  // file (AGENTS.draft.md etc.) with a path-escape guard + content-type sniff.
-  if (method === 'GET' && url.startsWith('/api/instructions/file/')) {
-    const rest = url.slice('/api/instructions/file/'.length).split('/').map(decodeUrlPart);
-    const [project, sessionId, ...fileParts] = rest;
-    const filename = fileParts.join('/');
-    if (!project || !sessionId || !filename) {
-      sendJson(res, 400, { error: 'expected /api/instructions/file/<project>/<sid>/<filename>' }, origin);
-      return true;
-    }
-    // SEC-04 — same self-defeating `startsWith(base)` defect as the architect
-    // /file route; resolve the whole path (project, `_instructions`, sessionId,
-    // filename) through the per-segment identity guard instead.
-    const guarded = resolveGuardedPath(ctx.logsRoot, [...sessionDirSegments(project, INSTRUCTIONS_KIND_DIR, sessionId), ...filename.split('/')]);
-    if (!guarded.ok) {
-      // A containment escape — rejected BEFORE any existence probe, so
-      // out-of-root existence is never leaked.
-      sendJson(res, 400, { error: 'path escape rejected' }, origin);
-      return true;
-    }
-    if (!guarded.exists) {
-      sendJson(res, 404, { error: 'file not found', project, sessionId, filename }, origin);
-      return true;
-    }
-    const requested = guarded.realPath;
-    try {
-      res.writeHead(200, ctx.servedFileHeaders(filename, origin));
-      res.end(readFileSync(requested, 'utf8'));
-    } catch (err) {
-      sendJson(res, 500, { error: String(err) }, origin);
-    }
     return true;
   }
 

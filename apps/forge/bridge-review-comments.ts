@@ -7,7 +7,6 @@
  *
  *   GET  /api/review-comments/<cycleId>         → { ...sidecar, derivedVerdict }
  *   POST /api/review-comments/<cycleId>         → append a comment
- *   POST /api/review-comments/<cycleId>/edit    → edit an authored comment
  *   POST /api/review-comments/<cycleId>/delete  → delete an authored comment
  *   POST /api/review-comments/<cycleId>/resolve → mark one resolved
  *   POST /api/verdict                           → the M2-C intervention
@@ -32,7 +31,6 @@ import {
   writeReviewComments,
   appendReviewComment,
   resolveComment,
-  editComment,
   deleteComment,
   type ReviewCommentsSidecar,
   isSafeCycleId,
@@ -103,30 +101,9 @@ export async function handleReviewCommentRoutes(
     sendJson(res, 200, { ...sidecar, derivedVerdict: deriveVerdictWithGates(sidecar.comments) }, origin);
     return true;
   }
-  // W7-B7 (artifact-plan-15): edit + delete for authored comments. A
-  // non-blocking comment has no resolve affordance, so delete is the only way
-  // to clear it; edit fixes a typo'd concern without losing its anchor id.
+  // W7-B7 (artifact-plan-15): delete for authored comments. A non-blocking
+  // comment has no resolve affordance, so delete is the only way to clear it.
   // Same lock + derive-on-every-mutate shape as append/resolve.
-  if (method === 'POST' && url.startsWith('/api/review-comments/') && url.endsWith('/edit')) {
-    const cycleId = decodeUrlPart(url.slice('/api/review-comments/'.length, url.length - '/edit'.length));
-    try {
-      const body = (await readJson(req)) as Record<string, unknown>;
-      const commentId = typeof body['commentId'] === 'string' ? body['commentId'] : '';
-      if (!cycleId || !isSafeCycleId(cycleId) || !commentId) { sendJson(res, 400, { error: 'cycleId and commentId required' }, origin); return true; }
-      const patchBody = typeof body['body'] === 'string' ? body['body'].trim() : undefined;
-      const patchBlocking = typeof body['blocking'] === 'boolean' ? body['blocking'] : undefined;
-      if (patchBody === '') { sendJson(res, 400, { error: 'body must be non-empty when provided' }, origin); return true; }
-      if (patchBody === undefined && patchBlocking === undefined) { sendJson(res, 400, { error: 'nothing to edit — provide body and/or blocking' }, origin); return true; }
-      const result = await withReviewCommentLock(ctx.logsRoot, cycleId, (sidecar) =>
-        editComment(sidecar, commentId, { body: patchBody, blocking: patchBlocking }),
-      );
-      emitCommentGateEvent(ctx.logsRoot, cycleId, result.comments.find((c) => c.id === commentId));
-      sendJson(res, 200, { ...result, derivedVerdict: deriveVerdictWithGates(result.comments) }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
   if (method === 'POST' && url.startsWith('/api/review-comments/') && url.endsWith('/delete')) {
     const cycleId = decodeUrlPart(url.slice('/api/review-comments/'.length, url.length - '/delete'.length));
     try {
@@ -186,7 +163,7 @@ export async function handleReviewCommentRoutes(
       const body = await readJson(req);
       const b = (body ?? {}) as Record<string, unknown>;
       // forge-mfv5.1.28: qualityGateCmd / filesInScope are validated in
-      // applyReviewVerdict, the one boundary both send-back doors share.
+      // applyReviewVerdict, the one boundary check.
       await applyReviewVerdict(req, res, ctx, {
         initiativeId: typeof b['initiativeId'] === 'string' ? b['initiativeId'] : '',
         kind: (b['kind'] as 'approve' | 'send-back') ?? 'send-back',

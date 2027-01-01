@@ -54,7 +54,7 @@ review: { lenses: [accuracy-against-source] }
 #     example's `developer-ralph` / `adversarial-review` slugs.
 nodes:
   - { id: build, agent: docs-writer }
-  - { id: integrate, agent: docs-integrate, resumable: true }
+  - { id: integrate, agent: docs-integrate }
   - { id: review, agent: docs-review }
   - { id: verdict, gate: verdict }
 edges:

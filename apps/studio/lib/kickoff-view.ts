@@ -30,14 +30,12 @@ export function defaultKickoffTier(allowedTiers: readonly string[]): string {
  * naming it explicitly kept the preview from looking like a real path under
  * an anchor it did not use (the community-12 fabricated-context-card class).
  * W8-B5b WI-3 retired that kind; no kind currently has `selector: 'none'`, so
- * every call falls through to the generic placeholder or the `kb`/`project`
- * branches below. The `'none'` branch stays as live generic mechanism for
+ * every call falls through to the `project` branch below. The `'none'` branch stays as live generic mechanism for
  * whatever selector-less kind comes next — should THAT kind also need a real
  * (not placeholder) anchor, key it on its own kind id here, the same way.
  */
-export function sessionDirPreview(kind: string, selector: 'project' | 'kb' | 'none', project: string): string {
+export function sessionDirPreview(kind: string, selector: 'project' | 'none', project: string): string {
   if (selector === 'none') return `projects/<anchor>/_${kind}/<sessionId>`;
-  if (selector === 'kb') return `projects/<kb-project>/_${kind}/<sessionId>`;
   return `projects/${project.trim() || '<project>'}/_${kind}/<sessionId>`;
 }
 
@@ -57,13 +55,6 @@ export function sessionDirPreview(kind: string, selector: 'project' | 'kb' | 'no
  * conditionally spread — an attribute that appears only on success cannot be
  * distinguished from a page that never rendered it.
  */
-export function kickoffMainData(kind: string, mintedSessionId: string, sdk: string): Record<string, string> {
-  // `data-sdk` (M6-A row 1, ruling 418): the SDK this session will run under,
-  // stated rather than chosen — there is exactly one per agent today, so a
-  // picker would be a control nobody can move, but an operator paying for a
-  // turn should still be able to read what it runs on. Always present, empty
-  // while the capability read is in flight, for the same reason
-  // `data-minted-session-id` is: absence and "not known yet" must not be the
-  // same DOM.
-  return { 'data-kickoff-kind': kind, 'data-minted-session-id': mintedSessionId, 'data-sdk': sdk };
+export function kickoffMainData(kind: string, mintedSessionId: string): Record<string, string> {
+  return { 'data-kickoff-kind': kind, 'data-minted-session-id': mintedSessionId };
 }

@@ -6,13 +6,14 @@
  * model / allowedTools / permissionMode are forwarded to the SDK, that
  * `tool_use` events for Write/Edit/MultiEdit/NotebookEdit produce
  * filesChanged entries, that the result message's `total_cost_usd` and cache
- * token fields are captured, and that G8's `gitIdentity` reaches the child as
- * the GIT_AUTHOR_ and GIT_COMMITTER_ env vars on `options.env`.
+ * token fields are captured, that G8's `gitIdentity` reaches the child as
+ * the GIT_AUTHOR_ and GIT_COMMITTER_ env vars on `options.env`, and that the
+ * AbortController the SDK is handed is the one the idle deadline aborts.
  *
  * SPLIT FROM an 846-line file at the seam the file declared. The CALLBACK
  * SIDECARS wired around the query loop — the S7/C13 heartbeat timer and its
- * idle tail, Change B's `onUsageDelta`, and R2-03-F4's external abort signal —
- * are a different concern with their own mocked-timer harness, so they are
+ * idle tail, and Change B's `onUsageDelta` — are a different concern with
+ * their own mocked-timer harness, so they are
  * `integration/claude-agent.sidecars.test.ts`. The split retires this file's
  * `scripts/baselines/file-size.json` row rather than re-keying it: a move
  * cannot retire an exemption, only a split can.
@@ -370,6 +371,47 @@ test('createClaudeAgent: zero cost when result message is missing or errored', a
     // Even an error result should surface its cost so the budget tracker is honest.
     assert.equal(result.costUsd, 0.03);
     assert.deepEqual(result.filesChanged, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('createClaudeAgent: a stalled stream aborts the AbortController the SDK query was handed, and the iteration throws', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'forge-claude-agent-stall-'));
+  try {
+    const promptPath = join(dir, 'PROMPT.md');
+    writeFileSync(promptPath, 'noop');
+
+    // The SDK kills its CLI subprocess off `options.abortController`. A stall
+    // is one message, then silence: the idle deadline must abort THAT
+    // controller, or the iteration throws while the subprocess lives on.
+    let handed: unknown;
+    let abortedWhenHanded: boolean | undefined;
+    const queryFn = ((params: { options?: Record<string, unknown> }) => {
+      handed = params.options?.abortController;
+      abortedWhenHanded = (handed as AbortController | undefined)?.signal.aborted;
+      let sent = false;
+      return {
+        [Symbol.asyncIterator]: () => ({
+          next: (): Promise<IteratorResult<unknown>> => {
+            if (sent) return new Promise(() => {}); // never resolves — the stall
+            sent = true;
+            return Promise.resolve({ value: { type: 'assistant', message: { content: [] } }, done: false });
+          },
+        }),
+      } as never;
+    }) as unknown as QueryFn;
+
+    const agent = createClaudeAgent({ queryFn, idleDeadlineMs: 40 });
+    await assert.rejects(
+      agent({ promptPath, agentMdPath: join(dir, 'AGENT.md'), fixPlanPath: join(dir, 'fix_plan.md'), worktreePath: dir, iteration: 1 }),
+      /stream-deadline: SDK stream 'ralph-iteration'/,
+      'a stalled stream must end the iteration with the stream-deadline error, not hang',
+    );
+
+    assert.ok(handed instanceof AbortController, 'the SDK query is handed a per-iteration AbortController');
+    assert.equal(abortedWhenHanded, false, 'the controller is live when the query starts');
+    assert.equal(handed.signal.aborted, true, 'the idle deadline aborts the controller the SDK query was handed');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

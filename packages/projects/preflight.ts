@@ -19,7 +19,7 @@
  * blocker, and (DEMO) demoProcess step presence can't prove the demo evidence
  * is correct (hand-verified at onboarding).
  * DEMO is the project half of the demo contract family; the forge half is
- * skills/demo/SKILL.md.
+ * skills/demo-agent/SKILL.md.
  *
  * This file is the BARREL of a clause-family split (it grew past the
  * 800-line baseline cap): `runPreflight` (the composer), `buildVerdictEvent`,
@@ -29,7 +29,7 @@
  * same path, so no external importer needs to change. Siblings:
  * `preflight-gate.ts` (C1/C1b/C7), `preflight-instructions.ts` (C5/C8),
  * `preflight-demo.ts` (DEMO family), `preflight-release.ts` (C10),
- * `preflight-build.ts` (BUILD/ARTIFACTS), `preflight-repo.ts` (C2/C6).
+ * `preflight-artifacts.ts` (ARTIFACTS), `preflight-repo.ts` (C2/C6).
  * C4 and BRAIN stay here rather than moving to `preflight-repo.ts` with the
  * rest of the "repo" family — they were the two clauses that carried this
  * file's one baselined cross-package edge into `@forge/knowledge`, so the
@@ -64,7 +64,7 @@ import { checkC5, checkC8 } from './preflight-instructions.ts';
 import { checkC2, checkC6 } from './preflight-repo.ts';
 import { checkC10 } from './preflight-release.ts';
 import { checkDemo, checkDemoSkill, checkDemoAlignment } from './preflight-demo.ts';
-import { checkBuild, checkBuildArtifacts } from './preflight-build.ts';
+import { checkBuildArtifacts } from './preflight-artifacts.ts';
 import { checkSkills } from './preflight-skills.ts';
 import { checkDeps } from './preflight-deps.ts';
 
@@ -72,7 +72,7 @@ import { checkDeps } from './preflight-deps.ts';
 // `from '@forge/projects/preflight.ts'` / `from './preflight.ts'` keeps
 // resolving unchanged for every external + same-package importer.
 export { SCRATCH_PATHS, TRACKED_CONFIG_PATHS, isGitRepoDir, trackedConfigProbe, giTextCovers } from './preflight-repo.ts';
-export { BUILD_ARTIFACT_HINTS, SCAFFOLD_BUILD_OUTPUT_IGNORES } from './preflight-build.ts';
+export { BUILD_ARTIFACT_HINTS, SCAFFOLD_BUILD_OUTPUT_IGNORES } from './preflight-artifacts.ts';
 export { checkDemo } from './preflight-demo.ts';
 
 export function runPreflight(
@@ -107,7 +107,6 @@ export function runPreflight(
     checkDemo(dir),
     checkDemoSkill(dir),
     checkDemoAlignment(cfg),
-    checkBuild(dir, cfg),
     checkBuildArtifacts(dir),
     checkSkills(dir, cfg, forgeRoot),
     // DEPS (bead 5.21): the declared gate must be RUNNABLE in this ground, not

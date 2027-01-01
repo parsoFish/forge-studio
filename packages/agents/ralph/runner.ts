@@ -18,11 +18,10 @@ import { join } from 'node:path';
 // forge-8vfn M7-E boundary fix — it was `@forge/flows/work-item.ts`). This
 // file used to reach it via a deep path into `@forge/flows` rather than that
 // package's door, to dodge a live cross-package TDZ cycle the door's eager
-// `flow-runner.ts` load would otherwise close (claude/index.ts ->
-// claude-agent.ts -> this file -> @forge/flows -> flow-runner.ts ->
-// @forge/agents -> run-agent.ts -> _adapters/registry.ts -> claude/index.ts
-// again, still mid-evaluation, throwing `ReferenceError: Cannot access
-// 'claudeAdapter' before initialization`). That deep path is GONE: this file
+// `flow-runner.ts` load would otherwise close (claude-agent.ts -> this file
+// -> @forge/flows -> flow-runner.ts -> @forge/agents -> run-agent.ts ->
+// claude-agent.ts again, still mid-evaluation, throwing a `ReferenceError:
+// Cannot access … before initialization`). That deep path is GONE: this file
 // imports the pattern from `@forge/contracts` (rank 0, below `agents`),
 // which does not load `flow-runner.ts` at all, so neither the cycle nor the
 // (separately baselined, pre-existing) agents-imports-flows rank violation

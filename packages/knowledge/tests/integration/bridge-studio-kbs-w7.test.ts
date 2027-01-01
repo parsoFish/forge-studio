@@ -36,8 +36,7 @@ const routes = knowledgeRoutes({
     throw new Error('unexpected brain-fix dispatch in this test');
   },
   // M7-C U8 (bead forge-u8y2): REQUIRED, same shape as `runFixTurn` above.
-  // This file's kb-cleanup fixture is about DELETE orphaned-session
-  // detection, a different route — never runs/drain.
+  // This file never drives the runs/drain routes.
   sessionIsReadable: () => {
     throw new Error('unexpected session-readability probe call in this test');
   },
@@ -106,7 +105,6 @@ const postJson = (root: string, path: string, body: Record<string, unknown> = {}
 
 const getJson = (root: string, path: string) => drive(root, path, 'GET');
 
-const del = (root: string, path: string) => drive(root, path, 'DELETE');
 
 // ---------------------------------------------------------------------------
 // knowledge-V01 — create collision must check BOTH containment roots
@@ -142,23 +140,9 @@ test('mutating KB routes 409 with the active-job reason while a drain is live (k
     const job = deriveKbActiveJob(iso.root, 'busy-kb');
     assert.deepEqual(job, { kind: 'drain', runId });
 
-    const consolidate = await postJson(iso.root, '/api/studio/kbs/busy-kb/maintenance', { op: 'consolidate' });
-    assert.equal(consolidate.status, 409, JSON.stringify(consolidate.json));
-    assert.equal(consolidate.json['error'], activeJobReason({ kind: 'drain', runId }));
-
     const index = await postJson(iso.root, '/api/studio/kbs/busy-kb/maintenance', { op: 'index' });
     assert.equal(index.status, 409, JSON.stringify(index.json));
-
-    // `POST /api/studio/kbs/:id/cleanup/start` is deliberately absent from this
-    // list. It is the 18th KB route and the ONE that is still implemented
-    // inline in `apps/forge/ui-bridge.ts` (it mints an interactive session, so ruling
-    // 17 forbids carving it into a rank-2 package) — handoff K10 to
-    // M4-sessions. A handler-level test cannot reach it, so its 409 assertion
-    // MOVED to `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts`, which boots a real bridge
-    // and already owns that route's test surface. It was not dropped.
-
-    const remove = await del(iso.root, '/api/studio/kbs/busy-kb');
-    assert.equal(remove.status, 409, JSON.stringify(remove.json));
+    assert.equal(index.json['error'], activeJobReason({ kind: 'drain', runId }));
 
     const active = await getJson(iso.root, '/api/studio/kbs/busy-kb/active-job');
     assert.equal(active.status, 200);
@@ -215,39 +199,8 @@ test('POST maintenance op=index — drains THIS kb\'s index-tier findings and re
 });
 
 // ---------------------------------------------------------------------------
-// knowledge-24 — delete tidies the KB's anchored sessions
-// ---------------------------------------------------------------------------
-
-test('DELETE /api/studio/kbs/:id — removes the dot-anchor session dir and reports project-anchored orphans (knowledge-24)', async () => {
-  const iso = makeIsolatedBridge();
-  try {
-    seedKb(iso.root, 'doomed-kb');
-    // Dot-anchor sessions (non-project KB).
-    // Session dirs live under the logs root; the dot-dir under projects/ is only an empty cwd anchor.
-    mkdirSync(join(iso.root, 'projects', '.kb-doomed-kb'), { recursive: true });
-    const anchorSession = join(iso.root, '_logs', '_sessions', '.kb-doomed-kb', '_kb-cleanup', '2026-08-20T09-00-00-aaaa');
-    mkdirSync(anchorSession, { recursive: true });
-    writeFileSync(join(anchorSession, 'status.json'), JSON.stringify({ phase: 'drafting', kb_id: 'doomed-kb' }));
-    // A project-anchored cleanup session carrying this kb_id (reported, not swept).
-    const projSession = join(iso.root, '_logs', '_sessions', 'other-project', '_kb-cleanup', '2026-08-20T09-01-00-bbbb');
-    mkdirSync(projSession, { recursive: true });
-    writeFileSync(join(projSession, 'status.json'), JSON.stringify({ phase: 'applied', kb_id: 'doomed-kb' }));
-
-    const res = await del(iso.root, '/api/studio/kbs/doomed-kb');
-    assert.equal(res.status, 200, JSON.stringify(res.json));
-    assert.equal(res.json['removedSessionAnchor'], true);
-    assert.deepEqual(res.json['orphanedSessions'], ['other-project/_kb-cleanup/2026-08-20T09-01-00-bbbb']);
-    assert.ok(!existsSync(join(iso.root, 'projects', '.kb-doomed-kb')), 'the dot-anchor cwd dir must be removed');
-    assert.ok(!existsSync(join(iso.root, '_logs', '_sessions', '.kb-doomed-kb')), 'the dot-anchor session dir must be removed');
-    assert.ok(existsSync(projSession), 'a real project\'s session dir is never swept');
-  } finally {
-    rmSync(iso.root, { recursive: true, force: true });
-  }
-});
-
-// ---------------------------------------------------------------------------
-// W7 FIX-B-KB — the journey kb-maintain fixture shape must consolidate to a
-// genuine `cleared` terminal under no-spawn.
+// W7 FIX-B-KB — the journey kb-maintain fixture shape must be repaired by
+// the deterministic in-process index repair.
 //
 // The fixture theme's description carries an unquoted `: ` (real themes do
 // too — parseTheme's lenient fallback exists exactly for that), which makes
@@ -255,22 +208,18 @@ test('DELETE /api/studio/kbs/:id — removes the dot-anchor session dir and repo
 // BEFORE the parse throws, so every LATER parse of the byte-identical
 // content silently got `data: {}` back — the own-theme lens then invented
 // three agent-tier "missing required frontmatter field" findings for fields
-// plainly present, and consolidate reported cleared=1/4 → "not-cleared"
-// (the knowledge journey's kb-maintain gate failure). This pin drives the
-// exact journey shape end to end: exactly ONE agent-tier finding, fixed
-// deterministically in-process, terminal cleared=true.
+// plainly present. This pin drives the exact journey shape end to end:
+// exactly ONE agent-tier finding, fixed deterministically in-process.
 // ---------------------------------------------------------------------------
 
-test('runBrainConsolidateNow: the journey kb-maintain fixture (unquoted-colon description) reaches cleared=true under no-spawn (W7 FIX-B-KB)', async () => {
-  const { runBrainConsolidateNow } = await import('../../bridge-studio-kb-consolidate.ts');
-  const root = mkdtempSync(join(tmpdir(), 'kbs-w7-consolidate-'));
-  const prevNoSpawn = process.env.FORGE_ARCHITECT_NO_SPAWN;
-  process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
+test('op=index: the journey kb-maintain fixture (unquoted-colon description) is repaired in-process and leaves no agent-tier finding behind (W7 FIX-B-KB)', async () => {
+  const { collectKbFindings, runBrainLintFullFresh } = await import('../../kb-lint-summary.ts');
+  const root = mkdtempSync(join(tmpdir(), 'kbs-w7-index-'));
   try {
     const kbId = 'jm-kb';
     const kbDir = join(root, 'brain', 'projects', kbId);
     mkdirSync(join(kbDir, 'themes'), { recursive: true });
-    writeFileSync(join(kbDir, 'kb.yaml'), `id: ${kbId}\nname: ${kbId} (project)\nbinding:\n  kind: project\n  ref: ${kbId}\ndesc: journey-shaped fixture\nbackend: filesystem\n`);
+    writeFileSync(join(kbDir, 'kb.yaml'), `id: ${kbId}\nname: ${kbId} (project)\nbinding:\n  kind: project\n  ref: ${kbId}\ndesc: journey-shaped fixture\n`);
     const now = new Date().toISOString();
     // Mirrors the retired knowledge journey's seedScratchKbMaintain() —
     // including the unquoted colon in `description:` that gray-matter
@@ -292,25 +241,21 @@ test('runBrainConsolidateNow: the journey kb-maintain fixture (unquoted-colon de
     ].join('\n'));
     writeFileSync(join(kbDir, 'patterns.md'), `# ${kbId} — Patterns\n\n## Theme pages\n\n(deliberately empty)\n`);
 
-    const runId = `${kbId}-consolidate-w7pin`;
-    await runBrainConsolidateNow(root, kbId, runId);
-
-    const evRaw = readFileSync(join(root, '_logs', `_brainfix-${runId}`, 'events.jsonl'), 'utf8');
-    const end = evRaw.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as { event_type?: string; metadata?: Record<string, unknown> })
-      .find((e) => e.event_type === 'end');
-    assert.ok(end, `terminal 'end' event must exist, got: ${evRaw}`);
+    const agentTier = () => collectKbFindings(root, kbId, runBrainLintFullFresh(root).findings).filter((f) => f.resolution === 'agent');
+    const before = agentTier();
     assert.equal(
-      end?.metadata?.['total'], 1,
-      `the fixture must scope to exactly ONE agent-tier finding — more means phantom findings from a poisoned parse, got ${JSON.stringify(end?.metadata)}`,
+      before.length, 1,
+      `the fixture must scope to exactly ONE agent-tier finding — more means phantom findings from a poisoned parse, got ${JSON.stringify(before)}`,
     );
-    assert.equal(end?.metadata?.['cleared'], true, `the deterministic in-process fix must clear it, got ${JSON.stringify(end?.metadata)}`);
+
+    const res = await postJson(root, `/api/studio/kbs/${kbId}/maintenance`, { op: 'index' });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    assert.deepEqual(agentTier(), [], `the deterministic in-process fix must clear it, got ${JSON.stringify(res.json)}`);
     assert.ok(
       readFileSync(join(kbDir, 'patterns.md'), 'utf8').includes('(./themes/colon-lesson.md)'),
       'the KB\'s own patterns.md must carry the appended link',
     );
   } finally {
-    if (prevNoSpawn === undefined) delete process.env.FORGE_ARCHITECT_NO_SPAWN;
-    else process.env.FORGE_ARCHITECT_NO_SPAWN = prevNoSpawn;
     rmSync(root, { recursive: true, force: true });
   }
 });

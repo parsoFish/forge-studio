@@ -6,15 +6,13 @@ phase: release-finalize
 surface: both
 purpose: Turn the in-cycle draft release artifacts into the finalised, versioned release commit on the PR branch, immediately before merge.
 composition:
-  skills: [changelog-semver, doc-updater]
+  skills: []
   tools: []
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Autonomous one-shot finalisation; no operator round.
 allowed-tools: [Read, Edit, Bash, Grep, Glob]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Task, Agent]
@@ -53,10 +51,19 @@ workflow but never runs tag/publish) — do not attempt them.
    heading already names one (e.g. `## 2.0.1 (Unreleased)` — the cycle's
    acceptance criteria staged it), that IS the release version — do not
    recompute, and NEVER override it upward. Only when no version is staged,
-   compose `changelog-semver`: it owns the bump rules — map the project's
-   native taxonomy to them (Keep-a-Changelog `Added` ≈ provider-convention
-   `ENHANCEMENTS`/`FEATURES`; `Changed`/`Fixed` ≈ `BUG FIXES`) against the
-   current version (from `versionFile` or the latest changelog heading).
+   map the project's native taxonomy to the rules below (Keep-a-Changelog
+   `Added` ≈ provider-convention `ENHANCEMENTS`/`FEATURES`; `Changed`/`Fixed` ≈
+   `BUG FIXES`) and apply the highest that matches to the current version
+   (from `versionFile` or the latest changelog heading; neither ⇒ `0.0.0`):
+   - **major** — a breaking-change marker (`BREAKING CHANGE`, or `!` in a
+     conventional-commit type), or a public surface removed or incompatibly
+     changed.
+   - **minor** — a new user-visible capability (`Added`, `feat`, a new public
+     API surface).
+   - **patch** — `Changed` / `Fixed` / docs / internal-only, no new surface.
+
+   Before 1.0.0, soften a major to a minor only when the project's changelog
+   already shows that convention.
    (2026-07-11: the finalizer guessed 3.0.0 over a staged 2.0.1 on additive
    ENHANCEMENTS and left the heading unpromoted — the tag workflow cut a
    wrong major release.)
@@ -70,8 +77,9 @@ workflow but never runs tag/publish) — do not attempt them.
    describe.
 3. **Run the declared `pre-merge` steps in order.** For a step with a
    `command`, run it via `Bash` (it may regenerate docs, format, etc.). For a
-   `docs` step, compose `doc-updater` to refresh the changed surface. A step
-   with no command is an instruction — satisfy it with `Edit`.
+   `docs` step, never hand-edit a generated page: the command owns those; `Edit`
+   the guides under `docsDir` that a behaviour change made wrong. A step with
+   no command is an instruction — satisfy it with `Edit`.
 4. **Bump the version file** if `versionFile` is declared — write the computed
    version into it (respect the file's existing format; edit in place).
 5. **Commit** the finalised changelog + version + doc changes as

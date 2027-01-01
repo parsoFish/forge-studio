@@ -54,7 +54,7 @@ test('contract: the index exports exactly the values README.md advertises — no
 
 test('contract: the README advertises a non-trivial API — a list that shrank to nothing would make the assertion above vacuous', () => {
   const { values, types } = readmeApi();
-  assert.ok(values.length >= 8, `README.md advertises only ${values.length} value exports — expected at least the measured 9 (the executor, its two deps helpers, the five statically-bound bands, and the docs gate).`);
+  assert.ok(values.length >= 8, `README.md advertises only ${values.length} value exports — expected at least the measured 8 (the executor, its two deps helpers, the four statically-bound bands, and the docs gate).`);
   assert.ok(types.length >= 4, `README.md advertises only ${types.length} types — expected at least the 4 the door re-exports (ChangeClass, ClassProfilePort, FlowRunnerDeps, GateProfile).`);
 });
 

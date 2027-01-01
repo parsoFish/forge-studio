@@ -42,7 +42,7 @@
  * Style: node:test + node:assert/strict, real temp forge roots + REAL
  * spawned child processes (bash scripts via the module under test — no
  * mocking of child_process), mirroring the git-fixture pattern in
- * band-agent-run.test.ts/pr.test.ts (execFileSync) and spawn-env.test.ts's
+ * pr.test.ts (execFileSync) and spawn-env.test.ts's
  * pure-function assertions.
  *
  * ---------------------------------------------------------------------------

@@ -48,11 +48,14 @@ flows*, so those and the brain compound across a portfolio.
 
 | Sub-domain | Seam |
 |---|---|
-| Agent runtime / model | `RuntimeAdapter` + conformance suite ([SPEC §1](../../../SPEC.md)) |
-| Dev-loop engine | `loops/_adapters/` |
 | Memory / knowledge | KB as a descriptor over an existing brain ([D-09](../../../DECISIONS.md)) |
 | Tools / integrations | MCP/tool/hook catalogue; agents compose them ([SPEC §1](../../../SPEC.md)) |
 | Flow composition | the generic flow engine — "forge is just one flow" ([SPEC §2](../../../SPEC.md)) |
+
+The agent runtime and the dev-loop engine are no longer sockets: the
+`RuntimeAdapter` registry and its conformance suite were deleted with one
+adapter in them, and every agent runs on the Claude Agent SDK
+([D-01](../../../DECISIONS.md)).
 
 Defs-as-data, runtime-agnosticism and cost routing are commodities — and that
 is the point: ubiquitous primitives are what make a clean seam possible.
@@ -73,11 +76,11 @@ is unchanged until non-SWE connectors exist to market.
 
 ## The realization gap
 
-Subsumption is **architecture-validated, not shipped**. The only exercised
-socket is the runtime adapter: the KB is forge's own brain (the backend swap
-was scoped filesystem-only) and the dev-loop is Ralph with placeholder adapters.
-Credibility needs **one real second adapter** —
-[SPEC §1](../../../SPEC.md) records that gap.
+Subsumption is **architecture-validated, not shipped**. No socket has a second
+implementation: the runtime adapter was deleted with one implementation, the KB
+is forge's own brain (the backend swap was scoped filesystem-only) and the
+dev-loop is Ralph on the Claude Agent SDK. Credibility needs **one real second
+adapter** at a seam that still exists.
 
 ## The two standing risks
 

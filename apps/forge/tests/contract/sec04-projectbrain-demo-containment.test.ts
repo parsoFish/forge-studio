@@ -48,9 +48,9 @@
  *      adversarial-containment-review catalogue). The demo route's CHARSET
  *      shape is already guarded (SEC-03) — the SYMLINK first-segment shape is
  *      the one proven RED here. Reached through the REAL
- *      GET /api/demo-builder/demo/:project/:sid route; the victim's status.json
- *      points `project_repo_path` at a legitimately-contained project holding a
- *      sentinel DEMO.html, so a successful fold serves that sentinel (a clean
+ *      GET /api/demo-builder/generation/:project/:sid/:n/:filename route; the
+ *      victim session holds a sentinel generation snapshot, so a successful
+ *      fold serves that sentinel (a clean
  *      200+bytes RED); a contained resolver rejects the symlinked project.
  *
  * Binding rules applied: property/artifact assertions (bytes on disk, sentinel
@@ -79,8 +79,7 @@ import { request as httpRequest } from 'node:http';
 import { URL } from 'node:url';
 
 import { startBridge } from '../../ui-bridge.ts';
-import { projectBrainSessionDir } from '../../../../packages/sessions/kinds/project-brain.ts';
-import type { ProjectBrainStatus } from '../../../../packages/sessions/kinds/project-brain.ts';
+import { projectBrainSessionDir, type ProjectBrainStatus } from '../../../../packages/sessions/tests/test-fixtures/project-brain-turn.ts';
 import { demoSessionDir } from '@forge/sessions';
 import type { DemoBuilderStatus } from '@forge/sessions';
 
@@ -167,6 +166,12 @@ function sessionsRoot(): string {
   return join(logsRoot, '_sessions');
 }
 
+/** One generation snapshot in a demo session dir — what the generation route serves. */
+function plantGeneration(sessionDir: string, demoHtml: string): void {
+  mkdirSync(join(sessionDir, 'generations', '1'), { recursive: true });
+  writeFileSync(join(sessionDir, 'generations', '1', 'DEMO.html'), demoHtml);
+}
+
 function skipIfNoSymlinks(t: { skip: (msg?: string) => void }): boolean {
   if (symlinksUnavailable) {
     t.skip('symlink creation unavailable in this environment');
@@ -198,9 +203,9 @@ before(async () => {
   writeFileSync(join(legitThemes, 'auth.md'), 'REAL-THEME-CONTENT-9f21a');
 
   // A real, contained demo project + its session (positive control for the
-  // demo route, AND the innocent project the symlink-fold victim points at).
-  mkdirSync(join(projectsRoot, 'legit-demo-project', '.forge', 'demo'), { recursive: true });
-  writeFileSync(join(projectsRoot, 'legit-demo-project', '.forge', 'demo', 'DEMO.html'), 'REAL-DEMO-CONTENT-3c88e');
+  // demo route).
+  mkdirSync(join(projectsRoot, 'legit-demo-project'), { recursive: true });
+  plantGeneration(demoSessionDir(logsRoot, 'legit-demo-project', 'legit-demo-session'), 'REAL-DEMO-CONTENT-3c88e');
   plantDemoStatus(
     demoSessionDir(logsRoot, 'legit-demo-project', 'legit-demo-session'),
     { session_id: 'legit-demo-session', project: 'legit-demo-project', project_repo_path: join(projectsRoot, 'legit-demo-project') },
@@ -254,8 +259,8 @@ test('positive control (before AND after any fix): GET /api/project-brain/themes
   );
 });
 
-test('positive control (before AND after any fix): GET /api/demo-builder/demo/<legit>/<legit> serves the real DEMO.html', async () => {
-  const res = await fetch(`${bridgeUrl}/api/demo-builder/demo/legit-demo-project/legit-demo-session`);
+test('positive control (before AND after any fix): GET /api/demo-builder/generation/<legit>/<legit>/1/DEMO.html serves the real DEMO.html', async () => {
+  const res = await fetch(`${bridgeUrl}/api/demo-builder/generation/legit-demo-project/legit-demo-session/1/DEMO.html`);
   const text = await res.text();
   assert.equal(res.status, 200, `expected the legit demo route to succeed — got ${res.status}: ${text}`);
   assert.equal(text, 'REAL-DEMO-CONTENT-3c88e');
@@ -467,24 +472,21 @@ test('(RED) GET /api/demo-builder/sessions must not enumerate sessions reached t
 // DEMO first-segment symlink fold — resolveDemoSessionDir root-folds the
 // untrusted `project` segment into its own realpath baseline. The CHARSET
 // shape is already guarded (SEC-03); the SYMLINK first-segment shape is proven
-// RED here through the REAL /demo/ route.
+// RED here through the REAL generation route.
 // ===========================================================================
 
-test('(RED) GET /api/demo-builder/demo/<project>/<sid> must not traverse a project that is a SYMLINK to a victim dir outside projectsRoot', async (t) => {
+test('(RED) GET /api/demo-builder/generation/<project>/<sid>/<n>/<filename> must not traverse a project that is a SYMLINK to a victim dir outside projectsRoot', async (t) => {
   if (skipIfNoSymlinks(t)) return;
   const outside = newOutsideDir('sec04-demo-symlink-fold-outside-');
-  // Victim session outside projectsRoot; its project_repo_path points at a
-  // legitimately-contained project holding a sentinel DEMO.html, so a
-  // successful fold serves that sentinel (clean 200+bytes signal). Reaching
-  // this status.json AT ALL already required following the symlinked project.
+  // Victim session outside the logs root, holding a sentinel generation, so a
+  // successful fold serves that sentinel (clean 200+bytes signal).
   plantDemoStatus(join(outside, '_demo', 'vsess'), {
     session_id: 'vsess',
     project: 'x',
     project_repo_path: join(projectsRoot, 'legit-demo-project'),
   });
   assert.ok(existsSync(join(outside, '_demo', 'vsess', 'status.json')), 'fixture precondition: victim demo status must exist');
-  // Independent proof the served bytes could only come from the folded read:
-  assert.equal(readFileSync(join(projectsRoot, 'legit-demo-project', '.forge', 'demo', 'DEMO.html'), 'utf8'), 'REAL-DEMO-CONTENT-3c88e');
+  plantGeneration(join(outside, '_demo', 'vsess'), 'PWNED-DEMO-FOLD-CONTENT-7d10c');
 
   // _logs/_sessions/attacker-fold is a SYMLINK to the outside victim dir
   // (the project itself still exists in the registry).
@@ -493,10 +495,10 @@ test('(RED) GET /api/demo-builder/demo/<project>/<sid> must not traverse a proje
   // Sanity: the symlinked project's realpath is genuinely outside the logs root.
   assert.ok(relative(logsRoot, outside).split(sep)[0] === '..', 'sanity: the symlink target must be outside the logs root');
 
-  const res = await fetch(`${bridgeUrl}/api/demo-builder/demo/attacker-fold/vsess`);
+  const res = await fetch(`${bridgeUrl}/api/demo-builder/generation/attacker-fold/vsess/1/DEMO.html`);
   const text = await res.text();
   assert.ok(
-    !text.includes('REAL-DEMO-CONTENT-3c88e'),
+    !text.includes('PWNED-DEMO-FOLD-CONTENT-7d10c'),
     `resolveDemoSessionDir realpaths join(projectsRoot, project) as its baseline, so a symlinked "project" makes the containment check tautological — the route must refuse a symlinked first segment, not fold it and serve the session it points at — status ${res.status}: ${text}`,
   );
 });

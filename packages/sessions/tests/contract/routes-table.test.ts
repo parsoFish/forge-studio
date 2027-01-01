@@ -41,11 +41,6 @@ function stubDeps(over: Partial<SessionsRouteDeps> = {}): SessionsRouteDeps {
     safeInputKeyRe: /^[A-Za-z0-9_-]+$/,
     broadcastDemoChanged: () => {},
     projectsRoot: '/home/parso/forge/projects',
-    // M4 ruling 86: the real fix turn is injected by the assembly, so a route
-    // test declares one. It THROWS — no case here expects a brain-fix dispatch,
-    // and a stub returning a plausible result would let a future change
-    // dispatch one unnoticed.
-    runFixTurn: async () => { throw new Error('unexpected brain-fix dispatch in this test'); },
     spawnAgentTurn: () => ({ ok: true, spawned: false }),
     claimAgentTurnSlot: () => {},
     spawnClaimedAgentTurn: () => ({ ok: true, spawned: false }),
@@ -72,14 +67,9 @@ function claimant(method: string, url: string): string | null {
   return hit === undefined ? null : hit.path;
 }
 
-test('the table is ordered, and every entry declares method, path, matcher and a dry classification', () => {
+test('the table is ordered, and every entry declares method, path and matcher', () => {
   const table = sessionsRoutes(noopDeps);
-  // 31: 36 since forge-mfv5.2.8 closed GET /api/demo-builder/fragment/…,
-  // minus 6 for the row 206 sweep (forge-8vfn.8.5.56): no forge-ui caller
-  // reaches a bespoke /api/instructions/{brief,answer,verdict} or
-  // /api/demo-builder/{brief,feedback,abandon} table entry; +1 for
-  // /api/project-brain/revise (forge-mfv5.1.15).
-  assert.equal(table.length, 31, 'a route added or removed without updating this pin');
+  assert.equal(table.length, 25, 'a route added or removed without updating this pin');
   assert.equal(claimant('GET', '/api/demo-builder/fragment/p/s/e'), null, 'the retired fragment route claims nothing');
   for (const [method, deadUrl] of [
     ['POST', '/api/instructions/brief'],
@@ -94,7 +84,6 @@ test('the table is ordered, and every entry declares method, path, matcher and a
   for (const e of table) {
     assert.ok(e.method.length > 0 && e.path.startsWith('/api/'), `${e.path}: method + /api path`);
     assert.equal(typeof e.matches, 'function');
-    assert.ok(typeof e.dryClassification === 'string' && e.dryClassification.length > 0, `${e.path}: dry classification`);
   }
 });
 
@@ -109,8 +98,7 @@ test('the table is ordered, and every entry declares method, path, matcher and a
 
 // ---------------------------------------------------------------------------
 // The architect family, carved from `apps/forge/ui-bridge.ts`. One entry per URL — not
-// one entry for the family — so `dry-bridge-coverage` keeps a classification per
-// route, and so the query-string bug the host arms carried (`url === '/api/…'`
+// one entry for the family — so the query-string bug the host arms carried (`url === '/api/…'`
 // against a raw url, which 404s on `?x=1`) cannot come back: every matcher here
 // normalises for itself.
 // ---------------------------------------------------------------------------
@@ -136,10 +124,9 @@ for (const [method, url, path] of ARCHITECT_ROUTES) {
 }
 
 // Row 206 sweep (forge-8vfn.8.5.56): instructions has no bespoke /brief,
-// /answer or /verdict route (no forge-ui caller); only these three arms are pinned.
+// /answer or /verdict route (no forge-ui caller); only these two arms are pinned.
 const INSTRUCTIONS_ROUTES = [
   ['GET', '/api/instructions/sessions', '/api/instructions/sessions'],
-  ['GET', '/api/instructions/file/mdtoc/s1/AGENTS.md', '/api/instructions/file/:project/:sessionId/*name'],
   ['POST', '/api/instructions/start', '/api/instructions/start'],
 ] as const;
 
@@ -173,24 +160,10 @@ for (const [method, url, path] of PROJECT_BRAIN_ROUTES) {
   });
 }
 
-test('approve and abandon are SEPARATE entries with different dry classifications', () => {
-  // They share one host arm and one handler, but approve spawns and abandon
-  // does not. A single entry would have to claim one classification for both,
-  // and dry-bridge-coverage would then be wrong about one of them.
-  const table = sessionsRoutes(noopDeps);
-  const approve = table.find((e) => e.path === '/api/project-brain/approve');
-  const abandon = table.find((e) => e.path === '/api/project-brain/abandon');
-  assert.ok(approve && abandon, 'both entries exist');
-  assert.equal(approve.dryClassification, 'stub-actions', 'approve spawns a turn');
-  assert.equal(abandon.dryClassification, 'exempt-local', 'abandon does not spawn');
-  assert.notEqual(approve.dryClassification, abandon.dryClassification, 'the split exists BECAUSE they differ');
-});
-
 const KICKOFF_ROUTES = [
   ['POST', '/api/studio/onboarding/start', '/api/studio/onboarding/start'],
   ['GET', '/api/studio/projects/mdtoc/onboarding/active', '/api/studio/projects/:project/onboarding/active'],
   ['POST', '/api/studio/authoring/start', '/api/studio/authoring/start'],
-  ['POST', '/api/studio/kbs/kb1/cleanup/start', '/api/studio/kbs/:kbId/cleanup/start'],
 ] as const;
 
 for (const [method, url, path] of KICKOFF_ROUTES) {
@@ -203,22 +176,17 @@ for (const [method, url, path] of KICKOFF_ROUTES) {
   });
 }
 
-test('the two carried-over handoff routes are claimed by THIS table, not their URL pillar', () => {
-  // L12 wears library's /api/studio/authoring prefix and K10 wears knowledge's
-  // /api/studio/kbs prefix, but both MINT a session, which ruling 17 makes a
-  // sessions route. This is the assertion that says the handoff actually closed
-  // rather than the route merely having moved file.
+test('the carried-over handoff route is claimed by THIS table, not its URL pillar', () => {
+  // L12 wears library's /api/studio/authoring prefix but it MINTS a session,
+  // which ruling 17 makes a sessions route. This is the assertion that says the
+  // handoff actually closed rather than the route merely having moved file.
   assert.equal(claimant('POST', '/api/studio/authoring/start'), '/api/studio/authoring/start');
-  assert.equal(claimant('POST', '/api/studio/kbs/kb1/cleanup/start'), '/api/studio/kbs/:kbId/cleanup/start');
 });
 
-test('K10 does not swallow the KB routes that belong to knowledge', () => {
-  // Disjointness is a property of the SIBLING table's current patterns, so it is
-  // pinned, never assumed. K10 is anchored at exactly `/cleanup/start`; a KB
-  // route with a different tail or segment count must fall through to knowledge.
+test('this table claims no KB route: every /api/studio/kbs URL falls through to knowledge', () => {
   assert.equal(claimant('POST', '/api/studio/kbs/kb1/maintenance'), null);
   assert.equal(claimant('GET', '/api/studio/kbs/kb1'), null);
-  assert.equal(claimant('POST', '/api/studio/kbs/kb1/cleanup/start/extra'), null);
+  assert.equal(claimant('POST', '/api/studio/kbs/kb1/cleanup/start'), null);
 });
 
 test('the onboarding-active route does not swallow projects\' own :id routes', () => {

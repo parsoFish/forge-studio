@@ -8,10 +8,6 @@
  * this builds the port from the same `deps` object each test already declares,
  * leaving every assertion untouched.
  *
- * `enqueueFlowRun` is hoisted out of `deps` because it moved to the runner's own
- * arguments: staging a triggered run is the runner's act, and the port carries
- * phases only.
- *
  * The port itself — a stub executor that touches no phase — is exercised
  * directly by `apps/forge/tests/contract/flow-runner.port-conformance.test.ts`.
  */
@@ -23,9 +19,8 @@ import type { FlowRunnerDeps } from '@forge/stations';
 import type { NodeKind } from '@forge/flows';
 
 export type { NodeExecutor, FlowRunnerDeps };
-export type EnqueueFlowRun = FlowRunArgs['enqueueFlowRun'];
-export type TestDeps = FlowRunnerDeps & { enqueueFlowRun?: EnqueueFlowRun };
-export type TestDepsPartial = Partial<FlowRunnerDeps> & { enqueueFlowRun?: EnqueueFlowRun };
+export type TestDeps = FlowRunnerDeps;
+export type TestDepsPartial = Partial<FlowRunnerDeps>;
 
 export function runFlowT({
   deps,
@@ -43,7 +38,7 @@ export function runFlowT({
   deps?: TestDepsPartial;
   nodeExecutors?: Partial<Record<NodeKind, NodeExecutor>>;
 }): ReturnType<typeof runFlow> {
-  const { enqueueFlowRun, ...phaseDeps } = deps ?? {};
+  const phaseDeps = deps ?? {};
   const { projectGate, runClosure, rebaseForResume, ...args } = rest;
   return runFlow({
     ...args,
@@ -52,10 +47,6 @@ export function runFlowT({
     projectGate: projectGate ?? createProjectGate(),
     runClosure: runClosure ?? phaseDeps.runClosure ?? defaultRunClosure,
     rebaseForResume: rebaseForResume ?? phaseDeps.rebaseForResume ?? defaultRebaseForResume,
-    // Hermetic by default: `stageFlowRunRequest` writes claimable run requests
-    // into the repo's `_queue/`, which a running `forge serve` would drain, so a
-    // suite that does not care about triggers must not reach it by omission.
-    enqueueFlowRun: enqueueFlowRun ?? (() => {}),
     executor: createPhaseExecutor({ deps: phaseDeps, overrides: nodeExecutors }),
   });
 }

@@ -2,7 +2,7 @@
  * Catalog — library's own Catalog kind, split out of
  * `orchestrator/studio/registry.ts` (M4 library-by-kind carve, PR 3 / Part 2).
  *
- * MOVED VERBATIM — `parseCatalogSdks` / `parseCatalogModels` /
+ * MOVED VERBATIM — `parseCatalogModels` /
  * `parseCatalogGuards` / `loadCatalog` (registry.ts:719-791 on the pre-carve
  * head). `BAND_GUARD_IDS` is imported from `@forge/contracts` rather than
  * `@forge/agents` — `agent-bands.ts` only re-exports it FROM
@@ -12,27 +12,12 @@
 
 import { BAND_GUARD_IDS } from '@forge/contracts';
 import { reqString, optString, optNumber, loadYaml } from '@forge/kernel';
-import type { Catalog, CatalogGuardEntry, CatalogModel, CatalogSdk } from '@forge/contracts';
+import type { Catalog, CatalogGuardEntry, CatalogModel } from '@forge/contracts';
 import { parseConnectionEntries } from './connection-catalog.ts';
 
 // ---------------------------------------------------------------------------
 // Catalog
 // ---------------------------------------------------------------------------
-
-function parseCatalogSdks(raw: unknown, file: string): CatalogSdk[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.map((item, i) => {
-    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-      throw new Error(`${file}: sdks[${i}] must be a mapping`);
-    }
-    const e = item as Record<string, unknown>;
-    return {
-      id: reqString(e, 'id', file),
-      name: reqString(e, 'name', file),
-      available: typeof e['available'] === 'boolean' ? e['available'] : false,
-    };
-  });
-}
 
 function parseCatalogModels(raw: unknown, file: string): CatalogModel[] {
   if (!Array.isArray(raw)) return [];
@@ -44,7 +29,6 @@ function parseCatalogModels(raw: unknown, file: string): CatalogModel[] {
     return {
       id: reqString(e, 'id', file),
       name: reqString(e, 'name', file),
-      sdk: reqString(e, 'sdk', file),
       tier: reqString(e, 'tier', file),
       costIn: optNumber(e, 'costIn'),
       costOut: optNumber(e, 'costOut'),
@@ -80,7 +64,6 @@ function parseCatalogGuards(raw: unknown, file: string): CatalogGuardEntry[] {
 export function loadCatalog(catalogYamlPath: string): Catalog {
   const d = loadYaml(catalogYamlPath);
   return {
-    sdks: parseCatalogSdks(d['sdks'], catalogYamlPath),
     models: parseCatalogModels(d['models'], catalogYamlPath),
     tools: parseConnectionEntries(d['tools'], catalogYamlPath, 'tools', { readCapabilities: false }),
     mcps: parseConnectionEntries(d['mcps'], catalogYamlPath, 'mcps', { readCapabilities: true }),

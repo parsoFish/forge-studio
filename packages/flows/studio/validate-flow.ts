@@ -37,10 +37,9 @@ function findDuplicates(ids: string[]): string[] {
 }
 
 /**
- * `opts` (R2-04, see {@link TriggerCheckOpts}): `flowIds` is the full
- * registered flow-id set (enables the trigger-target existence check);
- * `flowProjectOf` resolves a flow's project (enables the external-trigger
- * project requirement to be checked on the TARGET flow the mint uses).
+ * `opts` (see {@link TriggerCheckOpts}): `flowIds` is the full registered
+ * flow-id set (enables the trigger-target existence check); `projectIds` is
+ * the discovered-project id set (enables the `projects:` membership check).
  * Omitted callers (a single-flow PUT that hasn't consulted the registry) still
  * get the self-loop / shape checks; studio-lint supplies both.
  */
@@ -59,15 +58,13 @@ export function validateFlow(
 
   // project/shape (SEC-03 Defect 3, defence in depth). The REAL enforcement is
   // `writeManifest`'s `assertManifestPathFields` at the manifest-write choke
-  // point (packages/flows/mint-triggered-initiative.ts routes through it) — this
-  // is layer 2, a charset check catching a poisoned `flow.project` at the
-  // PUT/lint boundary, BEFORE it ever reaches a mint. Mirrors the exact
-  // predicate the choke point itself uses (`isSafeProjectName`,
+  // point — this is layer 2, a charset check catching a poisoned
+  // `flow.project` at the PUT/lint boundary. Mirrors the exact predicate the
+  // choke point itself uses (`isSafeProjectName`,
   // packages/flows/manifest-path-guard.ts) so the two layers can never drift apart. Error
   // level, not a flag: a warning here would be the "declared data fails open"
   // shape this campaign has repeatedly found and closed. `null`/absent/`''`
-  // are all legal (no project binding) — checkFlowTriggers separately requires
-  // a non-null project on flows targeted by external triggers.
+  // are all legal (no project binding).
   if (flow.project !== null && flow.project !== undefined && flow.project !== '' && !isSafeProjectName(flow.project)) {
     findings.push(
       err(
@@ -114,10 +111,7 @@ export function validateFlow(
   // node-executor (R2-01-F2, AC #2; sourced from the R2-02-F1 capability
   // descriptor as of R2-02-F3): a node whose agent resolves to a real def
   // but that def is INTERACTIVE (agentCapabilityDescriptor(def).interactive)
-  // and carries no declared `executor` (i.e. not the sole remaining legacy
-  // phase executor, 'unifier' — R4-01-F2/SPEC §1 retired 'pm'/'dev'/'reflect'
-  // onto declared dispatch) can never be executed by the flow engine — interactive
-  // agents run through the interactive-session runner, not a flow node.
+  // can never be executed by the flow engine — interactive agents run through the interactive-session runner, not a flow node.
   // Sourced from the same descriptor the BUILD-tab palette/drop gate reads
   // client-side, so lint and the UI never disagree. The `!def` case is
   // already covered by agent-ref above.
@@ -125,7 +119,7 @@ export function validateFlow(
     if (!node.agent) continue;
     const def = agents.get(node.agent);
     if (!def) continue;
-    if (agentCapabilityDescriptor(def).interactive && def.executor === undefined) {
+    if (agentCapabilityDescriptor(def).interactive) {
       findings.push(
         err(
           obj,
@@ -279,7 +273,7 @@ export function validateFlow(
     );
   }
 
-  // triggers (R2-04, D-23) — see checkFlowTriggers above.
+  // triggers — see checkFlowTriggers above.
   findings.push(...checkFlowTriggers(flow, agents, opts));
 
   return findings;

@@ -116,8 +116,6 @@ test('buildReflectorSystemPrompt: contains all key invariants and no per-cycle d
       sys.includes('direct') && sys.includes('Write'),
       'should carry the direct-write brain rule',
     );
-    assert.ok(sys.includes('retention: auto'), 'should include cycle archive retention placeholder');
-    assert.ok(sys.includes('cited_by: []'), 'should include cycle archive cited_by placeholder');
     assert.ok(sys.includes('ingested_by: reflector'), 'should include cycle archive ingested_by');
     assert.ok(sys.includes('AskUserQuestion'), 'should carry AskUserQuestion prohibition');
 
@@ -170,7 +168,6 @@ test('renderReflectorUserPrompt: contains all dynamic bindings', () => {
 test('renderReflectorUserPrompt: does NOT contain the static skill prose (that lives in system prompt)', () => {
   const prompt = renderReflectorUserPrompt(SAMPLE_INPUT);
   // The "Reflector" heading and verbose skill body must not be duplicated here.
-  assert.ok(!prompt.includes('retention: auto'), 'bulk static prose must not be in user prompt');
   assert.ok(!prompt.includes('ingested_by: reflector'), 'YAML frontmatter must not be in user prompt');
 });
 

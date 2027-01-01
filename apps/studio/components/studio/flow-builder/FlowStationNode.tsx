@@ -19,7 +19,6 @@ export type FlowNodeData = {
   agentName: string;
   gate?: string;
   fanOut?: string;
-  resumable?: boolean;
   selected?: boolean;
 };
 
@@ -157,7 +156,7 @@ function FlowNodeComponent({ id, data, selected }: NodeProps<FlowNodeData>): JSX
             {truncate(data.agentName || data.agentRef, 12)}
           </span>
 
-          {/* Read-only badges for gate/fanOut/resumable */}
+          {/* Read-only badges for gate/fanOut */}
           {data.gate && (
             <span style={{ fontSize: 9, color: 'var(--amber, #fbbf24)', fontFamily: 'var(--font-mono, monospace)', background: 'rgba(251,191,36,0.12)', padding: '1px 4px', borderRadius: 2 }}>
               gate
@@ -166,11 +165,6 @@ function FlowNodeComponent({ id, data, selected }: NodeProps<FlowNodeData>): JSX
           {data.fanOut && (
             <span style={{ fontSize: 9, color: 'var(--steel, #5cc8ff)', fontFamily: 'var(--font-mono, monospace)', background: 'rgba(92,200,255,0.1)', padding: '1px 4px', borderRadius: 2 }}>
               fan-out
-            </span>
-          )}
-          {data.resumable && (
-            <span style={{ fontSize: 9, color: 'var(--green, #4ade80)', fontFamily: 'var(--font-mono, monospace)', background: 'rgba(74,222,128,0.1)', padding: '1px 4px', borderRadius: 2 }}>
-              resumable
             </span>
           )}
         </div>

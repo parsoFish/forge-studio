@@ -90,15 +90,14 @@ export async function runStructured<T>(args: {
   // saw `system×12, rate_limit_event×1` and no assistant message for 360s, and
   // `StreamDeadlineError` — whose own text says "transient; routes to auto-
   // retry" — failed the whole session. The retry it promises existed only on
-  // the CYCLE paths (`developer-loop.ts` F-44/G3, `scheduler-dispatch.ts` F-27)
-  // and in `verify-cycle.mjs`'s harness (`scripts/lib/architect-retry.mjs`);
-  // an interactive session is upstream of all of them and was never retried.
+  // the CYCLE paths (`developer-loop.ts` F-44/G3, `scheduler-dispatch.ts`
+  // F-27); an interactive session is upstream of both and was never retried.
   //
   // ONE re-run of the SAME turn, the bound `architect-draft-repair.ts` (row
-  // 159) and the harness retry already use: a second stall rethrows and the
+  // 159) already uses: a second stall rethrows and the
   // session fails as before. SCOPED to the stall by type, not by
   // `classifyCrash`'s broader transient list — a thrown 429 or network reset
-  // is a different ruling (the harness retry draws the same line). The
+  // is a different ruling. The
   // classifier's verdict is still recorded, so the row reads like dev-loop's
   // `agent-crash-retry`. NO BACKOFF SLEEP: the stall already waited the whole
   // idle window, and between attempts no heartbeat ticks (row 164's ticker

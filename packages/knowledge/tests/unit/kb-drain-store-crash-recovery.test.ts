@@ -32,7 +32,7 @@ import { KB_SEEDING_ANCHOR_PREFIX } from '../../bridge-studio-kbs.ts';
 import { sessionDirSegments } from '@forge/kernel';
 import { testSessionStatusIo } from '../test-fixtures/session-status-io.ts';
 
-/** Mirrors `apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts`'s own `writeKb` fixture. */
+/** A minimal, real `brain/<id>/kb.yaml` on disk. */
 function writeKb(forgeRoot: string, id: string, bindingYaml = '{ kind: unique }'): void {
   const dir = join(forgeRoot, 'brain', id);
   mkdirSync(join(dir, 'themes'), { recursive: true });

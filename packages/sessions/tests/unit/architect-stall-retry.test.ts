@@ -10,8 +10,7 @@
  * → runStructured → runInterviewStep), and the session went `failed`.
  * Nothing re-dispatched it: the retry the message promises lives in the
  * CYCLE paths (`developer-loop.ts` F-44/G3 crash retry, `scheduler-dispatch.ts`
- * F-27) and in `verify-cycle.mjs`'s harness (`scripts/lib/architect-retry.mjs`)
- * — never in the interactive architect session kind the Studio drives.
+ * F-27) — never in the interactive architect session kind the Studio drives.
  *
  * The first stream below is that capture's shape replayed message-for-message;
  * the pins advance the real 6-minute window with mocked timers, at $0.

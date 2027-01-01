@@ -2,8 +2,7 @@
  * Agent definition validation (D-09) — the `agent` half of what was
  * `orchestrator/studio/validate.ts`'s five-kind pile, moved here by T1 ruling
  * 159 so the rule lives with the vocabulary it checks: every enum this file
- * reads (`SURFACE_KINDS`, `PHASE_EXECUTOR_KINDS`, `MATERIAL_KINDS`,
- * `BAND_CANONICAL_SLUG`, the capability descriptor) is already owned by
+ * reads (`SURFACE_KINDS`, `BAND_CANONICAL_SLUG`, the capability descriptor) is already owned by
  * `packages/agents`, and the id rule it applies is `@forge/kernel`'s.
  *
  * Pure semantic checks — no I/O, no mutation of inputs. Consumed by the
@@ -11,11 +10,9 @@
  */
 
 import type { AgentDefinition } from '@forge/contracts';
-import { FANOUT_ISOLATION_KINDS } from '@forge/contracts';
 import { type Finding, err, flag } from '@forge/kernel';
 import { SLUG_RE } from '@forge/kernel';
-import { SURFACE_KINDS, PHASE_EXECUTOR_KINDS } from './agent-registry.ts';
-import { MATERIAL_KINDS } from './materials.ts';
+import { SURFACE_KINDS } from './agent-registry.ts';
 import { BAND_CANONICAL_SLUG } from '../agent-bands.ts';
 
 export function validateAgent(
@@ -66,25 +63,8 @@ export function validateAgent(
     );
   }
 
-  // executor/enum — error (R2-01-F2 review finding). `executor` is optional —
-  // absent is legal (most roster agents have none; they run via the generic
-  // F1 execAgent path). Parsed leniently at load (registry.ts), so a bad
-  // value is a lint error here, not a load crash — otherwise a typo'd
-  // executor silently resolves to NodeKind 'unknown' at runtime (the node
-  // is never executed, only an error-severity log) with no lint signal.
-  if (
-    def.executor !== undefined &&
-    def.executor.trim() !== '' &&
-    !(PHASE_EXECUTOR_KINDS as readonly string[]).includes(def.executor)
-  ) {
-    const valid = (PHASE_EXECUTOR_KINDS as readonly string[]).length > 0
-      ? `must be one of ${PHASE_EXECUTOR_KINDS.join('|')}`
-      : 'no phase executors remain (R4-01-F4) — every phase is a generic agent or a band guard, so drop the `executor` field';
-    findings.push(err(obj, 'executor/enum', `unknown executor "${def.executor}" — ${valid}`));
-  }
-
   // runtime/loop-strategy — error (R4-01-F2 review finding). Mirrors the
-  // executor enum check: parsed leniently at load, so a bad value must be a
+  // surface enum check: parsed leniently at load, so a bad value must be a
   // lint error here (runAgent also rejects unknown values at spawn, but that
   // is a runtime crash, not an authoring-time signal). Seam F4 (operator item
   // 81) generalised the ralph loop off the canonical developer-ralph slug:
@@ -96,66 +76,6 @@ export function validateAgent(
     findings.push(
       err(obj, 'runtime/loop-strategy', `unknown loopStrategy "${loopStrategy}" — must be ralph|one-shot`),
     );
-  }
-
-  // fanout/isolation — flag (R2-03). Soft, not an error: `isolation` is an open
-  // provider ref (a future/custom provider is legal), so an unknown value only
-  // WARNS — enough to catch a typo (`worktre`) that would otherwise silently run
-  // items with no isolation, without rejecting a legitimately-new provider name.
-  if (
-    def.fanout !== undefined &&
-    def.fanout.isolation.trim() !== '' &&
-    !(FANOUT_ISOLATION_KINDS as readonly string[]).includes(def.fanout.isolation)
-  ) {
-    findings.push(
-      flag(
-        obj,
-        'fanout/isolation',
-        `fanout.isolation "${def.fanout.isolation}" is not a shipped provider (${FANOUT_ISOLATION_KINDS.join('|')}) — allowed as a future/custom provider ref, but check for a typo`,
-      ),
-    );
-  }
-
-  // materials/enum — error (R2-09 D1). `materials` is optional — absent is
-  // legal (not declared) and `materials: []` is also legal (declared-empty;
-  // D2). Parsed leniently at load (registry.ts/materials.ts), so an unknown
-  // VALUE is a lint error here, not a load crash — and an ERROR, not a flag
-  // (unlike fanout/isolation above), because materials has no runtime
-  // enforcement point yet (R6-04-F2): a silently-tolerated bad value here
-  // would be declared data nobody ever checks. One finding per DISTINCT
-  // offending value (not one per array element — a repeated unknown value
-  // used to emit a duplicate finding per repeat), and the message names BOTH
-  // the value and the full allowed set.
-  //
-  // 2026-08-05 adversarial-review round 2, finding B/4: `def.materials` is
-  // reachable as a non-array (e.g. a bare string) from any hand-built
-  // AgentDefinition — `for (const value of def.materials)` over a STRING
-  // iterates it character by character, so `'images'` produced six nonsense
-  // per-character `materials/enum` findings. The shape is checked FIRST and
-  // reported as exactly ONE finding naming the shape problem, under a
-  // distinct check name — it never falls through to the per-value loop.
-  if (def.materials !== undefined) {
-    if (!Array.isArray(def.materials)) {
-      findings.push(
-        err(obj, 'materials/shape', 'materials must be an array of strings'),
-      );
-    } else {
-      const unknownValues = new Set<string>();
-      for (const value of def.materials) {
-        if (!(MATERIAL_KINDS as readonly string[]).includes(value)) {
-          unknownValues.add(value);
-        }
-      }
-      for (const value of unknownValues) {
-        findings.push(
-          err(
-            obj,
-            'materials/enum',
-            `unknown materials value "${value}" — must be one of ${MATERIAL_KINDS.join('|')}`,
-          ),
-        );
-      }
-    }
   }
 
   // composition/band-guard — error (R4-01 whole-branch review; generalised by

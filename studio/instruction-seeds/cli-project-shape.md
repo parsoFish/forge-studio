@@ -4,12 +4,12 @@ title: CLI project shape
 kind: project-shape
 appliesTo: [cli, typescript, node]
 scope: project
-provenance: "projects/mdtoc/CLAUDE.md (forge's dependency-light TypeScript CLI reference project) + github.com/parsoFish/gitpulse (the creds-free verify-cycle ground)"
+provenance: "projects/mdtoc/CLAUDE.md (forge's dependency-light TypeScript CLI reference project) + github.com/parsoFish/gitpulse (the creds-free live-run ground)"
 ---
 
 ## CLI project shape
 
-The archetype forge's own verify-cycle grounds (mdtoc, gitpulse) are built to:
+The archetype forge's own CLI projects (mdtoc, gitpulse) are built to:
 a dependency-light command-line tool with a two-tier gate.
 
 - **Quality gate (per dev-loop iteration):** ONE command — deterministic,

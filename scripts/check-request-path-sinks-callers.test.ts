@@ -108,7 +108,7 @@ test('7.6.68: a file that calls nothing designated stays at zero', () => {
 // green. bd forge-ebj step 2 asks for a caller-count dimension: count callers of
 // a designated set of unguarded functions (readSessionStatus / writeSessionStatus
 // and the bare-join builders architectSessionDir / instructionsSessionDir /
-// projectBrainSessionDir / demoSessionDir), and fail when a NEW reachable caller
+// demoSessionDir), and fail when a NEW reachable caller
 // appears.
 // =============================================================================
 
@@ -222,7 +222,6 @@ test('caller-count ratchet: the designated-unguarded-fn registry is present and 
     'writeSessionStatus',
     'architectSessionDir',
     'instructionsSessionDir',
-    'projectBrainSessionDir',
     'demoSessionDir',
   ]) {
     assert.ok(names.has(fn), `DESIGNATED_UNGUARDED_FUNCTIONS must designate ${fn}`);

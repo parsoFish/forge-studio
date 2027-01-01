@@ -29,7 +29,6 @@ import { libraryRoutes } from '@forge/library';
 import { libraryAgentFacts } from './library-agent-facts.ts';
 import { libraryFlowSource } from './library-flow-source.ts';
 import { authoringSessionPort } from './library-authoring-session.ts';
-import { isSdkAvailable } from '@forge/agents';
 // M4 §4 step 2 (projects routes carve, assembly pass). `projectsRoutes`'s
 // `ProjectsRouteDeps` (packages/projects/routes.ts) declares every one of
 // these nine dependencies STRUCTURALLY rather than importing their real
@@ -107,7 +106,7 @@ export { dispatchRoute } from '@forge/kernel';
  * for `projectsRoutes`, so the host never names a symbol from a package above
  * the one it is wiring.
  */
-export type RouteTableDeps = Omit<SessionsRouteDeps, 'isContainedProjectRepoPath' | 'runFixTurn' | 'authoringSession'> & {
+export type RouteTableDeps = Omit<SessionsRouteDeps, 'isContainedProjectRepoPath' | 'authoringSession'> & {
   /** The bridge's OWN `ensureTailFor`/`stopTailFor` closures — the same pair
    *  that backs session and live-cycle tailing. The agent-run detail and start
    *  routes arm and release a tail on them; injecting rather than duplicating
@@ -176,7 +175,7 @@ export function makeRouteTable(deps: RouteTableDeps): AssembledRouteTable {
       // HIGH-1 (row 206 follow-up) — spawnBrainFix's dispatch claim.
       isTurnAlive,
     }),
-    ...libraryRoutes({ agentFacts: libraryAgentFacts, isSdkAvailable, flowSource: libraryFlowSource, authoringSession: authoringSessionPort }),
+    ...libraryRoutes({ agentFacts: libraryAgentFacts, flowSource: libraryFlowSource }),
     ...projectsRoutes({
       seedBrain: seedProjectBrain,
       checkBrainSeedContainment: checkProjectBrainSeedContainment,
@@ -242,9 +241,6 @@ export function makeRouteTable(deps: RouteTableDeps): AssembledRouteTable {
       servedFileHeaders: deps.servedFileHeaders,
       dryBridgeAgentTurnMarker: deps.dryBridgeAgentTurnMarker,
       isContainedProjectRepoPath,
-      // ruling 86 — the same real turn `knowledgeRoutes` above is given. Bound
-      // here, at the assembly, so neither package names the other's function.
-      runFixTurn: realKbDrainFixTurn,
       agentBudgetUsd: deps.agentBudgetUsd,
     }),
   ];

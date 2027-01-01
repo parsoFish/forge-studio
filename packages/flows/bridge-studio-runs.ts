@@ -9,13 +9,10 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import lockfile from 'proper-lockfile';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { parseManifest, serializeManifest } from './manifest.ts';
+import { parseManifest } from './manifest.ts';
 import type { ArchitectStatus } from '@forge/sessions';
 import { planGateClassRefusals } from './plan-gate-class-check.ts';
-import { getPaths } from './queue.ts';
 import { PROJECT_ID_RE, decodeUrlPart } from '@forge/kernel';
 import { BranchDiscardRefusedError, runRequeue } from './forge-requeue.ts';
 import { FixRoundRefusedError } from './requeue-resume.ts';
@@ -24,7 +21,6 @@ import { isDryBridge, refuseDryBridge, dryBridgeAgentTurnMarker } from '@forge/k
 import { sendJson, allowedOrigin, sanitizeError, SAFE_ID_RE, pathOnly } from '@forge/kernel';
 
 import {
-  applyReviewVerdict,
   INIT_ID_RE,
   type StudioPostContext,
   type ReleaseFinalizeHookInput,
@@ -32,7 +28,8 @@ import {
 
 // Re-exported so the package door and every existing importer keep resolving
 // these names from `bridge-studio-runs.ts`.
-export { applyReviewVerdict, INIT_ID_RE };
+export { INIT_ID_RE };
+export { applyReviewVerdict } from './bridge-studio-runs-review.ts';
 export type { StudioPostContext, ReleaseFinalizeHookInput };
 
 
@@ -60,58 +57,33 @@ function _writeStatus(projectsRoot: string, dirSegments: readonly string[], stat
   return guardedWriteFile(projectsRoot, [...dirSegments, 'status.json'], JSON.stringify(status, null, 2));
 }
 
-/** Spawn one architect-runner turn as a detached child.
- *  `FORGE_ARCHITECT_NO_SPAWN=1` disables spawn for test harnesses. */
-function _spawnArchitectTurn(forgeRoot: string, project: string, sessionId: string): void {
-  if (process.env.FORGE_ARCHITECT_NO_SPAWN === '1' || isDryBridge()) return;
-  // M1: defence-in-depth — sessionId must be safe before it enters the log dir path.
-  if (!SAFE_ID_RE.test(sessionId)) return;
-  try {
-    const logDir = join(forgeRoot, '_logs', `_architect-${sessionId}`);
-    mkdirSync(logDir, { recursive: true });
-    const stderrFd = openSync(join(logDir, 'stderr.log'), 'a');
-    const proc = spawn(
-      process.execPath,
-      ['--experimental-strip-types', 'apps/forge/cli.ts', 'architect', 'run', sessionId, '--project', project],
-      { cwd: forgeRoot, detached: true, stdio: ['ignore', 'ignore', stderrFd] },
-    );
-    closeSync(stderrFd);
-    proc.unref();
-  } catch { /* best-effort */ }
-}
-
 // ---------------------------------------------------------------------------
-// Shared verdict implementations — called by both the legacy aliases in
-// ui-bridge.ts (POST /api/verdict, POST /api/plan-verdict) and the new
-// generalised gate handler (POST /api/runs/:id/gates/:gateId).
+// Plan verdict — called by POST /api/plan-verdict (apps/forge).
 // ---------------------------------------------------------------------------
 
 /**
- * Apply a review verdict (approve or send-back) for the given initiativeId.
+ * Apply a plan verdict (approve, revise or reject) for the given session.
+ *
+ * Approve and revise hand the session to an architect turn. This package
+ * starts none itself: the host passes `spawnArchitectTurnFn`, its slotted
+ * `spawnAgentTurn`, so the turn is born on the one dispatch road and holds
+ * the session's claim slot.
  *
  * Returns true and writes the HTTP response; never throws (all errors caught).
  */
 export async function applyPlanVerdict(
   req: IncomingMessage,
   res: ServerResponse,
-  ctx: StudioPostContext,
+  ctx: StudioPostContext & { spawnArchitectTurnFn: (forgeRoot: string, project: string, sessionId: string) => void },
   body: {
     project: string;
     sessionId: string;
     kind: 'approve' | 'revise' | 'reject';
     rationale?: string;
-    /**
-     * Task A-finalfix ride-along 2: the two real HTTP routes that reach this
-     * shared handler — POST /api/plan-verdict and POST
-     * /api/runs/:id/gates/plan — must each report THEIR OWN route on the
-     * dry-bridge marker/event, not a hardcoded '/api/plan-verdict' regardless
-     * of which one the operator actually called.
-     */
-    entryRoute: string;
   },
 ): Promise<void> {
   const origin = allowedOrigin(req);
-  const { project, sessionId, kind, rationale, entryRoute } = body;
+  const { project, sessionId, kind, rationale } = body;
 
   if (!project || !sessionId || !kind) {
     sendJson(res, 400, { error: 'project, sessionId, kind are required' }, origin);
@@ -191,7 +163,7 @@ export async function applyPlanVerdict(
       return;
     }
 
-    const spawnTurn = ctx.spawnArchitectTurnFn ?? _spawnArchitectTurn;
+    const spawnTurn = ctx.spawnArchitectTurnFn;
 
     // A guarded write refusal (a symlinked/hardlinked leaf inside the otherwise
     // real, identity-verified session dir) collapses to the same 404 as a
@@ -261,11 +233,9 @@ export async function applyPlanVerdict(
       }
     }
     ctx.broadcastArchitectChanged();
-    // R5-01-F1 stub-actions: approve/revise spawn a turn (reject never does),
-    // so only those kinds carry the dry-bridge agent-turn marker. Serves both
-    // POST /api/plan-verdict and POST /api/runs/:id/gates/plan (same handler)
-    // — entryRoute (ride-along 2) reports whichever one the caller actually hit.
-    const dryMarker = kind === 'reject' ? {} : dryBridgeAgentTurnMarker(ctx.logsRoot, entryRoute, sessionId);
+    // R5-01-F1: approve/revise spawn a turn (reject never does),
+    // so only those kinds carry the dry-bridge agent-turn marker.
+    const dryMarker = kind === 'reject' ? {} : dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/plan-verdict', sessionId);
     sendJson(res, 200, { ok: true, kind, ...dryMarker }, origin);
   } finally {
     if (release) { try { await release(); } catch { /* ignore */ } }
@@ -273,35 +243,14 @@ export async function applyPlanVerdict(
 }
 
 // ---------------------------------------------------------------------------
-// POST routes — generalised run + gate write endpoints (M3-4)
+// POST routes — run write endpoints (M3-4)
 // ---------------------------------------------------------------------------
 
-
 /**
- * W7-B7 (artifact-plan-18): recover the initiative id from a run handle.
- * Run ids posted to the gate route are routinely CYCLE ids
- * (`<timestamp>_INIT-…` — the monitor pill and GateBar both post the `?run=`
- * handle); `applyReviewVerdict` validates INIT_ID_RE, so the embedded id is
- * recovered by stripping the `<timestamp>_` prefix when the tail matches the
- * manifest id convention. Anything unrecoverable is returned verbatim — the
- * downstream 400 is unchanged. Pure; mirrors the client's
- * `effectiveInitiativeId` (apps/studio/lib/initiative-id.ts) as defence in depth.
- */
-export function recoverInitiativeId(runId: string): string {
-  if (INIT_ID_RE.test(runId)) return runId;
-  const idx = runId.indexOf('_');
-  if (idx < 0) return runId;
-  const tail = runId.slice(idx + 1);
-  return INIT_ID_RE.test(tail) ? tail : runId;
-}
-
-/**
- * Handle Forge Studio POST write routes (run start, run resume, gate verdicts).
+ * Handle Forge Studio POST write routes (run resume).
  *
  * Routes:
- *   POST /api/runs                          → start a planned run
  *   POST /api/runs/:id/resume               → resume a failed run
- *   POST /api/runs/:id/gates/:gateId        → dispatch a gate verdict
  *
  * Returns true iff handled; false for unrecognised URLs.
  * Never throws — all errors caught and returned as JSON.
@@ -317,77 +266,6 @@ export async function handleStudioPostRoutes(
 
   const url = pathOnly(rawUrl);
   const origin = allowedOrigin(req);
-
-  // ---- POST /api/runs — start a planned run --------------------------------
-  if (url === '/api/runs') {
-    try {
-      let body: unknown;
-      try {
-        body = await ctx.readBody();
-      } catch {
-        sendJson(res, 400, { error: 'invalid JSON body' }, origin);
-        return true;
-      }
-      const b = body as Record<string, unknown>;
-      const initiativeId = typeof b['initiativeId'] === 'string' ? b['initiativeId'] : '';
-      const originTag = typeof b['origin'] === 'string' ? b['origin'] : 'human-directed';
-
-      if (!initiativeId || !INIT_ID_RE.test(initiativeId)) {
-        sendJson(res, 400, { error: 'initiativeId is required and must match INIT-YYYY-MM-DD-slug format' }, origin);
-        return true;
-      }
-
-      const queuePaths = getPaths(ctx.queueRoot);
-      const filename = `${initiativeId}.md`;
-
-      // Check if already in-flight or done → 409
-      if (existsSync(join(queuePaths.inFlight, filename))) {
-        sendJson(res, 409, { error: 'initiative is already in-flight', initiativeId }, origin);
-        return true;
-      }
-      if (existsSync(join(queuePaths.done, filename))) {
-        sendJson(res, 409, { error: 'initiative is already done', initiativeId }, origin);
-        return true;
-      }
-
-      // Already pending → 200 immediately
-      if (existsSync(join(queuePaths.pending, filename))) {
-        sendJson(res, 200, { ok: true, runId: initiativeId, note: 'already pending' }, origin);
-        return true;
-      }
-
-      // In failed or ready-for-review → move to pending with origin tag
-      const srcCandidates = [queuePaths.readyForReview, queuePaths.failed];
-      let srcPath: string | null = null;
-      for (const dir of srcCandidates) {
-        const candidate = join(dir, filename);
-        if (existsSync(candidate)) { srcPath = candidate; break; }
-      }
-
-      if (!srcPath) {
-        sendJson(res, 404, { error: 'initiative not found in any queue dir', initiativeId }, origin);
-        return true;
-      }
-
-      // Parse, annotate with origin, move to pending
-      const raw = readFileSync(srcPath, 'utf8');
-      const manifest = parseManifest(raw);
-      const safeOrigin: 'architect' | 'human-directed' =
-        originTag === 'architect' ? 'architect' : 'human-directed';
-      const updated = { ...manifest, origin: safeOrigin };
-      const toPath = join(queuePaths.pending, filename);
-      const tmpPath = toPath + '.tmp';
-      writeFileSync(tmpPath, serializeManifest(updated));
-      renameSync(tmpPath, toPath);
-      // Remove from source (best-effort)
-      try { rmSync(srcPath, { force: true }); } catch { /* best-effort */ }
-
-      sendJson(res, 200, { ok: true, runId: initiativeId }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
 
   // ---- POST /api/runs/:id/resume — resume a run ----------------------------
   const resumeMatch = url.match(/^\/api\/runs\/([^/]+)\/resume$/);
@@ -409,71 +287,6 @@ export async function handleStudioPostRoutes(
       if (err instanceof BranchDiscardRefusedError) sendJson(res, 400, { error: err.message, code: 'branch-discard-refused', branch: err.branch, unmergedCommits: err.unmergedCommits }, origin);
       else sendJson(res, err instanceof FixRoundRefusedError ? 409 : 500, { error: sanitizeError(err) }, origin);
     }
-    return true;
-  }
-
-  // ---- POST /api/runs/:id/gates/:gateId — gate verdict --------------------
-  const gateMatch = url.match(/^\/api\/runs\/([A-Za-z0-9_-]+)\/gates\/([A-Za-z0-9_-]+)$/);
-  if (gateMatch) {
-    const runId = decodeUrlPart(gateMatch[1]);
-    const gateId = decodeUrlPart(gateMatch[2]);
-
-    if (!runId || !SAFE_ID_RE.test(runId)) {
-      sendJson(res, 400, { error: 'invalid run id' }, origin);
-      return true;
-    }
-    if (!gateId || !SAFE_ID_RE.test(gateId)) {
-      sendJson(res, 400, { error: 'invalid gate id' }, origin);
-      return true;
-    }
-
-    let body: unknown;
-    try {
-      body = await ctx.readBody();
-    } catch {
-      sendJson(res, 400, { error: 'invalid JSON body' }, origin);
-      return true;
-    }
-    const b = body as Record<string, unknown>;
-    const verdict = typeof b['verdict'] === 'string' ? b['verdict'] : '';
-
-    if (gateId === 'verdict') {
-      // Map to applyReviewVerdict. W7-B7 (artifact-plan-18): runId is the
-      // UI's run handle — routinely a CYCLE id — so recover the embedded
-      // initiative id before the INIT_ID_RE check 400s it.
-      const kind = verdict === 'approve' || verdict === 'send-back' ? verdict : (b['kind'] as string | undefined);
-      await applyReviewVerdict(req, res, ctx, {
-        initiativeId: recoverInitiativeId(runId),
-        kind: (kind as 'approve' | 'send-back') ?? 'send-back',
-        rationale: typeof b['rationale'] === 'string' ? b['rationale'] : '',
-        acceptanceCriteria: Array.isArray(b['acceptanceCriteria'])
-          ? (b['acceptanceCriteria'] as Parameters<typeof applyReviewVerdict>[3]['acceptanceCriteria'])
-          : undefined,
-        concernKind: b['concernKind'] as 'packaging' | 'code-fix' | undefined,
-        // forge-mfv5.1.28: both lists are validated in applyReviewVerdict, the one boundary check for both doors.
-        qualityGateCmd: b['qualityGateCmd'] as string[] | undefined,
-        filesInScope: b['filesInScope'] as string[] | undefined,
-        derivedFrom: b['derivedFrom'] as 'comments' | undefined,
-      });
-      return true;
-    }
-
-    if (gateId === 'plan') {
-      // Map to applyPlanVerdict: runId is the sessionId; body must carry project + kind
-      await applyPlanVerdict(req, res, ctx, {
-        project: typeof b['project'] === 'string' ? b['project'] : '',
-        sessionId: runId,
-        kind: (verdict === 'approve' || verdict === 'revise' || verdict === 'reject'
-          ? verdict
-          : (b['kind'] as string | undefined) ?? '') as 'approve' | 'revise' | 'reject',
-        rationale: typeof b['rationale'] === 'string' ? b['rationale'] : undefined,
-        entryRoute: '/api/runs/:id/gates/plan',
-      });
-      return true;
-    }
-
-    // Unknown gateId
-    sendJson(res, 404, { error: `unknown gate: ${gateId}` }, origin);
     return true;
   }
 

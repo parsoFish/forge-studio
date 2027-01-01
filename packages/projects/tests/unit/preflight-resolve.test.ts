@@ -45,7 +45,7 @@ test('unknown clause id → user (safe default)', () => {
 // fix belongs (8 Read calls, 0 writes, maxTurns exhausted). Every USER-tier
 // clause must carry a `target` the runner can hand the agent directly.
 test('every USER-tier clause carries a target (config key / file / operator-owned)', () => {
-  for (const id of ['C1', 'C1b', 'C7', 'C5', 'C6', 'C10', 'BUILD', 'SKILLS', 'DEPS'] as ClauseId[]) {
+  for (const id of ['C1', 'C1b', 'C7', 'C5', 'C6', 'C10', 'SKILLS', 'DEPS'] as ClauseId[]) {
     const c = classifyClause(clause(id));
     assert.equal(c.resolution, 'user', `${id} must be user`);
     assert.ok(c.target, `${id} must carry a target`);

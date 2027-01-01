@@ -65,15 +65,13 @@ composition:
   guards: [${(c.guards ?? []).join(', ')}]
   hooks: [${(c.hooks ?? []).join(', ')}]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Fully autonomous.
 allowed-tools: []
 disallowed-tools: []
 budgets:
-  iterationCap: 5
+  maxTurns: 5
 ---
 
 Process body.

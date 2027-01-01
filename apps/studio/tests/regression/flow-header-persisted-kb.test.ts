@@ -25,7 +25,7 @@
  * KbSelector.tsx / FlowHeader.tsx:469) rather than inventing a second one.
  *
  * Renders the REAL `FlowHeader` via `react-dom/server` — no jsdom in this
- * repo (see ../contract/flow-header-render.test.ts's header), so the
+ * repo, so the
  * "updates immediately after a successful save" half of this behaviour
  * (`setSavedKb` in the save-wrapper) is implemented but not directly
  * click-tested here — the same limitation `data-kickoff-kind`'s own

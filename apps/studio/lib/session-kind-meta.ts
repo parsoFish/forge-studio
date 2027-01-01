@@ -38,6 +38,8 @@ export type SessionKindMeta = {
    *  kickoff surface. Architect keeps its bespoke native entry
    *  (`/architect/new`, SPEC §5 — never the generic form). */
   kickoffHref: string | null;
+  /** For a kind no operator starts: the page its sessions are opened from. */
+  openedFrom?: string;
 };
 
 export const SESSION_KIND_META: readonly SessionKindMeta[] = [
@@ -51,7 +53,8 @@ export const SESSION_KIND_META: readonly SessionKindMeta[] = [
   // left /sessions/onboarding/new a dead end).
   { id: 'onboarding', title: 'Onboarding session', agent: 'onboarding-agent', kickoffHref: '/sessions/onboarding/new' },
   { id: 'authoring', title: 'Authoring session', agent: 'creation-agent', kickoffHref: '/sessions/authoring/new' },
-  { id: 'kb-cleanup', title: 'KB cleanup session', agent: 'brain-maintenance', kickoffHref: '/sessions/kb-cleanup/new' },
+  // Minted by the KB drain only: no kickoff. Its door leads to Knowledge, where the drain runs.
+  { id: 'kb-cleanup', title: 'KB cleanup session', agent: 'brain-fix', kickoffHref: null, openedFrom: '/knowledge' },
   // W8-B5b WI-3: the 'community-refresh' row (agent: 'community-refresh',
   // kickoffHref: '/sessions/community-refresh/new') was removed here — that
   // whole session kind is retired.
@@ -85,19 +88,26 @@ export function sessionEntryHrefForAgent(slug: string): string | null {
   return SESSION_KIND_META.find((m) => m.agent === slug)?.kickoffHref ?? null;
 }
 
+/** False only for a kind the registry says no operator starts (kb-cleanup:
+ *  the KB drain mints it). An unknown kind stays true, as before. */
+export function sessionKindHasKickoff(kind: string): boolean {
+  return META_BY_ID.get(kind)?.kickoffHref !== null;
+}
+
 export type KickoffEntry = { kind: string; label: string; href: string };
 
 /**
- * The ONE kickoff list (home-sessions-19 / crosscut-13): every kind an
- * operator can start directly — the generic `/sessions/<kind>/new`
- * kinds plus architect's bespoke entry.
+ * The ONE kickoff list (home-sessions-19 / crosscut-13): a door for every
+ * kind — the generic `/sessions/<kind>/new` kinds, architect's bespoke
+ * entry, and, for a kind no operator starts, the page that opens its sessions.
  * Rendered by `/sessions` in BOTH states (populated AND empty — the CTA row
  * must never vanish just because work is in flight). Labels are the
  * descriptors' own titles, never a second hand-written string.
  */
-export const KICKOFF_ENTRIES: readonly KickoffEntry[] = SESSION_KIND_META
-  .filter((m): m is SessionKindMeta & { kickoffHref: string } => m.kickoffHref !== null)
-  .map((m) => ({ kind: m.id, label: m.title, href: m.kickoffHref }));
+export const KICKOFF_ENTRIES: readonly KickoffEntry[] = SESSION_KIND_META.flatMap((m) => {
+  const href = m.kickoffHref ?? m.openedFrom;
+  return href === undefined ? [] : [{ kind: m.id, label: m.title, href }];
+});
 
 /**
  * Per-kind form spec for the generic kickoff page
@@ -122,9 +132,9 @@ export type KickoffKindSpec = {
   agentSlug: string;
   artifactLabel: string;
   /** 'none' (W6-CR-3, historical — the now-retired community-refresh kind
-   *  was the first with no project/KB selector at all): no project/KB
-   *  selector — the kind's `/start` route takes neither. */
-  selector: 'project' | 'kb' | 'none';
+   *  was the first with no project selector at all): no project
+   *  selector — the kind's `/start` route takes none. */
+  selector: 'project' | 'none';
   /** A free-text prompt field. `authoring`'s `/start` body REQUIRES one
    *  (`promptRequired: true`). Every other surviving kind's `/start` route
    *  needs no operator prose at kickoff (instructions/demo take their brief
@@ -154,12 +164,6 @@ export const KICKOFF_SPECS: Record<string, KickoffKindSpec> = {
     agentSlug: 'demo-builder',
     artifactLabel: 'Demo generations',
     selector: 'project',
-  },
-  'kb-cleanup': {
-    blurb: 'Reviews one knowledge base for structural and content problems and drafts a cleanup plan — nothing is applied until you approve it.',
-    agentSlug: 'brain-maintenance',
-    artifactLabel: 'Cleanup plan',
-    selector: 'kb',
   },
   authoring: {
     blurb: 'Turns your description into a working skill or hook package, iterating with you — the package lands in the library once you finalize it.',

@@ -1,15 +1,11 @@
 /**
- * Contract: a `SESSION_KIND_RUNNERS` row and an `AGENT_RUNNERS` row are the
- * SAME shape.
+ * Contract: every `SESSION_KIND_RUNNERS` row carries what `cmdAgentRun` reads.
  *
- * `cmdAgentRun` (apps/forge/agent-run.ts) resolves an agent-id from
- * `AGENT_RUNNERS` first and `SESSION_KIND_RUNNERS` second, then drives ONE
- * code path over whichever it found. Neither package imports the other's row
- * type — agents already imports this package, so a type import back would
- * close a cycle — which means TypeScript's structural check is the only thing
- * holding the two shapes together, and it only fires at the assignment inside
- * agents. A field added on either side would compile here and fail there, or
- * (worse) compile in both and be silently ignored for ported kinds.
+ * `cmdAgentRun` (apps/forge/agent-run.ts) resolves a bespoke agent-id from
+ * `SESSION_KIND_RUNNERS` and drives ONE code path over the row it found. The
+ * assembly sits above this package, so nothing here can see how it reads a
+ * row; a field it needs that a row lacks would surface only at run time, as
+ * an `undefined` in a detached turn.
  *
  * This test pins the contract from the sessions side: every registry row
  * carries every field `cmdAgentRun` reads, its `kindDir` EQUALS the kind
@@ -29,7 +25,6 @@ import { SESSION_KIND_RUNNERS } from '../../kinds/registry.ts';
 import { architectKind } from '../../kinds/architect.ts';
 import { demoKind } from '../../kinds/demo-builder.ts';
 import { instructionsKind } from '../../kinds/instructions.ts';
-import { projectBrainKind } from '../../kinds/project-brain.ts';
 import type { SessionKindVariant, KindTurnResult, KindTurnStatus } from '../../kinds/kind-turn.ts';
 
 /** The kind module whose variant backs each registry row, by registry key. */
@@ -37,7 +32,6 @@ const VARIANT_BY_ID: Record<string, SessionKindVariant<KindTurnStatus, KindTurnR
   architect: architectKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
   'demo-builder': demoKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
   instructions: instructionsKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
-  'project-brain': projectBrainKind as unknown as SessionKindVariant<KindTurnStatus, KindTurnResult>,
 };
 
 test('every SESSION_KIND_RUNNERS row carries the fields cmdAgentRun reads', () => {
@@ -46,14 +40,12 @@ test('every SESSION_KIND_RUNNERS row carries the fields cmdAgentRun reads', () =
 
   for (const id of ids) {
     const row = SESSION_KIND_RUNNERS[id]!;
-    assert.equal(typeof row.verb, 'string', `${id}: verb`);
-    assert.ok(row.verb.length > 0, `${id}: verb must be non-empty — it is the operator-facing usage text`);
     assert.equal(typeof row.requiresProject, 'boolean', `${id}: requiresProject`);
     assert.equal(typeof row.kindDir, 'string', `${id}: kindDir`);
     assert.ok(row.kindDir.startsWith('_'), `${id}: kindDir must be an on-disk "_<kind>" segment, got ${row.kindDir}`);
     assert.equal(typeof row.loadRunTurn, 'function', `${id}: loadRunTurn`);
     assert.equal(typeof row.printResult, 'function', `${id}: printResult`);
-    for (const optional of ['needsForgeRoot', 'combinedArgCheck'] as const) {
+    for (const optional of ['needsForgeRoot'] as const) {
       const v = row[optional];
       assert.ok(v === undefined || typeof v === 'boolean', `${id}: ${optional} must be boolean|undefined`);
     }
@@ -85,7 +77,7 @@ test('every registry row prints a summary naming its own kind', () => {
     const realLog = console.log;
     console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
     try {
-      SESSION_KIND_RUNNERS[id]!.printResult({ phase: 'committed', wrote: [], themes: [] });
+      SESSION_KIND_RUNNERS[id]!.printResult({ phase: 'committed', wrote: [] });
     } finally {
       console.log = realLog;
     }

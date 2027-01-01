@@ -3,7 +3,7 @@
  * artefacts (events.jsonl + queue dirs) to the browser-side forge-ui
  * over a single WebSocket connection.
  *
- * Started by `forge watch`; outlives no individual cycle. On client
+ * Started by `forge studio`; outlives no individual cycle. On client
  * connect it sends a snapshot of the current cycle list + recent events,
  * then keeps a tail open on every in-flight cycle's events.jsonl and
  * pushes new lines as they arrive.
@@ -51,7 +51,6 @@ import { sessionIsReadable } from '@forge/sessions';
 // This file's line COUNT is held constant across the carve on purpose: 18 audited
 // rows in `scripts/check-raw-fs-guarded.mjs` are keyed to `ui-bridge.ts:<line>`.
 import { handleRecoveryRoutes } from '@forge/flows';
-import { handleHookRoutes } from '@forge/flows';
 import {
   handleStudioPostRoutes,
   type StudioPostContext,
@@ -75,9 +74,7 @@ import { readJson } from './bridge-http.ts';
 import { safeDispatch } from './bridge-safe-dispatch.ts';
 import {
   type Cycle,
-  type LivenessReport,
   scanCyclesFromDisk,
-  computeLivenessReport,
   watchDirsFlat,
   watchProjectSubdirs,
 } from './bridge-cycle-scan.ts';
@@ -284,11 +281,6 @@ export async function startBridge(opts: BridgeOptions): Promise<{ url: string; c
   // behaviour change).
   const scanCycles = opts.scanCycles ?? ((): { live: Cycle[]; recent: Cycle[] } => scanCyclesFromDisk(logsRoot, queuePaths));
 
-  // Feature #8 — the derivation moved to `computeLivenessReport`
-  // (`./bridge-cycle-scan.ts`), parameterised on queuePaths instead of
-  // closing over it (feature move, no behaviour change).
-  const computeLiveness = (): LivenessReport => computeLivenessReport(queuePaths);
-
   const ensureTailFor = (cycleId: string): void => {
     if (tails.has(cycleId)) return;
     // Review round 1 (W7-B5): no client, no tail — the SAME rule
@@ -441,7 +433,6 @@ export async function startBridge(opts: BridgeOptions): Promise<{ url: string; c
       broadcastKindChanged,
       identity,
       scanCycles,
-      liveness: computeLiveness,
       logsRoot,
       forgeRoot,
       queueRoot: queuePaths.root,
@@ -473,23 +464,17 @@ export async function startBridge(opts: BridgeOptions): Promise<{ url: string; c
   });
   const wss = new WebSocketServer({ server: http, path: '/ws' });
 
-  const debugWs = process.env.FORGE_BRIDGE_DEBUG === '1';
-  let connectionSeq = 0;
-  wss.on('connection', (ws, req) => {
+  wss.on('connection', (ws) => {
     clients.add(ws);
-    const id = ++connectionSeq;
-    if (debugWs) console.error(`[bridge] ws#${id} connect from ${req.socket.remoteAddress} clients=${clients.size}`);
     // A watcher is now connected — begin streaming the live cycles.
     startTailsForLive();
-    ws.on('close', (code, reason) => {
+    ws.on('close', () => {
       clients.delete(ws);
       if (clients.size === 0) stopAllTails();
-      if (debugWs) console.error(`[bridge] ws#${id} close code=${code} reason="${reason.toString()}" remaining=${clients.size}`);
     });
-    ws.on('error', (err) => {
+    ws.on('error', () => {
       clients.delete(ws);
       if (clients.size === 0) stopAllTails();
-      if (debugWs) console.error(`[bridge] ws#${id} error: ${err.message}`);
     });
     // Initial snapshot.
     try {
@@ -541,8 +526,6 @@ type HttpContext = {
   /** M7-E row 205 — serve's read-only status, folded into GET /api/health. */
   getServeStatus: () => ServeSupervisorStatus;
   scanCycles: () => { live: Cycle[]; recent: Cycle[] };
-  /** Feature #8 — daemon-stall liveness across in-flight cycles. */
-  liveness: () => LivenessReport;
   logsRoot: string;
   forgeRoot: string;
   queueRoot: string;
@@ -630,16 +613,6 @@ async function handleHttp(
     return;
   }
 
-  // ---- Webhook receipts (R2-04, D-22) ---------------------------------
-  // POST /api/hooks/:hookId is called by EXTERNAL services (github/gitea/
-  // gitlab), never by the Studio browser client — a webhook delivery cannot
-  // carry the x-forge-csrf header (that header exists to defeat CROSS-ORIGIN
-  // forgery from a browser; a server-to-server webhook is neither same-origin
-  // nor a browser fetch). Its trust boundary is signature/token verification
-  // (packages/flows/webhook-verify.ts), not the CSRF header, so this route is
-  // dispatched — and therefore EXEMPT — BEFORE the anti-CSRF guard below runs.
-  if (await handleHookRoutes(req, res, { forgeRoot: ctx.forgeRoot, queueRoot: ctx.queueRoot, logsRoot: ctx.logsRoot }, url, method)) return;
-
   // Anti-CSRF: every state-changing request must carry the custom header.
   // A non-safelisted header cannot be sent cross-origin without a preflight;
   // since we do not approve foreign-origin preflights, this blocks CSRF.
@@ -664,18 +637,7 @@ async function handleHttp(
     sendJson(res, 200, ctx.scanCycles(), origin);
     return;
   }
-  // Feature #8 — daemon-stall liveness. The scheduler writes a `.heartbeat`
-  // file (mtime = last beat) alongside each in-flight manifest. The max age
-  // across in-flight cycles is the freshest signal that the daemon is making
-  // progress; when it exceeds a GENEROUS multiple of staleHeartbeatMs the UI
-  // surfaces a daemon-stalled state. forge does NOT hand-roll a watchdog — the
-  // OS supervisor (systemd / pm2) restarts `forge serve`; this endpoint only
-  // SURFACES the stall to the operator.
-  if (method === 'GET' && url === '/api/liveness') {
-    sendJson(res, 200, ctx.liveness(), origin);
-    return;
-  }
-  // forge-4zk: the events/cost/graph/work-item/artifact GET family carved to
+  // forge-4zk: the events/cost/work-item/artifact GET family carved to
   // `./bridge-cycle-data.ts` (feature move, no behaviour change).
   if (await handleCycleDataRoutes(req, res, { logsRoot: ctx.logsRoot, forgeRoot: ctx.forgeRoot }, url, method)) return;
 
@@ -683,7 +645,7 @@ async function handleHttp(
   if (await handleArchitect(req, res, ctx, url, method)) return;
   if (await handleReflect(req, res, ctx, url, method)) return;
   // ---- Studio read routes (M1-2) + write routes (M2-2) -------------------
-  // DEC-6 recovery surface (GET inspect + POST abandon/requeue/initiatives). GET is
+  // DEC-6 recovery surface (GET inspect + POST abandon/stop/requeue). GET is
   // read-only; the POSTs are gated by the x-forge-csrf guard above.
   if (await handleRecoveryRoutes(req, res, { forgeRoot: ctx.forgeRoot, queueRoot: ctx.queueRoot, logsRoot: ctx.logsRoot, projectsRoot: ctx.projectsRoot, readBody: () => readJson(req) }, url, method)) return;
   if (await handleStudioRoutes(req, res, {

@@ -21,7 +21,7 @@ import { loadKbDescriptor } from './studio/kb-descriptor.ts';
 import { KB_SEEDING_ANCHOR_PREFIX, loadKbDescriptors } from './bridge-studio-kbs.ts';
 import { buildUnifiedDiff, type KbEditChange } from './kb-drain-structural.ts';
 import { auditKbEdit, buildKbEditSoundnessCtx } from './kb-drain-edit-soundness.ts';
-import { parseKbRunEvents, terminalKbRunEvent, firstKbRunEventTs, kbDrainRunIdsFor, consolidateRunIdsFor } from './kb-job-state.ts';
+import { kbDrainRunIdsFor } from './kb-job-state.ts';
 import {
   DEFAULT_KB_DRAIN_MAX_COST_USD,
   KB_DRAIN_MAX_ROUNDS,
@@ -34,9 +34,7 @@ import {
 // Status-file persistence (_logs/_kb-drain-<runId>/status.json)
 // ---------------------------------------------------------------------------
 
-/** `_logs/_kb-drain-<runId>` — same construction class as
- *  `writeConsolidateTerminalEvent`'s `_logs/_brainfix-<runId>`
- *  (packages/knowledge/bridge-studio-kbs.ts): a bare `runId` parameter matches the
+/** `_logs/_kb-drain-<runId>`: a bare `runId` parameter matches the
  *  raw-fs-guarded lint's curated taint-list name, but at every real call
  *  site the value is TRUSTED AT CONSTRUCTION — either freshly minted by
  *  `POST /api/studio/kbs/:id/drain` as `` `${kbId}-drain-${Date.now()
@@ -107,17 +105,16 @@ export function latestKbDrainRun(forgeRoot: string, kbId: string): { runId: stri
 }
 
 // ---------------------------------------------------------------------------
-// KB run history (W7-B2, knowledge-20) — every drain / consolidate /
-// kb-cleanup run recorded for one KB, for the RecentRuns widget.
+// KB run history (W7-B2, knowledge-20) — every drain and kb-cleanup run
+// recorded for one KB, for the RecentRuns widget.
 // ---------------------------------------------------------------------------
 
 export type KbRunRow = {
-  kind: 'drain' | 'consolidate' | 'cleanup';
+  kind: 'drain' | 'cleanup';
   id: string;
   /** ISO start stamp, or '' when genuinely unknown (never fabricated). */
   when: string;
-  /** drain: KbDrainState · consolidate: running|done|failed · cleanup: the
-   *  session's own phase, verbatim. */
+  /** drain: KbDrainState · cleanup: the session's own phase, verbatim. */
   status: string;
   /** null = the cost genuinely is not recorded (never a fabricated 0). */
   costUsd: number | null;
@@ -125,38 +122,6 @@ export type KbRunRow = {
   /** cleanup only — the session's anchor project, for the deep link. */
   project?: string;
 };
-
-/** One consolidate run's terminal facts, read from its own events.jsonl
- *  through the SHARED readers in packages/knowledge/kb-job-state.ts (W7-B2 code-review
- *  round) — the same 'end'=done / 'error'=failed definition the active-job
- *  gate uses, so the RecentRuns status and the gate can never disagree about
- *  whether a run has finished. */
-export function readConsolidateRunRow(forgeRoot: string, runId: string): { status: string; costUsd: number | null; when: string; detail: string | null } {
-  const evPath = join(forgeRoot, '_logs', `_brainfix-${runId}`, 'events.jsonl');
-  let raw: string | null = null;
-  try {
-    // Probe and read on separate lines — the raw-fs-guarded allowlist keys
-    // one audited entry per (file, line, sink).
-    if (existsSync(evPath)) {
-      raw = readFileSync(evPath, 'utf8');
-    }
-  } catch {
-    raw = null;
-  }
-  const events = parseKbRunEvents(raw ?? '');
-  const terminal = terminalKbRunEvent(events);
-  const when = firstKbRunEventTs(events) ?? '';
-  let costUsd: number | null = null;
-  let detail: string | null = null;
-  if (terminal?.status === 'done') {
-    if (typeof terminal.event.cost_usd === 'number') costUsd = terminal.event.cost_usd;
-    const md = terminal.event.metadata ?? {};
-    if (typeof md['clearedCount'] === 'number' && typeof md['total'] === 'number') {
-      detail = `cleared ${md['clearedCount']}/${md['total']}`;
-    }
-  }
-  return { status: terminal?.status ?? 'running', costUsd, when, detail };
-}
 
 /** Best-effort ISO stamp from a session id shaped `2026-08-18T12-54-32-…`
  *  (the bridge's own session-id convention). '' when it does not parse. */
@@ -182,14 +147,6 @@ export function listKbRuns(forgeRoot: string, kbId: string, sessionIsReadable: S
       costUsd: typeof status.costUsd === 'number' ? status.costUsd : null,
       detail: `round ${status.round}/${status.maxRounds ?? KB_DRAIN_MAX_ROUNDS} · auto ${status.counts?.auto ?? 0} · agent ${status.counts?.agent ?? 0} · you ${status.counts?.user ?? 0}`,
     });
-  }
-
-  // Consolidate runs — `_brainfix-<kbId>-consolidate-*` top-level dirs
-  // (per-finding `__<i>` sub-runs excluded, mirroring the consolidate/active
-  // route's own exclusion in packages/knowledge/bridge-studio-kbs.ts).
-  for (const runId of consolidateRunIdsFor(forgeRoot, kbId)) {
-    const r = readConsolidateRunRow(forgeRoot, runId);
-    rows.push({ kind: 'consolidate', id: runId, when: r.when, status: r.status, costUsd: r.costUsd, detail: r.detail });
   }
 
   // kb-cleanup sessions — anchored under the KB's own session project
@@ -226,8 +183,6 @@ export function listKbRuns(forgeRoot: string, kbId: string, sessionIsReadable: S
     if (sessionKbId !== null && sessionKbId !== kbId) continue;
     // M7-C U8 (bead forge-u8y2) — never mint a row for a session pointer that
     // resolves nowhere. Same predicate, same reason, as `withReadableDraftSessions`.
-    // logsRoot inlined: the consolidate loop's own local went with it into
-    // consolidateRunIdsFor (kb-job-state.ts); no other user in this function.
     if (!sessionIsReadable({ logsRoot, kind: KB_CLEANUP_SESSION_KIND, sessionId: sid, project: anchor })) continue;
     rows.push({ kind: 'cleanup', id: sid, when: whenFromSessionId(sid), status: phase, costUsd: null, detail: null, project: anchor });
   }

@@ -244,10 +244,10 @@ export async function handleStudioAffordanceRoutes(
         await handleOnboardingBrief(ctx, res, origin, logsRoot, dirSegs, status, project, sessionId, b);
         return true;
       }
-      // Structurally unreachable today (instructions/demo are the only
-      // descriptors whose panel/turnSpec ever derives a question-form
-      // affordance) — fails LOUD rather than silently guessing a handler if
-      // the registry ever grows a third one.
+      // Any other kind has no question-form handler here. project-brain's
+      // `briefing` row derives one too, but its panel posts to its own route
+      // (studio/session-kinds.yaml), so a direct POST lands on this 501 —
+      // fails LOUD rather than silently guessing a handler.
       sendJson(res, 501, unhandledAffordanceBody(affordance.kind, `no question-form write handler is wired for session kind "${descriptor.id}"`), origin);
       return true;
     }
@@ -415,10 +415,10 @@ export async function handleStudioAffordanceRoutes(
             dispatched = true;
             break;
           default:
-            // Structurally unreachable today — the only descriptors whose
-            // panel/turnSpec ever derive a verdict affordance are the four
-            // above. Fails LOUD, never routes an unknown kind through one of
-            // the four handlers as a best guess.
+            // Any other kind has no verdict handler here. project-brain's
+            // `awaiting-review` row derives a verdict too, but its panel posts
+            // to its own routes, so a direct POST falls to the 501 below — never
+            // routed through one of the four handlers as a best guess.
             break;
         }
       }

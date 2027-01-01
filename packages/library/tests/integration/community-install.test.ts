@@ -129,8 +129,7 @@ function writeCatalog(
   opts: { tools?: Array<Record<string, unknown>>; mcps?: Array<Record<string, unknown>>; communitySkills?: Array<Record<string, unknown>> } = {},
 ): void {
   const doc = {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: (opts.tools ?? []).map((t) => ({
       id: t['id'], name: t['id'], install: { method: 'system-provided' },
       probe: { kind: 'command-presence', command: t['id'] }, provenance: 'https://example.com', config: [],

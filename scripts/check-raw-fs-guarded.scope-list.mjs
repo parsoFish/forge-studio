@@ -34,7 +34,6 @@ export const EXPLICIT_MODULES = [
   'packages/sessions/kinds/architect.ts',
   'packages/sessions/kinds/instructions.ts',
   'packages/sessions/kinds/demo-builder.ts', 'packages/sessions/kinds/demo-generate.ts', // heir ADDED beside its parent, never swapped in (6.11.49; rationale in dev/request-path-sinks.md)
-  'packages/agents/band-agent-run.ts', // shared seed; two safe sites allowlisted
   // M4 §4 step 2: carving this module's routes out took its HTTP-plumbing
   // signal with them, dropping it to tier 2 where `runId` is excluded; ten
   // audited residuals silently stopped suppressing (89->78) while the check
@@ -45,7 +44,6 @@ export const EXPLICIT_MODULES = [
   // measured 92 residuals before, 88 after, four silently unsuppressed and the
   // check still PASS. A falling count after a carve is a blinded scanner.
   'packages/knowledge/bridge-studio-kbs.ts',
-  'packages/knowledge/bridge-studio-kb-consolidate.ts',
   'packages/knowledge/bridge-studio-kb-routes-read.ts',
   'packages/knowledge/bridge-studio-kb-routes-lifecycle.ts',
   'packages/knowledge/bridge-studio-kb-routes-maintenance.ts',
@@ -70,7 +68,7 @@ export const EXPLICIT_MODULES = [
   // unresolved param, invisible unless the helper's own body is scanned.
   'packages/projects/project-config.ts',
   // SEC-05 q80 (FORWARD DEFENSE): the skill-package install + vendored-read
-  // helpers the /api/studio/skills/install and community-install/index routes
+  // helpers the authoring finalize and community-install/index routes
   // DELEGATE their per-entry filesystem walk to. The request-derived `id` and
   // package entry paths flow into these bodies by parameter.
   'packages/library/studio/skill-install.ts', 'packages/library/studio/skill-package.ts', 'packages/library/studio/skill-trust.ts', 'packages/library/bridge-studio-authoring-hook.ts', 'packages/library/bridge-studio-authoring-template.ts',
@@ -88,11 +86,10 @@ export const EXPLICIT_MODULES = [
   'packages/flows/enqueue-flow-run.ts',
   'packages/flows/enqueue-plan-run.ts',
   'packages/library/studio/template-library.ts',
-  'packages/projects/preflight-build.ts',
+  'packages/projects/preflight-artifacts.ts',
   'packages/projects/project-create.ts',
   'packages/stations/reflector-rerun.ts',
   'packages/flows/review-comments.ts',
-  'packages/kernel/case-folding-probe.ts',
   'packages/library/instruction-seed-match.ts',
   'packages/projects/preflight-gate.ts',
   'packages/agents/spawn-marker.ts',
@@ -101,7 +98,6 @@ export const EXPLICIT_MODULES = [
   'packages/projects/preflight-deps.ts',
   'packages/projects/preflight-instructions.ts',
   'packages/sessions/studio/session-artifact-derivers.ts',
-  'packages/stations/cycle-recap.ts',
   'packages/flows/requeue-resume.ts',
   'packages/knowledge/brain-paths.ts',
   'packages/knowledge/kb-job-state.ts',
@@ -110,7 +106,6 @@ export const EXPLICIT_MODULES = [
   'packages/projects/preflight-fix-auto.ts',
   'packages/projects/preflight-repo.ts',
   'packages/agents/agent-dispatch.ts',
-  'packages/flows/forge-metrics.ts',
   'packages/flows/pr.ts',
   'packages/flows/run-model-derive-lineage.ts',
   'packages/flows/work-item.ts',
@@ -124,5 +119,4 @@ export const EXPLICIT_MODULES = [
   'apps/forge/studio-lint.ts',
   'packages/library/studio-lint-library-passes.ts',
   'packages/projects/constraint-author.ts',
-  'packages/projects/project-migrate.ts',
 ];

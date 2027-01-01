@@ -1,11 +1,15 @@
 /**
- * Tests for packages/flows/metrics.ts aggregate() — guards the per-phase cost
+ * Tests for packages/flows/metrics.ts. aggregate(): guards the per-phase cost
  * de-duplication logic so developer-loop and unifier costs are never
- * double/triple-counted via restating 'end' events.
+ * double/triple-counted via restating 'end' events. summariseCycle(): reads a
+ * real events.jsonl, and answers the empty summary when there is none.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregate } from '../../metrics.ts';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { aggregate, summariseCycle } from '../../metrics.ts';
 import type { EventLogEntry, Phase } from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
@@ -192,4 +196,42 @@ test('aggregate: total_cost_usd equals sum of per_phase costs', () => {
     Math.abs(m.total_cost_usd - phaseSum) < 0.000001,
     `total_cost_usd ${m.total_cost_usd} should equal sum of per_phase costs ${phaseSum}`,
   );
+});
+
+function withLogsDir(fn: (logsDir: string) => void): void {
+  const logsDir = mkdtempSync(join(tmpdir(), 'summarise-cycle-'));
+  try {
+    fn(logsDir);
+  } finally {
+    rmSync(logsDir, { recursive: true, force: true });
+  }
+}
+
+test('summariseCycle: totals the cost of the events.jsonl on disk, per phase', () => {
+  withLogsDir((logsDir) => {
+    const events = [
+      ev('project-manager', 'end', { cost_usd: 0.5 }),
+      ev('developer-loop', 'iteration', { cost_usd: 1.25, work_item_id: 'WI-1' }),
+      ev('developer-loop', 'end', { cost_usd: 1.25, message: 'ralph.end', work_item_id: 'WI-1' }),
+    ];
+    mkdirSync(join(logsDir, 'CYCLE-test'));
+    writeFileSync(
+      join(logsDir, 'CYCLE-test', 'events.jsonl'),
+      events.map((e) => JSON.stringify(e)).join('\n') + '\n',
+    );
+
+    const m = summariseCycle('CYCLE-test', logsDir);
+    assert.equal(m.cycle_id, 'CYCLE-test');
+    assert.equal(m.total_cost_usd, 1.75);
+    assert.deepEqual(m.per_phase, {
+      'project-manager': { cost_usd: 0.5, iterations: 0, duration_ms: 0 },
+      'developer-loop': { cost_usd: 1.25, iterations: 1, duration_ms: 0 },
+    });
+  });
+});
+
+test('summariseCycle: a cycle with no events.jsonl gives the empty summary', () => {
+  withLogsDir((logsDir) => {
+    assert.deepEqual(summariseCycle('CYCLE-absent', logsDir), aggregate('CYCLE-absent', []));
+  });
 });

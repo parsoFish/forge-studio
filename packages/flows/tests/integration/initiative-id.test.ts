@@ -1,234 +1,53 @@
 /**
- * Unit tests for the dual-ID resolver (S1.1 — plan 07b).
+ * `resolveInitiativeId` — the check between an operator-typed id and a queue path.
  *
- * Covers resolveInitiativeId + loadAliases semantics (C16b).
- * mint* functions were removed (zero prod callers); tests now set up the
- * registry by writing a hand-crafted JSON fixture so the test surface
- * matches what is actually exported.
- *
- * Each test stands up a fresh `_queue/_aliases.json` under a tempdir
- * so the live forge registry is never touched.
+ * `runRequeue` folds the resolved id into `_queue/<state>/<id>.md`, a worktree path and a
+ * branch name, so the traversal cases go through `runRequeue` itself with a decoy manifest
+ * planted where the escaped path would land.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  mkdtempSync,
-  mkdirSync,
-  writeFileSync,
-  rmSync,
-} from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  resolveInitiativeId,
-  loadAliases,
-  registryPath,
-  type AliasRegistry,
-} from '../../initiative-id.ts';
+import { resolveInitiativeId } from '../../initiative-id.ts';
+import { runRequeue } from '../../forge-requeue.ts';
 
-function tmpQueue(): { queueRoot: string; cleanup: () => void } {
-  const root = mkdtempSync(join(tmpdir(), 'forge-init-ids-'));
-  mkdirSync(join(root, '_queue'), { recursive: true });
-  return {
-    queueRoot: join(root, '_queue'),
-    cleanup: () => rmSync(root, { recursive: true, force: true }),
-  };
-}
-
-/** Write a minimal hand-crafted registry that maps one canonical → handle. */
-function writeRegistry(queueRoot: string, reg: Partial<AliasRegistry>): void {
-  const full: AliasRegistry = {
-    version: 1,
-    by_handle: {},
-    by_canonical: {},
-    by_name: {},
-    by_project: {},
-    counters: {},
-    ...reg,
-  };
-  writeFileSync(registryPath(queueRoot), JSON.stringify(full, null, 2));
-}
-
-// ---------------------------------------------------------------------------
-// resolveInitiativeId
-// ---------------------------------------------------------------------------
+const CANONICAL = 'INIT-2026-05-19-trafficgame-backpressure-live';
 
 test('resolveInitiativeId: returns canonical input as-is (no registry needed)', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const canonical = 'INIT-2026-05-19-trafficgame-backpressure-live';
-    const r = resolveInitiativeId(canonical, { queueRoot });
+  for (const typed of [CANONICAL, `  ${CANONICAL}\n`]) {
+    const r = resolveInitiativeId(typed);
     assert.equal(r.kind, 'ok');
-    if (r.kind === 'ok') {
-      assert.equal(r.canonical, canonical);
-      assert.equal(r.handle, ''); // unminted — empty string
-    }
-  } finally {
-    cleanup();
-  }
-});
-
-test('resolveInitiativeId: canonical input fills handle from registry when minted', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const canonical = 'INIT-2026-05-19-trafficgame-backpressure-live';
-    writeRegistry(queueRoot, {
-      by_handle: { 'traf#1': canonical },
-      by_canonical: { [canonical]: { handle: 'traf#1', name: null } },
-      counters: { traf: 1 },
-    });
-    const r = resolveInitiativeId(canonical, { queueRoot });
-    assert.equal(r.kind, 'ok');
-    if (r.kind === 'ok') {
-      assert.equal(r.canonical, canonical);
-      assert.equal(r.handle, 'traf#1');
-    }
-  } finally {
-    cleanup();
-  }
-});
-
-test('resolveInitiativeId: resolves handle (proj#N) to canonical via by_handle map', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const canonical = 'INIT-2026-05-19-trafficgame-backpressure-live';
-    writeRegistry(queueRoot, {
-      by_handle: { 'traf#1': canonical },
-      by_canonical: { [canonical]: { handle: 'traf#1', name: null } },
-      counters: { traf: 1 },
-    });
-    const r = resolveInitiativeId('traf#1', { queueRoot });
-    assert.equal(r.kind, 'ok');
-    if (r.kind === 'ok') {
-      assert.equal(r.canonical, canonical);
-      assert.equal(r.handle, 'traf#1');
-    }
-  } finally {
-    cleanup();
-  }
-});
-
-test('resolveInitiativeId: resolves named alias when globally unique', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const canonical = 'INIT-2026-05-19-trafficgame-backpressure-live';
-    writeRegistry(queueRoot, {
-      by_handle: { 'traf#1': canonical },
-      by_canonical: { [canonical]: { handle: 'traf#1', name: 'backpressure' } },
-      by_name: { backpressure: canonical },
-      counters: { traf: 1 },
-    });
-    const r = resolveInitiativeId('backpressure', { queueRoot });
-    assert.equal(r.kind, 'ok');
-    if (r.kind === 'ok') {
-      assert.equal(r.canonical, canonical);
-      assert.equal(r.name, 'backpressure');
-    }
-  } finally {
-    cleanup();
-  }
-});
-
-test('resolveInitiativeId: ambiguous canonical-substring match returns kind=ambiguous with all matches', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const c1 = 'INIT-2026-05-19-trafficgame-backpressure-live';
-    const c2 = 'INIT-2026-05-10-intersection-backpressure';
-    writeRegistry(queueRoot, {
-      by_handle: { 'traf#1': c1, 'inte#1': c2 },
-      by_canonical: {
-        [c1]: { handle: 'traf#1', name: null },
-        [c2]: { handle: 'inte#1', name: null },
-      },
-      counters: { traf: 1, inte: 1 },
-    });
-    const r = resolveInitiativeId('backpressure', { queueRoot });
-    assert.equal(r.kind, 'ambiguous');
-    if (r.kind === 'ambiguous') {
-      assert.equal(r.matches.length, 2);
-      assert.ok(r.matches.includes(c1));
-      assert.ok(r.matches.includes(c2));
-    }
-  } finally {
-    cleanup();
+    if (r.kind === 'ok') assert.equal(r.canonical, CANONICAL);
   }
 });
 
 test('resolveInitiativeId: unknown input returns kind=not-found', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const r = resolveInitiativeId('not-a-real-thing', { queueRoot });
-    assert.equal(r.kind, 'not-found');
-  } finally {
-    cleanup();
+  for (const typed of ['not-a-real-thing', '', 'traf#1', 'backpressure']) {
+    assert.equal(resolveInitiativeId(typed).kind, 'not-found', JSON.stringify(typed));
   }
 });
 
-test('resolveInitiativeId: empty / missing registry treats as empty (canonical input still resolves to itself)', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    // No registry on disk. A canonical-shaped input should still
-    // resolve to itself (with handle = '') so the CLI can short-circuit
-    // without minting on every read.
-    const canonical = 'INIT-2026-05-19-trafficgame-backpressure-live';
-    const r = resolveInitiativeId(canonical, { queueRoot });
-    assert.equal(r.kind, 'ok');
-    if (r.kind === 'ok') {
-      assert.equal(r.canonical, canonical);
-      assert.equal(r.handle, '');
+for (const typed of ['../x', 'a/b', `../${CANONICAL}`, `${CANONICAL}/../x`, '/etc/passwd', '..\\x']) {
+  test(`runRequeue: the traversal-shaped id ${JSON.stringify(typed)} is refused by name, and the file it points at is untouched`, () => {
+    const forgeRoot = mkdtempSync(join(tmpdir(), 'forge-requeue-id-'));
+    try {
+      const pending = join(forgeRoot, '_queue', 'pending');
+      mkdirSync(join(pending, 'a'), { recursive: true });
+      const decoy = `---\ninitiative_id: ${CANONICAL}\nproject: demo\n---\n# decoy\n`;
+      const decoys = [join(forgeRoot, '_queue', 'x.md'), join(forgeRoot, '_queue', `${CANONICAL}.md`), join(pending, 'a', 'b.md')];
+      for (const p of decoys) writeFileSync(p, decoy);
+      assert.throws(() => runRequeue(typed, { forgeRoot }), (err: Error) => {
+        assert.match(err.message, /no initiative resolves/);
+        assert.ok(err.message.includes(typed), 'the refusal names the id');
+        return true;
+      });
+      for (const p of decoys) assert.equal(readFileSync(p, 'utf8'), decoy);
+    } finally {
+      rmSync(forgeRoot, { recursive: true, force: true });
     }
-  } finally {
-    cleanup();
-  }
-});
-
-// ---------------------------------------------------------------------------
-// loadAliases — parse-failure and empty-registry semantics (C16b)
-// ---------------------------------------------------------------------------
-
-test('loadAliases: returns empty registry when file does not exist', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const reg = loadAliases({ queueRoot });
-    assert.equal(reg.version, 1);
-    assert.deepEqual(reg.by_handle, {});
-    assert.deepEqual(reg.by_canonical, {});
-    assert.deepEqual(reg.counters, {});
-  } finally {
-    cleanup();
-  }
-});
-
-test('loadAliases: corrupt JSON treated as empty registry (idempotent replay over silent skip)', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    writeFileSync(registryPath(queueRoot), '{ not valid json at all');
-    const reg = loadAliases({ queueRoot });
-    assert.equal(reg.version, 1);
-    assert.deepEqual(reg.by_handle, {});
-  } finally {
-    cleanup();
-  }
-});
-
-test('loadAliases: reads a well-formed registry with multiple entries', () => {
-  const { queueRoot, cleanup } = tmpQueue();
-  try {
-    const canonical = 'INIT-2026-05-19-trafficgame-x';
-    writeRegistry(queueRoot, {
-      by_handle: { 'traf#1': canonical },
-      by_canonical: { [canonical]: { handle: 'traf#1', name: null } },
-      by_project: { trafficgame: 'traf' },
-      counters: { traf: 1 },
-    });
-    const reg = loadAliases({ queueRoot });
-    assert.equal(reg.version, 1);
-    assert.equal(reg.by_handle['traf#1'], canonical);
-    assert.equal(reg.by_canonical[canonical].handle, 'traf#1');
-    assert.equal(reg.counters.traf, 1);
-  } finally {
-    cleanup();
-  }
-});
+  });
+}

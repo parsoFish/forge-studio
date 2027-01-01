@@ -11,21 +11,14 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { moveTo, type QueuePaths } from './queue.ts';
-import { type NotifyEvent } from './notify.ts';
 import { parseManifest as parseFullManifest, serializeManifest } from './manifest.ts';
 
 export type DispatchInput = {
   filename: string;
-  manifest: { initiativeId: string; project: string };
   result: {
     status: 'merged' | 'pr-open' | 'ready-for-review' | 'awaiting-kickoff' | 'failed';
     log_path: string;
   };
-};
-
-export type DispatchDeps = {
-  paths: QueuePaths;
-  notifyFn: (event: NotifyEvent) => Promise<void>;
 };
 
 export type DispatchOutcome = {
@@ -41,7 +34,6 @@ export type DispatchOutcome = {
    *                 no-op when the manifest isn't in in-flight/)
    */
   moved: 'failed' | 'pending' | 'ready-for-review' | null;
-  notified: NotifyEvent['type'];
   /** F-27: surfaced for tests + telemetry. Null for success paths. */
   retry_decision?: AutoRetryDecision | null;
 };
@@ -60,41 +52,25 @@ export type AutoRetryDecision =
   | { retry: true; mode: string; nextRetryCount: number };
 
 /**
- * Resolve the cycle's terminal status into a queue move + notification.
- * Idempotent — never moves a manifest that isn't in `in-flight/`. The
- * reviewer (cycle.ts) owns the success-path moves (`done/`,
- * `ready-for-review/`); this dispatch only owns the failure-path move and
- * the operator-visible notification.
+ * Resolve the cycle's terminal status into a queue move. Idempotent —
+ * never moves a manifest that isn't in `in-flight/`. The reviewer (cycle.ts)
+ * owns the success-path moves (`done/`, `ready-for-review/`); this dispatch
+ * owns the failure-path move.
  */
-export async function dispatchTerminalStatus(
-  input: DispatchInput,
-  deps: DispatchDeps,
-): Promise<DispatchOutcome> {
-  const { filename, manifest, result } = input;
-  const { paths, notifyFn } = deps;
+export function dispatchTerminalStatus(input: DispatchInput, paths: QueuePaths): DispatchOutcome {
+  const { filename, result } = input;
 
   switch (result.status) {
     case 'merged': {
-      await notifyFn({
-        type: 'merged',
-        title: `Merged: ${manifest.initiativeId}`,
-        body: `${manifest.project} — see ${result.log_path}`,
-      });
-      return { moved: null, notified: 'merged' };
+      return { moved: null };
     }
     case 'pr-open': {
       // Phase 6 / G9: the review gate passed and a demo-embedded PR is
       // open, awaiting the operator's merge in GitHub. The reviewer
       // already moved the manifest to `ready-for-review/` (closure
       // promotes it to `done/` only on a confirmed merge). This is the
-      // expected unattended terminal state — NOT a failure. Notify the
-      // operator that their merge decision is the next step.
-      await notifyFn({
-        type: 'review-ready',
-        title: `PR open — your merge closes it: ${manifest.initiativeId}`,
-        body: `${manifest.project} — review gate passed; merge the PR in GitHub to close the review phase. See ${result.log_path}`,
-      });
-      return { moved: null, notified: 'review-ready' };
+      // expected unattended terminal state — NOT a failure.
+      return { moved: null };
     }
     // Bead forge-mfv5.1.25: the Kickoff gate makes the same move — no new queue dir.
     case 'awaiting-kickoff':
@@ -107,12 +83,7 @@ export async function dispatchTerminalStatus(
       // hand-off (enqueueDevelopRun) claims it instead of refusing on a phantom
       // in-flight cycle. A no-op when closure already moved it (not in in-flight/).
       const moved = moveIfInFlight(filename, 'ready-for-review', paths);
-      await notifyFn({
-        type: 'review-ready',
-        title: `${result.status === 'awaiting-kickoff' ? 'Awaiting kickoff' : 'Ready for review'}: ${manifest.initiativeId}`,
-        body: `${manifest.project} — see ${result.log_path}`,
-      });
-      return { moved, notified: 'review-ready' };
+      return { moved };
     }
     case 'failed': {
       // F-27: bounded auto-retry. Read the failure_classification event from
@@ -129,12 +100,7 @@ export async function dispatchTerminalStatus(
               decision.mode,
             );
             moveTo(filename, 'pending', paths);
-            await notifyFn({
-              type: 'failed',
-              title: `Auto-retrying: ${manifest.initiativeId}`,
-              body: `${manifest.project} — failure mode ${decision.mode} (recoverable). Retry ${decision.nextRetryCount}/${MAX_AUTO_RETRIES}. See ${result.log_path}`,
-            });
-            return { moved: 'pending', notified: 'failed', retry_decision: decision };
+            return { moved: 'pending', retry_decision: decision };
           }
         } catch {
           /* fall through to terminal failure path on any annotate/move error */
@@ -142,12 +108,7 @@ export async function dispatchTerminalStatus(
       }
 
       const moved = moveIfInFlight(filename, 'failed', paths);
-      await notifyFn({
-        type: 'failed',
-        title: `Failed: ${manifest.initiativeId}`,
-        body: `${manifest.project} — ${result.status} — see ${result.log_path}`,
-      });
-      return { moved, notified: 'failed', retry_decision: decision };
+      return { moved, retry_decision: decision };
     }
   }
 }

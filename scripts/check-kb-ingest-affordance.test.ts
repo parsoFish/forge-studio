@@ -327,7 +327,7 @@ test('RATCHET (green-at-birth): the real repo has no apps/studio/bridge KB inges
 // three existing rules never look at .md files at all (rules 1/2 scan
 // apps/studio/cli .ts(x); rule 3 scans every .ts(x) file in the repo for a bare
 // string) — so a SKILL.md that composes brain-ingest sails through today
-// undetected. This is the specific shape the brain-maintenance agent
+// undetected. This is the specific shape a KB cleanup agent
 // (R4-19-F2) must never carry: "the agent must NOT compose brain-ingest and
 // must have no ingest affordance of any kind" (operator decision 3 —
 // SPEC §4: "Ingest stays reflection-only").
@@ -371,10 +371,8 @@ function makeSkillCompositionFixture(skillsCompositionLine: string): { root: str
       '  mcps: []',
       '  guards: []',
       'runtime:',
-      '  sdk: claude',
       '  strategy: fixed',
       '  model: claude-haiku-4-5-20251001',
-      'brainAccess: none',
       'interactivity: fixture only.',
       'allowed-tools: [Read]',
       'disallowed-tools: []',
@@ -472,10 +470,8 @@ function makeSkillCompositionFixtureNamed(
       '  mcps: []',
       '  guards: []',
       'runtime:',
-      '  sdk: claude',
       '  strategy: fixed',
       '  model: claude-haiku-4-5-20251001',
-      'brainAccess: none',
       'interactivity: fixture only.',
       'allowed-tools: [Read]',
       'disallowed-tools: []',
@@ -550,10 +546,8 @@ function makeBareScalarSkillsFixture(skillsScalarValue: string): { root: string;
       '  mcps: []',
       '  guards: []',
       'runtime:',
-      '  sdk: claude',
       '  strategy: fixed',
       '  model: claude-haiku-4-5-20251001',
-      'brainAccess: none',
       'interactivity: fixture only.',
       'allowed-tools: [Read]',
       'disallowed-tools: []',

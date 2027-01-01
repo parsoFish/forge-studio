@@ -37,7 +37,7 @@ function pageFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** `/projects/[id]/showcase` from `app/projects/[id]/showcase/page.tsx`. */
+/** `/projects/[id]` from `app/projects/[id]/page.tsx`. */
 function routePathOf(file: string): string {
   const rel = relative(join(ROOT, 'app'), file).replace(/\/page\.tsx$/, '');
   return '/' + (rel === 'page.tsx' ? '' : rel);

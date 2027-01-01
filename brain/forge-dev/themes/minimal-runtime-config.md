@@ -2,7 +2,7 @@
 title: Minimal forge.config.json
 description: >-
   Per-machine, gitignored, ~10 lines. Models, projectsDir, scheduler
-  concurrency, notify provider. Everything else lives in ADRs, SKILL.md, or
+  concurrency. Everything else lives in ADRs, SKILL.md, or
   initiative manifests.
 category: decision
 keywords:
@@ -29,8 +29,7 @@ V2 keeps `forge.config.json` per-machine, gitignored, minimal. It contains exact
 {
   "projectsDir": "~/forge/projects",
   "models": { "default": "claude-sonnet-4-6", "architect": "claude-opus-4-7", "brain-query": "claude-haiku-4-5" },
-  "scheduler": { "maxConcurrentInitiatives": 2 },
-  "notify": { "desktop": true, "webhook_url": null }
+  "scheduler": { "maxConcurrentInitiatives": 2 }
 }
 ```
 

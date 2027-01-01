@@ -5,11 +5,11 @@
  *
  * Features:
  *   - Custom `flowNode` node type: hex clip-path shape, agent-ref label,
- *     in-handle (left) + out-handle (right), read-only badge for gate/fanOut/resumable
+ *     in-handle (left) + out-handle (right), read-only badge for gate/fanOut
  *   - Palette drag → onDrop creates a node at cursor (screenToFlowPosition)
  *   - Port→port (onConnect) creates an edge → opens ArtifactPicker → sets artifact label
  *   - Node click → NodeMiniPanel (agent name/purpose/open/remove)
- *   - Toolbar: Clear, Layout (Kahn topological autolayout)
+ *   - Toolbar: Layout (Kahn topological autolayout)
  *   - Pan/zoom (fitView), nodesConnectable, onNodesChange/applyNodeChanges
  *   - data-*: data-flow-node/data-node-id/data-agent-ref per node,
  *             canvas wrapper data-node-count/data-edge-count
@@ -54,7 +54,6 @@ import { ARTIFACTS } from '@/lib/flow-artifact-catalog';
 import { NodeMiniPanel } from './NodeMiniPanel';
 import { decodeDragPayload } from './AgentPalette';
 import {
-  stationIdForRef,
   nextStationPosition,
   canConnect,
   pickerAnchorFor,
@@ -160,7 +159,6 @@ function flowNodesToRF(
         agentName: agent?.name ?? fn.agent ?? fn.id,
         gate: fn.gate,
         fanOut: fn.fanOut,
-        resumable: fn.resumable,
         selected: false,
       },
       width: 96,
@@ -209,7 +207,6 @@ export function rfNodesToFlow(rfNodes: Node<FlowNodeData>[]): FlowNode[] {
     agent: n.data.agentRef,
     ...(n.data.gate      ? { gate: n.data.gate }           : {}),
     ...(n.data.fanOut    ? { fanOut: n.data.fanOut }       : {}),
-    ...(n.data.resumable ? { resumable: n.data.resumable } : {}),
     // Persist the canvas position so a hand-arranged layout survives reload (J3).
     x: Math.round(n.position.x),
     y: Math.round(n.position.y),
@@ -597,16 +594,6 @@ export function FlowBuilderCanvas({
   }, [rfNodes, rfEdges, rfInstance]);
 
   // ---------------------------------------------------------------------------
-  // Clear
-  // ---------------------------------------------------------------------------
-  const handleClear = useCallback(() => {
-    if (!window.confirm('Remove all nodes and edges from this flow?')) return;
-    setRfNodes([]);
-    setRfEdges([]);
-    setMiniPanel(null);
-  }, []);
-
-  // ---------------------------------------------------------------------------
   // Mini-panel agent lookup
   // ---------------------------------------------------------------------------
   const miniPanelAgent = useMemo(() => {
@@ -644,16 +631,6 @@ export function FlowBuilderCanvas({
         gap: 6,
         zIndex: 20,
       }}>
-        <button
-          onClick={handleClear}
-          title="Clear all nodes and edges"
-          data-action="clear-canvas"
-          style={toolbarBtnStyle}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--panel-2)'; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
-        >
-          ✕ Clear
-        </button>
         <button
           onClick={handleAutoLayout}
           title="Auto-arrange nodes (Kahn topological)"

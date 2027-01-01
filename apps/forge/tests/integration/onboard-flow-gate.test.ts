@@ -144,9 +144,6 @@ function makeInertDeps(tracker: { calls: string[] }): TestDeps {
     rebaseForResume: () => {
       /* no-op */
     },
-    enqueueFlowRun: () => {
-      tracker.calls.push('enqueueFlowRun');
-    },
   };
 }
 
@@ -266,10 +263,8 @@ test('AT-1 authored onboard-shaped flow: loads through the real parse path, and 
   // P1-1: the `onboard` node's execution was entirely unpinned — AT-1 checked
   // node count/ids but never `onboard`'s own `agent:` field. Kills: `onboard`
   // carrying no agent field, a misspelled slug, or a slug that isn't a real
-  // roster member. Any of those make resolveNodeKind (flow-runner.ts) fall
-  // through to 'unknown' — execUnknown then emits an ERROR event and
-  // silently no-ops (the walk still proceeds to contract-check), shipping a
-  // flow whose onboarding step never actually runs, green.
+  // roster member. Any of those make resolveNodeKind return null, and runFlow
+  // then refuses the flow before its first node.
   const onboardNode = flow.nodes.find((n) => n.id === 'onboard');
   assert.ok(onboardNode, 'expected an "onboard" node');
   assert.equal(
@@ -280,7 +275,7 @@ test('AT-1 authored onboard-shaped flow: loads through the real parse path, and 
   assert.ok(
     agents.has('onboarding-agent'),
     `the onboard node's agent ref must resolve in the REAL roster (skills/onboarding-agent/SKILL.md) — ` +
-      `a dangling ref makes resolveNodeKind fall through to 'unknown' — got roster slugs: ${JSON.stringify([...agents.keys()])}`,
+      `a dangling ref makes resolveNodeKind return null — got roster slugs: ${JSON.stringify([...agents.keys()])}`,
   );
 
   const contractCheckNode = flow.nodes.find((n) => n.id === 'contract-check');
@@ -361,8 +356,8 @@ test('AT-2 band registry rows + totality: onboard-preflight is a full 10th citiz
 //     ever adding the new GATE_KIND['contract'] row. Today (and under that
 //     wrong implementation) `resolveNodeKind` falls through the `if
 //     (node.gate && GATE_KIND[node.gate])` check (GATE_KIND has no 'contract'
-//     row) to `if (!node.agent) return 'unknown'` — so stripping the agent
-//     field flips the result to 'unknown' UNLESS the row is real. The primary
+//     row) to the roster lookup — so stripping the agent
+//     field flips the result to null UNLESS the row is real. The primary
 //     assertion alone cannot catch this wrong implementation (both a real
 //     GATE_KIND row and a bare roster lookup produce the same 'agent' answer
 //     when the agent field is present).
@@ -386,8 +381,8 @@ test("AT-3 node-kind dispatch: gate:'contract' resolves 'agent' via the GATE_KIN
 
   assert.equal(
     resolveNodeKind({ id: 'x', gate: 'not-a-real-gate-id-xyz' }, agents),
-    'unknown',
-    'an unrelated/unknown gate id with no agent field must stay unknown — GATE_KIND must not become a catch-all',
+    null,
+    'an unrelated/unknown gate id with no agent field must stay unresolved — GATE_KIND must not become a catch-all',
   );
 });
 
@@ -403,8 +398,8 @@ test("AT-3 node-kind dispatch: gate:'contract' resolves 'agent' via the GATE_KIN
 // never fire); one that emits status:'complete' regardless of report.ok;
 // and — via assertion (b) — one that fabricates/echoes a fixed clause list
 // instead of the REAL clauses runPreflight computed for THIS fixture.
-// P1-1 (below): one that leaves `onboard`'s agent ref dangling, silently
-// no-op'd by execUnknown. P2-1 (below): one that reads `input.worktreePath`
+// P1-1 (below): one that leaves `onboard`'s agent ref dangling (runFlow
+// throws). P2-1 (below): one that reads `input.worktreePath`
 // instead of `input.projectRepoPath` — discriminated by pointing
 // worktreePath at a DECOY fixture that would preflight-PASS.
 test('AT-4 (RED) contract-check gate: a real preflight-FAILING fixture, driven end-to-end through runFlow, terminates the walk with a failed contract-check node', async () => {
@@ -442,16 +437,7 @@ test('AT-4 (RED) contract-check gate: a real preflight-FAILING fixture, driven e
 
     const events = logger.events;
 
-    // P1-1: `onboard`'s agent ref must actually resolve and dispatch — not
-    // fall through to the generic unknown-node path. Kills: a dangling/
-    // misspelled/off-roster `onboard.agent` (resolveNodeKind → 'unknown' →
-    // execUnknown emits this error event and silently no-ops, the walk still
-    // reaching contract-check with every existing assertion below still
-    // green).
-    assert.ok(
-      !events.some((e) => e.message === 'flow-runner.unknown-node-skipped'),
-      `expected NO 'flow-runner.unknown-node-skipped' event — the onboard node's agent ref must resolve, not fall through to execUnknown — got events: ${JSON.stringify(events)}`,
-    );
+    // P1-1: `onboard`'s agent ref must actually resolve and dispatch.
     // Measured (not assumed) shape of the onboard node's suppressed spawn:
     // under FORGE_DRY_BRIDGE, runAgent (run-agent.ts) emits a 'start' event
     // keyed by the def's own slug, then returns via the dry-bridge branch
@@ -552,13 +538,8 @@ test("AT-4 companion (GREEN) contract-check gate: a real preflight-PASSING fixtu
 
     const events = logger.events;
 
-    // P1-1: same dangling-ref kill as AT-4 RED (see its comments for the
-    // full rationale) — checked here too since this is the OTHER real
-    // runFlow path through the onboard node.
-    assert.ok(
-      !events.some((e) => e.message === 'flow-runner.unknown-node-skipped'),
-      `expected NO 'flow-runner.unknown-node-skipped' event — got events: ${JSON.stringify(events)}`,
-    );
+    // P1-1: same dispatch pin as AT-4 RED — checked here too since this is the
+    // OTHER real runFlow path through the onboard node.
     assert.ok(
       events.some((e) => e.event_type === 'start' && e.skill === 'onboarding-agent'),
       `expected a 'start' event for skill "onboarding-agent" — got events: ${JSON.stringify(events)}`,

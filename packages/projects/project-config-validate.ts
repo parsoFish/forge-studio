@@ -1,9 +1,9 @@
 /**
- * Per-project configuration — `validateProjectConfig`'s field parsers (every
- * `parse*` helper besides `parseRepo`). A leaf of `project-config.ts`, whose
- * header carries the split's reasoning, the sibling map, and why
- * `validateProjectConfig` and `parseRepo` stay in the barrel rather than
- * joining the other field parsers here.
+ * Per-project configuration — `validateProjectConfig`'s field parsers (the
+ * `parse*` helpers). A leaf of `project-config.ts`, whose header carries the
+ * split's reasoning and the sibling map. `validateProjectConfig` itself stays
+ * in the barrel, where `loadProjectConfig` calls it, rather than joining the
+ * field parsers here.
  */
 
 import {
@@ -13,7 +13,6 @@ import {
   SHELL_METACHARACTERS,
 } from '@forge/contracts';
 import type {
-  BuildProcess,
   DemoStep,
   DemoStepKind,
   ReleaseConfig,
@@ -22,7 +21,6 @@ import type {
   ReleaseStepPhase,
 } from '@forge/contracts';
 import type {
-  LoggingConfig,
   TestProcess,
   TestProcessAcceptance,
   TestProcessCi,
@@ -140,7 +138,7 @@ export function parseTestProcess(value: unknown): TestProcess {
       // a key the loader accepted and nothing read would look honoured.
       if (a.required !== undefined) {
         throw new Error(
-          "project-config: `testProcess.acceptance.required` is retired: whether an initiative must carry a live-acceptance work item is its change class's `acceptance` column (D-35) — run `forge project migrate <project-id>` to delete it",
+          "project-config: `testProcess.acceptance.required` is retired: whether an initiative must carry a live-acceptance work item is its change class's `acceptance` column (D-35) — delete the key",
         );
       }
       let requiresEnv: string[] | undefined;
@@ -273,48 +271,6 @@ function parseReleasePath(v: unknown, label: string): string | undefined {
   if (s === undefined) return undefined;
   assertCleanRelativePath(s, label);
   return s;
-}
-
-/**
- * R1-04-F3 — parse the optional typed `buildProcess`. Fail-closed, mirrors
- * `parseReleaseProcess`: absent/null ⇒ `undefined`; present-but-malformed
- * throws (surfaced by preflight / studio lint). `local` is an argv command;
- * `remote` is a clean worktree-relative CI-workflow path.
- */
-export function parseBuildProcess(raw: unknown): BuildProcess | undefined {
-  if (raw === undefined || raw === null) return undefined;
-  if (typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('project-config: buildProcess must be an object when present');
-  }
-  const b = raw as Record<string, unknown>;
-  const local = optionalArgv(b.local, 'buildProcess.local');
-  const remote = parseReleasePath(b.remote, 'buildProcess.remote');
-  return {
-    // An empty `local` argv is not a declaration — treat it as absent (fail-closed).
-    ...(local && local.length > 0 ? { local } : {}),
-    ...(remote !== undefined ? { remote } : {}),
-  };
-}
-
-
-export function parseLogging(raw: unknown): LoggingConfig | undefined {
-  if (raw === undefined || raw === null) return undefined;
-  if (typeof raw !== 'object') {
-    throw new Error('project-config: logging must be an object when present');
-  }
-  const l = raw as Record<string, unknown>;
-  const hb = l.heartbeat_seconds;
-  let heartbeat_seconds: number | undefined;
-  if (hb !== undefined && hb !== null) {
-    if (typeof hb !== 'number' || !Number.isFinite(hb) || hb <= 0) {
-      throw new Error(
-        'project-config: logging.heartbeat_seconds must be a positive finite number when present',
-      );
-    }
-    heartbeat_seconds = hb;
-  }
-  if (heartbeat_seconds === undefined) return undefined;
-  return { heartbeat_seconds };
 }
 
 // An empty string is allowed here, deliberately: this parser judges the

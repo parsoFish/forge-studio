@@ -6,7 +6,7 @@
  *
  *   GET    /api/studio/templates      → { templates: TemplateLibraryEntry[] } (handleTemplatesList)
  *   GET    /api/studio/templates/:id  → TemplateDetail (404 unknown id, 400 malformed id) (handleTemplateDetail)
- *   POST   /api/studio/templates      → create / duplicate a single-file template (handleTemplateCreate)
+ *   POST   /api/studio/templates      → create a single-file template (handleTemplateCreate)
  *   PUT    /api/studio/templates/:id  → overwrite a single-file template's content (handleTemplatePut)
  *   DELETE /api/studio/templates/:id  → remove a single-file template (409 while `usedBy` is non-empty) (handleTemplateDeleteRoute)
  *
@@ -186,7 +186,7 @@ export function invalidTemplateContentReason(
 // Route handlers
 // ---------------------------------------------------------------------------
 
-/** POST /api/studio/templates — create / duplicate (W7-B4). */
+/** POST /api/studio/templates — create (W7-B4). */
 /**
  * Route matcher, hoisted out of the arms it was inlined in so that
  * `routes.ts` and the handlers share ONE source — see
@@ -194,7 +194,7 @@ export function invalidTemplateContentReason(
  */
 export const TEMPLATE_ID_RE = /^\/api\/studio\/templates\/([^/]+)$/;
 
-export async function handleTemplateCreate(req: IncomingMessage, res: ServerResponse, ctx: RouteContext, rawUrl: string, method: string, flows: FlowSource): Promise<boolean> {
+export async function handleTemplateCreate(req: IncomingMessage, res: ServerResponse, ctx: RouteContext, rawUrl: string, method: string): Promise<boolean> {
   const url = pathOnly(rawUrl);
   const origin = allowedOrigin(req);
 
@@ -226,35 +226,13 @@ export async function handleTemplateCreate(req: IncomingMessage, res: ServerResp
         return true;
       }
 
-      // Resolve the content: verbatim, or duplicated from an existing
-      // single-file template with the frontmatter id rewritten.
-      let content: string;
-      const duplicateOf = typeof b['duplicateOf'] === 'string' ? b['duplicateOf'].trim() : '';
-      if (duplicateOf) {
-        const invalidSource = invalidTemplateIdReason(duplicateOf);
-        if (invalidSource) { sendJson(res, 400, { error: invalidSource }, origin); return true; }
-        const source = templateDetail(ctx.forgeRoot, duplicateOf, flows);
-        if (!source) { sendJson(res, 404, { error: `unknown template "${duplicateOf}"` }, origin); return true; }
-        if (source.category !== category) {
-          sendJson(res, 400, { error: `duplicateOf "${duplicateOf}" is a ${source.category} template — the duplicate must stay in the same category` }, origin);
-          return true;
-        }
-        const raw = source.files[0]?.body ?? '';
-        const parsed = matter(raw, {});
-        // forge-8vfn.8.3.7: stamped unconditionally on the COPY, regardless
-        // of the source template's own origin — duplicating a shipped
-        // template still produces an operator-authored item.
-        content = matter.stringify(parsed.content, { ...(parsed.data as Record<string, unknown>), id, origin: 'operator' });
-      } else if (typeof b['content'] === 'string' && b['content']) {
-        // forge-8vfn.8.3.7: stamped server-side, unconditionally — any
-        // "origin" the client sent in its frontmatter is overwritten here;
-        // the server, never the caller, attests it.
-        const parsed = matter(b['content'], {});
-        content = matter.stringify(parsed.content, { ...(parsed.data as Record<string, unknown>), origin: 'operator' });
-      } else {
-        sendJson(res, 400, { error: 'content is required (or duplicateOf naming an existing template)' }, origin);
-        return true;
-      }
+      const rawContent = typeof b['content'] === 'string' ? b['content'] : '';
+      if (!rawContent) { sendJson(res, 400, { error: 'content is required' }, origin); return true; }
+      // forge-8vfn.8.3.7: stamped server-side, unconditionally — any
+      // "origin" the client sent in its frontmatter is overwritten here;
+      // the server, never the caller, attests it.
+      const parsed = matter(rawContent, {});
+      const content = matter.stringify(parsed.content, { ...(parsed.data as Record<string, unknown>), origin: 'operator' });
 
       const invalidContent = invalidTemplateContentReason(ctx.forgeRoot, category, id, content);
       if (invalidContent) { sendJson(res, 400, { error: invalidContent }, origin); return true; }
@@ -276,11 +254,7 @@ export async function handleTemplateCreate(req: IncomingMessage, res: ServerResp
 
 /**
  * Shared mutation body for PUT and DELETE /api/studio/templates/:id
- * (W7-B4). One dispatch line per exported handler (not a combined `||`) so
- * the dry-bridge coverage scanner (apps/forge/tests/contract/dry-bridge-coverage.test.ts) derives
- * BOTH candidates — its explicit-method regex reads only the first
- * `method ===` on an if-line. Module-local: the two exported handlers below
- * are its only callers.
+ * (W7-B4). Module-local: the two exported handlers below are its only callers.
  */
 async function handleTemplateMutation(
   res: ServerResponse,

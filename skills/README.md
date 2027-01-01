@@ -33,9 +33,6 @@ system skills carry `library: false`.
 | Skill | Surface | Purpose |
 |---|---|---|
 | [`developer-ralph`](./developer-ralph/SKILL.md) | unattended | Launch the Ralph loop for one work item |
-| [`pre-impl-interview`](./pre-impl-interview/SKILL.md) | interactive | Interview the developer on a WI spec before any code |
-| [`demo`](./demo/SKILL.md) | unattended | The demo contract every change must satisfy |
-| [`handoff`](./handoff/SKILL.md) | both | Compress a session into a transfer document |
 
 ### Demo authoring
 | Skill | Surface | Purpose |
@@ -52,8 +49,6 @@ system skills carry `library: false`.
 | Skill | Surface | Purpose |
 |---|---|---|
 | [`release-finalizer`](./release-finalizer/SKILL.md) | both | Finalise the release on the PR branch before merge |
-| [`changelog-semver`](./changelog-semver/SKILL.md) | unattended | Compute the semver bump + finalised changelog entry |
-| [`doc-updater`](./doc-updater/SKILL.md) | unattended | Refresh the docs a change touched |
 
 ### Reflection & brain
 | Skill | Surface | Purpose |
@@ -71,11 +66,6 @@ system skills carry `library: false`.
 | [`preflight-fix`](./preflight-fix/SKILL.md) | unattended | Apply one operator-approved preflight contract fix |
 | [`project-brain-builder`](./project-brain-builder/SKILL.md) | unattended | Author a managed project's initial brain |
 | [`demo-design`](./demo-design/SKILL.md) | operator-triggered | Author the project's demoProcess declaration (the sole cycle-time demo input) |
-
-### Maintenance
-| Skill | Surface | Purpose |
-|---|---|---|
-| [`cruft-sweep`](./cruft-sweep/SKILL.md) | interactive | Rule-based, directory-by-directory cruft cleanup |
 
 ## Authoring conventions
 

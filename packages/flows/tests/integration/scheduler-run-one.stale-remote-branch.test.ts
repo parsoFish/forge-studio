@@ -25,7 +25,6 @@ import { getPaths, type QueuePaths } from '../../queue.ts';
 import { add as worktreeAdd } from '../../worktree.ts';
 import type { PhaseWiring } from '../../phase-wiring.ts';
 import type { SchedulerConfig } from '../../scheduler.ts';
-import type { NotifyConfig } from '../../notify.ts';
 
 function sh(cwd: string, args: string[]): string {
   return execFileSync('git', args, { cwd, stdio: 'pipe', encoding: 'utf8' });
@@ -105,7 +104,7 @@ function makeCfg(
   queueRoot: string,
   worktreesRoot: string,
   logsRoot: string,
-): Required<Omit<SchedulerConfig, 'notify'>> & { notify: NotifyConfig; logsRoot: string } {
+): Required<SchedulerConfig> {
   return {
     queueRoot,
     worktreesRoot,
@@ -114,7 +113,6 @@ function makeCfg(
     staleHeartbeatMs: 5 * 60_000,
     pollIntervalMs: 5_000,
     recoverIntervalMs: 5 * 60_000,
-    notify: { desktop: false, webhook_url: null },
     // bead forge-8vfn.8.1.10: this attempt's own tmp root — `runOne` must
     // never write into this checkout's real `_logs/` (logs-residue-guard).
     logsRoot,

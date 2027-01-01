@@ -16,7 +16,7 @@
  * third real incident here was a community-refresh session at
  * 2026-08-18T12-54-32-abdfd26b, phase `gathering`, writes: [staging]
  * produced no files. The community-refresh session kind retired with
- * mechanism A — W8-B5's deterministic `forge community refresh` replaced
+ * mechanism A — W8-B5's deterministic community refresh (Studio) replaced
  * it. The fixture below is now a SYNTHETIC authoring-kind stand-in
  * preserving the exact same crash-detection coverage shape — a turnSpec
  * kind with a distinct `writes: [staging]` InteractiveRunnerError and no
@@ -268,12 +268,12 @@ const CRASHED_KB_SID_2 = '2026-08-14T15-07-02-f357b6df';
 // incident this session id used to name is gone with the retired kind.
 const CRASHED_AUTHORING_SID = '2026-08-18T12-54-32-synthetic1';
 const ARCHITECT_VERDICT_SID = '2026-08-01T10-00-00';
-const STALLED_KB_SID = '2026-08-05T14-00-00';
+const STALLED_SID = '2026-08-05T14-00-00';
 const DEMO_WORKING_SID = '2026-08-03T12-00-00';
 const INSTR_VERDICT_SID = '2026-08-02T11-00-00';
 const INSTR_TERMINAL_SID = '2026-08-02T11-05-00';
 const INSTR_CRASHED_SID = '2026-08-02T11-20-00';
-const RERUN_KB_SID = '2026-08-05T14-30-00';
+const RERUN_SID = '2026-08-05T14-30-00';
 const AMBIGUOUS_SID = '2026-08-09T09-00-00';
 const KILL_SID = '2026-08-10T10-00-00';
 const CANCEL_TERMINAL_SID = '2026-08-11T11-00-00';
@@ -332,7 +332,7 @@ before(async () => {
   for (const state of ['in-flight', 'done', 'failed', 'pending']) mkdirSync(join(forgeRoot, '_queue', state), { recursive: true });
   mkdirSync(logsRoot, { recursive: true });
   mkdirSync(join(forgeRoot, 'studio', 'flows'), { recursive: true });
-  writeFileSync(join(forgeRoot, 'studio', 'catalog.yaml'), ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'));
+  writeFileSync(join(forgeRoot, 'studio', 'catalog.yaml'), ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'));
   // The REAL registry — real kinds, real phase tables.
   copyFileSync(join(REPO_ROOT, 'studio', 'session-kinds.yaml'), join(forgeRoot, 'studio', 'session-kinds.yaml'));
 
@@ -378,11 +378,11 @@ before(async () => {
   });
   writeFileSync(join(sessionsRoot, 'proja', '_architect', ARCHITECT_VERDICT_SID, 'idea.md'), 'An idea.\n');
 
-  // --- kb-cleanup drafting, live log dir, EMPTY stderr, silent 30 min ⇒ stalled
-  writeStatus(join(sessionsRoot, 'projc', '_kb-cleanup', STALLED_KB_SID), {
-    session_id: STALLED_KB_SID, project: 'projc', phase: 'drafting', kb_id: 'k', findings: [],
+  // --- authoring analyzing, live log dir, EMPTY stderr, silent 30 min ⇒ stalled
+  writeStatus(join(sessionsRoot, 'projc', '_authoring', STALLED_SID), {
+    session_id: STALLED_SID, project: 'projc', phase: 'analyzing',
   }, T.stale);
-  writeLog('kb-cleanup', STALLED_KB_SID, { 'events.jsonl': '{"event_type":"start"}\n', '.heartbeat': 'x', 'stderr.log': '' }, T.stale);
+  writeLog('authoring', STALLED_SID, { 'events.jsonl': '{"event_type":"start"}\n', '.heartbeat': 'x', 'stderr.log': '' }, T.stale);
 
   // --- bead forge-8vfn.8.1.9 — architect drafting (working), `.heartbeat`
   // 150s stale: past architect's OWN 120s ceiling but still inside the 180s
@@ -397,11 +397,11 @@ before(async () => {
   writeLog('architect', ARCHITECT_STALLED_SID, { 'events.jsonl': '{"event_type":"start"}\n', 'stderr.log': '' }, T.statusOld);
   writeLog('architect', ARCHITECT_STALLED_SID, { '.heartbeat': new Date(architectStaleMs).toISOString() }, architectStaleMs);
 
-  // --- kb-cleanup drafting, OLD stderr, then a fresh heartbeat/status (re-run) ⇒ working
-  writeStatus(join(sessionsRoot, 'projc', '_kb-cleanup', RERUN_KB_SID), {
-    session_id: RERUN_KB_SID, project: 'projc', phase: 'drafting', kb_id: 'k', findings: [],
+  // --- authoring analyzing, OLD stderr, then a fresh heartbeat/status (re-run) ⇒ working
+  writeStatus(join(sessionsRoot, 'projc', '_authoring', RERUN_SID), {
+    session_id: RERUN_SID, project: 'projc', phase: 'analyzing',
   }, T.recent);
-  const rerunDir = writeLog('kb-cleanup', RERUN_KB_SID, { 'stderr.log': KB_CLEANUP_STDERR }, T.crash);
+  const rerunDir = writeLog('authoring', RERUN_SID, { 'stderr.log': KB_CLEANUP_STDERR }, T.crash);
   writeFileSync(join(rerunDir, '.heartbeat'), 'x');
 
   // --- demo generating with NO log dir: the OLD needsYou said true (staged-review/next-turn), truth is working/false
@@ -497,14 +497,14 @@ test('index: demo generating (agent working, no liveness signal) is working with
   assert.equal(r.idleMs, null, 'no log dir ⇒ no liveness signal ⇒ idleMs null');
 });
 
-test('index: a working kb-cleanup silent 30 minutes with an EMPTY stderr is stalled (needsYou true, error null); the re-run shape (old stderr, fresh heartbeat) is working', async () => {
+test('index: a working authoring session silent 30 minutes with an EMPTY stderr is stalled (needsYou true, error null); the re-run shape (old stderr, fresh heartbeat) is working', async () => {
   const rows = await indexRows();
-  const s = row(rows, 'kb-cleanup', STALLED_KB_SID);
+  const s = row(rows, 'authoring', STALLED_SID);
   assert.equal(s.state, 'stalled');
   assert.equal(s.needsYou, true);
   assert.equal(s.error, null);
   assert.ok(typeof s.idleMs === 'number' && s.idleMs > 20 * MIN, `idleMs must reflect the 30-minute silence, got ${s.idleMs}`);
-  const w = row(rows, 'kb-cleanup', RERUN_KB_SID);
+  const w = row(rows, 'authoring', RERUN_SID);
   assert.equal(w.state, 'working');
   assert.equal(w.needsYou, false);
 });

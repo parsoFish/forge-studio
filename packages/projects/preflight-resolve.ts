@@ -56,8 +56,6 @@ const TABLE: Record<ClauseId, ClauseClassification> = {
   C6: { resolution: 'user', fixHint: 'Add a GitHub remote so forge can open + merge PRs.', target: { kind: 'operator', reason: 'Add a GitHub `origin` remote (git remote add) — the skill must never add a remote itself; this is the operator\'s to do.' } },
   // R1-04-F2: release substrate is operator-owned (creating a changelog/version file blind is presumptuous).
   C10: { resolution: 'user', fixHint: 'Add the missing release substrate (changelogPath / versionFile / docsDir) or correct the releaseProcess declaration.', target: { kind: 'config', keyPath: 'releaseProcess', shape: '{"steps": [ …release steps ], "versionFile"?: "…", "changelogPath"?: "…", "docsDir"?: "…"}' } },
-  // R1-04-F3: the build process is operator-declared project policy.
-  BUILD: { resolution: 'user', fixHint: 'Declare buildProcess.local (the compile/package command) and buildProcess.remote (the CI workflow) so a broken build is its own obligation.', target: { kind: 'config', keyPath: 'buildProcess', shape: '{"local"?: ["<argv0>", …], "remote"?: "<CI workflow path>"}' } },
   // forge-8vfn.5.13: an unresolved binding needs a JUDGMENT call (rebind to
   // the right id, author the missing skill, or drop the stale declaration) —
   // none of which is a safe deterministic edit or a single agentic runner.

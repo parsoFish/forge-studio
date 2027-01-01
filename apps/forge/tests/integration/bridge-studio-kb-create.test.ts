@@ -50,7 +50,6 @@ name: ${slug}
 description: A test ${band} agent.
 library: true
 purpose: Does ${band} things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -58,7 +57,6 @@ composition:
   mcps: []
   guards: [${band}]
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -406,7 +404,8 @@ test('POST /api/studio/kbs: YAML-special desc value round-trips correctly', asyn
 });
 
 // ---------------------------------------------------------------------------
-// DELETE /api/studio/kbs/:id (R1-5)
+// The bridge's own policy for a DELETE on a KB URL. No KB delete route exists:
+// what is pinned here is the host's CORS answer and its CSRF refusal.
 // ---------------------------------------------------------------------------
 
 async function del(path: string, nocsrf = false): Promise<{ status: number; json: Record<string, unknown> }> {
@@ -415,30 +414,6 @@ async function del(path: string, nocsrf = false): Promise<{ status: number; json
   const res = await fetch(`${bridgeUrl}${path}`, { method: 'DELETE', headers });
   return { status: res.status, json: (await res.json().catch(() => ({}))) as Record<string, unknown> };
 }
-
-test('DELETE /api/studio/kbs/:id removes the brain dir', async () => {
-  await post('/api/studio/kbs', {
-    id: 'doomed-brain',
-    name: 'Doomed',
-    binding: { kind: 'project', ref: 'demo-project' },
-    desc: 'to be deleted',
-  });
-  assert.equal(existsSync(join(forgeRoot, 'brain', 'doomed-brain')), true);
-  const { status, json } = await del('/api/studio/kbs/doomed-brain');
-  assert.equal(status, 200, JSON.stringify(json));
-  assert.equal(existsSync(join(forgeRoot, 'brain', 'doomed-brain')), false, 'brain dir removed');
-});
-
-test('DELETE a forge-owned core brain (cycles) → 403 (guarded)', async () => {
-  const { status } = await del('/api/studio/kbs/cycles');
-  assert.equal(status, 403);
-  assert.equal(existsSync(join(forgeRoot, 'brain', 'cycles')), true, 'cycles brain preserved');
-});
-
-test('DELETE an unknown kb → 404', async () => {
-  const { status } = await del('/api/studio/kbs/no-such-brain');
-  assert.equal(status, 404);
-});
 
 test('CORS preflight (OPTIONS) advertises DELETE — else the browser blocks the delete', async () => {
   const res = await fetch(`${bridgeUrl}/api/studio/kbs/anything`, { method: 'OPTIONS' });

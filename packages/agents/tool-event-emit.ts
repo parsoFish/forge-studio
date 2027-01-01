@@ -244,8 +244,7 @@ export function extractLiveToolDetails(message: unknown, seqOffset: number): Too
 }
 
 /** The path a tool call names, and a bounded string — the two helpers every
- *  tool-event renderer needs. Byte-identical copies lived in `ralph/claude-agent.ts`
- *  and `_adapters/gemini/index.ts`: one edit to either changed one adapter's events. */
+ *  tool-event renderer needs. */
 export function extractPath(input: unknown): string | null {
   if (typeof input !== 'object' || input === null) return null;
   const obj = input as Record<string, unknown>;

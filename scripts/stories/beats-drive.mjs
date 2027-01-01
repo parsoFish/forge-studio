@@ -323,7 +323,7 @@ export async function driveBeat(page, rawBeat, index, baseUrl, bindings = {}, ti
     // under it ("Execution context was destroyed"). A repeat polls this between
     // acts that submit and re-render, so it will meet that race — and an
     // unguarded throw here aborts the WHOLE run and drops every later story's
-    // doc and gallery row, which is the same reason the click below is wrapped.
+    // doc, which is the same reason the click below is wrapped.
     // A read that could not happen is simply "not satisfied yet": the next poll
     // reads the settled page, and the beat's own bound still governs.
     try {
@@ -652,8 +652,8 @@ export async function driveBeat(page, rawBeat, index, baseUrl, bindings = {}, ti
     // The click itself is guarded. An obscured or non-actionable control (a
     // leftover modal, toast or backdrop from the previous beat) makes
     // playwright throw, and an unguarded throw here propagates past the beat
-    // loop and aborts the WHOLE run — dropping every later story's doc and
-    // gallery row, with a raw stack trace instead of an attributable verdict.
+    // loop and aborts the WHOLE run — dropping every later story's doc,
+    // with a raw stack trace instead of an attributable verdict.
     // Found by adversarial review, reproduced with a full-viewport overlay
     // over a real [data-nav] link.
     let clickError = null;
@@ -746,7 +746,7 @@ export async function driveBeat(page, rawBeat, index, baseUrl, bindings = {}, ti
  *
  * Returns the failure text, or null. Every playwright throw is caught for the
  * reason the click below is: an unguarded throw aborts the WHOLE run and drops
- * every later story's doc and gallery row.
+ * every later story's doc.
  *
  * Steps ran back-to-back with no wait between them. A step that navigates —
  * a shelf CTA, a create button, any press — starts a client-side route

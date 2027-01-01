@@ -91,7 +91,7 @@
  *     CLOSED — `{ok:false}` — rather than skipping the bad round and
  *     continuing; this keeps "never fabricate" unambiguous (no partial
  *     transcript with a silently-dropped round).
- *   - `deriveSessionArtifact` throws for a reserved artifact kind.
+ *   - `deriveSessionArtifact` throws for an unrecognised artifact kind.
  */
 
 import { after } from 'node:test';
@@ -195,7 +195,7 @@ if (!REAL_DANGLING_TARGET_MATCH) {
   throw new Error(`R4-19-F2-fix fixture drift: could not extract the edge.dangling action's target from: ${REAL_DANGLING_TARGET_LINE}`);
 }
 /** e.g. "brain/forge-dev/themes/exploration-vs-implementation-initiatives.md"
- *  — repo-relative, exactly as skills/brain-maintenance/SKILL.md mandates. */
+ *  — repo-relative, as a cleanup plan names its targets. */
 export const REAL_DANGLING_TARGET_RELATIVE = REAL_DANGLING_TARGET_MATCH[1];
 if (!REAL_FINDING_DANGLING.file.endsWith(`/${REAL_DANGLING_TARGET_RELATIVE}`)) {
   throw new Error(
@@ -208,7 +208,6 @@ export function architectDescriptor(overrides: Partial<SessionKindDescriptor> = 
     id: 'architect',
     agent: 'architect',
     title: 'Architect',
-    legacyRoutes: ['/architect/[sessionId]', '/architect/[sessionId]/interview'],
     stages: ['roadmap'],
     defaultStage: 'roadmap',
     artifact: { kind: 'roadmap-draft', label: 'Roadmap draft' },
@@ -221,7 +220,6 @@ export function instructionsDescriptor(overrides: Partial<SessionKindDescriptor>
     id: 'instructions',
     agent: 'instructions-creator',
     title: 'Instructions',
-    legacyRoutes: ['/instructions/[sessionId]'],
     stages: ['instructions'],
     defaultStage: 'instructions',
     artifact: { kind: 'markdown-draft', label: 'AGENTS.md draft' },
@@ -234,7 +232,6 @@ export function projectBrainDescriptor(overrides: Partial<SessionKindDescriptor>
     id: 'project-brain',
     agent: 'project-brain-builder',
     title: 'Project Brain',
-    legacyRoutes: ['/project-brain/[sessionId]'],
     stages: ['brain'],
     defaultStage: 'brain',
     artifact: { kind: 'brain-structure', label: 'Seeded structure' },
@@ -250,7 +247,6 @@ export function demoDescriptor(overrides: Partial<SessionKindDescriptor> = {}): 
     id: 'demo',
     agent: 'demo-builder',
     title: 'Demo capability session',
-    legacyRoutes: [],
     stages: ['demo'],
     defaultStage: 'demo',
     artifact: { kind: 'generation-gallery', label: 'Demo generations' },
@@ -267,7 +263,6 @@ export function onboardingDescriptor(overrides: Partial<SessionKindDescriptor> =
     id: 'onboarding',
     agent: 'onboarding-agent',
     title: 'Onboarding session',
-    legacyRoutes: [],
     stages: ['contract', 'instructions', 'secrets', 'demo', 'roadmap'],
     defaultStage: 'contract',
     artifact: { kind: 'contract-buildout', label: 'Contract build-out' },
@@ -291,7 +286,6 @@ export function authoringDescriptor(overrides: Partial<SessionKindDescriptor> = 
     id: 'authoring',
     agent: 'creation-agent',
     title: 'Authoring session',
-    legacyRoutes: [],
     stages: ['roadmap'],
     defaultStage: 'roadmap',
     artifact: { kind: 'file-package', label: 'Draft package' },

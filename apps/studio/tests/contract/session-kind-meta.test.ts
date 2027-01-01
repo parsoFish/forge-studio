@@ -35,6 +35,8 @@ import {
   kickoffSpecFor,
   sessionKindTitle,
   sessionKindAgent,
+  sessionKindHasKickoff,
+  sessionEntryHrefForAgent,
 } from '../../lib/session-kind-meta.ts';
 
 const YAML_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'studio', 'session-kinds.yaml');
@@ -101,17 +103,21 @@ test('sessionKindAgent returns null for an unknown kind — never a guessed slug
 
 // ---- the ONE kickoff list (home-sessions-19 / crosscut-13) ----------------
 
-test('KICKOFF_ENTRIES carries all six generic kickoff kinds (onboarding INCLUDED; community-refresh retired W8-B5b WI-3) plus architect\'s bespoke /architect/new entry', () => {
+test('KICKOFF_ENTRIES carries a door for every session kind: five generic kickoffs (onboarding INCLUDED), architect\'s bespoke /architect/new, and Knowledge for kb-cleanup, which the KB drain mints', () => {
   const byKind = new Map(KICKOFF_ENTRIES.map((e) => [e.kind, e.href]));
   expect(byKind.get('architect')).toBe('/architect/new');
   expect(byKind.get('instructions')).toBe('/sessions/instructions/new');
   expect(byKind.get('demo')).toBe('/sessions/demo/new');
   expect(byKind.get('project-brain')).toBe('/sessions/project-brain/new');
-  expect(byKind.get('kb-cleanup')).toBe('/sessions/kb-cleanup/new');
+  expect(byKind.get('kb-cleanup')).toBe('/knowledge');
   expect(byKind.get('authoring')).toBe('/sessions/authoring/new');
   expect(byKind.get('onboarding')).toBe('/sessions/onboarding/new');
   expect(byKind.has('community-refresh')).toBe(false);
   expect(KICKOFF_ENTRIES.length).toBe(7);
+  expect(KICKOFF_ENTRIES.map((e) => e.kind)).toEqual(SESSION_KIND_META.map((m) => m.id));
+  // The door is not a kickoff: no operator starts this kind.
+  expect(sessionKindHasKickoff('kb-cleanup')).toBe(false);
+  expect(sessionEntryHrefForAgent('brain-fix')).toBeNull();
 });
 
 test('every KICKOFF_ENTRIES label is the descriptor\'s own declared title — never a second hand-written label', () => {
@@ -132,9 +138,10 @@ test('W7-C1 (sessions-kinds-01/crosscut-14): onboarding IS a generic kickoff kin
 
 // ---- KICKOFF_SPECS (the kickoff page's per-kind form spec) ----------------
 
-test('KICKOFF_SPECS covers exactly the six generic kickoff kinds (architect keeps its bespoke native entry, SPEC §5)', () => {
+test('KICKOFF_SPECS covers exactly the five generic kickoff kinds (architect keeps its bespoke native entry, SPEC §5)', () => {
   const specKinds = Object.keys(KICKOFF_SPECS).sort();
-  const genericKinds = KICKOFF_ENTRIES.filter((e) => e.kind !== 'architect').map((e) => e.kind).sort();
+  const genericKinds = KICKOFF_ENTRIES.filter((e) => e.href === `/sessions/${e.kind}/new`).map((e) => e.kind).sort();
+  expect(genericKinds).toHaveLength(5);
   expect(specKinds).toEqual(genericKinds);
 });
 

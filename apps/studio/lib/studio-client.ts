@@ -17,8 +17,8 @@
  * walkthrough found behind every pillar's false zero-state.
  */
 
-import { Cron } from 'croner';
-import { bridgeFetch } from './bridge-client';
+import { bridgeFetch, type EventLogEntry } from './bridge-client';
+import { deriveLogLine, type RunLogLine } from './run-log-line';
 import { readBridgeJsonWithin } from './bridge-read-deadline';
 import { finiteNumberOr, normalizePhaseMeta } from './run-cost-guards';
 import {
@@ -27,11 +27,6 @@ import {
   BridgeReadError,
   type BridgeReadResult,
 } from './bridge-result';
-// R6-01 WI-4: the standing-trigger wire type + its boundary validation live
-// in their own module (with the agent-selection rule they belong to); this
-// module only adds the fetch. The import is one-way — standing-triggers.ts
-// never imports back from here.
-import { parseStandingTriggers, type StandingTrigger } from './standing-triggers';
 // R4-12-F1: the project-page "contract buildout" checklist reads the same rows
 // the session-shell's contract-buildout artifact does — REUSE that row type +
 // its parser (session-client.ts's exported `parseContractStageRow`), never a
@@ -41,7 +36,6 @@ import { readSaveRefusal, type SaveRecoveryProposal } from './save-refusal';
 import { readRepoStatus, type RepoStatus } from './save-control';
 import { parseContractStageRow, type ContractStageRow } from './session-client';
 import { parseSessionLifecycle, type SessionLifecycle } from './session-lifecycle-client';
-import { MATERIAL_KINDS, type MaterialKind } from '@forge/contracts';
 import { carryWireFieldIfDefined } from './run-wire-field';
 // Row 201: the agent-fix status wire type + its parse live in their own module.
 import { parseAgentFixStatus, type AgentFixStatus, type AgentFixWire } from './agent-fix-status';
@@ -198,7 +192,6 @@ export type FlowNode = {
   kind?: string;
   gate?: string;    // gate id (e.g. 'plan', 'verdict') — node blocks until approved
   fanOut?: string;  // upstream artifact name driving runtime multiplicity (mirrors server type)
-  resumable?: boolean; // node can be resumed after a crash/ceiling
 };
 
 export type FlowEdge = {
@@ -207,241 +200,21 @@ export type FlowEdge = {
   artifact?: string;
 };
 
-/** R2-04 (D-23): what a trigger starts. `agent` targets are the R4-09
- *  standalone-reflect extension — schema-accepted, but not authorable in the
- *  UI yet (the kind selector below always builds `{kind:'flow', ref}`). */
+/** What a trigger starts. */
 export type TriggerTarget = { kind: 'flow' | 'agent'; ref: string };
 
 /**
- * `pull_request`/`issues` (R2-08-F3) back `on: pr-merged` / `on: issue-raised`
- * and are GitHub-only in practice (packages/flows/bridge-hooks.ts never resolves either
- * header for gitea/gitlab); `push`/`release` back `on: webhook`. Mirrors
- * orchestrator/studio/types.ts's `WebhookTriggerConfig.events` element union
- * verbatim — forge-ui cannot import orchestrator TS directly (see this
- * file's header convention).
- */
-export type WebhookEventName = 'push' | 'release' | 'pull_request' | 'issues';
-
-/** R2-04 (D-22): a webhook trigger's receive/trust config. Secrets are
- *  env-var NAMES — the values live in the operator's environment, never in
- *  flow.yaml or this client. */
-export type WebhookTriggerConfig = {
-  id: string;
-  provider: 'github' | 'gitea' | 'gitlab';
-  events: Array<WebhookEventName>;
-  secretEnv: string;
-  secretEnvPrevious?: string;
-  sources: string[];
-};
-
-/**
- * R2-04 (D-23): a declared trigger row — mirrors
- * orchestrator/studio/types.ts's server shape verbatim (the `flow: string`
- * shape this replaced was a pre-registry skew; every consumer now reads
- * `target.ref`, never a top-level `.flow`).
+ * A declared trigger row — mirrors `@forge/contracts`' `FlowTrigger`. `on` is
+ * `merged`, the one kind that fires; rows are declared in flow.yaml and the
+ * flow builder shows and removes them.
  */
 export type FlowTrigger = {
   on: string;
   target: TriggerTarget;
-  /** cron only: a croner-parseable pattern. */
-  schedule?: string;
-  /** cron only: K8s-style overrun policy. Default `forbid`; `replace` is enum-reserved. */
-  concurrency?: 'allow' | 'forbid' | 'replace';
-  /** webhook only. */
-  webhook?: WebhookTriggerConfig;
-  /** agent-complete only: the source agent slug whose completion fires this row
-   *  (packages/flows/studio/validate-triggers.ts's trigger-agent-complete check
-   *  requires this be non-empty — an absent agent never means "fires for all"). */
-  agent?: string;
+  mode?: 'interactive' | 'automated';
+  projects?: string[];
   note?: string;
 };
-
-/**
- * R2-04 (D-23): the shipped trigger kinds authorable in the UI today.
- * Mirrors packages/flows/flow-trigger.ts's `SHIPPED_TRIGGER_KIND_IDS` — the
- * server-side SSOT (registry rows-as-data). forge-ui cannot import
- * orchestrator TS directly, so this is a hand-kept mirror; keep it in
- * lockstep with the registry when a new kind ships (or one is retired).
- * All 7 shipped ids today: flow-complete, agent-complete, merged, pr-merged,
- * issue-raised, cron, webhook. `manual` | `feed` are registry-reserved (no
- * runtime yet) and intentionally absent — FlowHeader's kind selector must
- * never offer them.
- */
-export const SHIPPED_TRIGGER_KINDS = [
-  'flow-complete',
-  'agent-complete',
-  'merged',
-  'pr-merged',
-  'issue-raised',
-  'cron',
-  'webhook',
-] as const;
-export type ShippedTriggerKind = (typeof SHIPPED_TRIGGER_KINDS)[number];
-
-/**
- * zyc review finding 1: the `on:` kinds that carry the `webhook:` config
- * block. `pr-merged` / `issue-raised` (R2-08-F3, D-10's amendment) reuse
- * the SAME `webhook:` shape `on: webhook` uses — own `on:` value, never a
- * sub-event under `on: webhook` — so `packages/flows/bridge-hooks.ts`'s
- * `findWebhookTrigger` (which scans every flow for a trigger whose
- * `webhook.id === hookId`, regardless of which of the three kinds declared
- * it) can resolve a delivery for them. Mirrors
- * packages/flows/studio/validate-triggers.ts's `WEBHOOK_FAMILY_KIND_IDS`
- * verbatim (forge-ui cannot import orchestrator TS directly — see this
- * file's header convention).
- */
-export const WEBHOOK_FAMILY_TRIGGER_KINDS: readonly ShippedTriggerKind[] = ['webhook', 'pr-merged', 'issue-raised'];
-
-/**
- * zyc review finding 1: `pr-merged` / `issue-raised` are GitHub-only by
- * ruled design (`packages/flows/bridge-hooks.ts`'s `resolveEventName` only maps
- * `pull_request`/`issues` under `provider === 'github'` — gitea/gitlab stay
- * schema-reserved with zero stub handlers for those two kinds). `webhook`
- * keeps all 3 shipped providers (push/release ARE shipped for gitea/gitlab).
- * Mirrors validate-triggers.ts's `WEBHOOK_PROVIDERS_BY_KIND` verbatim — kept
- * `Partial` (never widened to a total `Record`) so a lookup for a
- * non-webhook-family kind honestly returns `undefined`, not a fabricated
- * empty/default list.
- */
-export const WEBHOOK_PROVIDERS_BY_KIND: Readonly<
-  Partial<Record<ShippedTriggerKind, readonly WebhookTriggerConfig['provider'][]>>
-> = {
-  webhook: ['github', 'gitea', 'gitlab'],
-  'pr-merged': ['github'],
-  'issue-raised': ['github'],
-};
-
-/**
- * zyc review finding 1: each webhook-family kind accepts only its OWN event
- * name — never a shared set, or `on: webhook` could declare
- * `events: [pull_request]` (a header bridge-hooks.ts never resolves for that
- * kind). Mirrors validate-triggers.ts's `WEBHOOK_EVENTS_BY_KIND` verbatim.
- */
-export const WEBHOOK_EVENTS_BY_KIND: Readonly<
-  Partial<Record<ShippedTriggerKind, readonly WebhookEventName[]>>
-> = {
-  webhook: ['push', 'release'],
-  'pr-merged': ['pull_request'],
-  'issue-raised': ['issues'],
-};
-
-/** Client-side cron syntax check (UX only) — same croner engine as the
- *  server's `trigger-cron` lint (packages/flows/studio/validate-flow.ts), which
- *  remains authoritative on save. Empty/blank counts as invalid (nothing to
- *  add yet), not a thrown error. */
-export function isValidCronSchedule(schedule: string): boolean {
-  if (!schedule.trim()) return false;
-  try {
-    new Cron(schedule, { paused: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Inputs FlowHeader's per-kind trigger fields collect, fed to
- *  `buildTriggerDeclaration`. */
-export type TriggerBuilderFields = {
-  targetId: string;
-  /** cron only. */
-  schedule?: string;
-  /** cron only; default `forbid` when omitted. */
-  concurrency?: 'allow' | 'forbid';
-  /** webhook-family only (webhook / pr-merged / issue-raised). */
-  webhookId?: string;
-  webhookProvider?: 'github' | 'gitea' | 'gitlab';
-  webhookEvents?: Array<WebhookEventName>;
-  webhookSecretEnv?: string;
-  /** webhook-family only — comma-separated `owner/repo` list, split here. */
-  webhookSources?: string;
-  /** agent-complete only: the source agent slug whose completion fires this trigger. */
-  agentSlug?: string;
-};
-
-/**
- * Build a `FlowTrigger` declaration from FlowHeader's kind selector + its
- * per-kind fields. Pure — no DOM — so it's unit-testable without mounting the
- * component (studio-client.test.ts). Returns `null` when the kind's required
- * fields are incomplete; FlowHeader keeps "+ add" disabled in that case, but
- * this re-validates rather than trusting the caller.
- *
- * The target is always `{kind:'flow', ref: fields.targetId}` for every kind —
- * agent targets are not authorable yet (R4-09; the request shape is schema-
- * ready per D-23, just not reachable from this UI).
- */
-export function buildTriggerDeclaration(
-  kind: ShippedTriggerKind,
-  fields: TriggerBuilderFields,
-): FlowTrigger | null {
-  if (!fields.targetId) return null;
-  const target: TriggerTarget = { kind: 'flow', ref: fields.targetId };
-  if (kind === 'cron') {
-    const schedule = fields.schedule?.trim();
-    if (!schedule) return null;
-    return { on: kind, target, schedule, concurrency: fields.concurrency ?? 'forbid' };
-  }
-  // zyc review finding 1: `pr-merged` / `issue-raised` reuse the SAME
-  // `webhook:` config block `on: webhook` does (WEBHOOK_FAMILY_TRIGGER_KINDS
-  // above) — before this fix only `kind === 'webhook'` reached this branch,
-  // so a pr-merged/issue-raised trigger fell through to the generic
-  // `{on, target}` fallback below with NO webhook block: authorable in the
-  // UI, but packages/flows/bridge-hooks.ts's `findWebhookTrigger` can only resolve a
-  // delivery by scanning for `trigger.webhook.id === hookId` — a row with no
-  // webhook block can never be addressed by any hook URL, permanently dead.
-  if (WEBHOOK_FAMILY_TRIGGER_KINDS.includes(kind)) {
-    const sources = (fields.webhookSources ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-    const events = fields.webhookEvents ?? [];
-    if (!fields.webhookId || !fields.webhookProvider || !fields.webhookSecretEnv) return null;
-    if (sources.length === 0 || events.length === 0) return null;
-    return {
-      on: kind,
-      target,
-      webhook: {
-        id: fields.webhookId,
-        provider: fields.webhookProvider,
-        events,
-        secretEnv: fields.webhookSecretEnv,
-        sources,
-      },
-    };
-  }
-  if (kind === 'agent-complete') {
-    const agent = fields.agentSlug?.trim();
-    if (!agent) return null;
-    return { on: kind, target, agent };
-  }
-  return { on: kind, target };
-}
-
-/**
- * zyc review finding 2 (guard-asymmetry): whether `existing` already
- * declares the SAME trigger identity as `(kind, targetRef[, forAgent])`.
- * FlowHeader's add-dedup and its target-flow dropdown filter both need this
- * "already declared" test and had drifted to two independently-written
- * (on,target)-only comparisons — silently excluding a valid SECOND
- * `agent-complete` row aimed at the same target flow with a DIFFERENT
- * source agent (the server has always supported this:
- * `packages/flows/flow-trigger.ts`'s `fireAgentCompleteTriggers` matches each
- * row independently by `trigger.agent === completedAgentSlug`, so two rows
- * differing only in `agent` are two genuinely distinct, both-real triggers).
- * A single shared definition here means both call sites can never drift
- * apart again.
- *
- * Every OTHER kind stays (on,target)-only: their dispatch never
- * differentiates a second identity (a second `flow-complete`/`cron`/
- * `webhook`/… row at the same target IS a real duplicate), so widening the
- * compare for them would silently allow one through.
- */
-export function isSameTriggerIdentity(
-  existing: Pick<FlowTrigger, 'on' | 'target' | 'agent'>,
-  kind: string,
-  targetRef: string,
-  forAgent: string,
-): boolean {
-  if (existing.on !== kind || existing.target.ref !== targetRef) return false;
-  if (kind === 'agent-complete') return (existing.agent ?? '') === forAgent;
-  return true;
-}
 
 /** Stage C — per-flow kickoff kind; drives which launch surface the UI renders. */
 export type FlowKickoff = {
@@ -697,9 +470,6 @@ export type KbDetail = {
   kb: Kb;
   graph: KbGraph;
   health: KbHealth;
-  /** W7-B2 (knowledge-29): pinned guidance notes awaiting an ingest pass —
-   *  file names under the KB's own `_guidance/`. Optional pre-W7. */
-  guidance?: Array<{ file: string; at: string }>;
 };
 
 export type CatalogItem = {
@@ -720,15 +490,6 @@ export type Catalog = {
   hooks?: CatalogItem[];
   artifacts?: CatalogItem[];
   models?: CatalogItem[];
-  sdks?: CatalogItem[];
-};
-
-export type PhaseLogLine = {
-  at: string;
-  kind: 'info' | 'tool' | 'cost' | 'stderr' | 'retry' | 'reasoning';
-  text: string;
-  /** Expandable detail (M3): reasoning text, tool inputs, error reason, raw metadata. */
-  detail?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -807,21 +568,6 @@ export async function fetchRuns(flowId?: string): Promise<Run[]> {
   return (body.runs ?? []).map(parseRun);
 }
 
-/** Stage C — a decomposed, not-yet-running initiative the develop flow can launch. */
-export type PlannedInitiative = {
-  initiativeId: string;
-  project: string | null;
-  title: string;
-  ready: boolean;
-  blockedBy: string[];
-};
-
-/** Fetch the develop-able (planned) initiatives for the initiative-select kickoff. */
-export async function fetchPlannedInitiatives(): Promise<PlannedInitiative[]> {
-  const body = await studioRead<{ planned?: PlannedInitiative[] }>('/api/runs/planned');
-  return body.planned ?? [];
-}
-
 /**
  * W7-FIX-A3 (round-2 finding 2) — a run lookup with the bridge's PER-RUN
  * existence fact attached. `run: null` says the queue knows no such run;
@@ -855,19 +601,15 @@ export async function fetchRun(id: string): Promise<Run | null> {
 export async function fetchPhaseLog(
   runId: string,
   nodeId: string,
-  stderr?: boolean,
   wiId?: string,
-): Promise<PhaseLogLine[]> {
-  const params = new URLSearchParams();
-  if (stderr) params.set('stderr', '1');
-  if (wiId) params.set('wiId', wiId); // per-WI scoping (#11)
-  const qs = params.toString() ? `?${params.toString()}` : '';
+): Promise<RunLogLine[]> {
+  const qs = wiId ? `?wiId=${encodeURIComponent(wiId)}` : ''; // per-WI scoping (#11)
   // 404 = "no events.jsonl for run" (a planned run that hasn't started) — an
   // honest empty log; every other failure throws.
-  const body = await studioReadOr404<{ lines?: PhaseLogLine[] }>(
+  const body = await studioReadOr404<{ lines?: EventLogEntry[] }>(
     `/api/runs/${encodeURIComponent(runId)}/phases/${encodeURIComponent(nodeId)}/log${qs}`,
   );
-  return body?.lines ?? [];
+  return (body?.lines ?? []).map(deriveLogLine);
 }
 
 /**
@@ -915,7 +657,7 @@ export function parseRun(raw: unknown): Run {
     ...(r.reflectionLostNote !== undefined ? { reflectionLostNote: r.reflectionLostNote } : {}),
     // W6-SW-3 (sweep C8#1): declared-data-fails-open guard, same pattern as
     // trigger/reflectionLost above — project is parsed and served, must not
-    // be silently dropped here (GateBar depends on it reaching the client).
+    // be silently dropped here (the run page's project link depends on it).
     ...(r.project !== undefined ? { project: r.project } : {}),
     // W7-B7 / forge-8vfn.8.1.23: same guard — prUrl feeds the PR link, reviewRound data-review-round.
     ...(r.prUrl !== undefined ? { prUrl: r.prUrl } : {}),
@@ -1024,24 +766,6 @@ export function deriveKbBandOptions(
   if (kind !== 'flow') return null;
   const bound = flows.find((f) => f.id === ref);
   return bound?.bands ?? [];
-}
-
-/**
- * R6-01 WI-4 — fetch every standing trigger declared across the whole flow
- * roster (`GET /api/triggers`, a pure read).
- *
- * Shares this module's read convention exactly like `fetchStudioFlows`/
- * `fetchStudioProjects` (W7-A1): a bridge that is unreachable or refuses
- * THROWS `BridgeReadError` — a caller's `Promise.all` rejects and renders the
- * shared failure state rather than a false empty roster.
- *
- * The rows are validated at this boundary (`parseStandingTriggers`) rather
- * than cast, because they are rendered inside the agent page's React tree —
- * an unvalidated malformed row would throw during render.
- */
-export async function fetchStandingTriggers(): Promise<StandingTrigger[]> {
-  const body = await studioRead<{ triggers?: unknown }>('/api/triggers');
-  return parseStandingTriggers(body.triggers);
 }
 
 /**
@@ -1165,23 +889,6 @@ export async function fetchKbNode(id: string, nodeId: string): Promise<KbNodeArt
   return body?.node ?? null;
 }
 
-/** R6-08 WI-2 — one real `reflect.kb-ingest` event, read-only. */
-export type KbIngestEvent = {
-  kb: string;
-  freshThemes: number;
-  impl: string;
-  cycleId: string;
-};
-
-/** Fetch a KB's read-only ingest-activity feed (R6-08 WI-2). GET-only — this
- *  never triggers an ingest; it only lists past `reflect.kb-ingest` events. */
-export async function fetchKbIngestActivity(id: string): Promise<KbIngestEvent[]> {
-  const body = await studioRead<{ events?: KbIngestEvent[] }>(
-    `/api/studio/kbs/${encodeURIComponent(id)}/ingest-activity`,
-  );
-  return body.events ?? [];
-}
-
 /** Fetch the studio catalog. */
 export async function fetchStudioCatalog(): Promise<Catalog> {
   const body = await studioRead<{ catalog?: Catalog }>('/api/studio/catalog');
@@ -1231,39 +938,10 @@ export async function createSkill(
   return { ok: r.ok, id: typeof r.data?.id === 'string' ? r.data.id : undefined, error: r.error };
 }
 
-/** Reattach discovery for a KB's most recent `op:'consolidate'` run (W6-B14):
- *  `GET /api/studio/kbs/:id/consolidate/active`. A consolidate runId is
- *  minted server-side (`\`${kbId}-consolidate-<stamp>\``) and its terminal
- *  state already lives on disk (`_logs/_brainfix-<runId>/events.jsonl`,
- *  `readBrainFixState` — the SAME reader {@link getAgentFixStatus}'s route
- *  uses); this is the one piece that was missing: a way to REDISCOVER that
- *  runId after a client forgot it (nav-away, reload). `runId: null` means
- *  this kb has never consolidated. The returned `state`/`cleared` are the
- *  SAME shape `getAgentFixStatus` returns, so the caller feeds this
- *  straight into {@link pollAgentFix} to resume live polling. */
-export async function fetchActiveOrLatestConsolidate(
-  kbId: string,
-): Promise<{ ok: boolean; runId: string | null; state: AgentFixStatus['state'] | null; cleared: boolean; error?: string }> {
-  const r = await studioGet<{ ok?: boolean; runId?: string | null; state?: AgentFixStatus['state'] | null; cleared?: boolean }>(
-    `/api/studio/kbs/${encodeURIComponent(kbId)}/consolidate/active`,
-  );
-  if (!r.ok) return { ok: false, runId: null, state: null, cleared: false, error: r.error };
-  return {
-    ok: r.data.ok !== false,
-    runId: r.data.runId ?? null,
-    state: r.data.state ?? null,
-    cleared: r.data.cleared === true,
-  };
-}
-
-/** Run a manual brain-maintenance op on a KB (K3): 'lint', 'index', or
- *  'consolidate' (R1-06 WI-3 — drains the FULL agent-tier finding set as one
- *  async session; dispatched the same way as 'index'/'lint', but its `data`
- *  carries a `runId` pollable via the existing `getAgentFixStatus` helper
- *  below, which already targets the shared GET .../fix-agent/:runId route). */
+/** Run the KB's one manual, spawn-free maintenance op (K3): rebuild its index. */
 export async function runKbMaintenance(
   id: string,
-  op: 'lint' | 'index' | 'consolidate',
+  op: 'index',
 ): Promise<{ ok: boolean; error?: string; data?: Record<string, unknown> }> {
   const r = await studioPost(`/api/studio/kbs/${encodeURIComponent(id)}/maintenance`, { op });
   return { ok: r.ok, error: r.error, data: r.data };
@@ -1456,7 +1134,7 @@ export async function cancelKbDrain(id: string): Promise<{ ok: boolean; error?: 
 /** W7-B2 (knowledge-05): the per-KB active-job fact the action group gates
  *  on — the SAME derivation every mutating KB route 409s with. Status-shaped
  *  (never throws): a failed read is `{ok:false, job:null, error}`. */
-export type KbActiveJob = { kind: 'drain' | 'consolidate'; runId: string } | null;
+export type KbActiveJob = { kind: 'drain'; runId: string } | null;
 
 export async function fetchKbActiveJob(id: string): Promise<{ ok: boolean; job: KbActiveJob; reason?: string; error?: string }> {
   const r = await studioGet<{ job: KbActiveJob; reason?: string }>(`/api/studio/kbs/${encodeURIComponent(id)}/active-job`);
@@ -1464,10 +1142,10 @@ export async function fetchKbActiveJob(id: string): Promise<{ ok: boolean; job: 
   return { ok: true, job: r.data.job ?? null, reason: r.data.reason };
 }
 
-/** W7-B2 (knowledge-20): every drain / consolidate / kb-cleanup run recorded
+/** W7-B2 (knowledge-20): every drain and kb-cleanup run recorded
  *  for one KB — the RecentRuns widget's data source. */
 export type KbRunRow = {
-  kind: 'drain' | 'consolidate' | 'cleanup';
+  kind: 'drain' | 'cleanup';
   id: string;
   when: string;
   status: string;
@@ -1500,36 +1178,26 @@ export function parseRunInputs(text: string): Record<string, string> {
   return out;
 }
 
-/** One agent-kickoff upload, base64-encoded (R6-04-F2 WI-1 wire shape:
- *  `POST /api/agents/:slug/run`'s `materials` field — `filename` +
- *  `contentBase64`; the kind is always derived server-side, never
- *  client-supplied). */
-export type MaterialUpload = { filename: string; contentBase64: string };
-
 /** Dispatch a non-interactive roster agent standalone (R2-01-F3). Returns the
  *  runId whose events/cost land under `_logs/<runId>/` — poll via
  *  {@link getAgentRunStatus}.
  *
- *  `costCeilingUsd` and `materials` (R6-04 WI-2/WI-1) are optional,
- *  additive fields on the same route — the caller (RunPanel.tsx) is
- *  responsible for having already gated them client-side via
- *  `resolveCostCeilingForDispatch` / `validateMaterialsClientSide`
- *  (./run-panel-view.ts); this function does not re-derive either — the
- *  SERVER remains the authority and re-validates both regardless. */
+ *  `costCeilingUsd` (R6-04 WI-2) is optional — the caller (RunPanel.tsx) is
+ *  responsible for having already gated it client-side via
+ *  `resolveCostCeilingForDispatch` (./run-panel-view.ts); the SERVER remains
+ *  the authority and re-validates it regardless. */
 export async function dispatchAgentRun(
   slug: string,
   opts?: {
     project?: string;
     inputs?: Record<string, string>;
     costCeilingUsd?: number;
-    materials?: MaterialUpload[];
   },
 ): Promise<{ ok: boolean; error?: string; runId?: string }> {
   const r = await studioPost(`/api/agents/${encodeURIComponent(slug)}/run`, {
     ...(opts?.project ? { project: opts.project } : {}),
     ...(opts?.inputs ? { inputs: opts.inputs } : {}),
     ...(opts?.costCeilingUsd !== undefined ? { costCeilingUsd: opts.costCeilingUsd } : {}),
-    ...(opts?.materials && opts.materials.length > 0 ? { materials: opts.materials } : {}),
   });
   // W7-B4: a failed dispatch never hands back a runId to trust (see
   // dispatchKbDrain's identical guard).
@@ -1876,20 +1544,6 @@ export async function fetchRepoStatus(projectId: string): Promise<RepoStatus> {
   return readRepoStatus(await studioRead<Record<string, unknown>>(`/api/studio/projects/${encodeURIComponent(projectId)}/repo-status`));
 }
 
-/** Merge the accumulated forge-studio changes into the project's default branch + push. */
-export async function saveProjectRepo(
-  projectId: string,
-): Promise<{ ok: boolean; merged: boolean; pushed: boolean; detail: string; error?: string }> {
-  const r = await studioPost(`/api/studio/projects/${encodeURIComponent(projectId)}/save-repo`, {});
-  return {
-    ok: r.ok,
-    error: r.error,
-    merged: r.data?.merged === true,
-    pushed: r.data?.pushed === true,
-    detail: typeof r.data?.detail === 'string' ? r.data.detail : '',
-  };
-}
-
 // --- Stage D — preflight resolution -----------------------------------------
 
 /** Apply every deterministic AUTO-tier preflight fix, then return updated clauses. */
@@ -1934,26 +1588,6 @@ export async function preflightFixStatus(projectId: string, runId: string): Prom
 }
 
 /**
- * Pin a human guidance note to a KB.
- *
- * Posts to POST /api/studio/kbs/:id/guidance {text, targetNode?}.
- * On success, the guidance file is written under brain/<kb-id>/_guidance/
- * and will appear as an amber-diamond node in the KB graph on the next fetch.
- * brain-ingest consumes and deletes it on the next ingest pass.
- */
-export async function pinGuidance(
-  kbId: string,
-  text: string,
-  targetNode?: string,
-): Promise<{ ok: boolean; file?: string; error?: string }> {
-  const body: Record<string, unknown> = { text };
-  if (targetNode) body['targetNode'] = targetNode;
-  const r = await studioPost(`/api/studio/kbs/${encodeURIComponent(kbId)}/guidance`, body);
-  if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, file: typeof r.data?.file === 'string' ? (r.data.file as string) : undefined };
-}
-
-/**
  * Resolve which KB owns a given node id.
  * Calls GET /api/studio/kbs/resolve-node/:nodeId → { kbId: string }.
  * Returns null if the node is not found or the bridge is offline.
@@ -1985,83 +1619,9 @@ export async function createKb(body: {
   };
 }
 
-/** R4-19-F2: start a kb-cleanup session for KB `id` (`POST .../kbs/:id/
- *  cleanup/start`, apps/forge/ui-bridge.ts). Returns BOTH `sessionId` AND `project`
- *  on success — a non-project-bound KB anchors its session under a
- *  server-minted `.kb-<id>` scratch project (the route's
- *  KB_SEEDING_ANCHOR_PREFIX carve-out), never the KB's own `id`. A caller
- *  that builds the session-page URL from `id` instead of the `project` this
- *  route hands back would navigate every non-project-bound KB's cleanup
- *  session straight to a 404. */
-export async function startKbCleanup(
-  id: string,
-  /** W6-B6 (SPEC §5) — an operator-chosen kickoff
-   *  model tier, validated server-side against brain-maintenance's own
-   *  SKILL.md-declared envelope (`resolveKickoffModelTier`). Omit for the
-   *  spec's spawn-default tier. */
-  modelTier?: string,
-): Promise<{ ok: true; sessionId: string; project: string } | { ok: false; error: string }> {
-  const r = await studioPost(`/api/studio/kbs/${encodeURIComponent(id)}/cleanup/start`, {
-    ...(modelTier ? { modelTier } : {}),
-  });
-  if (!r.ok) return { ok: false, error: r.error ?? 'failed to start kb-cleanup session' };
-  const sessionId = r.data?.sessionId;
-  const project = r.data?.project;
-  if (typeof sessionId !== 'string' || typeof project !== 'string') {
-    return { ok: false, error: 'malformed kb-cleanup start response: missing sessionId/project' };
-  }
-  return { ok: true, sessionId, project };
-}
-
-/** Delete a knowledge base (removes its brain/<id>/ dir). The forge-owned core
- *  brains (cycles, forge-dev) are server-guarded against deletion. */
-export async function deleteKb(id: string): Promise<{ ok: boolean; error?: string }> {
-  try {
-    const res = await bridgeFetch(`/api/studio/kbs/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: { 'x-forge-csrf': '1' },
-    });
-    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-    if (!res.ok) return { ok: false, error: data.error ?? `HTTP ${res.status}` };
-    return { ok: data.ok !== false };
-  } catch (err) {
-    return { ok: false, error: String(err) };
-  }
-}
-
 // ---------------------------------------------------------------------------
-// materials + instructions-draft (R2-09 D1/D8/D9)
+// instructions-draft (R2-09 D8/D9)
 // ---------------------------------------------------------------------------
-
-// The closed, frozen materials vocabulary (R2-09 D1-D4) — moved to
-// @forge/contracts (forge-ni3): studio may import only @forge/contracts, so
-// this is that ONE definition, re-exported here so this file's existing
-// consumers (agent-builder-view.ts et al.) need no change.
-export { MATERIAL_KINDS, type MaterialKind };
-
-/**
- * Parse a raw `materials` field (server AgentDefinition.materials shape,
- * packages/agents/studio/materials.ts) client-side. Mirrors the server parser's
- * D1/D2 semantics exactly: an array of strings — including `[]` — parses
- * as-is (D2: declared-empty is a real, meaningful value, distinct from
- * absence); `undefined`/`null` (the field genuinely absent) parses to
- * `undefined`; any other shape — a non-array, or an array containing a
- * non-string entry — is a parse FAILURE and also returns `undefined`.
- *
- * That last case is deliberately NOT the same `undefined` as "absent" from a
- * caller's perspective in one sense (both collapse to the same return value
- * here, matching `parseCapability`'s "malformed degrades to absent, never
- * throws" convention) but it must never be upgraded into a fabricated `[]` —
- * a prior finding in this campaign was exactly a client turning a malformed/
- * missing field into an invented default, destroying the guarantee D2 gives
- * "declared-empty" its meaning. Never coerces a partial list.
- */
-export function parseMaterials(raw: unknown): string[] | undefined {
-  if (raw === undefined || raw === null) return undefined;
-  if (!Array.isArray(raw)) return undefined;
-  if (!raw.every((v) => typeof v === 'string')) return undefined;
-  return raw as string[];
-}
 
 /** Self-describing manifest of what an instructions draft was composed from
  *  (packages/library/studio/instructions-draft.ts `InstructionsDraftDerivation`,
@@ -2103,8 +1663,7 @@ export type InstructionsDraftResult =
  * InstructionsDraftDerivation` — the SHAPE was never checked, so
  * `derivation: 42` or `{}` sailed through as a "valid" derivation. Fixed by
  * shape-validating: `derivation` must be a plain object carrying a `sources`
- * ARRAY. A malformed `derivation` is now a parse FAILURE, matching
- * `parseMaterials`'s "never fabricate a substitute value" convention — a
+ * ARRAY. A malformed `derivation` is now a parse FAILURE — a
  * prior defect in this campaign turned a missing/malformed declared field
  * into an invented default, destroying the exact guarantee the field's
  * presence was supposed to provide. This function does the same for

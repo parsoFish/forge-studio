@@ -78,7 +78,7 @@ test('resolveDispatchableAgent: a non-interactive runnable agent resolves', () =
 // `POST /api/agents/contract-check/run` reached `runAgent` and bare-spawned a
 // band-guard def, bypassing the band pipeline its own SKILL.md declares
 // (composition.guards: onboard-preflight/wi-contract/reflection-close) — the
-// WI validation / decompose checkpointing / retention that pipeline provides
+// WI validation / decompose checkpointing / brain lint that pipeline provides
 // never runs. Driven over the REAL roster, like the file's other pins.
 // ---------------------------------------------------------------------------
 
@@ -239,11 +239,11 @@ test('COMPLEMENT PIN: over the REAL, live-loaded roster, resolveDispatchableAgen
   //
   // W6-CR-3 had added exactly one: `community-refresh`, the only interactive
   // session-kind agent that declared `library: true` (every other one —
-  // creation-agent / brain-maintenance / demo-builder / instructions-creator /
+  // creation-agent / demo-builder / instructions-creator /
   // project-brain-builder — declares `library: false` and so never enters
   // `listAgentDefinitions`'s roster at all). W8-B5b retired that session kind:
   // its work is now done by a deterministic, LLM-free refresh
-  // (`forge community refresh` / `POST /api/studio/community/refresh`) that is
+  // (`POST /api/studio/community/refresh`) that is
   // not an agent and has no roster entry. With it gone, the roster's
   // interactive membership is empty again.
   //

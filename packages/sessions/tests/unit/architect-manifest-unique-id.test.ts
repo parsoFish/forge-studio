@@ -2,7 +2,7 @@
  * Bead forge-8vfn.30.5 — an initiative id already present in the queue
  * (any state dir) must never be re-minted. A real run minted
  * `INIT-2026-10-05-coupling-sort-flag` while an earlier run's manifest of the
- * same id sat in `_queue/done/`; verify-cycle then accepted the OLD manifest as
+ * same id sat in `_queue/done/`; the verify harness (since deleted) then accepted the OLD manifest as
  * "reached merge". The mint now uniquifies (`-2`, `-3` …) rather than refusing,
  * because a refusal would fail an unattended architect run.
  */

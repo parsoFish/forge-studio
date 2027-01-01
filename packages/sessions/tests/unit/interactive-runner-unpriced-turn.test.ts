@@ -12,7 +12,7 @@
  * TOKENS, NOT DOLLARS, AND THAT IS THE RULING NOT A SHORTCUT. `total_cost_usd`
  * reaches us only on the SDK's terminal `result`, which this turn never emits,
  * and forge deliberately has no pricing table to convert tokens with
- * (`ralph/claude-agent.ts:136`, `_adapters/gemini/index.ts:212`). 849 refused
+ * (`ralph/claude-agent.ts:136`). 849 refused
  * to add one: a ceiling compared against a figure we derived ourselves fails in
  * the direction that LOOKS safe. So the row carries what was observed and omits
  * `cost_usd` entirely — absent, never zeroed — which is why the last assertion

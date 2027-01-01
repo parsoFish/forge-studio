@@ -54,7 +54,6 @@ function studioAgent(slug: string, surface: string): string {
 name: ${slug}
 description: fixture agent for the SEC-07 project-identity route test
 purpose: exercise the dispatch route
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: ${surface}
 composition:
@@ -63,7 +62,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 allowed-tools: [Read]

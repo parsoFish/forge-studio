@@ -15,37 +15,30 @@
  * contract other initiatives depend on.
  *
  * R6-04 WI-3 expands this panel IN PLACE: a project picker (was free text,
- * now a real `<select>` driven by the `projects` prop), a materials-attach
- * section driven by the agent's declared kinds, an editable cost-ceiling
+ * now a real `<select>` driven by the `projects` prop), an editable cost-ceiling
  * input (disabled + explained when the agent's loop strategy can't enforce
  * one — `costCeilingEnforceable`, packages/agents/studio/derive.ts), and ONE
  * Run affordance for every agent shape: dispatch for a non-interactive
  * agent, or a real session-entry link (or an explicit no-entry-point state,
  * never a fabricated href) for an interactive one.
  *
- * R6-01 WI-4 adds one more read-only block to the SAME panel: the standing
- * triggers that already target this agent (`StandingTriggers.tsx`, fed by the
- * parent page's `GET /api/triggers` fetch) — provenance an operator needs
- * before deciding whether to dispatch by hand.
- *
- * The client-side materials/cost-ceiling gates
- * (`../../../lib/run-panel-view.ts`) are a CONVENIENCE MIRROR of the
- * server's own checks (apps/forge/ui-bridge.ts) — the server remains the
- * authority and re-validates both regardless of what this component does.
+ * The client-side cost-ceiling gate (`../../../lib/run-panel-view.ts`) is a
+ * CONVENIENCE MIRROR of the server's own check — the server remains the
+ * authority and re-validates it regardless of what this component does.
  *
  * KNOWN GAP (documented, not closed here): this file cannot be exercised by
- * a simulated click/file-select/change event — no jsdom or
+ * a simulated click/change event — no jsdom or
  * `@testing-library/react` is installed in this repo (see
  * `lib/run-panel-render.test.ts`'s header). The wiring below is therefore
  * verified by `tsc` + the pure-logic unit tests in `run-panel-view.test.ts`
  * only; a real-browser journey beat (a later work item) is what proves
  * clicking Run actually calls `dispatchAgentRun` with the chosen values.
  *
- * W6-B7 adds the shared `ActivityLog` bottom drawer, mounted once `runId` is
+ * The run's live `LiveLog` is mounted once `runId` is
  * set. `runId` doubles as the run's cycle id (`apps/forge/ui-bridge.ts` mints it
  * `_agent-<slug>-<stamp>` and logs straight into `_logs/<runId>/` — see the
  * `useCycleEvents` call site's own comment below), so no extra id derivation
- * is needed to wire the drawer's live event subscription.
+ * is needed to wire the log's live event subscription.
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -55,17 +48,14 @@ import {
   parseRunInputs,
   fetchLatestStandaloneRun,
   cancelAgentRun,
-  type MaterialUpload,
 } from '@/lib/studio-client';
 import { pollAgentRun, pollDisplayState, type PolledAgentRunStatus } from '@/lib/agent-dispatch';
 import {
-  validateMaterialsClientSide,
   resolveCostCeilingForDispatch,
   resolveCeilingFieldValue,
 } from '@/lib/run-panel-view';
-import { StandingTriggers } from './StandingTriggers';
-import type { StandingTrigger } from '@/lib/standing-triggers';
-import { ActivityLog } from '@/components/studio/ActivityLog';
+import { LiveLog } from '@/components/studio/LiveLog';
+import { activityEvents, deriveLogLine } from '@/lib/run-log-line';
 import { useCycleEvents } from '@/lib/use-cycle-events';
 import { disabledAttrs } from '@/lib/disabled-reason';
 import { deriveRunGating, runStateOf } from '@/lib/run-panel-gating';
@@ -74,12 +64,12 @@ import { deriveRunGating, runStateOf } from '@/lib/run-panel-gating';
 // It renders first in `.col-right` (app/agents/[id]/page.tsx) and sticks
 // there, so the one control this page exists for cannot be scrolled away
 // behind the YAML preview and the readiness list. Same idiom as the
-// GateBar's fixed verdict bar and DemoReviewSurface's sticky verdict form —
+// DemoReviewSurface's sticky verdict form —
 // the existing prior art for "a control that would otherwise sit arbitrarily
 // far down normal flow", not a new pattern.
 //
 // W8-F4 (ON-8, hostile re-verification): the panel grows (project picker,
-// ceiling, materials, standing triggers, a live run's log) — putting the
+// ceiling, a live run's log) — putting the
 // scroll bound on this ROOT (the previous shape of this constant) meant the
 // dispatch control rendered INSIDE the panel's own scroll region, reachable
 // only by scrolling past four form blocks first. A `paddingTop: 4000`
@@ -119,7 +109,7 @@ const RUN_PANEL_STYLE: CSSProperties = {
 };
 
 /** The panel's ONE scroll region — every block that can grow (the form, the
- *  live run log, standing triggers) renders inside this, never the dispatch
+ *  live run log) renders inside this, never the dispatch
  *  controls. Owns the padding `RUN_PANEL_STYLE` gave up (the root is now a
  *  pure layout box). See `RUN_PANEL_STYLE`'s comment for why this split
  *  exists. */
@@ -156,10 +146,6 @@ type Props = {
   /** The real managed-project list (GET /api/studio/projects), never a
    *  hardcoded set — drives the project `<select>`. */
   projects: Project[];
-  /** This agent's declared upload kinds (capability.materials /
-   *  AgentDefinition.materials, R2-09 D1-D4) — the materials-attach section
-   *  offers exactly these, never the full MATERIAL_KINDS vocabulary. */
-  declaredMaterialKinds: string[];
   /** GET /api/studio/agents' top-level `defaultCostCeilingUsd` sibling
    *  field (run-level policy, never a literal in this component). Seeds the
    *  editable ceiling input's initial value. */
@@ -183,16 +169,6 @@ type Props = {
    *  `blockedMessage` — rendered as links to `/connections/<id>` so the
    *  operator can go fix them, instead of hunting for the route by hand. */
   unreadyConnectionIds?: string[];
-  /** R6-01 WI-4: the FULL unfiltered `GET /api/triggers` roster, fetched by
-   *  the parent page and threaded down whole — filtering to this agent
-   *  happens in `StandingTriggers` itself, never at a call site.
-   *
-   *  Optional because the pinned `lib/run-panel-render.test.ts` constructs
-   *  this component without it; absent renders the honest empty state rather
-   *  than throwing. The real caller (app/agents/[id]/page.tsx) ALWAYS passes
-   *  it — an absent prop here would silently understate an agent's wiring,
-   *  so it must not become a normal way to mount this panel. */
-  standingTriggers?: StandingTrigger[];
   /** Ruling 401 (M6) — called with the minted run id the moment a standalone
    *  dispatch RESOLVES, so the parent page can re-read the agent's own run
    *  history. Measured on story S5 beat 12 (`data-ledger-count: expected "1",
@@ -202,9 +178,9 @@ type Props = {
    *  change the slug.
    *
    *  The row is already on disk when this fires — `packages/agents/
-   *  bridge-agents-slug.ts:466-479` emits `agent-run.dispatched` through the
-   *  synchronous `appendFileSync` in `packages/kernel/logging.ts:164` BEFORE
-   *  the response at `:543` hands back the runId — so the parent re-reads a
+   *  bridge-agents-slug.ts:285-298` emits `agent-run.dispatched` through the
+   *  synchronous `appendFileSync` in `packages/kernel/logging.ts:168` BEFORE
+   *  the response at `:309` hands back the runId — so the parent re-reads a
    *  row that exists rather than rendering an optimistic one. This panel
    *  never fabricates a row; it reports a fact and lets the page re-read.
    *
@@ -227,13 +203,11 @@ export function RunPanel({
   canRun,
   blockedMessage,
   projects,
-  declaredMaterialKinds,
   defaultCostCeilingUsd,
   costCeilingEnforceable,
   sessionEntryHref = null,
   standaloneBlockedReason = null,
   unreadyConnectionIds = [],
-  standingTriggers = [],
   onRunDispatched,
   onRunSettled,
 }: Props) {
@@ -253,8 +227,6 @@ export function RunPanel({
   // `resolveCostCeilingForDispatch`'s separate refusal to DISPATCH `0`).
   const [manualCostCeiling, setManualCostCeiling] = useState<number | undefined>(undefined);
   const costCeiling = resolveCeilingFieldValue(defaultCostCeilingUsd, manualCostCeiling);
-  const [materials, setMaterials] = useState<MaterialUpload[]>([]);
-  const [materialsError, setMaterialsError] = useState<string | null>(null);
   const [runId, setRunId] = useState<string | null>(null);
   // W7-D1: the ledger status a run id was REATTACHED from. Held so the panel
   // never has to GUESS a reattached run's state before the poll's first real
@@ -355,7 +327,7 @@ export function RunPanel({
   // W6-B7: `runId` (minted `_agent-<slug>-<stamp>` — `apps/forge/ui-bridge.ts`'s
   // `POST /api/agents/:slug/run`) IS the run's cycle id — `createLogger`
   // there writes straight to `_logs/<runId>/events.jsonl`, the exact path
-  // `GET /api/events/<cycleId>` reads. So the shared live drawer just
+  // `GET /api/events/<cycleId>` reads. So the live log just
   // subscribes to `runId` directly, no separate derivation needed. Called
   // unconditionally (hooks rule) with `''` before a run is dispatched — the
   // empty-cycleId fetch 404s and is caught silently (`use-cycle-events.ts`),
@@ -364,20 +336,12 @@ export function RunPanel({
   // dependency cleanly re-subscribes.
   const events = useCycleEvents(runId ?? '');
 
-  // R6-01 WI-4: what already starts this agent WITHOUT an operator is a fact
-  // about the agent, not about its dispatchability — so it renders on BOTH
-  // branches below, including the interactive early return. (`reflector`,
-  // the one agent a standing trigger targets today, declares `surface: both`
-  // → `interactive: false`, so it takes the main branch; an interactive agent
-  // must not lose the list to an early return regardless.)
-  const standingTriggersList = <StandingTriggers agentSlug={slug} triggers={standingTriggers} />;
-
   if (interactive) {
     return (
       // W8-F4 review round 1: this branch gets the SAME split as the
       // dispatchable one. It previously put its own primary control — the
       // "Go to session" link, this branch's entire reason to exist — inside
-      // the scroll region along with the standing-triggers list. Nothing was
+      // the scroll region. Nothing was
       // broken today (the link happens to render first), and that is exactly
       // the state the dispatchable branch was in before the block of content
       // above it grew. Gating one of two branches is this wave's most
@@ -385,7 +349,6 @@ export function RunPanel({
       <section data-component="run-panel" data-section="agent-run" data-run-dispatchable="false" style={RUN_PANEL_STYLE}>
         <div data-run-panel-body style={RUN_PANEL_BODY_STYLE}>
           <h3 style={{ margin: '0 0 6px', fontSize: 13 }}>Run</h3>
-          {standingTriggersList}
         </div>
         <div data-run-panel-actions style={RUN_PANEL_ACTIONS_STYLE}>
           {sessionEntryHref ? (
@@ -429,30 +392,6 @@ export function RunPanel({
     pollExhausted: status?.pollExhausted === true,
   });
 
-  const onMaterialsChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    setMaterialsError(null);
-    if (files.length === 0) {
-      setMaterials([]);
-      return;
-    }
-    const check = validateMaterialsClientSide(
-      files.map((f) => ({ filename: f.name, sizeBytes: f.size })),
-      declaredMaterialKinds,
-      slug,
-    );
-    if (!check.ok) {
-      setMaterials([]);
-      setMaterialsError(check.error);
-      return;
-    }
-    const encoded = await Promise.all(files.map(async (f) => ({
-      filename: f.name,
-      contentBase64: await fileToBase64(f),
-    })));
-    setMaterials(encoded);
-  };
-
   // W7-B5 (agents-30): cancel the live dispatched run — two-step confirm,
   // then POST /api/agents/runs/:runId/cancel and re-poll for the sticky
   // 'cancelled' terminal.
@@ -488,13 +427,11 @@ export function RunPanel({
         project?: string;
         inputs?: Record<string, string>;
         costCeilingUsd?: number;
-        materials?: MaterialUpload[];
       } = {};
       if (project.trim()) opts.project = project.trim();
       if (Object.keys(inputs).length > 0) opts.inputs = inputs;
       const ceilingForDispatch = resolveCostCeilingForDispatch(costCeiling, costCeilingEnforceable);
       if (ceilingForDispatch !== undefined) opts.costCeilingUsd = ceilingForDispatch;
-      if (materials.length > 0) opts.materials = materials;
       const r = await dispatchAgentRun(slug, Object.keys(opts).length ? opts : undefined);
       if (r.ok && r.runId) {
         setRunId(r.runId);
@@ -586,27 +523,6 @@ export function RunPanel({
           </div>
         </div>
 
-        <section
-          data-section="materials-attach"
-          data-materials-declared={declaredMaterialKinds.join(',')}
-          style={{ marginBottom: 8 }}
-        >
-          <label className="field-label" htmlFor="run-materials-input" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>
-            Attach materials{declaredMaterialKinds.length > 0 ? ` (${declaredMaterialKinds.join(', ')})` : ' (none declared)'}
-          </label>
-          <input
-            type="file"
-            id="run-materials-input"
-            data-run-materials-input
-            multiple
-            onChange={(e) => void onMaterialsChange(e)}
-            {...disabledAttrs(gating.formDisabledReason, 'Attach materials of the kinds this agent declares')}
-          />
-          {materialsError && (
-            <p className="save-hint save-hint-dirty" style={{ fontSize: 11, margin: '4px 0 0' }}>{materialsError}</p>
-          )}
-        </section>
-
         {runId && (
           <div style={{ marginTop: 8, fontSize: 12 }}>
             {/* W7-B5 (agents-26): the runId LINKS to its run page — it used to
@@ -655,18 +571,10 @@ export function RunPanel({
           </div>
         )}
 
-        {standingTriggersList}
-
-        {/* W6-B7: the shared live thinking/working drawer — mounted only once
-            a run actually exists (no cycle id to subscribe to before then). */}
+        {/* The live log — mounted only once a run actually exists (no cycle id
+            to subscribe to before then). */}
         {runId && (
-          <ActivityLog
-            label={`agent run · ${slug}`}
-            events={events}
-            phaseLabel={runState}
-            phaseActive={runState === 'running'}
-            costUsd={status?.costUsd}
-          />
+          <LiveLog label={`agent run · ${slug}`} lines={activityEvents(events).map(deriveLogLine)} costUsd={status?.costUsd} />
         )}
       </div>
 
@@ -732,16 +640,4 @@ export function RunPanel({
       </div>
     </section>
   );
-}
-
-/** Encode a browser `File` as base64 (the `POST /api/agents/:slug/run`
- *  `materials[].contentBase64` wire shape). Runs entirely client-side —
- *  never called during server rendering (only from the file-input's
- *  onChange handler above). */
-async function fileToBase64(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const bytes = new Uint8Array(buf);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary);
 }

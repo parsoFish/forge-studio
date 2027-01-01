@@ -5,7 +5,6 @@
 
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { createLogger, isSafeSegment, readHalt } from '@forge/kernel';
 import { getPaths, recover, type QueuePaths, type RecoveryResult } from './queue.ts';
@@ -13,9 +12,7 @@ import * as worktree from './worktree.ts';
 import { finalizeMergedReadyForReview } from './finalize-merged.ts';
 import { drainPendingFixWorkItems } from './drain-fix-loop.ts';
 import type { PhaseWiring } from './phase-wiring.ts';
-import { drainFlowRunRequests } from './flow-run-requests.ts';
-import { syncCronTriggers } from './cron-triggers.ts';
-import { notify, type NotifyConfig } from './notify.ts';
+import { emitOrchestratorEvent } from './orchestrator-event.ts';
 import { strandedFailureClassification } from './requeue-resume.ts';
 
 /**
@@ -65,58 +62,14 @@ export async function runDrainSweep(
   }
 }
 
-/**
- * Stage C flow-trigger sweep: dispatch any flow-run requests staged by an
- * `on: complete` trigger (repoint the source initiative at the target flow +
- * make it claimable). Best-effort — never throws out of the timer. No seed flow
- * declares an `on: complete` trigger today, so this is usually a no-op.
- */
-export function runFlowTriggerSweep(): void {
-  try {
-    const forgeRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-    for (const r of drainFlowRunRequests({ forgeRoot, notify: (m) => console.log(`[serve] ${m}`) })) {
-      if (r.status === 'dispatched') {
-        console.log(`[serve] flow-trigger dispatched ${r.target?.kind}:${r.target?.ref}${r.sourceInitiativeId ? ` on ${r.sourceInitiativeId}` : ' (originated)'}`);
-      } else if (r.status === 'error') {
-        console.error(`[serve] flow-trigger ${r.target?.kind}:${r.target?.ref} failed: ${r.detail}`);
-      }
-    }
-  } catch {
-    /* sweep is best-effort — never throw out of the timer */
-  }
-}
-
-/**
- * R2-04 (D-23): sync the scheduler's armed cron triggers against every
- * flow's declared `on: cron` set (stop what's no longer declared, arm what's
- * newly declared). Best-effort, mirroring the other sweeps — a broken flow or
- * an invalid schedule is reported inside `syncCronTriggers` via `notify` and
- * must never throw out of the startup path or the recover-timer tick. A fire
- * only ever stages a claimable flow-run request (never dispatches, never
- * spawns); `onFire` is the in-process nudge that re-runs the flow-trigger
- * drain sweep promptly instead of waiting for the next poll.
- */
-export function runCronSync(): void {
-  try {
-    const forgeRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-    syncCronTriggers({
-      forgeRoot,
-      notify: (m) => console.log(`[serve] ${m}`),
-      onFire: () => runFlowTriggerSweep(),
-    });
-  } catch {
-    /* sweep is best-effort — never throw out of setInterval or startup */
-  }
-}
-
-export async function runRecoverySweep(
-  cfg: { queueRoot: string; staleHeartbeatMs: number; notify: NotifyConfig; logsRoot?: string },
+export function runRecoverySweep(
+  cfg: { queueRoot: string; staleHeartbeatMs: number; logsRoot?: string },
   isLive: (filename: string) => boolean,
-): Promise<void> {
+): void {
   try {
     const paths = getPaths(cfg.queueRoot);
     const recoveries = recover({ paths, staleHeartbeatMs: cfg.staleHeartbeatMs, worktreeExists: worktree.exists, isLive });
-    for (const r of recoveries) await announceRecovery(r, paths, cfg.notify, recoveryLogsRoot(paths, cfg.logsRoot));
+    for (const r of recoveries) announceRecovery(r, paths, recoveryLogsRoot(paths, cfg.logsRoot));
   } catch {
     /* sweep is best-effort — never throw out of setInterval */
   }
@@ -133,7 +86,7 @@ export function recoveryLogsRoot(paths: QueuePaths, logsRoot: string | undefined
  * its own cycle log naming the reason, the operator-stop flag and the last cycle event, then the
  * `failure_classification` that strand stands for (forge-mfv5.1.54).
  */
-export async function announceRecovery(r: RecoveryResult, paths: QueuePaths, cfg: NotifyConfig, logsRoot: string): Promise<void> {
+export function announceRecovery(r: RecoveryResult, paths: QueuePaths, logsRoot: string): void {
   for (const c of r.classified) {
     const logId = c.cycleId !== null && isSafeSegment(c.cycleId) ? c.cycleId : c.initiativeId;
     if (!isSafeSegment(logId)) { console.error(`[serve] recovery.stranded-classified not logged: unsafe log id for ${c.filename}`); continue; }
@@ -144,9 +97,9 @@ export async function announceRecovery(r: RecoveryResult, paths: QueuePaths, cfg
     const cls = strandedFailureClassification({ reason: c.reason, stopFlag: c.stopFlag, resumeFrom: c.resumeFrom });
     if (cls) log.emit({ initiative_id: c.initiativeId, phase: 'orchestrator', skill: 'cycle', event_type: 'log', input_refs: [join(paths.failed, c.filename)], output_refs: [], message: 'failure_classification', metadata: { cycle_id: logId, ...cls, evidence_event_ids: [] } });
   }
-  const refused = r.reason === 'worktree-path-refused';
-  const title = refused ? `Refused ${r.recovered.length} manifest(s): worktree_path not the initiative's own` : `Parked ${r.recovered.length} stranded run(s) in failed/ — needs operator`;
-  await notify({ type: 'failed', title, body: `Reason: ${r.reason}. Items: ${r.recovered.join(', ')}.${refused ? '' : ' Resume or requeue from the initiative card; nothing was re-run or cleaned up.'}` }, cfg);
+  // A refused manifest is never classified, so its refusal is recorded here (one event each).
+  if (r.reason !== 'worktree-path-refused') return;
+  for (const f of r.recovered) emitOrchestratorEvent(logsRoot, f.replace(/\.md$/, ''), 'error', 'recovery.worktree-path-refused', { reason: "worktree_path is not the initiative's own", queue_state: 'failed', needs: 'operator' });
 }
 
 /** The last parseable event of a cycle log (a torn SIGKILL line is skipped), or null. */

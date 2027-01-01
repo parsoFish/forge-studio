@@ -35,7 +35,6 @@ import { libraryRoutes, type LibraryRouteContext } from '../../routes.ts';
 import { HOOK_TEST_FIRE_LOG_DIR } from '../../bridge-studio-hooks-test-fire.ts';
 import { fixtureAgentFacts } from '../test-fixtures/agent-fixture.ts';
 import { fixtureFlowSource } from '../test-fixtures/flow-fixture.ts';
-import { inertAuthoringSession } from '../test-fixtures/authoring-session-fixture.ts';
 
 let forgeRoot: string;
 let logsRoot: string;
@@ -47,9 +46,7 @@ before(() => {
   mkdirSync(logsRoot, { recursive: true });
   routes = libraryRoutes({
     agentFacts: fixtureAgentFacts(forgeRoot),
-    isSdkAvailable: () => false,
     flowSource: fixtureFlowSource,
-    authoringSession: inertAuthoringSession,
   });
 });
 

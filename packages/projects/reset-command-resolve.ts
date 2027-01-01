@@ -6,9 +6,9 @@
  * SCOPE (YAGNI, ROUND 2 cut): only `npm run <script>` / `npm <script>` in
  * `testProcess.local`/`.ci` (`cmd`/`fixCmd`) — the one shape every shipped
  * starter's testProcess carries — is checked, against `package.json`'s
- * `scripts`. A non-npm command, and `buildProcess`/`releaseProcess`, are
- * untouched today (no downgrade, no advisory) — no starter declares either
- * shape yet; extend here if one starts to.
+ * `scripts`. A non-npm command, and `releaseProcess`, are untouched today (no
+ * downgrade, no advisory) — no starter declares either shape yet; extend here
+ * if one starts to.
  *
  * `ContractSection`/`RawDriftRow` are imported TYPE-ONLY so this file and
  * `reset.ts` (which imports `resolveCommandRow` back) never form a runtime

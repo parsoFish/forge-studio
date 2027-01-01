@@ -9,7 +9,7 @@ import type { CleanupPlanAction } from '../../studio/session-transcript.ts';
 import { REAL_CLEANUP_PLAN_MD, REAL_DANGLING_TARGET_RELATIVE, REAL_FINDING_DANGLING, REAL_STATUS, type RealFinding, makeTmpDir, parseManifest } from './test-fixtures/transcript-test-helpers.ts';
 
 // ===========================================================================
-// R4-19-F2 — deriveSessionArtifact — cleanup-plan (brain-maintenance's
+// R4-19-F2 — deriveSessionArtifact — cleanup-plan (the
 // KB-cleanup session). RED at branch base: 'cleanup-plan' is not yet a member
 // of SESSION_ARTIFACT_KINDS at all, so every test below currently throws
 // inside deriveSessionArtifact's own `state === undefined` gate before ever
@@ -35,8 +35,7 @@ import { REAL_CLEANUP_PLAN_MD, REAL_DANGLING_TARGET_RELATIVE, REAL_FINDING_DANGL
 
 
 
-// The exact byte form skills/brain-maintenance/SKILL.md's output-contract
-// section mandates verbatim: `- [<kind>] <theme-file-path> — <one-sentence
+// The exact byte form of a cleanup-plan action line: `- [<kind>] <theme-file-path> — <one-sentence
 // proposal>` (an em dash, "—", not a hyphen).
 const PLAN_TWO_ACTIONS = [
   '# Cleanup plan',
@@ -48,7 +47,7 @@ const PLAN_TWO_ACTIONS = [
   '',
 ].join('\n');
 
-describe('deriveSessionArtifact — cleanup-plan (R4-19-F2, brain-maintenance KB-cleanup session)', () => {
+describe('deriveSessionArtifact — cleanup-plan (R4-19-F2, the KB-cleanup session)', () => {
   // Kills: a renderer that ignores the plan file entirely and returns
   // actions:[]; a renderer that mis-splits the `[<kind>] <target> — <proposal>`
   // line shape (e.g. swaps kind/target, or includes the leading "- " marker

@@ -9,28 +9,6 @@
  * this initiative.
  */
 
-import { MATERIAL_KINDS } from './studio-client';
-
-// ---------------------------------------------------------------------------
-// Materials — MATERIAL_KINDS-ordered toggle (C4)
-// ---------------------------------------------------------------------------
-
-/**
- * Toggle `kind` in `list`, returning a NEW array ordered by MATERIAL_KINDS'
- * canonical order — never click order — so the YAML preview and the saved
- * file are stable regardless of which toggle the operator clicked first.
- *
- * Fail-closed (mirrors packages/agents/studio/materials.ts's gate): a `kind`
- * outside the closed vocabulary is a no-op, never an append — there is no
- * "unknown kind ⇒ append anyway" arm.
- */
-export function toggleMaterial(list: readonly string[], kind: string): string[] {
-  const vocabulary: readonly string[] = MATERIAL_KINDS;
-  if (!vocabulary.includes(kind)) return [...list];
-  const next = list.includes(kind) ? list.filter((k) => k !== kind) : [...list, kind];
-  return vocabulary.filter((k) => next.includes(k));
-}
-
 // ---------------------------------------------------------------------------
 // Instructions draft lifecycle (C3, D9: never auto-saved)
 // ---------------------------------------------------------------------------
@@ -108,48 +86,4 @@ export function catalogAddTarget(kind: string): string | null {
 export function addChip(ids: readonly string[], id: string): string[] {
   if (ids.includes(id)) return [...ids];
   return [...ids, id];
-}
-
-// ---------------------------------------------------------------------------
-// YAML preview line builder (C5) — hooks + materials rows, declared-empty
-// visibility
-// ---------------------------------------------------------------------------
-
-export type YamlPreviewComposition = {
-  skills: readonly string[];
-  tools: readonly string[];
-  mcps: readonly string[];
-  guards: readonly string[];
-  hooks: readonly string[];
-};
-
-export type YamlPreviewInput = {
-  composition: YamlPreviewComposition;
-  materials: readonly string[];
-};
-
-/** One `key: […]` section: `key: []` inline when empty (declared-empty must
- *  be VISIBLE, never an omitted row), else `key:` followed by `  - item`
- *  lines. */
-function yamlListLines(key: string, items: readonly string[]): string[] {
-  if (items.length === 0) return [`${key}: []`];
-  return [`${key}:`, ...items.map((item) => `  - ${item}`)];
-}
-
-/**
- * Build the plain-text preview lines for an agent's composition + materials.
- * Includes `hooks` (bound and saved, but historically missing from the
- * rendered preview — a real fidelity gap) and `materials` (new, R2-09) rows
- * alongside the pre-existing skills/tools/mcps/guards rows. `materials: []`
- * renders an explicit empty list, never an omitted row.
- */
-export function buildYamlPreviewLines(input: YamlPreviewInput): string[] {
-  return [
-    ...yamlListLines('skills', input.composition.skills),
-    ...yamlListLines('tools', input.composition.tools),
-    ...yamlListLines('mcps', input.composition.mcps),
-    ...yamlListLines('guards', input.composition.guards),
-    ...yamlListLines('hooks', input.composition.hooks),
-    ...yamlListLines('materials', input.materials),
-  ];
 }

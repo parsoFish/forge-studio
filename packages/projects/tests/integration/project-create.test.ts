@@ -15,7 +15,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -268,27 +268,10 @@ test('AT-47: F3 — scaffolding "webapp" reaches preflight HARD-green, with ever
 // `seedProjectBrain` now throws `PathGuardContainmentError` on a genuine
 // containment rejection (SEC-03 Finding A's own fix) — but that throw
 // propagates straight out of this function with NO cleanup: the caller
-// (both `POST /api/studio/projects/create` and `forge create`) sees "not
-// created", while `projects/<id>` sits on disk, complete, and
+// (`POST /api/studio/projects/create`) sees "not created", while `projects/<id>` sits on disk, complete, and
 // `discoverProjects` adopts it on the very next list call. An operator told
 // "not created" who then sees the project in their library is worse than
 // the symlink escape this whole PR was closing.
-//
-// `forge create` (orchestrator/cli.ts's cmdCreate, ~line 518) is NOT
-// separately driven here: it is a private, non-exported function that calls
-// `process.exit()` directly, and `FORGE_ROOT` (cli.ts ~line 41) is a
-// module-level constant computed from `import.meta.dirname` at import time —
-// hardcoded to the REAL forge repo, with no env/flag override. There is
-// therefore no way to drive it in-process against an isolated temp forgeRoot
-// without either modifying production code (out of scope — tests only) or
-// writing real fixtures into the live repo's own `projects/`/`brain/`
-// directories (rejected: every other AT in this campaign is hermetic, and a
-// crash mid-test would leave real artifacts behind). Reading cmdCreate's
-// source confirms it adds NO logic of its own beyond this exact call — a
-// `try { scaffoldGreenfieldProject(...) } catch { print + exit }` with no
-// cleanup on either path — so the defect pinned below IS the defect `forge
-// create` would exhibit; the CLI entry point is covered at the function
-// level only, not via its own dispatch/exit-code layer.
 // ---------------------------------------------------------------------------
 
 test('(RED) [SEC-03 round 3] scaffoldGreenfieldProject leaves NO project directory behind when seedProjectBrain rejects a planted symlink', () => {
@@ -438,6 +421,53 @@ test('C1b: every shipped starter declares the CI net it already ships, so a crea
       const c1b = report.clauses.find((c) => c.clause === 'C1b');
       assert.equal(c1b?.pass, true, `${appType}: C1b did not pass — ${c1b?.detail}`);
     }
+  } finally {
+    rmSync(forgeRoot, { recursive: true, force: true });
+  }
+});
+
+test('a failed create leaves no .staging-* directory behind, beside the projects or the brains', () => {
+  // The unwind in `scaffoldGreenfieldProject` removes BOTH staging trees. The
+  // injected seeder writes its staged brain and then throws, so both exist at
+  // the moment of failure. It needs no chmod, so it bites as root too.
+  const forgeRoot = isolatedForgeRoot();
+  let stagedAtFailure: string[] = [];
+  const staged = (): string[] =>
+    ['projects', join('brain', 'projects')].flatMap((dir) =>
+      readdirSync(join(forgeRoot, dir)).filter((n) => n.startsWith('.staging-')).map((n) => join(dir, n)));
+  try {
+    assert.throws(
+      () => scaffoldGreenfieldProjectWithSeeder({
+        manifest: manifest(),
+        forgeRoot,
+        brainSeeder: {
+          ...FAKE_BRAIN_SEEDER,
+          seed: (...args) => {
+            FAKE_BRAIN_SEEDER.seed(...args);
+            stagedAtFailure = staged();
+            throw new Error('injected seed failure');
+          },
+        },
+      }),
+      /injected seed failure/,
+    );
+    assert.equal(stagedAtFailure.length, 2, `precondition: both staging trees existed when the create failed, got ${stagedAtFailure.join(', ')}`);
+    assert.deepEqual(staged(), [], 'the unwind must leave no staging directory on disk');
+  } finally {
+    rmSync(forgeRoot, { recursive: true, force: true });
+  }
+});
+
+test('a template with no .forge/project.json scaffolds and reports not-hard-green, it does not throw', () => {
+  const forgeRoot = isolatedForgeRoot();
+  try {
+    const bare = join(projectStartersDir(forgeRoot), 'bare-minimum');
+    mkdirSync(bare, { recursive: true });
+    writeFileSync(join(bare, 'README.md'), '# {{TITLE}}\n\n{{NORTH_STAR}}\n', 'utf8');
+    const out = scaffoldGreenfieldProject({ manifest: manifest({ appType: 'bare-minimum' }), forgeRoot });
+    assert.equal(out.hardGreen, false);
+    assert.ok(out.failingClauses.length > 0);
+    assert.equal(existsSync(join(out.projectDir, '.forge', 'project.json')), false);
   } finally {
     rmSync(forgeRoot, { recursive: true, force: true });
   }

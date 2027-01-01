@@ -188,8 +188,6 @@ export type InstructionsSessionSummary = {
   currentInstructionsFile: string | null;
   /** A CLAUDE.md approve leaves untouched beside AGENTS.md, or null (forge-mfv5.1.13). */
   legacyInstructionsFile: string | null;
-  /** Bridge-relative URL to the pending AGENTS.draft.md, or null until drafted. */
-  draftUrl: string | null;
   /** Milliseconds since the last sign of life (heartbeat mtime or status.updated_at).
    *  Use this to detect a stalled runner. Derived from `lifecycle.idleMs`
    *  (W8-A2, ON-7 defect 1). */
@@ -248,7 +246,8 @@ export async function startInstructions(input: {
 //
 // Mirrors the instructions client: an operator-driven, file-checkpointed runner
 // that authors a managed project's DEMO.html (generate → review → lock). The
-// DEMO.html lives in the project repo (.forge/demo/), served via `demoUrl`.
+// DEMO.html lives in the project repo (.forge/demo/); each generation's copy is served via
+// `demoGenerationFileUrl`.
 
 export type DemoBuilderPhase =
   | 'briefing'
@@ -271,8 +270,6 @@ export type DemoSessionSummary = {
   hasLockedDemo: boolean;
   iteration: number;
   prompt: string;
-  /** Bridge-relative URL to the generated DEMO.html, or null until generated. */
-  demoUrl: string | null;
   /** Milliseconds since the last sign of life (heartbeat mtime or status.updated_at).
    *  Use this to detect a stalled runner. Derived from `lifecycle.idleMs`
    *  (W8-A2, ON-7 defect 1). */
@@ -293,24 +290,6 @@ export function demoGenerationFileUrl(project: string, sessionId: string, genera
 export async function listDemoSessions(): Promise<DemoSessionSummary[]> {
   const body = await bridgeReadOrThrow<{ sessions?: DemoSessionSummary[] }>('/api/demo-builder/sessions');
   return body.sessions ?? [];
-}
-
-/** A previously-locked demo snapshot for a project (newest first). */
-export type DemoHistoryEntry = {
-  id: string;
-  /** Bridge-relative path serving the snapshotted DEMO.html (use architectFileUrl). */
-  demoUrl: string;
-  lockedAt: string | null;
-  prompt: string;
-  iterations: number | null;
-};
-
-/** List a project's previously-locked demos (snapshots under .forge/demo/history/). */
-export async function listDemoHistory(project: string): Promise<DemoHistoryEntry[]> {
-  const body = await bridgeReadOrThrow<{ history?: DemoHistoryEntry[] }>(
-    `/api/demo-builder/history/${encodeURIComponent(project)}`,
-  );
-  return body.history ?? [];
 }
 
 /**
@@ -439,7 +418,7 @@ export async function startAuthoring(input: {
 }
 
 // W8-B4 FIX-1 — `finalizeAuthoring()` (a typed wrapper over the DEDICATED
-// `POST /api/studio/authoring/finalize` route, packages/library/bridge-studio-authoring.ts)
+// authoring-finalize route, itself deleted since)
 // was removed here: `git grep -n finalizeAuthoring forge-ui/ cli/ orchestrator/
 // scripts/` found ZERO callers anywhere in the codebase — the real Approve
 // path has gone through the GENERIC verdict route (`postSessionAffordance`
@@ -449,10 +428,8 @@ export async function startAuthoring(input: {
 // 'hook'` only — would have silently dropped a `kind:'template'` response,
 // W8-B4/WI-3) BECAUSE it had no caller exercising it; keeping a zero-caller
 // wrapper around is exactly how that kind of drift recurs invisibly. The
-// dedicated server route + its own acceptance suite
-// (apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts) are UNCHANGED and remain a
-// legitimate, independently-tested API surface — only this orphaned client
-// wrapper is gone, per the task brief's "do not leave a third half-wired
+// acceptance suite (apps/forge/tests/integration/bridge-studio-authoring-finalize.test.ts)
+// drives the generic verdict route, per the task brief's "do not leave a third half-wired
 // path": a function with no caller is not a caller that should exist.
 
 // W8-B5b WI-3 — `startCommunityRefresh()` (a typed wrapper over the RETIRED
@@ -460,8 +437,8 @@ export async function startAuthoring(input: {
 // community-refresh LLM agent session kind) was removed here: that whole
 // session kind is gone (`studio/session-kinds.yaml` entry,
 // `skills/community-refresh/SKILL.md`, the `/sessions/community-refresh/new`
-// kickoff branch) in favour of the deterministic, LLM-free `forge community
-// refresh` / `POST /api/studio/community/refresh` (NO hyphen) shipped by
+// kickoff branch) in favour of the deterministic, LLM-free
+// `POST /api/studio/community/refresh` (NO hyphen) shipped by
 // W8-B5 — see the `finalizeAuthoring()` removal note just above this one for
 // the standing rationale: a function with no caller is not a caller that
 // should exist, and this one's sole caller (`app/sessions/[kind]/new/page.tsx`'s
@@ -482,25 +459,8 @@ export async function listDemoElements(): Promise<DemoElementSummary[]> {
   return body.elements ?? [];
 }
 
-// Every demo-builder revise POSTs through the generic `verdict` affordance
-// (`awaiting-review-verdict`) — this client carries no separate feedback
-// wrapper for it (row 206, forge-8vfn.8.5.56: `/api/demo-builder/feedback`
-// has no forge-ui caller).
-
-export async function demoBuilderLock(input: {
-  project: string;
-  sessionId: string;
-  /** R4-16 (D6): names which generation snapshot to lock — validated
-   *  server-side (integer >= 1) BEFORE any write. Omitted = lock the
-   *  current/live sample (the pre-R4-16 behaviour, unchanged). */
-  generation?: number;
-}): Promise<{ ok: boolean; error?: string }> {
-  return bridgePost('/api/demo-builder/lock', input);
-}
-
-// Abandon rides the same generic `verdict` affordance — this client carries
-// no separate abandon wrapper (row 206, forge-8vfn.8.5.56:
-// `/api/demo-builder/abandon` has no forge-ui caller).
+// Every demo-builder write after `/start` (brief, revise, lock, abandon)
+// POSTs through the generic affordance route — no wrapper here.
 
 // ---- Reflection (the third human moment, in-UI) -------------------------
 

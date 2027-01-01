@@ -1,5 +1,5 @@
 /**
- * `kind:'skill'` install strategy for the studio-authoring finalize route.
+ * `kind:'skill'` install strategy for the studio-authoring finalize sequence.
  * Split out of `bridge-studio-authoring.ts` (M4-library PR 4b) — see that
  * file's header for the full route contract this strategy is one arm of.
  *
@@ -40,10 +40,10 @@ export async function finalizeSkillFromLanded(
     });
     // Finding 2 fix: installSkillPackage is idempotent BY DESIGN — an
     // existing skills/<id>/SKILL.md means it wrote NOTHING and the
-    // operator's authored draft was just silently discarded. The two
-    // sibling callers of this same function (packages/library/bridge-studio-skills.ts,
-    // packages/library/bridge-studio-community.ts) both surface `alreadyInstalled`; this
-    // route must too, rather than reporting the discard as a 200 success.
+    // operator's authored draft was just silently discarded. The
+    // sibling caller of this same function
+    // (packages/library/bridge-studio-community.ts) surfaces `alreadyInstalled`; this
+    // path must too, rather than reporting the discard as a 200 success.
     if (result.alreadyInstalled) {
       return { ok: false, status: 409, error: `skill "${id}" already exists — choose a different id` };
     }

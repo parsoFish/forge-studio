@@ -13,7 +13,6 @@ import type { EventLogger } from '@forge/kernel';
 import { parseManifest, persistManifestPmValidationErrors, persistManifestSpecs } from '@forge/flows';
 import type { InitiativeManifest, AgentDefinition } from '@forge/contracts';
 import {
-  PM_BRAIN_ACCESS,
   DECOMPOSITION_STATE_FILENAME,
   buildPmSystemPrompt,
   parseDecompositionState,
@@ -50,13 +49,6 @@ export type PmQueryFn = StreamQueryFn;
 
 export type RunProjectManagerOptions = {
   queryFn?: PmQueryFn;
-  /**
-   * Optional wedge-kill abort signal threaded from flow-runner's raceWithWedge.
-   * When fired, the PM's internal abortController is chained to propagate the
-   * cancel into the SDK stream loop. Best-effort — the stream may not respond
-   * immediately, but the race has already rejected so the cycle moves on.
-   */
-  signal?: AbortSignal;
   /**
    * D-17 test seam (same DI category as `queryFn`): overrides the root the
    * wi-spec-compiler loads `forge:constraint` sources from
@@ -112,7 +104,6 @@ export async function runProjectManager(
     manifestRaw,
     parentEventId: start.event_id,
     queryFn,
-    signal: options.signal,
     constraintSourcesRoot: options.constraintSourcesRoot,
     classProfiles: options.classProfiles,
     agentDef: options.agentDef,
@@ -131,7 +122,6 @@ type PmPassInput = {
   manifestRaw: string;
   parentEventId: string;
   queryFn: PmQueryFn;
-  signal?: AbortSignal;
   /** D-17 test seam — see RunProjectManagerOptions.constraintSourcesRoot. */
   constraintSourcesRoot?: string;
   /** The one port (operator ruling, items 81/83) — see RunProjectManagerOptions.classProfiles. */
@@ -153,7 +143,7 @@ type PmPassOutcome =
  * the outer orchestrator can decide how to handle failure.
  */
 async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
-  const { input, logger, manifest, manifestRaw, parentEventId, queryFn, signal, heartbeatTimers } = p;
+  const { input, logger, manifest, manifestRaw, parentEventId, queryFn, heartbeatTimers } = p;
 
   // F-21: wipe any stale `.forge/work-items/` inherited from the project's
   // base branch. The dev-loop's pre-review boundary snapshot historically
@@ -283,7 +273,7 @@ async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
   //   - F-37 cwd = the worktree (Glob resolves against the actual project).
   //   - model/tools from the executing node's own def (seam F4).
   //   - caps from the declared budgets: max(2.50, 0.2 × manifest budget).
-  //   - streamGuard = the idle-deadline safety net + wedge-signal chaining
+  //   - streamGuard = the idle-deadline safety net
   //     (a stalled stream aborts + classifies transient instead of hanging
   //     the queue — betterado roadmap run stalled exactly here mid-PM).
   const pmMaxTurns = def.budgets.maxTurns;
@@ -330,7 +320,7 @@ async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
     // 8.1.30: the SAME sink `pmToolSink` above — turns on the heartbeat.
     turnSink: pmToolSink,
     ...(heartbeatTimers !== undefined ? { heartbeatTimers } : {}),
-    streamGuard: { label: 'project-manager', signal },
+    streamGuard: { label: 'project-manager' },
     bindings: {
       initiative: {
         id: input.initiativeId,
@@ -386,14 +376,11 @@ async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
     });
   }
 
-  // F-13 / F-19: enforce the brain-first mandate at the orchestrator when the
-  // agent's brainAccess is 'mandatory'. If the PM agent skipped brain-query
+  // F-13 / F-19: enforce the brain-first mandate (SPEC §4) at the orchestrator;
+  // no agent definition can switch it off. If the PM agent skipped brain-query
   // entirely, fail fast with a distinct error (rather than continuing into
   // validateWorkItemSet, where the brain-skip's downstream effect — incomplete
   // frontmatter — surfaces instead, masking the real cause).
-  // M2-3: gate is conditional on PM_BRAIN_ACCESS so a hypothetical advisory
-  // agent would not abort on 0 reads. PM IS mandatory, so behaviour is
-  // identical in production.
   // Plan 2.11 (G8 rescoped): brain files the orchestrator INJECTED into the
   // prompt count toward the mandate — the knowledge is structurally in
   // context, so 0 agent-side Read turns is the intended fast path, not a
@@ -402,7 +389,6 @@ async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
   // nothing.
   if (
     !repairMode &&
-    PM_BRAIN_ACCESS === 'mandatory' &&
     !recordBrainGateResult(
       'project-manager',
       'project-manager',
@@ -497,11 +483,11 @@ async function runOnePmPass(p: PmPassInput): Promise<PmPassOutcome> {
   // turns fed every error verbatim (row 157's one-shot revise is folded in).
   // An empty or capped first pass keeps its own classification below.
   const repairable = (v.items.length > 0 || Object.keys(v.parseErrors).length > 0) && v.errors.length > 0 && !capped;
-  // 8vfn.6.1: a turn that throws (operator stop, wedge abort) leaves no claimable
+  // 8vfn.6.1: a turn that throws (operator stop) leaves no claimable
   // set behind; the original error still propagates for the classifier.
   const repair = repairable
     ? await runPmRepairLoop({
-        input, logger, parentEventId, def, queryFn, systemPrompt, workItemsDir, signal,
+        input, logger, parentEventId, def, queryFn, systemPrompt, workItemsDir,
         costBudgetUsd: manifest.cost_budget_usd,
         spentUsd: costUsd,
         initial: v,

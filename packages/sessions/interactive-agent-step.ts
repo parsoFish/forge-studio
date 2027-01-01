@@ -17,26 +17,16 @@
  */
 import { readFileSync, readdirSync, lstatSync, mkdirSync, rmSync } from 'node:fs';
 
-import { type EventLogger, type Phase, resolveGuardedPath, guardedWriteFile, SLUG_RE } from '@forge/kernel';
+import { type EventLogger, type Phase, resolveGuardedPath, SLUG_RE } from '@forge/kernel';
 import { pinnedSdkQuery as sdkQuery } from '@forge/agents';
 import { resolveSessionModel, type ModelTier } from '@forge/agents';
 import { deriveAgentSpec } from '@forge/agents';
 import { loadAgentDefinition } from '@forge/agents';
 import { skillPath, skillPathRelative, loadSkillTurnPrompt } from '@forge/agents';
-import { resolveFinalizer, finalizerNeedsPackageId, type FinalizerContext, type QueuePorts, type ProjectRepoPathGuard } from './interactive-finalizers.ts';
+import { resolveFinalizer, finalizerNeedsPackageId, type FinalizerContext } from './interactive-finalizers.ts';
 import { BASH_FENCE_MODES, bashFenceModeState, type SessionKindDescriptor, type TurnSpec, type TurnSpecPhase } from './studio/session-kinds.ts';
-import { runAgentTurn, runStructuredTurn, type QueryFn, type UnpricedTurnInfo } from './interactive-session.ts';
+import { runAgentTurn, type QueryFn, type UnpricedTurnInfo } from './interactive-session.ts';
 import { hooksSpreadForAgent } from './kinds/kind-turn.ts';
-import { INTERVIEW_SCHEMA } from './kinds/instructions.ts';
-
-/** bead 8vfn.6.6 item 1 — the turnSpec.schema resolver. A Map, not the
- *  frozen-array-+-.find() idiom other registries here use: a Map has no
- *  prototype chain to fall through for an id like "constructor", the same
- *  property those registries buy with `.find()`, at a third of the lines. */
-const TURN_SCHEMAS: ReadonlyMap<string, unknown> = new Map([['interview-qa', INTERVIEW_SCHEMA]]);
-function resolveTurnSchema(id: string): unknown | undefined {
-  return TURN_SCHEMAS.get(id);
-}
 import type { BashFenceMode } from './session-write-fence.ts';
 import { guardedWriteSessionStatus, statusWriteRefusalReason, CANCELLED_PHASE } from './session-status-io.ts';
 
@@ -83,8 +73,8 @@ export const RUNNER_SKILL = 'interactive-runner';
 
 /** Generic over any `{ phase: string, … }` JSON — mirrors how
  *  `guardedReadSessionStatus<S>` is generic in interactive-session.ts. Every
- *  real session-kind status shape (InstructionsStatus, ProjectBrainStatus,
- *  a future turnSpec-driven status) satisfies this structurally. An optional
+ *  real session-kind status shape (InstructionsStatus, a project-brain
+ *  session's status, any turnSpec-driven status) satisfies this structurally. An optional
  *  `modelTier` (SPEC §5, wave-6) rides here structurally too —
  *  the bridge's kickoff route already validated it before it ever reached
  *  disk (see `resolveKickoffModelTier`, apps/forge/ui-bridge.ts), so this module
@@ -120,14 +110,21 @@ export type RunInteractiveTurnCtx = {
   logsRoot?: string;
   /** Logger override (tests). */
   logger?: EventLogger;
-  /** Call-time seam, never a turnSpec field: picks a loadSkillTurnPrompt turn section instead of the whole SKILL.md. */
-  turnId?: (args: { descriptor: SessionKindDescriptor; phaseRow: TurnSpecPhase; status: InteractiveTurnStatus }) => string | undefined;
-  /** Extra prompt lines a caller injects (seed matching + provenance footer); appended after operator feedback. */
-  promptContext?: (args: { descriptor: SessionKindDescriptor; phaseRow: TurnSpecPhase; status: InteractiveTurnStatus }) => readonly string[];
-  /** promoteToQueue's manifest ports, bound at apps/forge (see QueuePorts). Absent ⇒ promoteToQueue refuses. */
-  manifestPorts?: QueuePorts;
-  /** writeToRepoRoot's project_repo_path re-validation, bound at apps/forge (see ProjectRepoPathGuard). Absent ⇒ writeToRepoRoot refuses. */
-  isContainedProjectRepoPath?: ProjectRepoPathGuard;
+  /** Call-time seam: where this turn's agent works and what it is told, for a kind whose agent reads somewhere
+   *  other than its session dir (project-brain: the project repo or the cycle archives, from one turn section of
+   *  its SKILL.md). Undefined ⇒ the session dir and the generic prompt. A plan may carry `verify`: called once
+   *  the turn has staged its declared writes, it throws to refuse the turn (project-brain: a revise round that
+   *  changed no staged theme); the session then stays where it is and feedback.md is kept for the retry. */
+  turnPlan?: (args: {
+    descriptor: SessionKindDescriptor;
+    status: InteractiveTurnStatus;
+    forgeRoot: string;
+    logsRoot: string;
+    sessionId: string;
+    writeRoots: readonly string[];
+    feedback: string | null;
+    skillFor: (turnId: string) => string;
+  }) => { cwd: string; prompt: string; verify?: () => void } | undefined;
 };
 
 export type RunInteractiveTurnResult = {
@@ -193,7 +190,7 @@ function resolveBashFence(turnSpec: TurnSpec): BashFenceMode {
 }
 
 // ---------------------------------------------------------------------------
-// step: agent — dispatches on turnSpec.style (runAgentTurn | runStructuredTurn)
+// step: agent — runs turnSpec.style `agent` through runAgentTurn
 // ---------------------------------------------------------------------------
 
 export async function runAgentStyleStep(args: {
@@ -203,6 +200,8 @@ export async function runAgentStyleStep(args: {
   ctx: RunInteractiveTurnCtx;
   /** Resolved `<forgeRoot>/_logs` — the containment root of `dirSegments`. */
   logsRoot: string;
+  /** Resolved forge install root — handed to `ctx.turnPlan`. */
+  forgeRoot: string;
   sessionDir: string;
   dirSegments: string[];
   status: InteractiveTurnStatus;
@@ -252,9 +251,9 @@ export async function runAgentStyleStep(args: {
   // and `model` below can never disagree).
   const modelTier: ModelTier = requestedTier ?? agentSpec.tier;
   const model = resolveSessionModel(agentSpec, requestedTier);
-  const skill = readSkillPrompt(descriptor.agent, ctx.turnId?.({ descriptor, phaseRow, status }));
-  const extraContext = ctx.promptContext?.({ descriptor, phaseRow, status }) ?? [];
-  let doneOutput: Record<string, unknown> | null = null; // set by the structured branch; read by the tail's doneField/ceiling check.
+  const skill = readSkillPrompt(descriptor.agent);
+  let feedbackToClear = false; // set by the agent branch; feedback.md goes only once the turn has something to show for it.
+  let verifyPlan: (() => void) | undefined; // set by the agent branch: the plan's own check of what the turn staged.
 
   if (turnSpec.style === 'agent') {
     // bead forge-eip (W6-CR-3) — a REAL write-root fence, derived from THIS
@@ -273,7 +272,11 @@ export async function runAgentStyleStep(args: {
     // and crash the session with "produced no files".
     const writeRoots = resolveWriteRoots(sessionDir, phaseRow.writes ?? []);
     const operatorFeedback = readOperatorFeedback(sessionDir);
-    const prompt = buildTurnPrompt(descriptor, phaseRow, status, skill, writeRoots, operatorFeedback, extraContext);
+    const plan = ctx.turnPlan?.({
+      descriptor, status, forgeRoot: args.forgeRoot, logsRoot, sessionId: ctx.sessionId, writeRoots, feedback: operatorFeedback,
+      skillFor: (turnId) => loadSkillTurnPrompt({ name: descriptor.agent, turnId }),
+    });
+    const prompt = plan?.prompt ?? buildTurnPrompt(descriptor, phaseRow, status, skill, writeRoots, operatorFeedback);
     // W7-B3 (community-13): the turn budget comes from the agent's OWN
     // SKILL.md `budgets.maxTurns` — the same declared field every unattended
     // agent already carries (run-agent.ts reads it for one-shot spawns). A
@@ -285,7 +288,7 @@ export async function runAgentStyleStep(args: {
       queryFn,
       maxBudgetUsd: args.turnBudgetUsd?.(),
       prompt,
-      cwd: sessionDir,
+      cwd: plan?.cwd ?? sessionDir,
       model,
       allowedTools: agentSpec.allowedTools,
       disallowedTools: agentSpec.disallowedTools,
@@ -311,49 +314,14 @@ export async function runAgentStyleStep(args: {
     // that wrote them also recorded them on its own verdicts.json record
     // (cli/bridge-studio-affordances.ts), which is what the transcript renders
     // per round. Deleted only AFTER the turn actually folded them into a
-    // prompt — a turn that threw leaves the note in place for the retry.
-    if (operatorFeedback !== null) clearOperatorFeedback(sessionDir);
-  } else if (turnSpec.style === 'structured') {
-    // bead 8vfn.6.6 item 1 — resolve against TURN_SCHEMAS; fail LOUD (never
-    // fabricate/fall back) on an undeclared or unresolvable schema id, the
-    // same declared-data-fails-open discipline the agent branch's own throws
-    // already carry.
-    if (turnSpec.schema === undefined) {
-      throw new InteractiveRunnerError(
-        `runInteractiveTurn: session kind "${descriptor.id}" turnSpec.style is "structured" but declares no turnSpec.schema — a structured turnSpec requires one.`,
-      );
-    }
-    const schema = resolveTurnSchema(turnSpec.schema);
-    if (schema === undefined) {
-      throw new InteractiveRunnerError(
-        `runInteractiveTurn: session kind "${descriptor.id}" turnSpec.schema "${turnSpec.schema}" is not registered in TURN_SCHEMAS.`,
-      );
-    }
-    const writeRoots = resolveWriteRoots(sessionDir, phaseRow.writes ?? []);
-    const operatorFeedback = readOperatorFeedback(sessionDir);
-    const prompt = buildTurnPrompt(descriptor, phaseRow, status, skill, writeRoots, operatorFeedback, extraContext);
-    const { output, costUsd } = await runStructuredTurn({
-      queryFn, prompt, schema, model, maxBudgetUsd: args.turnBudgetUsd?.(),
-      allowedTools: agentSpec.allowedTools, disallowedTools: agentSpec.disallowedTools,
-      ...hooksSpreadForAgent({ skill: agentSpec.skill, logger: args.logger, initiativeId: ctx.sessionId }),
-      cwd: sessionDir, onToolUse, onHeartbeat, onText, onThinking,
-      label: `interactive-${descriptor.id}-${ctx.sessionId}`,
-      ...(args.onTurnEndedUnpriced ? { onTurnEndedUnpriced: args.onTurnEndedUnpriced } : {}),
-    });
-    doneOutput = output as Record<string, unknown> | null;
-    if (costUsd !== null) args.onTurnCost?.(costUsd, modelTier, model);
-    if (writeRoots.length > 0) {
-      if (output === null) {
-        throw new InteractiveRunnerError(
-          `runInteractiveTurn: session kind "${descriptor.id}" phase "${phaseRow.phase}" structured turn produced no output to persist under its declared writes dir.`,
-        );
-      }
-      if (guardedWriteFile(writeRoots[0]!, ['output.json'], JSON.stringify(output, null, 2)) === null) throw new InteractiveRunnerError(`runInteractiveTurn: ${phaseRow.phase}'s output.json failed containment under its writes dir (the agent's own dir — a planted symlink) — refusing to write through it.`);
-    }
-    if (operatorFeedback !== null) clearOperatorFeedback(sessionDir);
+    // prompt AND produced its declared writes (below) — a turn that threw,
+    // staged nothing, or was refused by its plan leaves the note in place for
+    // the retry.
+    feedbackToClear = operatorFeedback !== null;
+    verifyPlan = plan?.verify;
   } else {
     throw new Error(
-      `runInteractiveTurn: session kind "${descriptor.id}" turnSpec.style "${turnSpec.style}" is unrecognised — expected "agent" or "structured".`,
+      `runInteractiveTurn: session kind "${descriptor.id}" turnSpec.style "${turnSpec.style}" is unrecognised — expected "agent".`,
     );
   }
 
@@ -372,19 +340,12 @@ export async function runAgentStyleStep(args: {
       `runInteractiveTurn: session kind "${descriptor.id}" phase "${phaseRow.phase}" declares writes: [${(phaseRow.writes ?? []).join(', ')}], but the turn produced no files there — refusing to advance the session with an empty package rather than persisting a ghost turn to status.json.`,
     );
   }
+  verifyPlan?.();
+  if (feedbackToClear) clearOperatorFeedback(sessionDir);
   // Finding 1 fix: validate `next` BEFORE persisting it — see
   // assertNextPhaseKnown's own doc comment.
   assertNextPhaseKnown(descriptor, turnSpec, phaseRow);
-  let nextPhase = phaseRow.next ?? status.phase;
-  // Interview ceiling + fall-through: doneField true, or status.round at ceiling, jumps to nextOnDone instead of next.
-  if (phaseRow.doneField !== undefined && phaseRow.nextOnDone !== undefined) {
-    const round = (status as Record<string, unknown>).round;
-    const ceilingHit = phaseRow.ceiling !== undefined && typeof round === 'number' && round >= phaseRow.ceiling;
-    if (ceilingHit || doneOutput?.[phaseRow.doneField] === true) {
-      assertNextPhaseKnown(descriptor, turnSpec, phaseRow, phaseRow.nextOnDone);
-      nextPhase = phaseRow.nextOnDone;
-    }
-  }
+  const nextPhase = phaseRow.next ?? status.phase;
   if (nextPhase !== status.phase) {
     writeStatus(logsRoot, dirSegments, { ...status, phase: nextPhase });
   }
@@ -457,14 +418,11 @@ export async function runFinalizeStep(args: {
   }
   const libraryRoot = libraryRootGuard.realPath;
 
-  // bead 8vfn.6.6 item 4 — status + two common projections off it, so a
-  // finalizer that needs session-scoped context (writeToRepoRoot) can reach
-  // it without a new per-kind port. Derived from the already-read status,
-  // never re-read.
+  // bead 8vfn.6.6 item 4 — status + one common projection off it, so a
+  // finalizer that needs session-scoped context (commitToCentralBrain) can
+  // reach it without a new per-kind port. Derived from the already-read
+  // status, never re-read.
   const statusRecord = status as Record<string, unknown>;
-  // Structural parse only — UNTRUSTED, forgeable status.json content;
-  // writeToRepoRoot is the one place that re-validates it (isContainedProjectRepoPath) before using it as a write root.
-  const projectRepoPath = typeof statusRecord.project_repo_path === 'string' ? statusRecord.project_repo_path : undefined;
   const project = typeof statusRecord.project === 'string' ? statusRecord.project : undefined;
   // forge-7m2 — AUTHORED data (the SAME `writes:`-style field as an
   // `agent`-step phase, just meaningful on a `finalize` row instead): the
@@ -472,17 +430,16 @@ export async function runFinalizeStep(args: {
   // an earlier `agent`-step row names the dir it writes INTO. Omitted
   // (never defaulted) when the row doesn't declare one — a finalizer that
   // needs it (copyStagingToLibrary) refuses loudly at that point instead.
+  const artifacts: Record<string, unknown> = {};
   const finalizerCtx: FinalizerContext = {
     sessionDir,
+    artifacts,
     forgeRoot,
     libraryRoot,
     status: statusRecord,
-    logsRoot, // commitToCentralBrain's staged-themes home + promoteToQueue's ports below — call-time ctx seams.
+    logsRoot, // commitToCentralBrain's staged-themes home.
     sessionId: ctx.sessionId,
-    ...(ctx.manifestPorts !== undefined ? { manifestPorts: ctx.manifestPorts } : {}),
-    ...(ctx.isContainedProjectRepoPath !== undefined ? { isContainedProjectRepoPath: ctx.isContainedProjectRepoPath } : {}),
     ...(packageId !== undefined ? { packageId } : {}),
-    ...(projectRepoPath !== undefined ? { project_repo_path: projectRepoPath } : {}),
     ...(project !== undefined ? { project } : {}),
     ...(phaseRow.stagingDirName !== undefined ? { stagingDirName: phaseRow.stagingDirName } : {}),
   };
@@ -497,7 +454,7 @@ export async function runFinalizeStep(args: {
   if (phaseRow.next) {
     writeStatus(logsRoot, dirSegments, { ...status, phase: phaseRow.next });
   }
-  return { phase: nextPhase, wrote, artifacts: {} };
+  return { phase: nextPhase, wrote, artifacts };
 }
 
 // ---------------------------------------------------------------------------
@@ -513,8 +470,8 @@ export async function runFinalizeStep(args: {
  * declares no `next` at all (a legitimate terminal/awaiting row) is a no-op
  * here — this only fires when `next` IS declared but names nothing real.
  */
-export function assertNextPhaseKnown(descriptor: SessionKindDescriptor, turnSpec: TurnSpec, phaseRow: TurnSpecPhase, nextOverride?: string): void {
-  const next = nextOverride ?? phaseRow.next; // nextOverride lets nextOnDone reuse this same ghost-phase guard.
+export function assertNextPhaseKnown(descriptor: SessionKindDescriptor, turnSpec: TurnSpec, phaseRow: TurnSpecPhase): void {
+  const next = phaseRow.next;
   if (!next) return;
   const known = turnSpec.phases.some((p) => p.phase === next);
   if (!known) {
@@ -631,10 +588,8 @@ function listWrittenFiles(sessionDir: string, writesDirs: readonly string[]): st
 }
 
 /** Read `skills/<agentId>/SKILL.md` from the real forge install (default
- *  root — see header note). Falls back to a generic prompt if unreadable,
- *  matching `kinds/project-brain.ts`'s own skill-prompt load. */
-function readSkillPrompt(agentId: string, turnId?: string): string {
-  if (turnId !== undefined) return loadSkillTurnPrompt({ name: agentId, turnId }); // mode-conditional turn id (ctx.turnId).
+ *  root — see header note). Falls back to a generic prompt if unreadable. */
+function readSkillPrompt(agentId: string): string {
   const path = skillPath(agentId);
   try {
     return readFileSync(path, 'utf8');
@@ -664,7 +619,6 @@ function buildTurnPrompt(
   skill: string,
   writeRoots: readonly string[],
   feedback: string | null,
-  extraContext: readonly string[] = [],
 ): string {
   const writes = phaseRow.writes ?? [];
   return [
@@ -685,7 +639,6 @@ function buildTurnPrompt(
     // demo-builder-runner.ts's own feedback.md sections, so the generic
     // spine's revise turn actually carries the words that triggered it.
     ...(feedback !== null ? ['', 'Operator revision feedback on the previous draft (apply it):', feedback] : []),
-    ...(extraContext.length > 0 ? ['', ...extraContext] : []), // ctx.promptContext's lines (seed matching etc.).
     '',
     'Session status (read-only context):',
     '```json',

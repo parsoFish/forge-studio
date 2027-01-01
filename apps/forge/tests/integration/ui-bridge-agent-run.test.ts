@@ -23,7 +23,6 @@ function studioAgent(slug: string, surface: string): string {
 name: ${slug}
 description: fixture agent for the generic run route test
 purpose: exercise the dispatch route
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: ${surface}
 composition:
@@ -32,7 +31,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 allowed-tools: [Read]
@@ -98,17 +96,10 @@ test('POST /api/agents/<slug>/run: an interactive agent is refused → 400', asy
 //   listAgentDefinitions = isStudioAgent = has a `runtime:` block AND
 //   `library !== false` (`@forge/agents`).
 //
-//   - The four real `surface: interactive` agents WITH a runtime block
-//     (brain-maintenance, creation-agent, demo-builder, instructions-creator)
+//   - The three real `surface: interactive` agents WITH a runtime block
+//     (creation-agent, demo-builder, instructions-creator)
 //     every one declares `library: false` — deliberately, as bridge-dispatched
 //     setup helpers — so none of them enters the roster.
-//   - `cruft-sweep` is `library: true` + `surface: interactive` but has NO
-//     runtime block, so `isStudioAgent` rejects it and it is not a roster
-//     member either. (An earlier pass in this lane re-pointed the test at
-//     cruft-sweep on exactly that misreading; the test then failed with
-//     `no runnable agent "cruft-sweep" in the roster` rather than the
-//     `is interactive` refusal it asserts. Recorded so the next person does
-//     not repeat it.)
 //
 // Verified live: `listAgentDefinitions('skills')` returns 11 defs and its
 // interactive membership is `[]`.
@@ -278,24 +269,6 @@ test('GET /api/agents/runs/<runId>: each line carries its own event_type + messa
   assert.equal(body.lines.length, 3);
   assert.deepEqual(body.lines.map((l) => l.event_type), ['start', 'tool_use', 'end']);
   assert.equal(body.lines[1]!.message, 'Bash · npm test');
-});
-
-test('GET /api/agents/runs/<runId>: a materials-staged log line survives into `lines` with its metadata.materials REFERENCES intact — kills "metadata dropped in transit, so the run view has no way to show which materials were attached"', async () => {
-  const runId = '_agent-lines-materials';
-  const dir = join(forgeRoot, '_logs', runId);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'events.jsonl'),
-    JSON.stringify({
-      event_type: 'log', skill: 'test-runnable', message: 'agent-run.materials-staged',
-      metadata: { materials: [{ path: 'materials/notes.md', kind: 'documents' }] },
-    }) + '\n');
-  const res = await fetch(`${url}/api/agents/runs/${runId}`);
-  const body = (await res.json()) as {
-    lines: Array<{ message?: string; metadata?: { materials?: Array<{ path: string; kind: string }> } }>;
-  };
-  const materialsLine = body.lines.find((l) => l.message === 'agent-run.materials-staged');
-  assert.ok(materialsLine, 'the materials-staged line must survive into `lines`');
-  assert.deepEqual(materialsLine!.metadata?.materials, [{ path: 'materials/notes.md', kind: 'documents' }]);
 });
 
 test('GET /api/agents/runs/<runId>: a ceiling-carrying end event survives into `lines` with metadata.kickoff_ceiling_usd intact — kills "ceiling provenance stripped in transit, so the run view cannot show what ceiling was actually in force"', async () => {

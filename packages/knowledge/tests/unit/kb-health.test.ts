@@ -4,8 +4,7 @@
  * Covers touched-KB detection (fresh themes + always-cycles), per-KB
  * ingest/consolidate/lint dispatch + events, the REAL project-aware structural
  * lint (a broken project theme must come back `flagged`, not a vacuous
- * `clean` — the declared-data-fails-open finding), the cmd-shaped process
- * invocation contract + its `failed` status on non-zero exit, and the F4
+ * `clean` — the declared-data-fails-open finding), and the F4
  * routing claim (project-subject vs flow-subject writes land in distinct KBs).
  */
 import { test } from 'node:test';
@@ -162,63 +161,4 @@ test('kb-health: consolidate auto-fix runs on a KB with fixable findings', () =>
   assert.ok(fixCalls >= 1, 'consolidate invoked applyAutoFixes with the KB findings');
   const consolidate = events.find((e) => e.message === 'reflect.kb-consolidate');
   assert.equal(consolidate?.metadata?.applied, 1);
-});
-
-test('kb-health: cmd-shaped process gets the R1-01 invocation contract (KB root, run id, raw dir)', () => {
-  const { forgeRoot } = setupBrain();
-  writeTheme(join(forgeRoot, 'brain', 'projects', 'demo', 'themes'), 'p.md', START + 5000);
-  const seen: Array<{ cmd: string; kbRoot: string; runId: string; rawDir: string }> = [];
-  const deps: KbHealthDeps = {
-    regenerateBrainIndex: () => {},
-    lintThemeFiles: () => [],
-    applyAutoFixes: () => ({ applied: [], skipped: [] }),
-    loadKbDescriptor: () => ({
-      id: 'demo', name: 'demo', binding: { kind: 'project', ref: 'demo' }, desc: 'x',
-      processes: {
-        lint: { cmd: 'my-linter --strict' },
-        ingest: { builtin: 'reflector-ingest' },
-        consolidate: { builtin: 'brain-fix' },
-        usage: { readSurface: 'navigation-index', readers: ['reflector'] },
-      },
-    }) as never,
-    runCmdProcess: (cmd, ctx) => { seen.push({ cmd, kbRoot: ctx.kbRoot, runId: ctx.runId, rawDir: ctx.rawDir }); return 0; },
-  };
-  const events: EventLogEntry[] = [];
-  runPostReflectionKbHealth({
-    forgeRoot, cycleId: 'RUN-1', candidateKbIds: ['demo'],
-    sinceMs: START, logger: fakeLogger(events), initiativeId: 'INIT', deps,
-  });
-  const lintCmd = seen.find((s) => s.cmd === 'my-linter --strict');
-  assert.ok(lintCmd, 'the declared cmd lint ran');
-  assert.equal(lintCmd!.runId, 'RUN-1', 'run id threaded');
-  assert.ok(lintCmd!.kbRoot.endsWith(join('brain', 'projects', 'demo')), 'KB root is the brain dir');
-  assert.ok(lintCmd!.rawDir.endsWith(join('brain', 'cycles', '_raw')), 'raw-material dir threaded');
-});
-
-test('kb-health: a cmd-shaped process that exits non-zero surfaces as failed, not done', () => {
-  const { forgeRoot } = setupBrain();
-  writeTheme(join(forgeRoot, 'brain', 'projects', 'demo', 'themes'), 'p.md', START + 5000);
-  const deps: KbHealthDeps = {
-    regenerateBrainIndex: () => {},
-    lintThemeFiles: () => [],
-    applyAutoFixes: () => ({ applied: [], skipped: [] }),
-    loadKbDescriptor: () => ({
-      id: 'demo', name: 'demo', binding: { kind: 'project', ref: 'demo' }, desc: 'x',
-      processes: {
-        lint: { builtin: 'forge-brain-lint' },
-        ingest: { cmd: 'failing-ingest' },
-        consolidate: { builtin: 'brain-fix' },
-        usage: { readSurface: 'navigation-index', readers: ['reflector'] },
-      },
-    }) as never,
-    runCmdProcess: () => 7, // non-zero
-  };
-  const events: EventLogEntry[] = [];
-  const result = runPostReflectionKbHealth({
-    forgeRoot, cycleId: 'CID', candidateKbIds: ['demo'],
-    sinceMs: START, logger: fakeLogger(events), initiativeId: 'INIT', deps,
-  });
-  assert.equal(result.kbs.find((k) => k.kbId === 'demo')?.ingest, 'failed', 'non-zero cmd exit → failed');
-  const ev = events.find((e) => e.message === 'reflect.kb-ingest');
-  assert.equal(ev?.event_type, 'error', 'a failed process is emitted at event_type error');
 });

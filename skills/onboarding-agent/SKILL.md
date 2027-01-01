@@ -4,7 +4,6 @@ description: Bring an existing project up to the forge↔project contract so for
 phase: onboarding
 surface: operator-triggered
 purpose: Take a local repo (or repo URL) plus a north star and drive it to forge-contract-green — a truthful quality gate, hermetic scratch hygiene, machine-readable architecture context, a bound KB — leaving an operator-readable report of every clause's disposition.
-brainAccess: advisory
 library: true
 interactivity: Operator-triggered against one project, then fully autonomous — asks no questions and never blocks mid-run. Its convergence is bounded by `forge preflight converge`; on an unfixable hard clause it stops and reports, it never spins or fakes green.
 composition:
@@ -15,7 +14,6 @@ composition:
   guards:
     - event-log
 runtime:
-  sdk: claude
   # M6-A / ruling 417: onboarding is a real spend and the operator had no say
   # over what it ran on — its kickoff rendered a read-only chip while the
   # authoring kickoff next to it offered a choice, so 1.0.md §3's "SDK / model

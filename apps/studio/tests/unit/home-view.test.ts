@@ -754,7 +754,7 @@ test('W7-B1 deriveKbStatus: a kb-cleanup session anchored .kb-<id> lights THAT k
 
 test('W7-B1 buildConstellation: 13 in-flight sessions can never again read as an all-idle fleet — hexes light and the active count is honest', () => {
   const flows = [makeFlow('forge-develop')];
-  const agents = [makeAgent('instructions-creator'), makeAgent('brain-maintenance')];
+  const agents = [makeAgent('instructions-creator'), makeAgent('brain-fix')];
   const projects = [makeProject('gitpulse')];
   const kbs = [makeKb('cycles')];
   const sessions = [
@@ -764,7 +764,7 @@ test('W7-B1 buildConstellation: 13 in-flight sessions can never again read as an
   const hexes = buildConstellation({ flows, agents, projects, kbs, runs: [], attention: [], sessions });
   const byId = new Map(hexes.map((h) => [`${h.kind}-${h.id}`, h.status]));
   expect(byId.get('agent-instructions-creator')).toBe('active');
-  expect(byId.get('agent-brain-maintenance')).toBe('active');
+  expect(byId.get('agent-brain-fix')).toBe('active');
   expect(byId.get('project-gitpulse')).toBe('active');
   expect(byId.get('kb-cycles')).toBe('active');
   expect(hexes.filter((h) => h.status === 'active').length).toBe(4);

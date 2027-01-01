@@ -6,7 +6,7 @@
  * forge-owned terminal page and types a captured command's argv + reveals its
  * already-captured stdout; `recordBrowser` drives a real page through
  * declared steps. Both install `demo-overlay.ts`'s cursor/ring/key-chip/
- * outline/zoom via `context.addInitScript`, take stills along the way, and
+ * outline via `context.addInitScript`, take stills along the way, and
  * end with `<bundleDir>/<side>/<label>.webm` + `<bundleDir>/<side>/<label>.
  * filmstrip.png` (a grid of the stills, rendered as HTML and screenshotted —
  * no ffmpeg, no image library).
@@ -43,7 +43,7 @@ export class DemoRecordError extends Error {
 
 // ── Path-segment guard (label/side) ─────────────────────────────────────────
 //
-// Same shape as `sessionIdSegment` (scripts/lib/journey-assertions.mjs): a
+// The repo's rule for a value that becomes a path segment: a
 // charset allow-list PLUS an explicit stringified-nullish denylist, because
 // the charset alone passes `null`/`undefined`/`NaN` — they are well-formed
 // path segments, just not ones anything meant to write. Throws rather than

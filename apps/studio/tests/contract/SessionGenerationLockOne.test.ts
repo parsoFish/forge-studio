@@ -1,27 +1,19 @@
 /**
- * RED — forge-8vfn.8.3.4: two independent controls used to lock one demo
- * generation. `GenerationGallery`'s own per-item "finalize-generation" and
- * `SessionInteractivePanel`'s verdict-approve generation picker each owned
- * an INDEPENDENT `useState` for "which generation is selected", so picking
- * generation B in one control left the other still pointed at generation A
- * (or its own default) — approving from the panel could lock a DIFFERENT
- * generation than the one the gallery showed as selected.
- *
- * THE FIX lifts the selection to the session page (one `useState` in
- * `app/sessions/[kind]/[sessionId]/page.tsx`), threaded into BOTH
- * `GenerationGallery` (`selection`/`onSelect`) and `SessionInteractivePanel`
- * (`selectedGeneration`/`onSelectGeneration`) — see
- * `scripts/session-generation-lock-one.test.ts` for the page-level
- * call-site pin proving ONE state variable feeds both controls.
+ * forge-8vfn.8.3.4 — one demo generation is selected, and it is the one an
+ * approve locks. The pick is made in `GenerationGallery` and held by the
+ * session page (one `useState` in `app/sessions/[kind]/[sessionId]/page.tsx`),
+ * which hands it to the gallery (`selection`/`onSelect`) and to
+ * `SessionInteractivePanel` (`selectedGeneration`, read only) — see
+ * `scripts/session-generation-lock-one.test.ts` for the page-level call-site
+ * pin.
  *
  * This file pins the RENDER-level half: given the SAME controlled selection
- * value, both components must render it as selected — and a selection
- * belonging to a DIFFERENT session must never leak in. `renderToStaticMarkup`
- * (this suite's established technique — no jsdom, see
- * `SessionInteractivePanel.test.ts`'s own header) proves INITIAL render
- * only, which is sufficient here: both components are now CONTROLLED (no
- * internal fallback state), so the initial render already reveals whether a
- * passed-in selection is honoured.
+ * value, the gallery highlights it and the verdict card names it as the one
+ * Approve locks — and a selection belonging to a DIFFERENT session must never
+ * leak in. `GenerationGalleryActs.test.ts` pins what the press POSTS.
+ * `renderToStaticMarkup` (no jsdom, see `SessionInteractivePanel.test.ts`'s
+ * own header) proves INITIAL render only, which is sufficient: neither
+ * component has internal fallback state.
  *
  * RUN: npx vitest run --root apps/studio apps/studio/tests/contract/SessionGenerationLockOne.test.ts
  */
@@ -51,12 +43,11 @@ const VERDICT_AFFORDANCE: SessionAffordance = {
   meta: { verdicts: ['approve', 'reject'] },
 };
 
-function selectTag(html: string): string {
-  const idx = html.indexOf('data-field="session-generation-pick"');
-  expect(idx, `expected to find the generation picker in: ${html}`).toBeGreaterThanOrEqual(0);
-  const start = html.lastIndexOf('<select', idx);
-  const end = html.indexOf('>', idx);
-  return html.slice(start, end + 1);
+/** The verdict card's own statement of the generation an approve locks. */
+function lockLine(html: string): string {
+  const found = html.match(/<div data-selected-generation="\d+"[^>]*>[^<]*<\/div>/g) ?? [];
+  expect(found, `expected the verdict card to name one generation in: ${html}`).toHaveLength(1);
+  return found[0]!.replace(/ style="[^"]*"/, '');
 }
 
 test('GenerationGallery renders the CONTROLLED selection, not an internal default — generation 2 chosen elsewhere must render as selected here', () => {
@@ -72,7 +63,7 @@ test('GenerationGallery renders the CONTROLLED selection, not an internal defaul
   expect(html).toMatch(/data-action="select-generation" data-generation-number="2" data-generation-selected="true"/);
 });
 
-test("SessionInteractivePanel's generation picker renders the CONTROLLED selection — generation 2 chosen in the gallery must render as the picker's value, not the panel's own default", () => {
+test("SessionInteractivePanel's verdict card names the CONTROLLED selection — generation 2 chosen in the gallery is the one Approve says it locks", () => {
   const html = renderToStaticMarkup(
     React.createElement(SessionInteractivePanel, {
       kind: 'demo',
@@ -84,10 +75,9 @@ test("SessionInteractivePanel's generation picker renders the CONTROLLED selecti
       events: [],
       terminal: false,
       selectedGeneration: { sessionId: 'sid-1', number: 2 },
-      onSelectGeneration: () => {},
     } as never),
   );
-  expect(selectTag(html)).toContain('data-selected-generation="2"');
+  expect(lockLine(html)).toBe('<div data-selected-generation="2">Approve locks generation #2</div>');
 });
 
 test("a selection made in a DIFFERENT session never leaks in — SessionInteractivePanel falls back to the newest generation (the same default GenerationGallery uses) when selectedGeneration.sessionId does not match the panel's own sessionId", () => {
@@ -102,10 +92,9 @@ test("a selection made in a DIFFERENT session never leaks in — SessionInteract
       events: [],
       terminal: false,
       selectedGeneration: { sessionId: 'sid-1', number: 2 },
-      onSelectGeneration: () => {},
     } as never),
   );
-  expect(selectTag(html)).toContain('data-selected-generation="3"');
+  expect(lockLine(html)).toBe('<div data-selected-generation="3">Approve locks generation #3</div>');
 });
 
 test('with no controlled selection at all, both controls default to the newest generation (#3) — the pre-existing, still-honoured default', () => {
@@ -130,8 +119,7 @@ test('with no controlled selection at all, both controls default to the newest g
       events: [],
       terminal: false,
       selectedGeneration: null,
-      onSelectGeneration: () => {},
     } as never),
   );
-  expect(selectTag(panelHtml)).toContain('data-selected-generation="3"');
+  expect(lockLine(panelHtml)).toBe('<div data-selected-generation="3">Approve locks generation #3</div>');
 });

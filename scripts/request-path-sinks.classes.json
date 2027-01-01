@@ -83,12 +83,6 @@
   "verified": null,
   "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
- "packages/agents/band-agent-run.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/agents/bridge-agents-history-rows.ts": {
   "class": "guarded",
   "guard": "resolveGuardedPath",
@@ -106,12 +100,6 @@
   "guard": "resolveGuardedPath",
   "verified": "exec",
   "note": "URL param `slug`, gated by `SLUG_RE` + `isReservedId` before any path is built"
- },
- "packages/agents/materials-staging.ts": {
-  "class": "guarded",
-  "guard": "resolveGuardedPath",
-  "verified": "exec",
-  "note": "`POST /api/agents/:slug/run` body `materials[].filename`"
  },
  "packages/agents/phases/agent-scope-guard.ts": {
   "class": "other",
@@ -245,19 +233,7 @@
   "verified": "exec",
   "note": "`manifest.cycle_id`"
  },
- "packages/flows/flow-run-requests.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/flows/flow-runner.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
- "packages/flows/forge-metrics.ts": {
   "class": "other",
   "guard": null,
   "verified": null,
@@ -267,7 +243,7 @@
   "class": "other",
   "guard": null,
   "verified": "exec",
-  "note": "`POST /api/initiatives` body manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.60: existsSync(projectRepoPath / worktreePath) gating the stranded-WI keep, both validated by assertManifestPathFields above it"
+  "note": "on-disk queue manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.60: existsSync(projectRepoPath / worktreePath) gating the stranded-WI keep, both validated by assertManifestPathFields above it"
  },
  "packages/flows/gate-fix-loop.ts": {
   "class": "other",
@@ -286,12 +262,6 @@
   "guard": null,
   "verified": null,
   "note": "`manifestPath`"
- },
- "packages/flows/mint-triggered-initiative.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": "exec",
-  "note": "`PUT /api/studio/flows/:id` body `project` → background flow-trigger sweep → minted manifest's `project` / `project_repo_path`"
  },
  "packages/flows/operator-stop.ts": {
   "class": "not-request-derived",
@@ -350,14 +320,14 @@
  "packages/flows/queue.ts": {
   "class": "not-request-derived",
   "guard": null,
-  "verified": "exec",
-  "note": "`GET /api/runs/planned` (the forge-develop kickoff surface) via `listPlannedInitiatives`"
+  "verified": "read",
+  "note": "`GET /api/cycles` via `listInFlight` (`apps/forge/bridge-cycle-scan.ts`); the architect step's `takenInitiativeIds` via `listAllInitiativeIds`; both enumerate server-owned queue dirs"
  },
  "packages/flows/requeue-resume.ts": {
   "class": "other",
   "guard": null,
   "verified": "exec",
-  "note": "`POST /api/initiatives` body manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.27 `fixRoundHeadRefusal` reads `_logs/<cycle_id>/events.jsonl` and runs `git -C project_repo_path` only after `runRequeue`'s `assertManifestPathFields` passed; forge-mfv5.1.56 `recordedRoundHalt` reads the drain's own `_logs/<cycle_id>/events.jsonl` (cycle_id `isSafeCycleId`-checked first) and `resumableFixCount` probes the guarded worktree's work-items"
+  "note": "on-disk queue manifest → frontmatter `worktree_path`, `project_repo_path`, `cycle_id`, `project`; forge-mfv5.1.27 `fixRoundHeadRefusal` reads `_logs/<cycle_id>/events.jsonl` and runs `git -C project_repo_path` only after `runRequeue`'s `assertManifestPathFields` passed; forge-mfv5.1.56 `recordedRoundHalt` reads the drain's own `_logs/<cycle_id>/events.jsonl` (cycle_id `isSafeCycleId`-checked first) and `resumableFixCount` probes the guarded worktree's work-items"
  },
  "packages/flows/review-comments.ts": {
   "class": "guarded",
@@ -400,12 +370,6 @@
   "guard": null,
   "verified": "read",
   "note": "`hasWorkItemFiles` moved here from enqueue-flow-run.ts and `rawWorkItemStatuses` added (forge-mfv5.1.25): reads WI dirs under `_logs/<cycle_id>`, the manifest worktree and `_worktrees/<initiative_id>`; kickoff-facts.ts checks isCanonicalInitiativeId and validateManifestPathFields (cycle_id segment, worktree/repo containment) before any path is built, and reads nothing when they fail."
- },
- "packages/kernel/case-folding-probe.ts": {
-  "class": "not-request-derived",
-  "guard": null,
-  "verified": "read",
-  "note": "Not a route: reached from `POST /api/agents/:slug/run` via `packages/agents/materials-staging.ts` and from `POST…"
  },
  "packages/kernel/checkpoint-command.ts": {
   "class": "not-request-derived",
@@ -543,7 +507,7 @@
   "class": "not-request-derived",
   "guard": null,
   "verified": "read",
-  "note": "Not a route: the brain-write lease every brain writer (reflector, KB drain/consolidate/brain-fix) takes"
+  "note": "Not a route: the brain-write lease every brain writer (reflector, KB drain, brain-fix) takes"
  },
  "packages/knowledge/bridge-studio-kbs.ts": {
   "class": "unguarded",
@@ -659,12 +623,6 @@
   "verified": null,
   "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
- "packages/library/skill-staging.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/library/studio-lint-library-passes.ts": {
   "class": "other",
   "guard": null,
@@ -693,7 +651,7 @@
   "class": "unguarded",
   "guard": null,
   "verified": "read",
-  "note": "`POST /api/studio/skills/install` body `packageDir`; community install"
+  "note": "`POST /api/studio/community/:kind/:id/install`"
  },
  "packages/library/studio/hook-library.ts": {
   "class": "guarded",
@@ -755,6 +713,12 @@
   "verified": "read",
   "note": "`GET /api/studio/sessions/onboarding/:sessionId?project=`, `GET /api/studio/projects/:id/contract-stages`, and"
  },
+ "packages/projects/preflight-artifacts.ts": {
+  "class": "guarded",
+  "guard": null,
+  "verified": "read",
+  "note": "bridge preflight routes (via the validated project dir)"
+ },
  "packages/projects/preflight-repo.ts": {
   "class": "other",
   "guard": null,
@@ -778,12 +742,6 @@
   "guard": null,
   "verified": "read",
   "note": "`POST` body `name`, `appType`"
- },
- "packages/projects/project-migrate.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
  "packages/projects/project-repo-tx.ts": {
   "class": "other",
@@ -813,13 +771,7 @@
   "class": "unguarded",
   "guard": null,
   "verified": "exec",
-  "note": "`project` / `sessionId` / `element` / generation number and filename"
- },
- "packages/sessions/bridge-studio-instructions.ts": {
-  "class": "guarded",
-  "guard": "resolveGuardedPath",
-  "verified": "exec",
-  "note": "`project` / `sessionId` / the trailing file NAME, each its own `segments[]` element under the fixed `projectsRoot`"
+  "note": "`POST /api/demo-builder/start` mode probe `<repoPath>/.forge/demo/demo.lock.json`: the root is guarded, the tail is not, so a symlinked `.forge` answers for a file outside it (one boolean, no bytes)"
  },
  "packages/sessions/bridge-studio-kickoff.ts": {
   "class": "guarded",
@@ -922,12 +874,6 @@
   "guard": null,
   "verified": null,
   "note": "no request field"
- },
- "packages/sessions/kinds/project-brain.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
  },
  "packages/sessions/session-readability.ts": {
   "class": "guarded",

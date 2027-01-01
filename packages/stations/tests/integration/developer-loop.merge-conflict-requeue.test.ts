@@ -1,15 +1,14 @@
 /**
  * Phase 4 step 7 — bounded merge-conflict requeue, exercised end-to-end
  * (real git repos, real `runRalph`, real `createWiWorktree`/`mergeAndPublish`,
- * real `runConcurrentDispatch`). Same precedent as
- * `developer-loop.wi-worktree-fanin.test.ts` and
- * `developer-loop.wi-concurrent-dispatch.test.ts`: `runDeveloperLoop` itself
+ * real `dispatchInOrder`). Same precedent as
+ * `developer-loop.wi-worktree-fanin.test.ts`: `runDeveloperLoop` itself
  * can't be called directly in a test (its `agent` comes from a module-level
  * Claude SDK query, not injectable via `CycleInput`), so this drives the SAME
  * real building blocks `runWiDispatchTask`'s merge-conflict branch uses, at
  * the same call shape — including the bounded-retry bookkeeping
  * (`mergeConflictAttempts`, one retry before a conflict is terminal) —
- * through the real `runConcurrentDispatch` scheduler rather than a bare loop.
+ * through the real `dispatchInOrder` rather than a bare loop.
  *
  * `MAX_RETRIES` below mirrors developer-loop.ts's own (unexported)
  * `DEV_WI_MERGE_CONFLICT_MAX_RETRIES` — every assertion on `max_retries`
@@ -31,9 +30,11 @@ import { join, resolve } from 'node:path';
 
 import { add } from '@forge/flows';
 import { createWiWorktree, removeWiWorktree, wiWorktreePath } from '@forge/flows';
-import { createMergeQueue, mergeAndPublish, type MergeConflictDetail, type MergeQueue } from '@forge/flows';
+import { mergeAndPublish, type MergeConflictDetail } from '@forge/flows';
 import {
   assertOutcomesSettled,
+  dispatchInOrder,
+  type DispatchOutcome,
   GATE_FAILURE_FEEDBACK_HEADING,
   gitNetDelta,
   MERGE_CONFLICT_FEEDBACK_HEADING,
@@ -47,7 +48,6 @@ import {
 import { topologicalOrder, writeWorkItem, writeWorkItemStatus, type WorkItem } from '@forge/flows';
 import { runRalphLoop as runRalph, type AgentInvocation } from '@forge/agents';
 import { makeQualityGateFromCmd } from '@forge/agents';
-import { runConcurrentDispatch, type DispatchOutcome } from '@forge/flows';
 import { createLogger, type EventLogEntry } from '@forge/kernel';
 import { SCRATCH_PATHS } from '@forge/projects';
 
@@ -126,8 +126,7 @@ function setup(initiativeId: string): Fixture {
   });
 
   // A real bare "origin" remote — `mergeAndPublish` pushes to it on every
-  // clean merge, mirroring `developer-loop.wi-concurrent-dispatch.test.ts`'s
-  // fixture.
+  // clean merge.
   const origin = join(root, 'origin.git');
   sh(root, ['init', '-q', '--bare', origin]);
   // bd forge-8vfn.5.55: never let a receive-pack-triggered auto-gc detach
@@ -165,18 +164,16 @@ function setup(initiativeId: string): Fixture {
  * merge-conflict branch from developer-loop.ts at the same call shape and
  * ordering: fork a fresh per-WI worktree from whatever the CURRENT cycle tip
  * is (every attempt re-reads `HEAD`, so a retry genuinely forks from a
- * fresh tip, not a stale one), run the agent, merge+publish through the
- * shared queue, and on a conflict either requeue (bounded by `MAX_RETRIES`,
+ * fresh tip, not a stale one), run the agent, merge+publish, and on a conflict either requeue (bounded by `MAX_RETRIES`,
  * never settling the WI's outcome) or conclude it failed. Every attempt that
  * actually concludes the WI goes through the SAME `settleWiOutcome` /
  * `wiDeliveryEvent` the real dispatch task uses — only the SDK-driven
  * `runRalph` invocation and the telemetry/gate scaffolding are out of scope
- * here (covered by the fan-in / concurrent-dispatch test files).
+ * here (covered by the fan-in test file).
  */
 function makeDispatch(opts: {
   f: Fixture;
   initiativeId: string;
-  mergeQueue: MergeQueue;
   outcomes: Map<string, WiOutcome>;
   mergeConflictAttempts: Map<string, number>;
   mergeConflictDetails: Map<string, MergeConflictDetail>;
@@ -264,15 +261,13 @@ function makeDispatch(opts: {
         `${item.work_item_id} attempt ${attempt}'s own Ralph run must succeed — the conflict is only ever at fan-in`,
       );
 
-      const mergeOutcome = await opts.mergeQueue.enqueue(() =>
-        mergeAndPublish({
-          cycleWorktreePath: opts.f.cycleWorktreePath,
-          wiBranch: wiWt.branch,
-          workItemId: item.work_item_id,
-          specPath,
-          startPointRef: wiBaseSha,
-        }),
-      );
+      const mergeOutcome = mergeAndPublish({
+        cycleWorktreePath: opts.f.cycleWorktreePath,
+        wiBranch: wiWt.branch,
+        workItemId: item.work_item_id,
+        specPath,
+        startPointRef: wiBaseSha,
+      });
 
       if (mergeOutcome.merged) {
         finalStatus = 'complete';
@@ -352,7 +347,6 @@ test('merge-conflict requeue: a first fan-in conflict requeues, a clean second m
     for (const item of items) writeWorkItem(item, f.cycleWorktreePath);
 
     const outcomes = new Map<string, WiOutcome>();
-    const mergeQueue = createMergeQueue();
     const mergeConflictAttempts = new Map<string, number>();
     const mergeConflictDetails = new Map<string, MergeConflictDetail>();
     const wi1AttemptCalls: number[] = [];
@@ -360,7 +354,6 @@ test('merge-conflict requeue: a first fan-in conflict requeues, a clean second m
     const dispatch = makeDispatch({
       f,
       initiativeId,
-      mergeQueue,
       outcomes,
       mergeConflictAttempts,
       mergeConflictDetails,
@@ -403,8 +396,8 @@ test('merge-conflict requeue: a first fan-in conflict requeues, a clean second m
         if (item.work_item_id === 'WI-2') {
           // WI-2 forks its own worktree in `makeDispatch` right before this
           // hook fires — by construction that only happens once WI-1 has
-          // genuinely settled `complete` (the scheduler blocks dependents
-          // until then), so its tip already carries WI-1's SECOND attempt's
+          // genuinely settled `complete` (WIs dispatch one at a time, in
+          // order), so its tip already carries WI-1's SECOND attempt's
           // file, never its aborted first attempt's.
           const wtPath = wiWorktreePath({ worktreesRoot: f.worktreesRoot, initiativeId, workItemId: 'WI-2' });
           assert.equal(readFileSync(join(wtPath, 'wi1.txt'), 'utf8'), 'wi-1 attempt 2\n');
@@ -416,13 +409,7 @@ test('merge-conflict requeue: a first fan-in conflict requeues, a clean second m
       },
     });
 
-    await runConcurrentDispatch({
-      items: topologicalOrder(items),
-      idOf: (item) => item.work_item_id,
-      dependsOn: (item) => item.depends_on,
-      cap: 2,
-      dispatch,
-    });
+    await dispatchInOrder(topologicalOrder(items), dispatch);
 
     assert.deepEqual(wi1AttemptCalls, [1, 2], 'WI-1 must be dispatched exactly twice: the conflict, then the retry');
 
@@ -453,7 +440,6 @@ test('merge-conflict requeue: two consecutive conflicts exhaust the retry — te
     for (const item of items) writeWorkItem(item, f.cycleWorktreePath);
 
     const outcomes = new Map<string, WiOutcome>();
-    const mergeQueue = createMergeQueue();
     const mergeConflictAttempts = new Map<string, number>();
     const mergeConflictDetails = new Map<string, MergeConflictDetail>();
     const wi1AttemptCalls: number[] = [];
@@ -462,7 +448,6 @@ test('merge-conflict requeue: two consecutive conflicts exhaust the retry — te
     const dispatch = makeDispatch({
       f,
       initiativeId,
-      mergeQueue,
       outcomes,
       mergeConflictAttempts,
       mergeConflictDetails,
@@ -496,13 +481,7 @@ test('merge-conflict requeue: two consecutive conflicts exhaust the retry — te
       },
     });
 
-    await runConcurrentDispatch({
-      items: topologicalOrder(items),
-      idOf: (item) => item.work_item_id,
-      dependsOn: (item) => item.depends_on,
-      cap: 2,
-      dispatch,
-    });
+    await dispatchInOrder(topologicalOrder(items), dispatch);
 
     assert.deepEqual(wi1AttemptCalls, [1, 2], 'WI-1 must be dispatched exactly twice: the conflict, then the terminal retry');
     assert.equal(wi2Dispatched, false, 'WI-2 must never even get a worktree — it stays blocked, not run-then-discarded');
@@ -533,7 +512,6 @@ test('merge-conflict requeue through the REAL gate wiring: the iter-0 sharp-gate
     for (const item of items) writeWorkItem(item, f.cycleWorktreePath);
 
     const outcomes = new Map<string, WiOutcome>();
-    const mergeQueue = createMergeQueue();
     const mergeConflictAttempts = new Map<string, number>();
     const mergeConflictDetails = new Map<string, MergeConflictDetail>();
 
@@ -551,7 +529,6 @@ test('merge-conflict requeue through the REAL gate wiring: the iter-0 sharp-gate
     const dispatch = makeDispatch({
       f,
       initiativeId,
-      mergeQueue,
       outcomes,
       mergeConflictAttempts,
       mergeConflictDetails,
@@ -604,13 +581,7 @@ test('merge-conflict requeue through the REAL gate wiring: the iter-0 sharp-gate
       },
     });
 
-    await runConcurrentDispatch({
-      items: topologicalOrder(items),
-      idOf: (item) => item.work_item_id,
-      dependsOn: (item) => item.depends_on,
-      cap: 1,
-      dispatch,
-    });
+    await dispatchInOrder(topologicalOrder(items), dispatch);
 
     assertOutcomesSettled(outcomes, items);
     assert.equal(outcomes.get('WI-1')?.status, 'complete');

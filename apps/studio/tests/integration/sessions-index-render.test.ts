@@ -124,8 +124,10 @@ test('zero-state (ready, no sessions): renders "No sessions in flight" plus kick
   expect(html).toContain('href="/sessions/instructions/new"');
   expect(html).toContain('href="/sessions/demo/new"');
   expect(html).toContain('href="/sessions/project-brain/new"');
-  expect(html).toContain('href="/sessions/kb-cleanup/new"');
+  expect(html).not.toContain('href="/sessions/kb-cleanup/new"');
   expect(html).toContain('href="/sessions/authoring/new"');
+  // Seven doors, one per session kind: kb-cleanup's leads to Knowledge.
+  expect((html.match(/data-action="kickoff-/g) ?? []).length).toBe(7);
   expect(html).not.toContain('href="/sessions/community-refresh/new"');
   // A real session set must never ALSO render the zero-state dead end.
   expect(html).not.toContain('data-section="sessions-table"');
@@ -187,7 +189,7 @@ test('W7-A1: error AFTER a successful read (rows already known) keeps the last-k
 // ---- crosscut-13: the kickoff CTAs render with rows PRESENT too — the ----
 // ---- normal steady state must never lose the only way to start one. ------
 
-test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state — all six entries, alongside the table (community-refresh retired W8-B5b WI-3)', () => {
+test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state — a door for each of the seven kinds, alongside the table (kb-cleanup\'s leads to Knowledge: the KB drain mints it)', () => {
   const sessions = [makeRow({ kind: 'instructions', sessionId: 's1' })];
   const html = renderToStaticMarkup(React.createElement(SessionsIndexBody, { sessions, ready: true }));
   expect(html).toContain('data-section="sessions-table"');
@@ -197,6 +199,9 @@ test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state �
   expect(html).toContain('data-action="kickoff-demo"');
   expect(html).toContain('data-action="kickoff-project-brain"');
   expect(html).toContain('data-action="kickoff-kb-cleanup"');
+  expect(html).toContain('data-action="kickoff-onboarding"');
+  expect((html.match(/data-action="kickoff-/g) ?? []).length).toBe(7);
+  expect(html.match(/<a [^>]*data-action="kickoff-kb-cleanup"[^>]*>/)?.[0] ?? '').toContain('href="/knowledge"');
   expect(html).toContain('data-action="kickoff-authoring"');
   expect(html).not.toContain('data-action="kickoff-community-refresh"');
 });
@@ -244,55 +249,12 @@ test('W7-B1: a row that does NOT need the operator renders no needs-you chip', (
   expect(html).not.toContain('data-status="needs-you"');
 });
 
-// ---- home-sessions-07: the filter bar --------------------------------------
+// ---- review round 1: loading renders NO body — never an empty table. --------
 
-test('W7-B1 (home-sessions-07): the filter bar renders with kind/project/state selects + a needs-you toggle, offering only values present in the set', () => {
-  const sessions = [
-    makeRow({ kind: 'instructions', sessionId: 's1', project: 'gitpulse', needsYou: true, state: 'awaiting-operator' }),
-    makeRow({ kind: 'kb-cleanup', sessionId: 's2', project: '.kb-cycles', state: 'crashed', error: 'boom' }),
-  ];
-  const html = renderToStaticMarkup(React.createElement(SessionsIndexBody, { sessions, ready: true }));
-  expect(html).toContain('data-section="sessions-filters"');
-  expect(html).toContain('data-field="filter-kind"');
-  expect(html).toContain('data-field="filter-project"');
-  expect(html).toContain('data-field="filter-state"');
-  expect(html).toContain('data-action="filter-needs-you"');
-  // Kind options are labelled by the descriptor title.
-  expect(html).toContain('Instructions session');
-  expect(html).toContain('KB cleanup session');
-  // State options come from the rows' own bridge-derived states.
-  expect(html).toContain('value="crashed"');
-  expect(html).toContain('value="awaiting-operator"');
-});
-
-test('W7-B1: the table section carries the current filter state as data-filter-* attributes (all-empty by default) and the FILTERED count', () => {
-  const sessions = [makeRow({ kind: 'instructions', sessionId: 's1' })];
-  const html = renderToStaticMarkup(React.createElement(SessionsIndexBody, { sessions, ready: true }));
-  expect(html).toContain('data-filter-kind=""');
-  expect(html).toContain('data-filter-project=""');
-  expect(html).toContain('data-filter-state=""');
-  expect(html).toContain('data-filter-needs-you="false"');
-});
-
-test('W7-B1: the filter bar does not render in the zero-state (nothing to filter) or the error state', () => {
-  const empty = renderToStaticMarkup(React.createElement(SessionsIndexBody, { sessions: [], ready: true }));
-  expect(empty).not.toContain('data-section="sessions-filters"');
-  const errored = renderToStaticMarkup(React.createElement(SessionsIndexBody, {
-    sessions: [], ready: true, error: { message: 'bridge unreachable (Failed to fetch)' },
-  }));
-  expect(errored).not.toContain('data-section="sessions-filters"');
-});
-
-// ---- review round 1: loading renders NO body — no table, no filters, and --
-// ---- never the "No sessions match these filters" false claim. -------------
-
-test('W7-B1 review round 1: before the first fetch settles (ready=false) the body renders nothing — no table, no filter bar, and NEVER "No sessions match these filters — 0 in flight"', () => {
+test('W7-B1 review round 1: before the first fetch settles (ready=false) the body renders nothing — no table', () => {
   const html = renderToStaticMarkup(React.createElement(SessionsIndexBody, { sessions: [], ready: false }));
   expect(html).toContain('data-fetch-status="loading"');
   expect(html).not.toContain('data-section="sessions-table"');
-  expect(html).not.toContain('data-section="sessions-filters"');
-  expect(html).not.toContain('No sessions match these filters');
-  expect(html).not.toContain('data-component="sessions-filter-empty"');
 });
 
 // ---- error + zero rows: the kickoff section stays out of the failure view -

@@ -30,7 +30,7 @@
 import { refusingSessionStatusIo } from '../test-fixtures/session-status-io.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -161,29 +161,20 @@ test('routes-dispatch: a method no entry declares returns false — DELETE on a 
 });
 
 // ---------------------------------------------------------------------------
-// DRY-BRIDGE POSITIVE CONTROL — the falsifier for the table's one judgement
+// DRY-BRIDGE — the maintenance route refuses the op that spawns, and only it
 // ---------------------------------------------------------------------------
 
 /**
- * `routes.ts` classifies `POST /api/studio/kbs/:id/maintenance` as ONE row
- * valued `stub-actions` (T1 ruling 29: `op` is a BODY field, and a
- * discriminator `matches: (url) => boolean` cannot read is not one the table
- * can split on). `routes-table.test.ts` asserts that string.
- *
- * A string is not a guarantee. `stub-actions` is a claim about what the
- * HANDLER does under `FORGE_DRY_BRIDGE=1`, and a claim about a handler that
- * the handler cannot falsify is exactly the declared-data-fails-open shape
- * this campaign exists to kill — the same shape H8 spent a PR removing from
- * the KB seam. These two tests are the control, and they are a PAIR on
- * purpose: one direction alone proves nothing.
+ * `POST /api/studio/kbs/:id/maintenance` is ONE table row for two ops (T1
+ * ruling 29: `op` is a BODY field a url matcher cannot read), so the guard
+ * lives inside the handler. These two tests are a PAIR on purpose: one
+ * direction alone proves nothing.
  *
  *   · If the inline `isDryBridge()` guard were DELETED, the first test fails —
  *     `op=fix-agent` would spawn under a dry bridge, which is the incident the
  *     whole dry-bridge seam exists to prevent.
- *   · If the row were widened to `refuse` (or the guard hoisted to cover every
- *     op), the second test fails — the three harmless ops would lose an
- *     exemption harness runs have today, and `stub-actions` would be the wrong
- *     word for a route that refuses everything.
+ *   · If the guard were hoisted to cover every op, the second test fails — the
+ *     harmless op would lose an exemption harness runs have today.
  *
  * They boot no bridge (ruling 5): `dispatchRoute` against the real table with
  * a mock req/res, which is the whole point of carving dispatch out of the host.
@@ -213,23 +204,25 @@ test('dry-bridge positive control: under FORGE_DRY_BRIDGE=1 the maintenance rout
   assert.equal(answered, true, 'no entry claimed POST /api/studio/kbs/cycles/maintenance');
   assert.equal(captured.status, 409,
     'op=fix-agent must be REFUSED under a dry bridge. This is the branch that spawns a real ' +
-    '`forge brain fix` child process; the inline isDryBridge() guard is the only thing stopping it, ' +
-    'and the route table\'s `stub-actions` classification is a claim that the guard is there. ' +
+    '`forge brain fix` child process; the inline isDryBridge() guard is the only thing stopping it. ' +
     `Got status ${captured.status}.`);
   assert.equal(JSON.parse(captured.body).error, 'dry-bridge',
     'a 409 from somewhere else is not the refusal — the body must carry the typed dry-bridge shape');
 });
 
-test('dry-bridge positive control: under FORGE_DRY_BRIDGE=1 the SAME route lets op=lint proceed — which is why the row is stub-actions and not refuse', async () => {
+test('dry-bridge positive control: under FORGE_DRY_BRIDGE=1 the SAME route lets op=index proceed', async () => {
   const { res, captured } = mockRes();
+  // op=index resolves its KB before it repairs anything, so the root needs one.
+  const c = ctx({ op: 'index' });
+  mkdirSync(join(c.forgeRoot, 'brain', 'cycles', 'themes'), { recursive: true });
+  writeFileSync(join(c.forgeRoot, 'brain', 'cycles', 'kb.yaml'), 'id: cycles\nname: Cycles\nbinding: { kind: unique }\ndesc: dry-bridge control fixture.\n');
   const answered = await underDryBridge(() => dispatchRoute(
-    routes, mockReq(), res, ctx({ op: 'lint' }), '/api/studio/kbs/cycles/maintenance', 'POST',
+    routes, mockReq(), res, c, '/api/studio/kbs/cycles/maintenance', 'POST',
   ));
   assert.equal(answered, true, 'no entry claimed POST /api/studio/kbs/cycles/maintenance');
   assert.notEqual(captured.status, 409,
-    'op=lint must NOT be refused under a dry bridge — it reads and lints local files and spawns ' +
-    'nothing. If this now 409s, the guard was hoisted above the op switch and three harmless ops ' +
-    'lost an exemption harness runs depend on; the row would have to become `refuse`, and ruling 29 ' +
-    'chose `stub-actions` precisely to avoid that cost.');
-  assert.equal(captured.status, 200, `op=lint should answer 200; got ${captured.status} body=${captured.body}`);
+    'op=index must NOT be refused under a dry bridge — it repairs local index files and spawns ' +
+    'nothing. If this now 409s, the guard was hoisted above the op switch and the local op lost an ' +
+    'exemption harness runs depend on.');
+  assert.equal(captured.status, 200, `op=index should answer 200; got ${captured.status} body=${captured.body}`);
 });

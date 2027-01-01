@@ -23,7 +23,7 @@
 # retire with the field they annotated.
 #
 # `fetchedBy: seed` means hand-curated and never fetched. A row only becomes
-# `api:github` / `api:npm` / `api:mcp-registry` when `forge community refresh`
+# `api:github` / `api:npm` / `api:mcp-registry` when a community refresh
 # actually received a 200 for it; a failed, rate-limited or 404'd fetch leaves
 # the source row byte-identical rather than stamping it fresh.
 #

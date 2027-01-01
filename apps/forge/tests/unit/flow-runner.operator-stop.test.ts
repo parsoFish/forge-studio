@@ -2,7 +2,7 @@
  * M7 row 150 (bead forge-8vfn.8.1.39, rulings 1771 + 1774) — SPEC §2's
  * amendment: the operator-stop flag file is a SECOND trigger on the SAME
  * clean-boundary halt the cost ceiling already uses. Mirrors this file's
- * sibling `flow-runner.test.ts`'s own cost-ceiling / wedge-kill test style
+ * sibling `flow-runner.test.ts`'s own cost-ceiling test style
  * (kept in a separate file: `flow-runner.test.ts` is baselined at its exact
  * current line count by `scripts/baselines/file-size.json` and must not
  * grow — see `docs/roadmaps/1.0.md`'s 800-line file cap; a NEW file, never a
@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path';
 
 import { runFlowT, type TestDepsPartial } from '../test-fixtures/flow-runner-port.ts';
 import { OperatorStopError, operatorStopPath } from '@forge/flows';
-import type { FlowDefinition, AgentBudgets } from '@forge/contracts';
+import type { FlowDefinition } from '@forge/contracts';
 import type { CycleInput } from '@forge/flows';
 import type { EventLogger } from '@forge/kernel';
 
@@ -83,8 +83,7 @@ function makeDevOnlyFlow(): FlowDefinition {
 
 /** No-op close-contract helpers — the pm-only/pm-dev fixtures never reach them,
  *  but `createPhaseExecutor` merges partial deps over REAL defaults, and the
- *  real ones touch a filesystem this test has none of. Mirrors
- *  `flow-runner.test.ts`'s own wedge-kill tests. */
+ *  real ones touch a filesystem this test has none of. */
 const NOOP_CLOSE_DEPS: TestDepsPartial = {
   commitDevLoopBoundary: () => { /* no-op */ },
   enforceDevLoopCloseInvariant: () => { /* no-op */ },
@@ -190,60 +189,41 @@ describe('flow-runner operator-stop — work-item boundary (CycleInput.shouldSto
     }));
 });
 
-describe('flow-runner operator-stop — a LIVE turn is aborted (wedge budget configured)', () => {
+describe('flow-runner operator-stop — a live turn is never aborted (D-11: no live handle)', () => {
   it(
-    'an operator stop written mid-turn aborts the live dev-loop turn through the SAME ' +
-      'externalSignal chain the wedge-kill uses',
+    'an operator stop written mid-turn lets the turn finish, hands it no abort signal, and ' +
+      'halts at the node boundary',
     () =>
       withInFlightDir(async (manifestPath) => {
       const flow = makeDevOnlyFlow();
       const input = makeInput(manifestPath);
       const logger = makeLogger();
-      // wedgeKillMs is deliberately LONG (never fires within this test's
-      // lifetime) — isolates the operator-stop path from the wedge-kill path,
-      // which shares the same 100ms poll and would otherwise race it.
-      const nodeBudgets = new Map<string, AgentBudgets>([['dev', { wedgeKillMs: 60_000 }]]);
-
-      let capturedSignal: AbortSignal | undefined;
+      let turnFinished = false;
+      let fourthArg: unknown = 'not-called';
       const deps: TestDepsPartial = {
-        runDeveloperLoop: async (devInput, nodeLogger, _def, sig) => {
-          capturedSignal = sig;
-          // Seed a heartbeat so the wedge detector's clock is running (it must
-          // NOT be what fires here — only the operator stop should).
-          nodeLogger.emit({
-            initiative_id: devInput.initiativeId, phase: 'developer-loop', skill: 'developer-ralph',
-            event_type: 'agent_heartbeat', input_refs: [], output_refs: [],
-          });
-          // The "live turn": hangs until the shared signal aborts — exactly the
-          // fake-SDK-turn shape `flow-runner.test.ts`'s own wedge-kill tests use.
-          await new Promise<void>((resolve) => {
-            if (sig?.aborted) { resolve(); return; }
-            sig?.addEventListener('abort', () => resolve(), { once: true });
-          });
-          // Write the stop flag AFTER the turn has started, mid-flight — proves
-          // this is a LIVE abort, not the boundary check that already ran
-          // before this executor was even called.
+        runDeveloperLoop: async (...args: unknown[]) => {
+          fourthArg = args[3];
+          // The operator presses Stop while the turn is already in flight.
+          writeFileSync(
+            operatorStopPath(dirname(manifestPath), input.initiativeId),
+            JSON.stringify({ reason: 'operator-stop', ts: new Date().toISOString(), actor: 'operator' }),
+          );
+          // Keep the turn alive well past any poll interval: nothing may cut it short.
+          await new Promise<void>((r) => setTimeout(r, 300));
+          turnFinished = true;
         },
         ...NOOP_CLOSE_DEPS,
       };
 
-      // Write the stop flag shortly after the run starts, simulating an
-      // operator clicking Stop while the turn is already in flight.
-      setTimeout(() => {
-        writeFileSync(
-          operatorStopPath(dirname(manifestPath), input.initiativeId),
-          JSON.stringify({ reason: 'operator-stop', ts: new Date().toISOString(), actor: 'operator' }),
-        );
-      }, 20);
-
       await assert.rejects(
-        () => runFlowT({ flow, input, logger, nodeBudgets, deps }),
+        () => runFlowT({ flow, input, logger, deps }),
         (err: unknown) => err instanceof OperatorStopError,
       );
-      assert.ok(
-        capturedSignal !== undefined,
-        'a signal must be threaded to the dev-loop turn when a wedge budget is configured',
-      );
-      assert.ok(capturedSignal!.aborted, 'the live turn\'s signal must be aborted by the operator stop');
+      assert.ok(turnFinished, 'the live turn must run to its own end — the stop lands at the boundary after it');
+      assert.equal(fourthArg, undefined, 'the executor table hands the turn no abort signal');
+      type LoggedEvent = { message?: string; metadata?: Record<string, unknown> };
+      const stops = (logger.events as LoggedEvent[]).filter((e) => e.message === 'flow.operator-stop');
+      assert.equal(stops.length, 1, 'exactly one flow.operator-stop event, from the node boundary');
+      assert.equal(stops[0]!.metadata?.stoppedBeforeNode, null, 'dev is the only node — nothing comes after it');
     }));
 });

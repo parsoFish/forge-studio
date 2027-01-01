@@ -20,7 +20,7 @@
  * `resolveRunDetailFromResponse(status, body)`, that `fetchRunDetail` must
  * be refactored to call with the real fetch's resolved `status` and parsed
  * JSON `body`. This export does not exist yet on `./run-view-client.ts`
- * today (only `RunDetail` / `materialsFromEvents` / `ceilingFromEvents` /
+ * today (only `RunDetail` / `ceilingFromEvents` /
  * `fetchRunDetail` are exported) — every import below is a legitimate RED
  * until the implementer adds it.
  *
@@ -44,7 +44,6 @@ test('404 -> found:false, and the rest of the shape is the same honest "not foun
   expect(detail.found).toBe(false);
   expect(detail.resolution).toBe('not-found');
   expect(detail.lines).toEqual([]);
-  expect(detail.materials).toEqual([]);
   expect(detail.outputRefs).toEqual([]);
 });
 
@@ -72,17 +71,16 @@ test('200 with a real body -> found:true, state/costUsd passed through — kills
   expect(detail.costUsd).toBe(0.34);
 });
 
-test('200 with real event lines -> materials + ceiling still derived correctly (REGRESSION on the existing materialsFromEvents/ceilingFromEvents derivation — this new function must not bypass it)', () => {
+test('200 with real event lines -> the ceiling is still derived correctly (REGRESSION on the existing ceilingFromEvents derivation — this new function must not bypass it)', () => {
   const detail = resolveRunDetailFromResponse(200, {
     state: 'done',
     costUsd: 0.5,
     lines: [
-      { event_type: 'log', skill: 'issue-triage', message: 'agent-run.materials-staged', metadata: { materials: [{ path: 'materials/notes.md', kind: 'documents' }] } },
+      { event_type: 'log', skill: 'issue-triage', message: 'agent-run.dispatched', metadata: {} },
       { event_type: 'end', skill: 'issue-triage', metadata: { kickoff_ceiling_usd: 2.5 } },
     ],
   });
   expect(detail.found).toBe(true);
-  expect(detail.materials).toEqual([{ path: 'materials/notes.md', kind: 'documents' }]);
   expect(detail.ceilingUsd).toBe(2.5);
 });
 
@@ -98,7 +96,7 @@ test('200 with a malformed/missing body does not crash, degrades to honest defau
 
 // ---------------------------------------------------------------------------
 // TRIGGER PROVENANCE (debt-T trigger plumbing) — `RunDetail` does NOT declare
-// a `trigger` field today (see this file's header: `materialsFromEvents` /
+// a `trigger` field today (see this file's header:
 // `ceilingFromEvents` / `fetchRunDetail` / `RunDetail` are the only exports
 // this file's own header documents), so the returned value is read through a
 // widened cast (`as RunDetail & { trigger?: unknown }`) below — matching the

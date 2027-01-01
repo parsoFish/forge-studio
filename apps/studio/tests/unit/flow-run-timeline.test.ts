@@ -86,7 +86,7 @@ function developFlow(): Flow {
     goal: 'Build the initiative.',
     nodes: [
       { id: 'dev', agent: 'developer-ralph' },
-      { id: 'integrate', agent: 'demo-agent', resumable: true },
+      { id: 'integrate', agent: 'demo-agent' },
       { id: 'adversarial-review', agent: 'adversarial-review' },
       { id: 'review', gate: 'verdict' }, // gate-only: NO agent
     ],
@@ -378,7 +378,7 @@ test('per-node artifacts stay EMPTY even when the run has artifacts ready — th
   // artifact data in the run model; inventing a node→artifact mapping would
   // attribute run-level data to a node, the exact standing defect class.
   const run = archivedRun({
-    artifactsReady: { plan: 'view', pr: 'view', demo: 'view', verdict: 'gate' },
+    artifactsReady: { plan: 'view', pr: 'view', demo: 'view', verdict: 'view' },
   });
   const rows = deriveFlowRunTimeline(developFlow(), run);
 

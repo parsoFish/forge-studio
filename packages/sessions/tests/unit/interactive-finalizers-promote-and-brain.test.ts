@@ -1,16 +1,6 @@
 /**
- * Bead forge-8vfn.6.6 item 2 (coordinator follow-up on item 5) —
- * `FinalizerId`/`FINALIZERS` widened to cover `promoteToQueue` (architect's
- * real finalize step: `promoteManifests` + `mintAndPersistManifestCycleId`
- * over `<sessionDir>/manifests/`, `@forge/flows` — injected via
- * `FinalizerContext.manifestPorts` since flows (rank 5) is ABOVE this
- * package (rank 4), mirrors kinds/architect-ports.ts's own precedent) and
- * `commitToCentralBrain` (project-brain's real commit step:
- * `commitProjectBrain`, `@forge/knowledge` — rank 2, imported directly).
- *
- * Both CALL the real product functions rather than re-implementing them —
- * promoteToQueue through the injected ports, commitToCentralBrain by
- * importing `commitProjectBrain` straight from `@forge/knowledge`.
+ * `commitToCentralBrain` (project-brain's commit step) CALLS the real
+ * `commitProjectBrain` from `@forge/knowledge` rather than re-implementing it.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,9 +10,7 @@ import { join } from 'node:path';
 import {
   FINALIZERS,
   resolveFinalizer,
-  promoteToQueue,
   commitToCentralBrain,
-  type QueuePorts,
 } from '../../interactive-finalizers.ts';
 
 function scratch(prefix: string) {
@@ -31,78 +19,6 @@ function scratch(prefix: string) {
   mkdirSync(forgeRoot, { recursive: true });
   return { base, forgeRoot };
 }
-
-// ---------------------------------------------------------------------------
-// promoteToQueue
-// ---------------------------------------------------------------------------
-
-test('resolveFinalizer("promoteToQueue") resolves to the exported promoteToQueue function', () => {
-  assert.equal(resolveFinalizer('promoteToQueue'), promoteToQueue);
-  assert.ok(FINALIZERS.some((row) => row.id === 'promoteToQueue'), 'FINALIZERS must carry a promoteToQueue row');
-});
-
-test('POSITIVE CONTROL: promoteToQueue CALLS the injected manifestPorts.promoteManifests over <sessionDir>/manifests + <forgeRoot>/_queue, then mints a cycle id per written manifest', async () => {
-  const { forgeRoot } = scratch('finalizer-promote-queue-');
-  const sessionDir = join(forgeRoot, '_architect-like', 'sess-001');
-  mkdirSync(join(sessionDir, 'manifests'), { recursive: true });
-
-  const promoteCalls: { manifestsDir: string; queueRoot: string }[] = [];
-  const mintCalls: { manifestPath: string; initiativeId: string }[] = [];
-  const manifestPorts: QueuePorts = {
-    promoteManifests: (manifestsDir, opts) => {
-      promoteCalls.push({ manifestsDir, queueRoot: opts.queueRoot });
-      return { writtenManifestPaths: ['/fake/_queue/pending/init-1.md'], writtenInitiativeIds: ['init-1'] };
-    },
-    mintAndPersistManifestCycleId: (manifestPath, initiativeId) => {
-      mintCalls.push({ manifestPath, initiativeId });
-      return 'cycle-marker-7c21';
-    },
-  };
-
-  const wrote = await promoteToQueue({ sessionDir, forgeRoot, libraryRoot: forgeRoot, manifestPorts });
-
-  assert.deepEqual(wrote, ['/fake/_queue/pending/init-1.md'], 'must return the ports\' own writtenManifestPaths verbatim');
-  assert.equal(promoteCalls.length, 1, 'promoteManifests must be called exactly once');
-  assert.equal(promoteCalls[0].manifestsDir, join(sessionDir, 'manifests'), 'must read from <sessionDir>/manifests — the real architect convention');
-  assert.equal(promoteCalls[0].queueRoot, join(forgeRoot, '_queue'), 'must target <forgeRoot>/_queue — the _queue/_logs/_interactive-library sibling convention');
-  assert.deepEqual(mintCalls, [{ manifestPath: '/fake/_queue/pending/init-1.md', initiativeId: 'init-1' }], 'must mint a cycle id for each written manifest, by its own written path + initiative id');
-});
-
-test('promoteToQueue refuses loudly when FinalizerContext.manifestPorts is absent (no silent no-op)', async () => {
-  const { forgeRoot } = scratch('finalizer-promote-queue-missing-');
-  const sessionDir = join(forgeRoot, '_architect-like', 'sess-001');
-  mkdirSync(join(sessionDir, 'manifests'), { recursive: true });
-
-  let error: Error | null = null;
-  try {
-    await promoteToQueue({ sessionDir, forgeRoot, libraryRoot: forgeRoot });
-  } catch (err) {
-    error = err as Error;
-  }
-  assert.ok(error, 'must throw/reject, not silently promote nothing');
-  assert.equal(error!.name, 'InteractiveFinalizerError', 'must throw the deliberately named error class');
-  assert.ok(error!.message.includes('manifestPorts'), 'message must name the missing field');
-});
-
-test('promoteToQueue wraps a promoteManifests throw (e.g. an invalid manifest) in InteractiveFinalizerError, naming the real reason', async () => {
-  const { forgeRoot } = scratch('finalizer-promote-queue-throws-');
-  const sessionDir = join(forgeRoot, '_architect-like', 'sess-001');
-  mkdirSync(join(sessionDir, 'manifests'), { recursive: true });
-  const manifestPorts: QueuePorts = {
-    promoteManifests: () => { throw new Error('manifest-marker-e91a invalid'); },
-    mintAndPersistManifestCycleId: () => 'unused',
-  };
-
-  let error: Error | null = null;
-  try {
-    await promoteToQueue({ sessionDir, forgeRoot, libraryRoot: forgeRoot, manifestPorts });
-  } catch (err) {
-    error = err as Error;
-  }
-  assert.ok(error, 'must throw/reject');
-  assert.equal(error!.name, 'InteractiveFinalizerError');
-  assert.ok(error!.message.includes('manifest-marker-e91a'), 'must carry the real underlying reason, not swallow it');
-});
 
 // ---------------------------------------------------------------------------
 // commitToCentralBrain

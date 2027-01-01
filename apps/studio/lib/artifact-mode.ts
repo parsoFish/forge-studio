@@ -11,27 +11,16 @@ import type { Run } from './studio-client';
 
 export type ArtifactType = 'plan' | 'workitems' | 'pr' | 'demo' | 'verdict' | 'reflection';
 
-/** The pre-existing inference rule (was `resolveMode(null, …)` inline in
- *  app/artifact/page.tsx): artifactsReady drives plan/workitems/pr/demo/
- *  reflection; the verdict gate is armed by the QUEUE STATE alone.
+/** A cycle run is decided on its verdict page and nowhere else, and that gate
+ *  is armed by the QUEUE STATE alone.
  *
- *  W7-B7 (artifact-plan-11/-14): now that `artifactsReady['verdict']` is real
- *  (derived from the cycle's own artifacts/verdict.json), the old
- *  `!verdictReady && (gated || active)` rule broke ROUND 2 — a send-back
- *  writes verdict.json, so when the fix loop re-parks the run at
- *  ready-for-review the gate would read "already decided" and never arm
- *  again. A run whose queue state is `gated` (ready-for-review) awaits an
+ *  W7-B7 (artifact-plan-11/-14): a send-back writes verdict.json, so
+ *  `artifactsReady['verdict']` must not disarm ROUND 2. A run whose queue state is `gated` (ready-for-review) awaits an
  *  operator verdict BY DEFINITION — prior-round verdicts notwithstanding —
  *  and a run in any other state does not (`active` no longer arms it either:
  *  agents are still working; nothing awaits the operator yet). */
 export function inferArtifactMode(type: ArtifactType, run: Run | null): 'gate' | 'view' {
-  if (!run) return 'view';
-  if (type === 'verdict') {
-    return run.status === 'gated' ? 'gate' : 'view';
-  }
-  const readyKey = type === 'workitems' ? 'work-items' : type;
-  const ready = run.artifactsReady[readyKey as keyof Run['artifactsReady']];
-  return ready === 'gate' ? 'gate' : 'view';
+  return type === 'verdict' && run?.status === 'gated' ? 'gate' : 'view';
 }
 
 export function resolveArtifactMode(
@@ -52,10 +41,7 @@ export function resolveArtifactMode(
     if (modeParam === 'view') return 'view';
     return opts.architectArmed ? 'gate' : 'view';
   }
-  if (modeParam === 'view') return 'view';
-  const inferred = inferArtifactMode(type, run);
-  if (modeParam === 'gate') return inferred === 'gate' ? 'gate' : 'view';
-  return inferred;
+  return modeParam === 'view' ? 'view' : inferArtifactMode(type, run);
 }
 
 /**

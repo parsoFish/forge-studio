@@ -1,10 +1,9 @@
 /**
  * W7-B7 pins (artifact-plan-18/-25) — one id-resolution rule for every
- * verdict surface. The bug class: GateBar and ReviewVerdictForm posted the
- * raw `?run=` handle (a cycle id) where the bridge validates INIT-…, so the
- * demo gate 400'd invisibly and the no-demo fallback form 400'd inline while
- * its sibling DemoReviewSurface — with a private copy of this recovery —
- * worked. RUN: cd forge-ui && npx vitest run lib/initiative-id.test.ts
+ * verdict surface. The bug class: ReviewVerdictForm posted the raw `?run=`
+ * handle (a cycle id) where the bridge validates INIT-…, so the no-demo
+ * fallback form 400'd inline while its sibling DemoReviewSurface — with a
+ * private copy of this recovery — worked. RUN: cd forge-ui && npx vitest run lib/initiative-id.test.ts
  */
 import { test, expect } from 'vitest';
 

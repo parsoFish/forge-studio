@@ -523,7 +523,7 @@ function inKbScope(root: string, kbBrainDir: string | null, relPath: string): bo
  *
  * That `[]` used to mean "may land", and the DRAIN was the only thing
  * stopping it (`classifyKbEdit` classes both as `prose`, so its prose gate
- * reverts them); `runBrainConsolidateNow` and `forge brain fix` have no such
+ * reverts them); the per-finding fix route and `forge brain fix` have no such
  * gate. Stated precisely, because the reachability matters and is easy to
  * overstate: `skills/brain-fix/SKILL.md` grants `[Read, Edit]` and disallows
  * `Write`/`Bash`/`NotebookEdit`, so TODAY's brain-fix agent cannot create or
@@ -582,8 +582,8 @@ function outOfScopeNotDisposed(relPath: string): string {
  *
  * **This is the whole class's chokepoint, and that placement is the fix.** The
  * first cut wired the audit into the drain's round loop alone — one of the
- * THREE production paths that reach `runBrainFixTurn`. The other two are the
- * ones an operator clicks by hand (`runBrainConsolidateNow`, and the
+ * production paths that reach `runBrainFixTurn`. The others are the
+ * ones an operator starts by hand (`forge brain fix`, and the
  * per-finding `op=fix-agent` route the needs-you walkthrough dispatches), and
  * both could still land the exact 2026-08-22 edits. Adding the audit to a call
  * site closes a door; making the turn itself unable to run ungated closes the

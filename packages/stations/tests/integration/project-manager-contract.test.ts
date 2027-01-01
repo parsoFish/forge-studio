@@ -1,5 +1,5 @@
 /**
- * PM testing-contract tests (A2, 2026-06-06; M2-3 brainAccess gate, 2026-06-13).
+ * PM testing-contract tests (A2, 2026-06-06).
  *
  * Covers:
  *   - A2a: a declared acceptance tier + a class whose `acceptance` column is
@@ -8,19 +8,19 @@
  *     pass fails. An `advisory` class (docs) is not forced.
  *   - A2b: `standing_work_item_acs` ⇒ every emitted WI body gets a fixed
  *     "## Standing acceptance criteria (project contract)" section, idempotently.
- *   - M2-3 brainAccess gate: PM_BRAIN_ACCESS drives the 0-reads abort; mandatory
- *     → abort on 0 brain reads; advisory → pass through.
+ *   - Brain-first gate: a pass that saw no brain content, read or injected,
+ *     is refused.
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { REPAIR_TURNS_MAX } from '../../phases/pm-set-repair.ts';
 import { runProjectManager, type PmQueryFn } from '../../phases/project-manager.ts';
-import { PM_BRAIN_ACCESS } from '../../phases/pm-binding.ts';
+import { PM_ALWAYS_RELEVANT_THEMES } from '../../phases/pm-binding.ts';
 import { createLogger, type EventLogEntry } from '@forge/kernel';
 import type { CycleInput } from '@forge/flows';
 import { parseManifest } from '@forge/flows';
@@ -578,51 +578,34 @@ test('WS-A: no releaseProcess → no draft-changelog AC (non-release projects un
 });
 
 // ---------------------------------------------------------------------------
-// M2-3: brainAccess gate tests
+// Brain-first gate (SPEC §4): a planner never acts without the brain
 // ---------------------------------------------------------------------------
 
-test('M2-3: PM_BRAIN_ACCESS is mandatory (SKILL.md frontmatter regression lock)', () => {
-  // Guards against a SKILL.md frontmatter edit that would silently change the
-  // gate behaviour — if this assertion fails, the SKILL.md was edited.
-  assert.equal(PM_BRAIN_ACCESS, 'mandatory');
-});
-
-test('M2-3 as amended by plan 2.11: 0 agent brain reads no longer aborts — injected brain context satisfies the mandate structurally', async () => {
-  // Pre-2.11 this scenario threw `brain-first mandate not honoured`. The PM
-  // turn-economy change (G8 rescoped) has the orchestrator PRE-FETCH the
-  // project profile + always-relevant themes and inline them into the prompt,
-  // so 0 agent-side Read turns is now the intended fast path, not a skip.
-  // The behavioural gate remains as a backstop for the (unreachable-in-repo)
-  // case where injection comes up empty AND the agent reads nothing.
-  const h = setupHarness({ ...BASE_CONFIG });
-  const noBrainQueryFn: PmQueryFn = ({ options }) => {
+/** One WI written after a turn that opened no file under brain/. */
+function noBrainReadQueryFn(initiativeId: string): PmQueryFn {
+  return ({ options }) => {
     const cwd = (options as { cwd: string }).cwd;
     return (async function* () {
-      // No brain/ Read emitted — only a non-brain Read, then write WIs.
       yield {
         type: 'assistant',
-        message: {
-          content: [
-            {
-              type: 'tool_use',
-              name: 'Read',
-              input: { file_path: 'package.json' }, // NOT under brain/
-            },
-          ],
-        },
+        message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: 'package.json' } }] },
       };
       const wiDir = resolve(cwd, '.forge', 'work-items');
       mkdirSync(wiDir, { recursive: true });
-      writeFileSync(join(wiDir, 'WI-1.md'), makeWi(h.input.initiativeId, { wiId: 'WI-1' }));
-      writeFileSync(
-        join(wiDir, '_graph.md'),
-        '```mermaid\ngraph TD\n  WI-1["WI-1"]\n```',
-      );
+      writeFileSync(join(wiDir, 'WI-1.md'), makeWi(initiativeId, { wiId: 'WI-1' }));
+      writeFileSync(join(wiDir, '_graph.md'), '```mermaid\ngraph TD\n  WI-1["WI-1"]\n```');
       yield { type: 'result', subtype: 'success', duration_ms: 1, total_cost_usd: 0.01 };
     })();
   };
+}
+
+test('M2-3 as amended by plan 2.11: 0 agent brain reads no longer aborts — injected brain context satisfies the mandate structurally', async () => {
+  // The orchestrator pre-fetches the project profile and the always-relevant
+  // themes into the prompt, so 0 agent-side Read turns is the intended fast
+  // path, not a skip.
+  const h = setupHarness({ ...BASE_CONFIG });
   try {
-    await runProjectManager(h.input, h.logger, { agentDef: canonicalDef('project-manager'), queryFn: noBrainQueryFn, classProfiles: testClassProfilePort() });
+    await runProjectManager(h.input, h.logger, { agentDef: canonicalDef('project-manager'), queryFn: noBrainReadQueryFn(h.input.initiativeId), classProfiles: testClassProfilePort() });
     const events = readEvents(h.logger);
     assert.equal(
       events.filter((e) => e.message === 'project-manager.brain-skipped').length,
@@ -640,18 +623,24 @@ test('M2-3 as amended by plan 2.11: 0 agent brain reads no longer aborts — inj
   }
 });
 
-test('M2-3: advisory brainAccess condition — gate passes when brainAccess !== mandatory', () => {
-  // Unit-level: verify the gate condition is correctly expressed as
-  // PM_BRAIN_ACCESS === 'mandatory' so an advisory agent would not abort.
-  // This tests the condition directly without running the full PM phase.
-  const mandatoryGateFires = (brainAccess: string, brainReads: number): boolean => {
-    // Mirrors the condition in project-manager.ts (M2-3).
-    return brainAccess === 'mandatory' && brainReads === 0;
-  };
-  assert.ok(mandatoryGateFires('mandatory', 0), 'mandatory + 0 reads should fire');
-  assert.ok(!mandatoryGateFires('advisory', 0), 'advisory + 0 reads should NOT fire');
-  assert.ok(!mandatoryGateFires('mandatory', 1), 'mandatory + 1 read should NOT fire');
-  assert.ok(!mandatoryGateFires('advisory', 1), 'advisory + 1 read should NOT fire');
+test('a pass with no brain read and no injected brain context is refused, whatever the project-manager definition says', async () => {
+  // Kills: a gate that a line in skills/project-manager/SKILL.md can switch off.
+  // `testproj` has no profile, so emptying the always-relevant list leaves
+  // nothing to inject and the agent's own reads are all that is counted.
+  const h = setupHarness({ ...BASE_CONFIG });
+  const themes = PM_ALWAYS_RELEVANT_THEMES as unknown as string[];
+  const saved = themes.splice(0);
+  try {
+    await assert.rejects(
+      runProjectManager(h.input, h.logger, { agentDef: canonicalDef('project-manager'), queryFn: noBrainReadQueryFn(h.input.initiativeId), classProfiles: testClassProfilePort() }),
+      /brain-first mandate not honoured/,
+    );
+    assert.equal(readEvents(h.logger).filter((e) => e.message === 'project-manager.brain-skipped').length, 1);
+    assert.equal(existsSync(join(h.worktree, '.forge', 'work-items', 'WI-1.md')), false, 'the refused set must not stay claimable');
+  } finally {
+    themes.push(...saved);
+    rmSync(h.dir, { recursive: true, force: true });
+  }
 });
 
 // ---------- D-17: wi-spec-compiler seam through runOnePmPass ----------

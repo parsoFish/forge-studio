@@ -193,7 +193,7 @@ const WELL_FORMED_PAYLOAD = {
   // a genuine [], and this fixture's session predates the kickoff
   // model-tier seam, so modelTier is honestly null.
   affordances: [] as { id: string; kind: string; phase: string }[],
-  modelTier: null as string | null, costUsd: null as number | null, sdk: 'claude', ceiling: null,
+  modelTier: null as string | null, costUsd: null as number | null, ceiling: null,
   // W6-B8 — REQUIRED on every wire payload (never omitted): architect's
   // fixture session sits at 'awaiting-verdict', a non-terminal phase.
   terminal: false,
@@ -368,14 +368,14 @@ test('AT-20: parseSessionArtifact: brain-structure "themeCount" missing or non-n
   expect((parseSessionArtifact(divergent) as { themeCount: number }).themeCount).toBe(5);
 });
 
-test('AT-21: parseSessionArtifact: an unrecognised OR (still-)reserved artifact kind THROWS naming it; not a plain object THROWS', () => {
+test('AT-21: parseSessionArtifact: an unrecognised artifact kind THROWS naming it; not a plain object THROWS', () => {
   expect(() => parseSessionArtifact({ kind: 'totally-bogus' })).toThrow(/totally-bogus/);
   expect(() => parseSessionArtifact({ kind: 'file-package' })).toThrow(/file-package/);
   expect(() => parseSessionArtifact({ kind: 'contract-buildout' })).toThrow(/contract-buildout/);
   // R4-16: "generation-gallery" is NO LONGER in this bucket — it is a real,
   // live kind now (see AT-102..109 below for its own full parse contract).
   // The bare `{kind:'generation-gallery'}` shape used to hit the generic
-  // "unrecognised/reserved" branch (whose message always echoes the kind);
+  // "unrecognised" branch (whose message always echoes the kind);
   // once it has a REAL per-field parser, the same bare object still throws
   // (missing "label"/"generations"/"sourcesScanned"), but for a DIFFERENT
   // reason whose message does not necessarily contain the kind string
@@ -481,7 +481,7 @@ test('AT-32: parseSessionShellPayload: the instructions (markdown-draft) and pro
     turns: [{ index: 0, role: 'operator', stage: 'instructions', text: 'Write AGENTS.md', source: 'prompt.md' }],
     artifact: WELL_FORMED_MARKDOWN_ARTIFACT,
     affordances: [{ id: 'drafting-staged-review', kind: 'staged-review', phase: 'drafting', meta: { writes: ['draft'] } }],
-    modelTier: 'sonnet', costUsd: null, sdk: 'claude', ceiling: null,
+    modelTier: 'sonnet', costUsd: null, ceiling: null,
     terminal: false,
     transcriptSources: ['idea.md'],
     lifecycle: { state: 'working', needsYou: false, error: null, idleMs: 1200, cancellable: true },
@@ -503,7 +503,7 @@ test('AT-32: parseSessionShellPayload: the instructions (markdown-draft) and pro
     turns: [{ index: 0, role: 'operator', stage: 'brain', text: 'Seed the brain', source: 'prompt.md' }],
     artifact: WELL_FORMED_BRAIN_ARTIFACT,
     affordances: [],
-    modelTier: null, costUsd: null, sdk: 'claude', ceiling: null,
+    modelTier: null, costUsd: null, ceiling: null,
     terminal: false,
     transcriptSources: ['idea.md'],
     lifecycle: { state: 'working', needsYou: false, error: null, idleMs: null, cancellable: true },
@@ -797,7 +797,7 @@ test('AT-101: parseSessionArtifact: roadmap-draft row "dependsOn" containing a n
 // (packages/sessions/studio/session-transcript.ts's `deriveGenerationGallery`).
 // TEST-FIRST PIN: `parseSessionArtifact` does not have a case for this kind
 // yet — every well-formed fixture below currently falls into the generic
-// "unrecognised/reserved" default branch, which is the correct RED (this is
+// "unrecognised" default branch, which is the correct RED (this is
 // exactly the same shape of pin AT-21 above used to encode before this
 // round). Field-hardening ATs follow this file's established convention
 // (requireString/requireNumber/requireStringArray, never a silent default).
@@ -991,7 +991,7 @@ test('R4-17 AT-115: parseSessionArtifact: contract-buildout "sourcesScanned" or 
 });
 
 // ===========================================================================
-// R4-19-F2 — "cleanup-plan" (the kb-cleanup session's brain-maintenance
+// R4-19-F2 — "cleanup-plan" (the kb-cleanup session's
 // artifact, packages/sessions/studio/session-transcript.ts's CleanupPlanArtifact/
 // CleanupPlanAction) — AT-116..124.
 //

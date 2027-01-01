@@ -14,12 +14,10 @@ apps/studio/.next/
 apps/studio/out/
 apps/studio/tsconfig.tsbuildinfo
 apps/studio/next-env.d.ts
-# demos/verify PNG frame galleries + index.html + summary.json are version-tracked.
-# The big full-run VIDEOS are NOT — regenerable + too large for git (a verify
-# cycle.webm hit 110MB, past GitHub's 100MB cap). Regenerate locally via
-# `npm run verify:cycle`. Story clips are ignored too, under their own rule and
-# their own reasoning, near the bottom of this file.
-demos/verify/**/*.webm
+
+# Story-run output (`npm run stories`): clips, frames and story.json. CI uploads
+# it as the `stories` artifact; the how-to frames live under apps/docs/public/.
+/demos/
 
 # Runtime state — not source. Ignore contents but keep .gitkeep so structure
 # is preserved in git.
@@ -82,12 +80,6 @@ projects/*
 # Worktrees the scheduler creates
 _worktrees/
 
-# SEC-05 q80: skill-package install staging root (<forgeRoot>/_skill-staging).
-# The install route stages uploaded entries here (per-entry containment
-# re-checked) before installSkillPackage copies them into skills/<id>/.
-# Runtime, never source.
-_skill-staging/
-
 # forge-7zp: template-content validation staging root (<forgeRoot>/_template-staging).
 # invalidTemplateContentReason (packages/library/bridge-studio-templates.ts) stages
 # candidate template bytes here before loadArtifactTemplate/loadDemoElement
@@ -129,11 +121,10 @@ secrets.env
 # .claude/commands/ holds the operator-facing slash-command SOURCE (the three
 # human-interaction moments; Phase 7 / US-3.1) and IS committed.
 # .claude/skills/journey-sync/ is the UI-journey maintenance contract (the demo
-# harness sync rules) and IS committed; .claude/skills/tiered-orchestration/ is the
-# campaign mechanism (lanes.sh, the lane protocol + hook, the stall watcher) and IS
-# committed — and so are the two skills tiered-orchestration's "See also" sends its
-# readers to. Those two were ignored until 2026-09-04, so no lane worktree since M0
-# had them: a brief citing `immutable-gates` named a skill the lane could not open.
+# harness sync rules) and IS committed; .claude/skills/tiered-orchestration/ holds
+# only the residue guard two story-sweep tests run, and IS committed. Two more
+# skills were ignored until 2026-09-04, so no lane worktree since M0 had them: a
+# brief citing `immutable-gates` named a skill the lane could not open.
 # .claude/skills/security-review/ is the repo's OWN change review and IS committed
 # (`forge-8vfn.7.6.69`, T1 ruling 926): the bundled skill of that name shells
 # `git diff origin/HEAD...` and this repo's remote is `parsoFish`, so it aborted for
@@ -195,7 +186,7 @@ mockups/studio-endstate-v2/journeys/
 .beads-credential-key
 .beads/proxieddb/
 
-# wave-5/wave-6 session-local state: tiered-orchestration AND scripts/perf-snapshot.mjs's _wave6/perf/ output.
+# wave-5/wave-6 session-local campaign output.
 _wave5/
 _wave6/
 _wave7/
@@ -205,13 +196,8 @@ _wave8/
 _walkthrough/
 .beads/
 
-# forge 1.0 campaign state (tiered-orchestration)
+# forge 1.0 campaign state
 _1.0
-
-# Story clips: the .webm encode is not byte-deterministic, so every committed re-run adds a
-# permanent blob (46 MB / 150 files after one milestone). Frames, story.json and the generated
-# doc ARE deterministic and stay tracked — operator ruling 2026-08-30, amends 1.0.md §3.
-demos/stories/**/*.webm
 
 # Vale packages fetched by `vale sync` (.vale.ini Packages) — not source.
 apps/docs/vale/Google/

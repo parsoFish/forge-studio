@@ -2,7 +2,7 @@
  * Deterministic instructions-draft composer (R2-09 D8).
  *
  * `composeInstructionsDraft(input)` turns the Agent Builder's CURRENT
- * (possibly unsaved) definition fields — purpose, composition, brainAccess,
+ * (possibly unsaved) definition fields — purpose, composition,
  * interactivity — into a markdown instruction charter. It is a pure function:
  * no SDK call, no network request, no spawned agent, no clock/random read.
  * Identical input always yields a byte-identical `{draft, derivation}`.
@@ -10,14 +10,13 @@
  * The one hard rule this module exists to enforce: it must NEVER invent. A
  * field that is absent or empty in `input` is reported as not-declared in
  * BOTH the rendered `draft` text and the `derivation.sources` list — never
- * fabricated, never silently dropped. This is the same "declared data must
- * not fail open" discipline as `materials.ts`, applied to composition instead
- * of a fixed vocabulary: a skill/guard/hook name never appears in the draft
+ * fabricated, never silently dropped. "Declared data must not fail open",
+ * applied to composition: a skill/guard/hook name never appears in the draft
  * unless it is genuinely present in `input.composition`.
  *
  * `derivation` "names itself": `sources` lists every field this module reads
  * (`purpose`, `composition.skills`, `composition.tools`, `composition.mcps`,
- * `composition.guards`, `composition.hooks`, `brainAccess`, `interactivity`)
+ * `composition.guards`, `composition.hooks`, `interactivity`)
  * alongside whether it was present, so a caller (or a human reviewing the
  * draft) can tell at a glance which parts of the charter are real declarations
  * and which are stand-in "not declared" prose.
@@ -91,28 +90,8 @@ function readComposition(value: unknown): { skills: string[]; tools: string[]; m
 
 // ---------------------------------------------------------------------------
 // Prose fragments — each one states an honest fact about the input, never a
-// guess. The brainAccess fragments deliberately encode the SPEC §4 brain-read policy
-// wording so a reader of the draft (or the composed system prompt) learns the
-// ACTUAL rule, not a vague "may or may not read the brain".
+// guess.
 // ---------------------------------------------------------------------------
-
-/** The only three real SPEC §4 brain policies — anything else has no
- *  justified policy to state (2026-08-05 adversarial-review round 2, finding
- *  D/10). */
-const VALID_BRAIN_ACCESS = new Set(['none', 'mandatory', 'advisory']);
-
-function describeBrainAccess(brainAccess: string): string {
-  switch (brainAccess) {
-    case 'none':
-      return 'This agent does not read the forge brain (SPEC §4) — the planner already encoded every relevant convention into the work items.';
-    case 'mandatory':
-      return 'This agent is brain-first (SPEC §4): it queries the brain before designing, planning, or answering how forge works.';
-    case 'advisory':
-      return 'This agent may consult the brain — advisory context, not mandatory (SPEC §4).';
-    default:
-      return 'Brain access not declared.';
-  }
-}
 
 function describeCompositionSection(label: string, items: string[]): string {
   const heading = `### ${label}`;
@@ -129,7 +108,6 @@ function describeCompositionSection(label: string, items: string[]): string {
 export function composeInstructionsDraft(input: Record<string, unknown>): InstructionsDraftResult {
   const purpose = readTrimmedString(input['purpose']);
   const interactivity = readTrimmedString(input['interactivity']);
-  const brainAccessRaw = typeof input['brainAccess'] === 'string' ? input['brainAccess'] : '';
   const composition = readComposition(input['composition']);
 
   const draft = [
@@ -138,10 +116,6 @@ export function composeInstructionsDraft(input: Record<string, unknown>): Instru
     '## Purpose',
     '',
     purpose || 'No purpose declared.',
-    '',
-    '## Brain Access',
-    '',
-    describeBrainAccess(brainAccessRaw),
     '',
     '## Interactivity',
     '',
@@ -169,14 +143,6 @@ export function composeInstructionsDraft(input: Record<string, unknown>): Instru
       { field: 'composition.mcps', present: composition.mcps.length > 0 },
       { field: 'composition.guards', present: composition.guards.length > 0 },
       { field: 'composition.hooks', present: composition.hooks.length > 0 },
-      // 2026-08-05 adversarial-review round 2, finding D/10: `present` used
-      // to be `brainAccessRaw.length > 0`, so an INVALID value (e.g.
-      // 'bogus-not-a-real-value') reported `present: true` while
-      // `describeBrainAccess` fell through to its default "not declared"
-      // prose — the draft and the derivation disagreed about the same
-      // input. `present` now means "resolves to one of the three real
-      // SPEC §4 policies", matching what the draft text actually states.
-      { field: 'brainAccess', present: VALID_BRAIN_ACCESS.has(brainAccessRaw) },
       { field: 'interactivity', present: interactivity.length > 0 },
     ],
   };

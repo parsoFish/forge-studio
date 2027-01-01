@@ -88,14 +88,8 @@ export function MonitorSummary({ run, flow }: MonitorSummaryProps) {
     { key: 'verdict',    label: 'verdict.json' },
     { key: 'reflection', label: 'reflection.md' },
   ];
-  const ar = run.artifactsReady as Record<string, 'view' | 'gate'>;
-  const readyChips = ARTIFACT_KEYS.filter(({ key }) => {
-    const rawKey = key === 'workitems' ? 'work-items' : key;
-    return !!ar[rawKey];
-  }).map(({ key, label }) => {
-    const rawKey = key === 'workitems' ? 'work-items' : key;
-    return { key, label, mode: ar[rawKey] };
-  });
+  const ar = run.artifactsReady as Record<string, 'view'>;
+  const readyChips = ARTIFACT_KEYS.filter(({ key }) => !!ar[key === 'workitems' ? 'work-items' : key]);
 
   return (
     <div
@@ -187,12 +181,11 @@ export function MonitorSummary({ run, flow }: MonitorSummaryProps) {
           data-section="monitor-artifacts"
           style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
         >
-          {readyChips.map(({ key, label, mode }) => (
+          {readyChips.map(({ key, label }) => (
             <Link
               key={key}
               href={`/artifact?run=${encodeURIComponent(run.id)}&type=${encodeURIComponent(key)}`}
               data-artifact-pill={key}
-              data-artifact-mode={mode}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -202,16 +195,13 @@ export function MonitorSummary({ run, flow }: MonitorSummaryProps) {
                 fontSize: 10.5,
                 fontWeight: 500,
                 borderRadius: 'var(--radius-sm)',
-                border: `1px solid ${mode === 'gate' ? 'rgba(251,191,36,.55)' : 'rgba(251,191,36,.25)'}`,
-                background: mode === 'gate' ? 'rgba(251,191,36,.12)' : 'rgba(251,191,36,.05)',
-                color: mode === 'gate' ? 'var(--amber)' : 'var(--c-artifact)',
+                border: '1px solid rgba(251,191,36,.25)',
+                background: 'rgba(251,191,36,.05)',
+                color: 'var(--c-artifact)',
                 textDecoration: 'none',
                 whiteSpace: 'nowrap',
               }}
             >
-              {mode === 'gate' && (
-                <span style={{ fontSize: 8, lineHeight: 1 }}>●</span>
-              )}
               {label}
             </Link>
           ))}

@@ -19,7 +19,7 @@
  * it can only find out by submitting a ceiling and getting a 400 back. This
  * fact closes that gap — it must be computed ONCE, server-side, and threaded
  * onto the wire, per this codebase's established convention for capability
- * facts (see `interactive` / `runtimeSdks` in the SAME descriptor — R2-02-F1
+ * facts (see `interactive` / `fanoutCapable` in the SAME descriptor — R2-02-F1
  * forbids a capability fact that exists only in UI code).
  *
  * Placement: `node --test` home (package.json's test glob includes
@@ -50,8 +50,7 @@ function baseAgentDefFixture(overrides: Partial<AgentDefinition> = {}): AgentDef
     description: 'A fixture agent for descriptor tests.',
     purpose: 'Testing descriptor computation.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -67,7 +66,7 @@ function baseAgentDefFixture(overrides: Partial<AgentDefinition> = {}): AgentDef
 // ---------------------------------------------------------------------------
 
 test('agentCapabilityDescriptor: runtime.loopStrategy "one-shot" -> costCeilingEnforceable true', () => {
-  const def = baseAgentDefFixture({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' } });
+  const def = baseAgentDefFixture({ runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' } });
   assert.equal(agentCapabilityDescriptor(def).costCeilingEnforceable, true);
 });
 
@@ -75,7 +74,7 @@ test('agentCapabilityDescriptor: runtime.loopStrategy "one-shot" -> costCeilingE
 // which now enforces the ceiling for real (maxBudgetUsdPerIteration; one
 // invocation run == one iteration) — so it reads enforceable.
 test('agentCapabilityDescriptor: absent runtime.loopStrategy -> costCeilingEnforceable TRUE (W7-B5: the legacy path enforces via the adapter per-iteration budget)', () => {
-  const def = baseAgentDefFixture({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' } });
+  const def = baseAgentDefFixture({ runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' } });
   assert.equal(agentCapabilityDescriptor(def).costCeilingEnforceable, true);
 });
 
@@ -84,7 +83,7 @@ test('agentCapabilityDescriptor: absent runtime.loopStrategy -> costCeilingEnfor
 // there is no run to cap (and the bridge route now refuses the dispatch
 // itself, W7-B5).
 test('agentCapabilityDescriptor: runtime.loopStrategy "ralph" (declared, non-one-shot) -> costCeilingEnforceable false', () => {
-  const def = baseAgentDefFixture({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' } });
+  const def = baseAgentDefFixture({ runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' } });
   assert.equal(agentCapabilityDescriptor(def).costCeilingEnforceable, false);
 });
 
@@ -95,7 +94,7 @@ test('agentCapabilityDescriptor: runtime.loopStrategy "ralph" (declared, non-one
 // enforceable.
 test('agentCapabilityDescriptor: loopStrategy values that merely CONTAIN "one-shot" as a substring are NOT enforceable — exact match only', () => {
   for (const value of ['One-Shot', 'one-shot-ish', 'not-one-shot', 'ONE-SHOT']) {
-    const def = baseAgentDefFixture({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: value } });
+    const def = baseAgentDefFixture({ runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: value } });
     assert.equal(agentCapabilityDescriptor(def).costCeilingEnforceable, false, `loopStrategy=${JSON.stringify(value)} must not be enforceable`);
   }
 });
@@ -106,14 +105,14 @@ test('agentCapabilityDescriptor: loopStrategy values that merely CONTAIN "one-sh
 test('agentCapabilityDescriptor: costCeilingEnforceable is independent of surface/interactive', () => {
   const interactiveOneShot = baseAgentDefFixture({
     surface: 'interactive',
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
   });
   assert.equal(agentCapabilityDescriptor(interactiveOneShot).interactive, true);
   assert.equal(agentCapabilityDescriptor(interactiveOneShot).costCeilingEnforceable, true);
 
   const unattendedRalph = baseAgentDefFixture({
     surface: 'unattended',
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
   });
   assert.equal(agentCapabilityDescriptor(unattendedRalph).interactive, false);
   assert.equal(agentCapabilityDescriptor(unattendedRalph).costCeilingEnforceable, false);

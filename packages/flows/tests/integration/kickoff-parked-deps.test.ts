@@ -3,10 +3,11 @@
  *
  * gitweave I3b (2026-10-12): parked at the Kickoff gate in `_queue/ready-for-review/` with
  * `flow_id: forge-architect` and `depends_on_initiatives: [I3a]` while I3a was in flight. The
- * roadmap card read `data-initiative-ready=true`, `data-blocked-by=""` and counted toward
- * "Start eligible", because `checkInitiativeDeps` read `pending/` only and returned [] for any
+ * roadmap card read `data-initiative-ready=true`, `data-blocked-by=""`, so it
+ * read as startable, because `checkInitiativeDeps` read `pending/` only and returned [] for any
  * flow_id but forge-develop. The dependency is about the BUILD, so readiness for kickoff is judged
- * on the manifest wherever it is parked, whatever flow it last ran. The scheduler's claim gate is
+ * on the manifest wherever it is parked, whatever flow it last ran (`unmetBuildDeps`, the roadmap
+ * card's own reader). The scheduler's claim gate is
  * unchanged: a pending decompose run (forge-architect) is still free to plan ahead of its deps.
  *
  * Fixture shape copied from the live I3b manifest (frontmatter keys and values, trimmed).
@@ -17,7 +18,7 @@ import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { listPlannedInitiatives } from '../../planned-initiatives.ts';
+import { isRunnableSource } from '@forge/contracts';
 import { DEVELOP_FLOW_ID } from '../../enqueue-flow-run.ts';
 import { checkInitiativeDeps, unmetBuildDeps, UNPARSEABLE_MANIFEST_BLOCKER } from '../../scheduler.ts';
 import { getPaths } from '../../queue.ts';
@@ -59,21 +60,16 @@ function withQueue(fn: (q: string) => void): void {
 test('I3b parked at kickoff (ready-for-review, forge-architect) behind an in-flight I3a reads BLOCKED by I3a', () => withQueue((q) => {
   writeFileSync(join(q, 'ready-for-review', `${I3B}.md`), manifest(I3B, 'forge-architect', [I3A]));
   writeFileSync(join(q, 'in-flight', `${I3A}.md`), manifest(I3A, DEVELOP_FLOW_ID));
-  const planned = listPlannedInitiatives(q, DEVELOP_FLOW_ID);
-  const i3b = planned.find((p) => p.initiativeId === I3B);
-  assert.ok(i3b, 'I3b is offered on the kickoff surface (an architect hand-off)');
-  assert.equal(i3b!.ready, false);
-  assert.deepEqual(i3b!.blockedBy, [I3A]);
+  assert.equal(isRunnableSource('ready-for-review', 'forge-architect', DEVELOP_FLOW_ID), true, 'I3b is offered for kickoff (an architect hand-off)');
   assert.deepEqual(unmetBuildDeps(`${I3B}.md`, getPaths(q)), [I3A]);
 }));
 
 test('once I3a reaches merged/ (or done/), I3b reads ready', () => withQueue((q) => {
   writeFileSync(join(q, 'ready-for-review', `${I3B}.md`), manifest(I3B, 'forge-architect', [I3A]));
   writeFileSync(join(q, 'in-flight', `${I3A}.md`), manifest(I3A, DEVELOP_FLOW_ID));
+  assert.deepEqual(unmetBuildDeps(`${I3B}.md`, getPaths(q)), [I3A], 'held until the merge');
   renameSync(join(q, 'in-flight', `${I3A}.md`), join(q, 'merged', `${I3A}.md`));
-  const i3b = listPlannedInitiatives(q, DEVELOP_FLOW_ID).find((p) => p.initiativeId === I3B);
-  assert.equal(i3b!.ready, true);
-  assert.deepEqual(i3b!.blockedBy, []);
+  assert.deepEqual(unmetBuildDeps(`${I3B}.md`, getPaths(q)), []);
 }));
 
 test('control — the scheduler claim gate is unchanged: a pending decompose run is not held behind its deps; a pending build is', () => withQueue((q) => {

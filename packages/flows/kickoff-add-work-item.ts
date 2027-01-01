@@ -15,7 +15,6 @@ import { manifestAwaitsKickoff, readKickoffFacts } from './kickoff-facts.ts';
 import { nextDevWorkItemId } from './fix-work-items.ts';
 import { missingCheckErrors } from './acceptance-check.ts';
 import { createsEntryWorktreeErrors, scopeEntryWorktreeErrors } from './scope-entry-worktree.ts';
-import { readCycleEvents } from './legacy-fix-gate.ts';
 import { readWorkItemsFromDir, serializeWorkItem, validateWorkItemSet, writeWorkItem, type AcceptanceCriterion, type WorkItem } from './work-item.ts';
 
 /** `dependsOn` absent = the plan's leaf work items (D-48 amended); `[]` = a root. */
@@ -144,6 +143,17 @@ export async function addKickoffWorkItem(a: AddKickoffWorkItemArgs): Promise<Add
     emitKickoff(a, g, 'kickoff.work-item-added', { work_item_id: wi.work_item_id, uncovered_acceptance_criteria: uncovered });
     return { status: 'added', workItemId: wi.work_item_id, uncoveredAcceptanceCriteria: uncovered };
   });
+}
+
+type CycleEvent = { message?: unknown; skill?: unknown; metadata?: Record<string, unknown> };
+
+/** Parse a cycle's `events.jsonl` (path-guarded); a torn line is skipped, an absent/refused file is named. */
+function readCycleEvents(logsRoot: string, cycleId: string): CycleEvent[] | { unreadable: string } {
+  const text = guardedReadFile(logsRoot, [cycleId, 'events.jsonl']);
+  if (text === null) return { unreadable: `${cycleId}/events.jsonl is absent or refused by the path guard` };
+  const out: CycleEvent[] = [];
+  for (const line of text.split('\n')) if (line.trim()) try { out.push(JSON.parse(line) as CycleEvent); } catch { /* a torn line is not evidence */ }
+  return out;
 }
 
 /** The ids added at the gate, from their `kickoff.work-item-added` events; an unreadable log is named (fail closed). */

@@ -48,9 +48,6 @@ export type AgentBuilderState = {
   process: string;
   interactivity: string;
   runtime: AgentRuntime;
-  brainAccess: string;
-  /** R2-09 — the closed upload-kind vocabulary this agent accepts. */
-  materials: string[];
   // read-only (SKILL.md-authored)
   allowedTools: string[];
   disallowedTools: string[];
@@ -77,7 +74,7 @@ export type AgentBuilderState = {
    * agents-15 (forge-6gv.5.1) — the SAME read-only pass-through class as
    * `fanout` above, reachable now that `Agent` (lib/agent-wire.ts, split out
    * of studio-client.ts) actually parses them off the wire.
-   * `description`/`surface`/`executor` de-optionalize to `''` the same way
+   * `description`/`surface` de-optionalize to `''` the same way
    * `phase` already does above (a real, absent wire value both collapse to
    * the same "nothing declared" builder state); `library`/`budgets` stay
    * optional like `capability`/`fanout` — an object/boolean's ABSENCE is
@@ -86,12 +83,10 @@ export type AgentBuilderState = {
   description: string;
   library?: boolean;
   surface: string;
-  executor: string;
   budgets?: AgentBudgets;
 };
 
 export const DEFAULT_AGENT_RUNTIME: AgentRuntime = {
-  sdk: 'sdk-claude',
   strategy: 'fixed',
   model: null,
   range: [],
@@ -112,15 +107,12 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
     process: raw.process ?? '',
     interactivity: raw.interactivity ?? '',
     runtime: {
-      sdk: rt.sdk ?? 'sdk-claude',
       strategy: rt.strategy ?? 'fixed',
       model: rt.model ?? null,
       range: (rt.range ?? []).slice(),
       // R4-01-F2: loopStrategy is load-bearing declared dispatch (SPEC §1).
       loopStrategy: rt.loopStrategy,
     },
-    brainAccess: raw.brainAccess ?? 'none',
-    materials: raw.materials ?? [],
     allowedTools: ((raw as Record<string, unknown>).allowedTools as string[] | undefined) ?? [],
     disallowedTools: ((raw as Record<string, unknown>).disallowedTools as string[] | undefined) ?? [],
     phase: raw.phase ?? '',
@@ -132,7 +124,6 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
     description: raw.description ?? '',
     library: raw.library,
     surface: raw.surface ?? '',
-    executor: raw.executor ?? '',
     budgets: raw.budgets,
   };
 }
@@ -151,8 +142,7 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
  *  disallowed-tools — the bridge's PUT merge (apps/forge/bridge-studio-writes.ts)
  *  has nothing in the body to fall back to `existing` FROM, because there is
  *  no `existing` for a brand-new slug. The bridge still decides
- *  explicit-body-value-wins vs inherit-when-omitted (same convention as
- *  `materials`); this function's job is only to make sure the value the
+ *  explicit-body-value-wins vs inherit-when-omitted; this function's job is only to make sure the value the
  *  builder loaded is actually offered. */
 export function buildAgentPutBody(state: AgentBuilderState, opts: { create: boolean }): Record<string, unknown> {
   return {
@@ -161,8 +151,6 @@ export function buildAgentPutBody(state: AgentBuilderState, opts: { create: bool
     purpose: state.purpose,
     process: state.process, // server maps process → body
     interactivity: state.interactivity,
-    brainAccess: state.brainAccess,
-    materials: state.materials,
     allowedTools: state.allowedTools,
     disallowedTools: state.disallowedTools,
     composition: {
@@ -173,7 +161,6 @@ export function buildAgentPutBody(state: AgentBuilderState, opts: { create: bool
       hooks: state.hooks,
     },
     runtime: {
-      sdk: state.runtime.sdk,
       strategy: state.runtime.strategy,
       model: state.runtime.model ?? undefined,
       range: state.runtime.range,
@@ -185,7 +172,7 @@ export function buildAgentPutBody(state: AgentBuilderState, opts: { create: bool
 /**
  * agents-15 — the Definition Preview's ONE data source. Spreads
  * `buildAgentPutBody`'s own return value (so every field that function
- * sends on save — today's composition/runtime/materials/allowedTools/
+ * sends on save — today's composition/runtime/allowedTools/
  * disallowedTools, and whatever future field a save-path change adds —
  * reaches the preview with no second hand-maintained list to keep in
  * sync), then attaches the read-only pass-through fields `buildAgentPutBody`
@@ -199,15 +186,13 @@ export function buildAgentPreviewModel(state: AgentBuilderState): Record<string,
   return {
     slug: state.slug,
     ...buildAgentPutBody(state, { create: false }),
-    phase: state.phase,
+    // The builder holds "not declared" as ''; the preview must not print it as
+    // a declared empty value.
+    phase: state.phase || undefined,
     fanout: state.fanout,
-    // agents-15 (forge-6gv.5.1): same read-only pass-through treatment as
-    // phase/fanout above — never sent by buildAgentPutBody, but real and
-    // shown here since the server round-trips them unchanged either way.
-    description: state.description,
+    description: state.description || undefined,
     library: state.library,
-    surface: state.surface,
-    executor: state.executor,
+    surface: state.surface || undefined,
     budgets: state.budgets,
   };
 }
@@ -239,8 +224,6 @@ export const EMPTY_STATE: AgentBuilderState = {
   process: '',
   interactivity: '',
   runtime: { ...DEFAULT_AGENT_RUNTIME },
-  brainAccess: 'none',
-  materials: [],
   allowedTools: [],
   disallowedTools: [],
   phase: '',
@@ -248,7 +231,6 @@ export const EMPTY_STATE: AgentBuilderState = {
   // agents-15 (forge-6gv.5.1)
   description: '',
   surface: '',
-  executor: '',
 };
 
 /**
@@ -287,8 +269,7 @@ export const EMPTY_STATE: AgentBuilderState = {
 export const BLANK_STATE: AgentBuilderState = {
   ...EMPTY_STATE,
   guards: ['event-log'],
-  runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
-  brainAccess: 'none',
+  runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
   // A2: a sensible, editable starting point for interactivity — not a blank box.
   interactivity: 'Autonomous — runs to completion without human input.',
   disallowedTools: [...TOOL_FENCE_REQUIRED_NAMES],

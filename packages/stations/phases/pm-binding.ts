@@ -14,15 +14,9 @@
 import { loadBrainIndex } from '@forge/knowledge';
 import { modelForSpec } from '@forge/agents';
 import { deriveAgentSpec } from '@forge/agents';
-import { loadAgentDefinition } from '@forge/agents';
-import { skillPath, skillPathRelative } from '@forge/agents';
+import { skillPathRelative } from '@forge/agents';
 import type { AgentDefinition } from '@forge/contracts';
 import { loadAgentSkillText } from './agent-skill-text.ts';
-
-const SKILL_PATH = skillPath('project-manager');
-
-/** Kept only for `PM_BRAIN_ACCESS` (SPEC §4 platform policy) + PM_* test constants. */
-const CANONICAL_PM_DEFINITION = loadAgentDefinition(SKILL_PATH);
 
 export type PmAllowedTool = 'Read' | 'Grep' | 'Glob' | 'Write' | 'Edit';
 export type PmDisallowedTool = 'Bash' | 'NotebookEdit' | 'WebFetch' | 'WebSearch';
@@ -42,15 +36,6 @@ export const PM_DISALLOWED_TOOLS = pmAgentSpec.disallowedTools as PmDisallowedTo
 
 /** Concrete model, derived from the spec's tier (single source: the spec). */
 export const PM_MODEL = modelForSpec(pmAgentSpec);
-
-/**
- * M2-3: brainAccess from the CANONICAL project-manager SKILL.md frontmatter —
- * used by the phase runner's brain-first gate (a wi-contract-band-specific
- * policy, SPEC §4, that stays keyed to the canonical declaration rather than
- * the executing node's own def — see F4's own report on this coupling).
- * 'mandatory' fires the gate; 'advisory' does not.
- */
-export const PM_BRAIN_ACCESS = CANONICAL_PM_DEFINITION.brainAccess;
 
 // Brain-index staleness window (documented, intentional — US-2.3 /
 // brain-read-policy): this cache is module-level, so a long-running

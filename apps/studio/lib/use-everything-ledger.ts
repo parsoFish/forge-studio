@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { fetchRecentAgentRunsWithMeta } from './agents-index';
+import { RECENT_AGENT_RUNS_LIMIT, recentRunRowToLedgerRow } from './agents-index';
+import { describeBridgeError } from './bridge-result';
 import { deriveFlowLedgerRows } from './flow-ledger';
 import { deriveSessionLedgerRows } from './session-ledger';
 import { buildHomeLedgerRows } from './home-view';
 import type { LedgerRow } from './history-ledger';
-import type { Agent, Run, SessionIndexRow } from './studio-client';
+import { fetchRecentAgentRunsAggregate, type Agent, type Run, type SessionIndexRow } from './studio-client';
 
 /**
  * The merged everything-ledger — flow runs + standalone agent runs in one
@@ -20,7 +21,7 @@ import type { Agent, Run, SessionIndexRow } from './studio-client';
  * read THIS hook, so there is only ever one list and one set of counts
  * (`buildMonitorSummary`, lib/monitor-view.ts) derived from it.
  *
- * No new transport: `fetchRecentAgentRunsWithMeta` is the existing
+ * No new transport: `fetchRecentAgentRunsAggregate` is the existing
  * `GET /api/agents/runs/recent` aggregate read, and the flow half comes from
  * `runs` the caller already fetched via `useStudioHomeData`. No interval, no
  * WebSocket, no `/api/` literal — structurally enforced by
@@ -41,10 +42,8 @@ export type EverythingLedger = {
    * fabricated "no activity" while the read is still in flight.
    */
   agentRowsReady: boolean;
-  /** Per-agent history reads that came back unresolved — surfaced, not discarded. */
-  unresolved: number;
-  /** How many reads the aggregate attempted, the denominator for `unresolved`. */
-  total: number;
+  /** Why the standalone-agent half could not be read; null when the last read succeeded. */
+  error: { message: string; status?: number } | null;
   /** Re-run the agent-half read only; the rest of the surface is untouched. */
   retry: () => void;
 };
@@ -63,7 +62,7 @@ export function useEverythingLedger(args: {
 
   const [agentRows, setAgentRows] = useState<LedgerRow[]>([]);
   const [agentRowsReady, setAgentRowsReady] = useState(false);
-  const [meta, setMeta] = useState<{ unresolved: number; total: number }>({ unresolved: 0, total: 0 });
+  const [error, setError] = useState<EverythingLedger['error']>(null);
   const [retryKey, setRetryKey] = useState(0);
   const retry = useCallback(() => setRetryKey((k) => k + 1), []);
 
@@ -78,19 +77,25 @@ export function useEverythingLedger(args: {
       // standalone run reaches the ledger at all. The server applies the
       // filter before the bound, so the budget buys only the rows this route
       // alone can supply.
-      const { rows, unresolved, total } = await fetchRecentAgentRunsWithMeta(agents, undefined, 'standalone');
-      if (cancelled) return;
-      setAgentRows(rows);
-      setMeta({ unresolved, total });
+      try {
+        const recent = await fetchRecentAgentRunsAggregate(RECENT_AGENT_RUNS_LIMIT, 'standalone');
+        if (cancelled) return;
+        setAgentRows(recent.map(recentRunRowToLedgerRow));
+        setError(null);
+      } catch (err) {
+        if (cancelled) return;
+        setAgentRows([]);
+        setError(describeBridgeError(err));
+      }
       setAgentRowsReady(true);
     }
     void load();
     return () => { cancelled = true; };
     // `agents` is replaced only by the caller's full load (mount / Retry /
     // bridge recovery — the runs+sessions live refresh never touches it), so
-    // depending on it re-runs the fan-out exactly when the roster was
+    // depending on it re-runs the read exactly when the roster was
     // re-read: after an outage the agent rows refill with the roster instead
-    // of freezing at the outage result. `retryKey`: the notice's own Retry.
+    // of freezing at the outage result. `retryKey`: the error's own Retry.
   }, [ready, agents, retryKey]);
 
   const flowRows = [...deriveFlowLedgerRows(runs), ...deriveSessionLedgerRows(sessions)];
@@ -98,5 +103,5 @@ export function useEverythingLedger(args: {
     ? buildHomeLedgerRows(flowRows, agentRows, Number.MAX_SAFE_INTEGER)
     : flowRows;
 
-  return { rows, agentRowsReady, unresolved: meta.unresolved, total: meta.total, retry };
+  return { rows, agentRowsReady, error, retry };
 }

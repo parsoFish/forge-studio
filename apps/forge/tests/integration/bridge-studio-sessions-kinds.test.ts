@@ -189,7 +189,7 @@ test('R4-19-F2: GET /api/studio/sessions/kb-cleanup/<id>?project=<p> whose store
 // W6-B8 — `terminal` on the session-shell read route's 200 payload. Threads
 // the SAME `isTerminalPhase` derivation the route already used internally to
 // gate `ensureSessionTail` (this file's header, W6-B2 review fix) onto the
-// wire, so the generic `SessionInteractivePanel` can gate its ActivityLog
+// wire, so the generic `SessionInteractivePanel` can gate its live log
 // drawer without a second, hand-kept terminal-phase table client-side.
 //
 // The panel-fallback fix this pins: `isTerminalPhase` previously checked

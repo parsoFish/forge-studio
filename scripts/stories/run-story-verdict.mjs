@@ -5,7 +5,7 @@
  *
  * PURE MOVE out of `run-story.mjs` (bead `forge-8vfn.8.1.32`) — the block is
  * a natural seam: every input below (`ownGroundDrift`, `trailing`, `fence`,
- * `realFence`, `forkGrounds`, `row`, `spendHalt`, `galleryRegenFailure`) is
+ * `realFence`, `forkGrounds`, `row`, `spendHalt`) is
  * fully computed by the time it runs, and this does nothing but read them,
  * print, and decide the exit code. It needs no import from anywhere else in
  * this repo.
@@ -26,7 +26,7 @@
  * exit code because both come from the same branch.
  */
 export function containmentVerdict({
-  story, ownGroundDrift, trailing, fence, realFence, forkGrounds, row, spendHalt, galleryRegenFailure, hostHead, hostRefs,
+  story, ownGroundDrift, trailing, fence, realFence, forkGrounds, row, spendHalt, hostHead, hostRefs,
   parityViolations = [],
 }) {
   const printFinal = (status) => console.log(
@@ -211,21 +211,6 @@ export function containmentVerdict({
   // T1 ruling 1350 — a fork case's own ground, judged like the base ground above.
   if (forkGrounds.redReason !== null) {
     console.error(`[stories] ${story.id}: ${forkGrounds.redReason}`);
-    printFinal('red');
-    return 1;
-  }
-
-  // `forge-8vfn.8.5.17` (row 181) — a gallery-regen failure is folded in
-  // here rather than thrown from inside `runStory`: `regenerateGalleryForRun`
-  // never throws (see its header, gallery.mjs), so without this gate a
-  // genuinely foreign untracked target would silently stop aborting the
-  // batch AND stop reddening the run that hit it. Never this story's own
-  // artefacts — those are always exempt — only a leftover no story in this
-  // invocation produced.
-  if (galleryRegenFailure !== null) {
-    console.error(
-      `[stories] ${story.id}: GALLERY REGEN FAILED — ${galleryRegenFailure}. The run is RED regardless of its beats.`,
-    );
     printFinal('red');
     return 1;
   }

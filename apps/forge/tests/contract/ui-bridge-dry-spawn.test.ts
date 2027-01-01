@@ -1,9 +1,9 @@
 /**
- * R5-01-F1 — table-driven coverage of the stub-actions SPAWN families under
+ * R5-01-F1 — table-driven coverage of the SPAWN families under
  * FORGE_DRY_BRIDGE=1 **alone** (FORGE_ARCHITECT_NO_SPAWN deliberately unset).
  *
  * The spawn-helper families (architect / plan-verdict, project-brain,
- * demo-builder, preflight fix-agent) are classified `stub-actions`: the
+ * demo-builder, preflight fix-agent) stub the act, never the route: the
  * route's session bookkeeping proceeds exactly as under NO_SPAWN today, but
  * the skipped agent turn is EXPLICIT — the 200 body gains `dryBridge: {
  * skipped: ['agent-turn'] }` and one `dry-bridge.skip` JSONL event fires per
@@ -35,7 +35,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { startBridge } from '../../ui-bridge.ts';
-import { DRY_BRIDGE_LOG_BUCKET } from '../../dry-bridge.ts';
+import { DRY_BRIDGE_LOG_BUCKET } from '@forge/kernel';
 
 const PROJECT = 'demoproj';
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
@@ -146,7 +146,7 @@ before(async () => {
   writeFileSync(join(forgeRoot, 'studio', 'session-kinds.yaml'), readFileSync(join(REPO_ROOT, 'studio', 'session-kinds.yaml'), 'utf8'));
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
 
   ({ url: bridgeUrl, close: closeServer } = await startBridge({ forgeRoot, port: 0 }));
@@ -206,28 +206,27 @@ const FAMILIES: Array<{
     drive: async () => {
       const start = await post('/api/project-brain/start', { project: PROJECT });
       assert.equal(start.status, 200, JSON.stringify(start.json));
-      assert.equal(start.json.dryBridge, undefined, 'exempt-local start must NOT carry a marker');
+      assert.equal(start.json.dryBridge, undefined, 'start spawns nothing, so it must NOT carry a marker');
       const { status, json } = await post('/api/project-brain/brief', { project: PROJECT, sessionId: start.json.sessionId, brief: 'x' });
       return { status, json, logDirName: `_project-brain-${start.json.sessionId}` };
     },
   },
   {
-    // Row 206 sweep: demo-builder has no bespoke `/brief` route (no
-    // forge-ui caller); `/lock` is the one demo-builder spawn route and
-    // carries this family's dry-bridge coverage. `/lock` requires
-    // `awaiting-review` (its own new phase gate, same PR), seeded directly
-    // via fs — matches `ui-bridge-demo-generations.test.ts`'s `patchDemoStatus` idiom.
+    // demo-builder's only bespoke write is `/start`, which never spawns; it spawns
+    // through the generic affordance route. An approve is legal at
+    // `awaiting-review`, seeded directly via fs — matches
+    // `ui-bridge-demo-generations.test.ts`'s `patchDemoStatus` idiom.
     family: 'demo-builder (spawnDemoBuilderTurn)',
-    eventRoute: '/api/demo-builder/lock',
+    eventRoute: '/api/studio/sessions/:kind/:sessionId/:affordance',
     drive: async () => {
       const start = await post('/api/demo-builder/start', { project: PROJECT });
       assert.equal(start.status, 200, JSON.stringify(start.json));
-      assert.equal(start.json.dryBridge, undefined, 'exempt-local start must NOT carry a marker');
+      assert.equal(start.json.dryBridge, undefined, 'start spawns nothing, so it must NOT carry a marker');
       const sessionId = start.json.sessionId as string;
       const statusPath = join(forgeRoot, '_logs', '_sessions', PROJECT, '_demo', sessionId, 'status.json');
       const current = JSON.parse(readFileSync(statusPath, 'utf8')) as Record<string, unknown>;
       writeFileSync(statusPath, JSON.stringify({ ...current, phase: 'awaiting-review' }));
-      const { status, json } = await post('/api/demo-builder/lock', { project: PROJECT, sessionId });
+      const { status, json } = await post(`/api/studio/sessions/demo/${sessionId}/awaiting-review-verdict`, { project: PROJECT, verdict: 'approve' });
       return { status, json, logDirName: `_demo-${sessionId}` };
     },
   },
@@ -247,7 +246,7 @@ const FAMILIES: Array<{
   // exactly `_logs/<runId>` — not the `_<family>-<sessionId>` shape the other
   // five families use. Row 202 (bead forge-8vfn.8.5.42): the ONE dispatch is
   // the brief's question-form write (ruling 441); `start` only mints and is
-  // `exempt-local`, so the family is driven as the project page presses it —
+  // spawns nothing, so the family is driven as the project page presses it —
   // start, then the brief — and the marker is the brief's.
   {
     family: 'onboarding (spawnAgentDispatch via the brief\'s question-form write)',
@@ -279,11 +278,10 @@ for (const f of FAMILIES) {
   });
 }
 
-// R4-17 pin 5, item 3 (MAJOR, part (c) of the classification row's claim):
+// R4-17 pin 5, item 3 (MAJOR, part (c)):
 // the session dir, status.json and prompt.md are REAL bookkeeping and still
 // land under dry-bridge. Row 202 made that the WHOLE of the start route — it
-// dispatches nothing, so apps/forge/dry-bridge.ts now classifies it
-// `exempt-local` — and this is the pin that its bookkeeping keeps landing.
+// dispatches nothing — and this is the pin that its bookkeeping keeps landing.
 test('R4-17 pin 5, item 3: POST /api/studio/onboarding/start still performs its REAL bookkeeping under dry-bridge — session dir + status.json + prompt.md land', async () => {
   const { status, json } = await post('/api/studio/onboarding/start', {
     project: PROJECT, inputs: { northStar: 'dry-bridge bookkeeping probe 7f3c91' },

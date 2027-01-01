@@ -166,7 +166,7 @@ build keeps each key on an element with the same meaning:
 | `data-demo-region="ac-N"` + `data-region-collapsed` + `toggle-region` | AC region cards (first in DOM) | criteria rows (still first in DOM) |
 | `data-demo-region="checkpoint-N"` | checkpoint region cards | the viewer header of the selected checkpoint |
 | `comment-region`, `comment-body`, `comment-blocking`, `add-comment` | inside a region | inside a criteria row / the viewer |
-| `resolve-comment`, `edit-comment`, `delete-comment`, `data-comment-resolved` | region comment rows | criteria-row and viewer comment rows |
+| `resolve-comment`, `delete-comment`, `data-comment-resolved` | region comment rows | criteria-row and viewer comment rows |
 | `data-component="verdict-form"`, `data-form-kind`, `data-form-state`, `approve-and-merge`, `send-back`, `compose-send-back` | sticky bar at the bottom | the decision card |
 | `open-reflect` | payoff box after approve | the decision card after a merge |
 | `data-section="review-findings"`, `ac-verdicts`, `why-what-how`, `data-ac-verdict`, `data-finding*` | findings panel | the two review panes |

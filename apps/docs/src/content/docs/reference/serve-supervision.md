@@ -64,8 +64,6 @@ Serve settings (defaults; `scheduler.maxConcurrentInitiatives` in `forge.config.
 | `nextRestartAt` | When a pending restart fires, or null. |
 | `halt` | The emergency halt record, or null. |
 
-`GET /api/liveness` reports heartbeat age across in-flight cycles. When it is stale, Studio shows its connection state as `daemon-stalled`.
-
 ## Examples
 
 Run serve without Studio under `systemd`:

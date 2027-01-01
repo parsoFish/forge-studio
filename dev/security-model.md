@@ -37,7 +37,7 @@ Three labels, applied strictly:
 
 **Verification status is not uniform, and the difference matters.** Rows are marked:
 
-- **`[exec]`** — an escape was **executed live** against the real HTTP route with byte-level filesystem assertions. Not reasoned about. These live in `packages/knowledge/tests/integration/bridge-studio-kbs-containment.test.ts`, `apps/forge/tests/contract/bridge-studio-sibling-containment.test.ts`, `apps/forge/tests/regression/bridge-studio-flow-trigger-oracle.test.ts`, `packages/knowledge/tests/integration/brain-paths-containment.test.ts`, and (from earlier initiatives) `apps/forge/tests/integration/bridge-studio-write.test.ts` / `apps/forge/tests/integration/bridge-studio-flows.test.ts`.
+- **`[exec]`** — an escape was **executed live** against the real HTTP route with byte-level filesystem assertions. Not reasoned about. These live in `packages/knowledge/tests/integration/bridge-studio-kbs-containment.test.ts`, `apps/forge/tests/contract/bridge-studio-sibling-containment.test.ts`, `packages/knowledge/tests/integration/brain-paths-containment.test.ts`, and (from earlier initiatives) `apps/forge/tests/integration/bridge-studio-write.test.ts` / `apps/forge/tests/integration/bridge-studio-flows.test.ts`.
 - **`[read]`** — classified by reading the code and its call chain. Structurally sound, but **no live repro was executed**. A `[read]` row is a lead, not a proven exploit.
 - **`[unver]`** — could not be definitively classified. **Never treated as safe.**
 
@@ -64,7 +64,7 @@ claim are **`packages/library/studio/hook-library.ts:271-300`** (rejects literal
 percent-decoded traversal), the **`INIT_ID_RE`/`SAFE_CYCLE_ID_RE` charset rows**
 (`enqueue-flow-run`/`enqueue-plan-run`/`bridge-studio-runs`,
 `review-comments.ts`), **`packages/library/bridge-studio-community-crud.ts:307-323`** (404 before any
-write), and **`packages/knowledge/bridge-studio-kb-routes-maintenance.ts:383-388`** (`resolve(file) !== file`
+write), and **`packages/knowledge/bridge-studio-kb-routes-maintenance.ts:205-212`** (`resolve(file) !== file`
 rejects). Each states a *rejecting input exists*, which is the classification
 bar, but **none has had its caller's handling of that rejection executed** — so
 the rejection is `[read]`-verified and the FAILURE HANDLING around it is
@@ -78,24 +78,20 @@ spread across rows where a reader would have to notice its absence.
 manifest with no `project_repo_path`) and every consumer that receives a built
 `CycleInput` are **not** individually guarded, by design. They are safe **iff every
 path by which a manifest reaches disk passes ingest validation** — `writeManifest`,
-whose three production callers, as of SEC-03, are `packages/flows/promote-manifests.ts`,
-`POST /api/initiatives`, and `packages/flows/mint-triggered-initiative.ts` (added by
-SEC-03 — previously bypassed the choke point entirely; see "Fixed in SEC-03" above).
+whose one production caller is `packages/flows/promote-manifests.ts`.
 
 This is written down rather than left as silence so nobody later reads the absence of
 a row as evidence of coverage. The condition is load-bearing: SEC-02 itself found
 THREE consumers (`runRequeue`, `applyReviewVerdict`, and the two sweeps) that read
 manifests which had **not** necessarily come through ingest, and each needed its own
 assertion; SEC-03 found a FOURTH writer that bypassed the choke point on the write
-side instead (`mint-triggered-initiative.ts`, now closed — moved into class 1 below).
+side instead (the trigger mint path, since deleted).
 Writers of manifest frontmatter fall into exactly three classes, and the third is
 real — the taxonomy is stated in full so it cannot be read as exhaustive when it is
 not:
 
-1. **Routes through `writeManifest`** — validated at ingest. Three production
-   ingest callers as of SEC-03: `packages/flows/promote-manifests.ts`,
-   `packages/flows/bridge-recovery.ts`'s `POST /api/initiatives`, and
-   `packages/flows/mint-triggered-initiative.ts`.
+1. **Routes through `writeManifest`** — validated at ingest. One production
+   ingest caller: `packages/flows/promote-manifests.ts`.
 2. **Carries its own assertion** — `runRequeue`, `applyReviewVerdict`,
    `finalize-merged.ts`, `drain-fix-loop.ts`. These read manifests that did not
    necessarily come through ingest, so each guards at its own boundary.
@@ -124,9 +120,6 @@ not:
      re-serialises an already-on-disk manifest to "repoint" it, mutating only
      `flow_id`/`phase` and deleting `resume_from`/`claimed_at`/`claimed_by`; no
      path-shaped field is touched.
-   - `packages/flows/bridge-studio-runs.ts`'s `POST /api/runs` — re-serialises an already-on-disk
-     manifest, mutating only `origin` (constrained server-side to the literal union
-     `'architect' | 'human-directed'`, never the request's raw string).
 
    **Not class 3, and not an ingest point either — a pre-ingest STAGING tier:**
    `packages/sessions/kinds/architect.ts` writes and amends DRAFT manifests directly into

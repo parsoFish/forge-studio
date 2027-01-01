@@ -17,10 +17,9 @@
 > `closure.ts` is the single terminal-move authority; (d) **Forge Studio is the
 > sole operator surface** ([D-12](./DECISIONS.md)
 > — architect runs natively in Studio; review/reflect render
-> on the unified `/artifact` viewer); (e) **the swappable seams are real and
-> used in production**:
-> runtime adapter registry and the KbBackend seam (filesystem-only today) — the
-> **runtime adapter** seam carries a second implementation shipped.
+> on the unified `/artifact` viewer); (e) **the swappable seam is real and
+> used in production**: the KbBackend seam (filesystem-only today). Agents run
+> on one runtime, the Claude Agent SDK ([D-01](./DECISIONS.md)).
 >
 > **Platform and example ([D-32](./DECISIONS.md)):**
 > forge-studio is a builder of software factories. The platform — `packages/*`,
@@ -48,7 +47,7 @@ reflector; the dev-loop and reviewer take their intent solely from the planner's
 work items.
 
 > **High-level view (refreshed 2026-06-14 — M7/M8).** The diagram below reflects
-> the as-built Studio-as-one-product and three-seam architecture. The structural
+> the as-built Studio-as-one-product and two-seam architecture. The structural
 > reference is each package's `README.md` and [`DECISIONS.md`](./DECISIONS.md).
 
 ```mermaid
@@ -57,7 +56,7 @@ flowchart TB
 
     subgraph STUDIO["Forge Studio — the ONE product · forge studio · D-12"]
         direction LR
-        AR["1 · Architect<br/>idea → PLAN gate → INIT-*.md<br/>/architect/&lt;sid&gt;"]
+        AR["1 · Architect<br/>idea → PLAN gate → INIT-*.md<br/>/sessions/architect/&lt;sid&gt;"]
         RV["5 · Review/Reflect<br/>structured demo, approve/send-back<br/>/artifact/&lt;cycleId&gt;"]
     end
 
@@ -66,14 +65,13 @@ flowchart TB
     subgraph ENGINE["Flow engine (SPEC §2) — node-executor registry, no switch"]
         direction LR
         PM["2 · project-manager<br/>node kind: agent · wi-contract band hook (SPEC §1)"]
-        DV["3 · developer-loop<br/>node kind: agent · loopStrategy:'ralph' · Ralph × N worktrees<br/>runtime adapter: getAdapter(sdkId)"]
+        DV["3 · developer-loop<br/>node kind: agent · loopStrategy:'ralph' · one Ralph loop and worktree per work item<br/>runtime: createClaudeAgent"]
         UN["4 · integrate + adversarial-review<br/>node kind: agent · integrate-band + review-band hooks (SPEC §1)<br/>orchestrator/phases/demo-agent.ts, packages/stations/phases/adversarial-review.ts"]
         RFL["reflector<br/>node kind: agent · reflection-close band hook (SPEC §1)"]
     end
 
     subgraph SEAMS["Swappable seams"]
         direction LR
-        RA["Runtime adapter registry<br/>claude (live) · gemini · aider<br/>packages/agents/_adapters/registry.ts"]
         KB["KbBackend seam<br/>FilesystemKbBackend (live, only impl)<br/>packages/knowledge/kb-backend.ts"]
         FE["Flow engine node executors<br/>DEFAULT_NODE_EXECUTORS map<br/>inject overrides via createPhaseExecutor({overrides})"]
     end
@@ -111,7 +109,7 @@ flowchart TB
     classDef store fill:#1b1b2b,stroke:#8957e5,color:#e6edf3;
     classDef human fill:#2d2410,stroke:#d29922,color:#e6edf3;
     class PM,DV,UN,RFL agent;
-    class RA,KB,FE seam;
+    class KB,FE seam;
     class C1,C2,C3,C4 cap;
     class BRAIN,LOG store;
     class OP,AR,RV human;
@@ -120,8 +118,8 @@ flowchart TB
 The same flow in one line (terminal-friendly fallback): the operator works only
 on **Forge Studio** (`forge studio`; architect → review/reflect on `/artifact`);
 the **flow engine** walks a YAML DAG dispatching nodes through a **registry** (no
-switch); agents are created via `getAdapter(sdkId).createAgent` (runtime adapter
-seam — the seam that carries a second implementation); the brain's store is behind
+switch); agents are created by `createClaudeAgent` (one runtime, the Claude
+Agent SDK); the brain's store is behind
 a `KbBackend` seam (filesystem-only today); the **brain** is read by planners +
 reflector and written by the reflector.
 
@@ -130,7 +128,7 @@ operator ─(Studio only)─► ① architect ─INIT-*.md─► [orchestrator: 
          │                                                │
          │                                                ▼
          │                       ② PM ─► ③ dev-loop ─► ④ demo/adversarial-review ─► ⑤ review/reflect
-         │                        └──── node-executor registry · runtime adapter seam ──┘
+         │                        └──────────── node-executor registry ────────────────┘
          └──────────────────────────────  brain (3 scopes) · KbBackend seam ◄── write ──┘
 ```
 
@@ -178,7 +176,7 @@ The brain is itself a small set of agents (Claude Code skills):
 ### 2. Architect *(human-in-the-loop)*
 
 The architect runs **natively inside Forge Studio** on the dedicated
-`/architect/<sid>` screen
+`/sessions/architect/<sid>` screen
 ([D-12](./DECISIONS.md)).
 
 Responsibility: turn ideas + existing roadmap + brain knowledge into **initiatives** — coherent units of work, each carrying Given/When/Then acceptance criteria in its body, that move a project to a desired state.
@@ -202,7 +200,7 @@ Work items follow a **spec-driven format** designed for the agentic developer lo
 - Given-When-Then acceptance criteria.
 - Explicit success signals the developer loop can verify.
 - Designed for *iteration*, not one-shotting.
-- Inter-item dependencies declared so parallel work is safe.
+- Inter-item dependencies declared: they set the order the items are built in.
 
 The PM uses the brain first; researches more broadly only when the brain is insufficient. It is fully automated and emits structured logs that the reflector reads.
 
@@ -213,14 +211,14 @@ The developer loop is **the Ralph loop pattern** ([ghuntley/how-to-ralph-wiggum]
 ```
 loop:
   read PROMPT.md, AGENT.md (institutional memory), fix_plan.md
-  call query() against the worktree via getAdapter(sdkId).createAgent(...)
+  call query() against the worktree via createClaudeAgent(...)
   commit changes
   check stop conditions (quality gates pass | iteration budget)
 ```
 
 Key properties:
-- **Runtime adapter seam (SPEC §1)** — agents are created via `getAdapter(sdkId).createAgent`, not `createClaudeAgent` directly. The registry (`packages/agents/_adapters/registry.ts`) holds `claudeAdapter` (live), `geminiAdapter`, and `aiderAdapter` (both DEP+CREDS-GATED; `available:false` until provisioned). A second adapter is a one-file drop-in that passes the conformance suite.
-- **Parallel work** = N git worktrees × N Ralph instances, coordinated by the orchestrator's scheduler.
+- **One runtime (D-01)** — agents are created by `createClaudeAgent` (`packages/agents/ralph/claude-agent.ts`), which wraps the pinned SDK query. There is no runtime registry and an agent definition names no SDK.
+- **One work item at a time.** Each work item runs its own Ralph loop in its own git worktree, in dependency order, and merges back before the next starts (`dispatchInOrder`). Initiatives run in parallel, up to `scheduler.maxConcurrentInitiatives`.
 - **The developer loop is *complete* for an initiative** when all work items have landed in the initiative branch with all checks passing.
 - **Merge conflict handling** is part of the loop, not the orchestrator.
 
@@ -273,14 +271,14 @@ The Studio bridge writes the handoff files the phases already consume:
 
 | Moment | Studio screen | File handoff (written by the bridge) |
 |---|---|---|
-| Architect *(out-of-cycle — file-checkpointed runner; [D-12](./DECISIONS.md))* | `/architect/<sid>` | writes `_queue/pending/INIT-*.md` + roadmap rows |
+| Architect *(out-of-cycle — file-checkpointed runner; [D-12](./DECISIONS.md))* | `/sessions/architect/<sid>` | writes `_queue/pending/INIT-*.md` + roadmap rows |
 | Review + Reflect *(structured demo, approve/send-back; [D-07](./DECISIONS.md), [D-12](./DECISIONS.md))* | `/artifact/<cycleId>` | `verdict-response.md`; approve → closure merges the PR; free-form feedback → `_logs/<id>/user-feedback.md` |
 
 Everything else runs unattended for arbitrary durations via:
 
 - **`_queue/` state-machine directories** (`pending → in-flight → ready-for-review → done | failed`).
-- **`packages/flows/scheduler.ts`** (~770 LOC persistent loop) that claims initiatives, spawns each in a `git worktree`, writes a heartbeat, surfaces completion via notification.
-- **Crash recovery** by atomic claim + heartbeat: orphaned in-flight items return to `pending/` on restart.
+- **`packages/flows/scheduler.ts`** (~770 LOC persistent loop) that claims initiatives, spawns each in a `git worktree`, writes a heartbeat, records each outcome in the event log.
+- **Crash recovery** by atomic claim + heartbeat: an orphaned in-flight item is parked in `failed/` with its reason, and only the operator re-enters it ([D-05](./DECISIONS.md)).
 
 This is **not a re-invented job queue + worker pool + resource controller**. See [R-03](./DECISIONS.md) for the line we're holding.
 
@@ -293,7 +291,7 @@ Every skill mandates `brain-query` as its first action. Broader research (web, d
 Every skill invocation emits a structured event to `_logs/<cycle-id>/events.jsonl` (schema in [SPEC §3](./SPEC.md)). The event log is the source of truth for:
 
 - **Reflection** (replay what happened).
-- **Visualisation** (`forge status`, forge UI live phase view).
+- **Visualisation** (Studio's live phase view).
 - **Metrics** (cost, iterations, duration per phase / skill / initiative).
 
 ### Phase isolation & quality
@@ -302,35 +300,28 @@ Every skill invocation emits a structured event to `_logs/<cycle-id>/events.json
 
 ### Flow engine + node-executor registry (SPEC §2)
 
-`packages/flows/flow-runner.ts` interprets `FlowDefinition` DAGs in topological order. Node classification is table-driven — `resolveNodeKind` reads a read-only gate-id map (`GATE_KIND`) and, for agent nodes, the agent def's own declared `executor` field (`PHASE_EXECUTOR_KINDS`, `@forge/agents/studio/agent-registry.ts`) — there is no separate hardcoded agent-slug table. The dispatch loop resolves a kind onto the node context and calls the injected `PhaseExecutor` (`kernel`), which looks the kind up in `DEFAULT_NODE_EXECUTORS`. **There is no `classifyNode` switch.** Adding a new kind is a one-line row in the table plus a new entry in `DEFAULT_NODE_EXECUTORS`; no dispatch edit.
+`packages/flows/flow-runner.ts` interprets `FlowDefinition` DAGs in topological order. Node classification is table-driven — `resolveNodeKind` reads a read-only gate-id map (`GATE_KIND`) and otherwise resolves any agent the roster holds to the one `agent` kind — there is no agent-slug table. A node nothing can execute (an agent the roster does not hold, or an unmapped gate with no agent) resolves to `null`, and `runFlow` throws with the node id and the agent before the first node runs. The dispatch loop resolves a kind onto the node context and calls the injected `PhaseExecutor` (`kernel`), which looks the kind up in `DEFAULT_NODE_EXECUTORS`. **There is no `classifyNode` switch.** Adding a new kind is a one-line row in the table plus a new entry in `DEFAULT_NODE_EXECUTORS`; no dispatch edit.
 
 **Amended 2026-08-31 (M2-B, `docs/roadmaps/1.0.md` §4 M2 Lane B, [SPEC.md](./SPEC.md) §2 Station):** the runner holds the port, not the phases. `runFlow` receives a `PhaseExecutor { run(nodeId, ctx) → CycleOutcome }` and a `ProjectGate { runPreflight }` ([SPEC.md](./SPEC.md) §6) and imports neither implementation — its ten phase imports and its preflight import are gone. The executors themselves, the injectable phase set and the band registrations live in `packages/stations/phases/executor-table.ts` and `executor-deps.ts`, which move to `@forge/factory` at the package cutover. Bands register through `registerBand`, closed over the ratified `BAND_GUARD_IDS`, instead of a hardcoded record.
 
-**Amended 2026-07-24 (R4-01-F2, [SPEC §1](./SPEC.md)):** the four-slug declared-executor model (`'pm' | 'dev' | 'reflect'` plus one now-retired develop-flow closing-phase slug) is retired down to one row. PM, developer-loop, and reflector now resolve to the generic `agent` node kind and dispatch further inside `execAgent` via **declared data on the agent's own SKILL.md**: a `composition.guards` band-guard id (`wi-contract` for PM, `reflection-close` for the reflector — `packages/agents/agent-bands.ts`) or `runtime.loopStrategy: 'ralph'` (developer-loop, routes to the existing `execDev`/Ralph machinery). R4-01-F4 later retired that last slug — `PHASE_EXECUTOR_KINDS` is now empty.
+**Amended 2026-07-24 (R4-01-F2, [SPEC §1](./SPEC.md)):** the four-slug declared-executor model (`'pm' | 'dev' | 'reflect'` plus one now-retired develop-flow closing-phase slug) is retired. PM, developer-loop, and reflector now resolve to the generic `agent` node kind and dispatch further inside `execAgent` via **declared data on the agent's own SKILL.md**: a `composition.guards` band-guard id (`wi-contract` for PM, `reflection-close` for the reflector — `packages/agents/agent-bands.ts`) or `runtime.loopStrategy: 'ralph'` (developer-loop, routes to the existing `execDev`/Ralph machinery).
 
-The four built-in node-kind executors:
+The three built-in node-kind executors:
 - `execArchitect` — silent DAG marker (the PLAN gate was satisfied before queue pickup).
 - `execReview` — `openPrInline` then `runClosure`.
 - `execAgent` — the generic F1 `runAgent` path (R2-01-F2); resolves a declared band hook or `loopStrategy:'ralph'` first (PM/dev/reflector all land here — see the amendment above), else runs a bare one-shot `runAgent` spawn for a library agent.
-- `execUnknown` — defensive fallback (no agent def, or an invalid declared `executor`); loud error log, not a silent skip.
 
-Budget helpers (`packages/flows/flow-budgets.ts`): `CostTracker` (cost-ceiling check at every clean node boundary), `WedgeDetector` (per-node heartbeat/progress watch, race via `raceWithWedge`), `RateLimitGate` (gates spawn on rate-limit backoff).
+Budget helpers (`packages/flows/flow-budgets.ts`): `CostTracker` (cost-ceiling check at every clean node boundary).
 
 ### Swappable seams
 
-The seams are declarative data over interfaces. The **runtime adapter** seam ships a
-**second implementation** behind it, making the subsumption claim mechanically true; the
-second impls are DEP+CREDS-GATED (`available:false` until provisioned). The **KbBackend**
-seam is present but **filesystem-only** (one impl, `FilesystemKbBackend`); the **flow
+The seams are declarative data over interfaces. The **KbBackend** seam is
+present but **filesystem-only** (one impl, `FilesystemKbBackend`); the **flow
 engine** is registry-driven (any node type is a data-table entry).
 
 | Seam | Interface / registry | 1st impl (live) | 2nd impl |
 |---|---|---|---|
-| **Runtime adapter** (SPEC §1) | `RuntimeAdapter` · `packages/agents/_adapters/registry.ts` | `claudeAdapter` — Claude Agent SDK | `geminiAdapter` (`@google/genai`), `aiderAdapter` (Aider CLI) — DEP-gated |
 | **KbBackend** (D-09) | `KbBackend` · `packages/knowledge/kb-backend.ts` | `FilesystemKbBackend` (reads `brain/<kbId>/`) | none today — seam present, filesystem-only |
-| **Dev-loop runtime** | via RuntimeAdapter seam | Ralph + Claude Agent SDK | Aider CLI via `aiderAdapter` — DEP-gated |
-
-The closure is `packages/agents/tests/contract/conformance.test.ts`: it runs every registered runtime adapter, the Gemini and Aider second implementations included, through one contract.
 
 Cycle helpers extracted to `packages/flows/cycle-helpers.ts` to break the `flow-runner ↔ cycle` circular dependency: `openPrInline`, `commitDevLoopBoundary`, `enforceDevLoopCloseInvariant`, `assertNonEmptyDelivery`, `enforceFinalCiGate`, `preservingForgeScratch`. That extraction left a three-module cycle behind it — `cycle → flow-runner → cycle-helpers → cycle` — which M2-B closed: the runner no longer imports `cycle-helpers.ts` at all (the phases reach it through the port's deps), and the CI-gate decision core the helpers reached back into `cycle.ts` for now sits below both, in `packages/flows/ci-gate.ts`.
 
@@ -349,7 +340,7 @@ A package imports only a strictly lower rank: `contracts ← kernel ← {library
 
 ## Community registry
 
-`studio/community/registry.yaml` is the repo-tracked list of community items. Studio and `forge community refresh` write the file; the operator commits it. Repo facts (stars, update times) live once per source under `sources:`; an item carrying one is a load error.
+`studio/community/registry.yaml` is the repo-tracked list of community items. Studio writes the file, by hand edits and by the community refresh; the operator commits it. Repo facts (stars, update times) live once per source under `sources:`; an item carrying one is a load error.
 
 ## Licence
 

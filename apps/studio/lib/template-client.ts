@@ -326,13 +326,11 @@ async function templateClientSend(
   }
 }
 
-/** Create a template (or duplicate an existing one when `duplicateOf` is
- *  set — the bridge rewrites the frontmatter id). */
+/** Create a template from its raw content. */
 export async function createTemplate(input: {
   category: 'planning' | 'demo-output';
   id: string;
-  content?: string;
-  duplicateOf?: string;
+  content: string;
 }): Promise<{ ok: boolean; id?: string; error?: string }> {
   const r = await templateClientSend('POST', '/api/studio/templates', input);
   return { ok: r.ok, id: typeof r.data?.['id'] === 'string' ? (r.data['id'] as string) : undefined, error: r.error };

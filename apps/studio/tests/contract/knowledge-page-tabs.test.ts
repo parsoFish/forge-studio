@@ -9,10 +9,10 @@
  * Pins:
  *   RULING 5 (URL-synced `?tab=`) —
  *     RED-H: page.tsx defines a tab bar with
- *       data-tab="explore" | "health" | "ingest-activity" + data-tab-active.
+ *       data-tab="explore" | "health" + data-tab-active.
  *     RED-J (tab half): page.tsx reads the tab param from searchParams
  *       (`?tab=`).
- *   F1 (LintResolutionPanel/GuidancePanel/KbHealth move under Health tab;
+ *   F1 (LintResolutionPanel/KbHealth move under Health tab;
  *   W6-B13 replaces LintResolutionPanel with KbDrainPanel — the anchor below
  *   was updated in place rather than dropped, since the STRUCTURAL claim it
  *   pins (the Health-tab component is nested under a `tab === 'health'`
@@ -21,10 +21,6 @@
  *     RED-I: `<KbDrainPanel` (today gated ONLY by `{currentId && (`,
  *       page.tsx:278-279 — unconditional with respect to any tab) is
  *       textually nested under a health-tab conditional.
- *   RULING 1 (`?theme=` thin alias onto the existing `?node=` machinery,
- *   theme nodes only) —
- *     RED-J (theme half): page.tsx reads a `theme` param from searchParams
- *       (deep-link).
  *
  * RUN: cd forge-ui && npx vitest run lib/knowledge-page-tabs.test.ts
  */
@@ -91,10 +87,6 @@ describe('knowledge page — tab bar (R6-08 WI-3, RULING 5)', () => {
     expect(source).toContain('data-tab="health"');
   });
 
-  it('RED: defines data-tab="ingest-activity"', () => {
-    expect(source).toContain('data-tab="ingest-activity"');
-  });
-
   it('RED: exposes data-tab-active for the current tab', () => {
     expect(source).toContain('data-tab-active');
   });
@@ -119,14 +111,10 @@ describe('knowledge page — Health tab gating (R6-08 WI-3, F1)', () => {
   });
 });
 
-describe('knowledge page — ?tab= URL sync + ?theme= deep-link alias (R6-08 WI-3, RULING 5 + RULING 1)', () => {
+describe('knowledge page — ?tab= URL sync (R6-08 WI-3, RULING 5)', () => {
   const source = readFileSync(PAGE_PATH, 'utf8');
 
   it('RED: reads the tab param from searchParams (?tab=)', () => {
     expect(source).toMatch(/searchParams\.get\(\s*['"]tab['"]\s*\)/);
-  });
-
-  it('RED: reads a theme param from searchParams (?theme= deep-link, thin alias onto ?node=)', () => {
-    expect(source).toMatch(/searchParams\.get\(\s*['"]theme['"]\s*\)/);
   });
 });

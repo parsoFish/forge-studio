@@ -1,6 +1,6 @@
 /**
  * The `AuthoringSessionPort` binding — sessions' facts, handed to
- * `@forge/library`'s authoring finalize route (handoffs L1–L4, ruling 137).
+ * `@forge/library`'s authoring finalize sequence (handoffs L1–L4, ruling 137).
  *
  * Library is rank 2 and cannot import the session spine; it declares the port
  * and this file satisfies it, beside the other kind dependencies the assembly

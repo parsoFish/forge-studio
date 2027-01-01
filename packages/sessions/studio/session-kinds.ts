@@ -1,19 +1,13 @@
 /**
  * The typed session-kind registry (R2-10, PR1: the session-shell backend
  * contract). A "session kind" is one interactive session surface (architect,
- * instructions, project-brain, …) — which agent drives it, which legacy
- * Studio routes it replaces, which of the six SESSION_STAGES it can occupy,
+ * instructions, project-brain, …) — which agent drives it, which of the six
+ * SESSION_STAGES it can occupy,
  * and which artifact renderer displays its output.
  *
- * Mirrors flow-trigger.ts's shipped/reserved-row precedent: SESSION_STAGES
- * and SESSION_ARTIFACT_KINDS are frozen, rows-as-data vocabularies. A
- * `reserved` artifact kind PARSES fine (loadSessionKinds is purely
- * structural) but is a lint ERROR on use (validateSessionKinds) — R4-15/16/17/21
- * extend this registry by adding a descriptor (not a page) plus, when they
- * ship, a renderer that promotes the matching row from reserved to live.
- * R4-21's 'file-package' flip was the LAST reserved row — the vocabulary is
- * now 6-live/0-reserved; a future extension re-opens the pattern by adding a
- * new row starting `reserved`.
+ * SESSION_STAGES and SESSION_ARTIFACT_KINDS are frozen, rows-as-data
+ * vocabularies. The registry grows by adding a descriptor (not a page) plus,
+ * for a new artifact kind, its row in the same change as its renderer.
  *
  * Mirrors template-library.ts's load/validate split (also drawn identically
  * in validate.ts for agents/flows): `loadSessionKinds` throws only on a
@@ -43,10 +37,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
 
-import { reqString, reqObject, stringArray, optString, optNumber } from '@forge/kernel';
+import { reqString, reqObject, stringArray, optString } from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
-// Closed vocabularies (frozen — rows-as-data, mirrors TRIGGER_KINDS)
+// Closed vocabularies (frozen — rows-as-data)
 // ---------------------------------------------------------------------------
 
 /** The session stages, order significant (the session shell's tab/stepper
@@ -61,8 +55,8 @@ import { reqString, reqObject, stringArray, optString, optNumber } from '@forge/
  *
  *  W6-CR-3 added an 8th token, 'community', mirroring 'authoring's own
  *  precedent, for the single-stage `community-refresh` session kind. That
- *  kind was retired in W8-B5b (superseded by the deterministic `forge
- *  community refresh` mechanism) and 'community' had no other consumer, so
+ *  kind was retired in W8-B5b (superseded by the deterministic
+ *  community refresh) and 'community' had no other consumer, so
  *  the vocabulary reverts to the 7 tokens above.
  *
  *  Moved to `@forge/contracts` (pure transfer, forge-8vfn M7-E boundary fix)
@@ -72,52 +66,30 @@ import { reqString, reqObject, stringArray, optString, optNumber } from '@forge/
  *  package's door, `packages/sessions/index.ts` — are unchanged. */
 export { SESSION_STAGES, type SessionStage } from '@forge/contracts';
 
-/** One artifact-kind row: `live` has a real renderer (deriveSessionArtifact,
- *  session-transcript.ts); `reserved` is vocabulary-reserved so nobody squats
- *  different semantics on the id, but has ZERO renderer implementation
- *  anywhere — using one is a lint error (session-kinds/reserved-artifact-kind),
- *  never a silent stub. */
-export type SessionArtifactKindRow = { readonly id: string; readonly status: 'live' | 'reserved' };
+/** One artifact-kind row. Every row has a real renderer (deriveSessionArtifact,
+ *  session-transcript.ts). */
+export type SessionArtifactKindRow = { readonly id: string; readonly status: 'live' };
 
 // Object.freeze is SHALLOW — freezing the outer array alone leaves each row
 // object mutable (`SESSION_ARTIFACT_KINDS[0].status = 'HACKED'` would
 // silently succeed), and sessionArtifactKindState reads straight off these
-// rows, so an in-process mutation could flip a `reserved` row to `live` for
+// rows, so an in-process mutation would change the vocabulary for
 // the rest of the process. Each row is frozen individually before the outer
 // array is frozen, so the whole structure is deep-frozen.
 export const SESSION_ARTIFACT_KINDS: readonly SessionArtifactKindRow[] = Object.freeze([
   Object.freeze({ id: 'roadmap-draft', status: 'live' }),
   Object.freeze({ id: 'markdown-draft', status: 'live' }),
   Object.freeze({ id: 'brain-structure', status: 'live' }),
-  // R4-21: the creation-agent authoring session's 'file-package' case in
-  // deriveSessionArtifact (session-transcript.ts) ships a real renderer —
-  // flips reserved→live. Declaration order is unchanged; only status flips.
-  // This is the LAST reserved row — the vocabulary is now 6-live/0-reserved.
   Object.freeze({ id: 'file-package', status: 'live' }),
-  // R4-17: the onboarding session's 'contract-buildout' case in
-  // deriveSessionArtifact (session-transcript.ts) ships a real renderer —
-  // flips reserved→live. It consumes ALREADY-DERIVED rows the caller
-  // supplies (packages/projects/contract-stages.ts's deriveContractStages) rather than
-  // reading sessionDir itself (D4). Declaration order is unchanged; only
-  // status flips.
   Object.freeze({ id: 'contract-buildout', status: 'live' }),
-  // R4-16: deriveGenerationGallery (session-transcript.ts) ships a real
-  // renderer — flips reserved→live. Declaration order is unchanged (still
-  // last); only status flips.
   Object.freeze({ id: 'generation-gallery', status: 'live' }),
-  // R4-19-F2: the kb-cleanup session's 'cleanup-plan' case in
-  // deriveSessionArtifact (session-transcript.ts) ships a real renderer —
-  // lands directly as 'live' (never 'reserved') because the renderer lands
-  // in the SAME change, mirroring the file-package/contract-buildout rows'
-  // own precedent above of landing live rather than staging a reserved row
-  // for a later flip.
   Object.freeze({ id: 'cleanup-plan', status: 'live' }),
 ] as const);
 export type SessionArtifactKind = (typeof SESSION_ARTIFACT_KINDS)[number]['id'];
 
-/** Total function over the artifact-kind vocabulary: `live` | `reserved` |
+/** Total function over the artifact-kind vocabulary: `live`, or
  *  `undefined` for anything unrecognised. Never throws, never guesses. */
-export function sessionArtifactKindState(id: string): 'live' | 'reserved' | undefined {
+export function sessionArtifactKindState(id: string): 'live' | undefined {
   return SESSION_ARTIFACT_KINDS.find((k) => k.id === id)?.status;
 }
 
@@ -133,11 +105,8 @@ export function sessionArtifactKindState(id: string): 'live' | 'reserved' | unde
 export type TurnStyleRow = { readonly id: string };
 export type TurnStepRow = { readonly id: string };
 export type FinalizerIdRow = { readonly id: string };
-export type SchemaIdRow = { readonly id: string };
 
-/** `structured` drives runStructuredTurn, `agent` drives runAgentTurn
- *  (SPEC §5) — exactly the two styles it names, nothing
- *  speculative added.
+/** `agent` drives runAgentTurn (SPEC §5) — the one style any row names.
  *
  *  Typed `readonly TurnStyleRow[]`, exactly as SESSION_ARTIFACT_KINDS above:
  *  the compile-time annotation matches the runtime deep-freeze instead of
@@ -146,7 +115,6 @@ export type SchemaIdRow = { readonly id: string };
  *  the readonly Object.freeze hands back and loosens production typing to
  *  fit a test fixture; type the local `readonly` instead. */
 export const TURN_STYLES: readonly TurnStyleRow[] = Object.freeze([
-  Object.freeze({ id: 'structured' }),
   Object.freeze({ id: 'agent' }),
 ]);
 export type TurnStyle = (typeof TURN_STYLES)[number]['id'];
@@ -192,14 +160,12 @@ export type TurnStep = (typeof TURN_STEPS)[number]['id'];
  *  intent (that test pinned kb-cleanup's OWN phase table needing none, not a
  *  blanket freeze on this registry's size — see its updated comment).
  *
- *  W6-CR-3 added `commitRegistryDraft` alongside — it WAS dispatched via
- *  `turnSpec` (the `community-refresh` kind's `committing` phase), living in
- *  `FINALIZERS` too (`packages/sessions/interactive-finalizers.ts`) and therefore
- *  also in `DISPATCHABLE_FINALIZER_IDS` below, unlike
- *  `writeToRepoRoot`/`recordLockedDemo` immediately above. W8-B5b retired the
- *  `community-refresh` kind (superseded by the deterministic `forge
- *  community refresh` mechanism) and `commitRegistryDraft` with it, so this
- *  row is removed again. Typed `readonly`, as TURN_STYLES. */
+ *  This list is NOT a superset of what dispatches: a `turnSpec` row
+ *  validates against `FINALIZERS` (`packages/sessions/interactive-finalizers.ts`,
+ *  `DISPATCHABLE_FINALIZER_IDS` in session-kinds-validate.ts), and
+ *  `commitToCentralBrain`, project-brain's turnSpec finalizer, is registered
+ *  only there. These three rows are what a `panel.phases` row may name.
+ *  Typed `readonly`, as TURN_STYLES. */
 export const FINALIZER_IDS: readonly FinalizerIdRow[] = Object.freeze([
   Object.freeze({ id: 'copyStagingToLibrary' }),
   Object.freeze({ id: 'writeToRepoRoot' }),
@@ -207,16 +173,6 @@ export const FINALIZER_IDS: readonly FinalizerIdRow[] = Object.freeze([
 ]);
 export type FinalizerId = (typeof FINALIZER_IDS)[number]['id'];
 
-
-/** bead 8vfn.6.6 item 1 — seeded with the first real schema id: the exact
- *  `INTERVIEW_SCHEMA` `kinds/instructions.ts` already relies on for a real
- *  interview turn (reused, not duplicated — see that file's export). No
- *  `turnSpec` row names it yet (instructions itself never gains one — barred
- *  permanently, SPEC §5); this proves the resolver
- *  against real content instead of an invented placeholder. Typed
- *  `readonly`, as TURN_STYLES. */
-export const SCHEMA_IDS: readonly SchemaIdRow[] = Object.freeze([Object.freeze({ id: 'interview-qa' })]);
-export type SchemaId = (typeof SCHEMA_IDS)[number]['id'];
 
 export type AwaitsKindRow = { readonly id: string };
 
@@ -252,9 +208,6 @@ export function turnStepState(id: string): string | undefined {
 }
 export function finalizerIdState(id: string): string | undefined {
   return FINALIZER_IDS.find((s) => s.id === id)?.id;
-}
-export function schemaIdState(id: string): string | undefined {
-  return SCHEMA_IDS.find((s) => s.id === id)?.id;
 }
 export function awaitsKindState(id: string): string | undefined {
   return AWAITS_KINDS.find((s) => s.id === id)?.id;
@@ -311,8 +264,7 @@ export type SessionKindArtifactRef = {
  *  semantically REQUIRED on every `step: noop` row (validateSessionKinds
  *  enforces this — a noop row omitting it is an error, not a silent gap).
  *
- *  EXPIRY CONDITION (deliberately unvalidated for R4-22 WI-1, matching the
- *  discipline SCHEMA_IDS sets above): `writes` names the staging area(s) an
+ *  EXPIRY CONDITION (deliberately unvalidated for R4-22 WI-1): `writes` names the staging area(s) an
  *  `agent`-step phase is expected to populate, but no ADR-ratified vocabulary
  *  for its values exists yet, and no consumer reads it back to enforce
  *  anything — inventing a closed set here would be speculative surface, not
@@ -360,11 +312,6 @@ export type TurnSpecPhase = {
    *  no `requires` needs nothing beyond `verdict` itself, so the write
    *  route's generic check simply has nothing to enforce. */
   readonly requires?: readonly string[];
-  /** doneField names a structured-turn output key; true (or status.round >= ceiling) advances to nextOnDone
-   *  instead of next, same-turn. Co-required + validated (validateSessionKinds), turnSpec-only. */
-  readonly doneField?: string;
-  readonly nextOnDone?: string;
-  readonly ceiling?: number;
   /** forge-7m2 — the staging dirname a `step: finalize` phase's finalizer
    *  reads FROM (the read-side twin of `writes:`, which names the dir an
    *  `agent`-step phase writes INTO): AUTHORED data, like `writes:`/
@@ -390,18 +337,15 @@ export type TurnSpecPhase = {
  *  descriptor (SPEC §5) — the "missing half" that turns a read-only
  *  session shell into one that can actually run a turn. Structural only at
  *  load time (AT-R422-6 mirrors AT-16's split for the pre-existing fields):
- *  `style`, each phase's `step`/`finalizer`/`awaits`, and `schema` are
+ *  `style` and each phase's `step`/`finalizer`/`awaits` are
  *  validated ONLY by validateSessionKinds, against TURN_STYLES/TURN_STEPS/
- *  (the DISPATCHABLE subset of) FINALIZER_IDS/SCHEMA_IDS/AWAITS_KINDS
+ *  (the DISPATCHABLE subset of) FINALIZER_IDS/AWAITS_KINDS
  *  respectively — loadSessionKinds carries the values through unmodified,
  *  however bogus. */
 export type TurnSpec = {
   /** The one containment segment (SEC-04 guard root) — e.g. `_authoring`. */
   readonly kindDir: string;
   readonly style: string;
-  /** Top-level, not per-phase (a structured-style session carries one
-   *  schema) — SCHEMA_IDS ships empty for R4-22 WI-1, see its own doc. */
-  readonly schema?: string;
   /** W7-FIX-A2 (W7A2-03) — Bash policy on a fenced `agent` step (see
    *  BASH_FENCE_MODES). Absent ⇒ `deny`. Validated ONLY by
    *  validateSessionKinds; the loader carries any value through. */
@@ -412,10 +356,10 @@ export type TurnSpec = {
 /** The read-half twin of `turnSpec` for a legacy kind (SPEC §5 2026-08-15
  *  amendment §2) — `phases` rows use the SAME `TurnSpecPhase` shape and the
  *  SAME frozen vocabulary (TURN_STEPS/FINALIZER_IDS) as `turnSpec.phases`,
- *  but carry no `kindDir`/`style`/`schema`: `panel` is consumed ONLY by
+ *  but carry no `kindDir`/`style`: `panel` is consumed ONLY by
  *  `deriveSessionAffordances` (the read half) and is INVISIBLE to dispatch —
  *  `cmdAgentRun`'s turnSpec-fork condition (apps/forge/agent-run.ts) never looks at
- *  it, so a kind carrying `panel` still dispatches through `AGENT_RUNNERS`
+ *  it, so a kind carrying `panel` still dispatches through `SESSION_KIND_RUNNERS`
  *  exactly as before this field existed. */
 export type SessionKindPanel = {
   readonly phases: readonly TurnSpecPhase[];
@@ -428,7 +372,6 @@ export type SessionKindDescriptor = {
    *  library-only Studio roster (see header). */
   readonly agent: string;
   readonly title: string;
-  readonly legacyRoutes: readonly string[];
   /** Structural only — NOT validated against SESSION_STAGES at load time
    *  (AT-16); validateSessionKinds enforces the closed vocabulary. */
   readonly stages: readonly string[];
@@ -497,9 +440,6 @@ function parseTurnSpecPhase(raw: unknown, file: string, descIndex: number, phase
   const awaits = optString(p, 'awaits');
   const verdicts = p.verdicts !== undefined ? stringArray(p, 'verdicts', file) : undefined;
   const requires = p.requires !== undefined ? stringArray(p, 'requires', file) : undefined;
-  const doneField = optString(p, 'doneField');
-  const nextOnDone = optString(p, 'nextOnDone');
-  const ceiling = optNumber(p, 'ceiling');
   // forge-7m2 — same omit-don't-default discipline as every other optional
   // field above.
   const stagingDirName = optString(p, 'stagingDirName');
@@ -512,23 +452,19 @@ function parseTurnSpecPhase(raw: unknown, file: string, descIndex: number, phase
     ...(awaits !== undefined ? { awaits } : {}),
     ...(verdicts !== undefined ? { verdicts } : {}),
     ...(requires !== undefined ? { requires } : {}),
-    ...(doneField !== undefined ? { doneField } : {}),
-    ...(nextOnDone !== undefined ? { nextOnDone } : {}),
-    ...(ceiling !== undefined ? { ceiling } : {}),
     ...(stagingDirName !== undefined ? { stagingDirName } : {}),
   };
 }
 
 /** Structural-only parse of a descriptor's `turnSpec` (AT-R422-6, mirrors
  *  the AT-16 split): throws only on missing-file-shape problems (not a
- *  mapping, `phases` not an array, missing required scalars) — `style`,
- *  each phase's `step`/`finalizer`/`awaits`, and `schema` are NOT checked
+ *  mapping, `phases` not an array, missing required scalars) — `style` and
+ *  each phase's `step`/`finalizer`/`awaits` are NOT checked
  *  against their closed vocabularies here; that is validateSessionKinds's
  *  job. */
 function parseTurnSpec(raw: Record<string, unknown>, file: string, descIndex: number): TurnSpec {
   const kindDir = reqString(raw, 'kindDir', file);
   const style = reqString(raw, 'style', file);
-  const schema = optString(raw, 'schema');
   const bashFence = optString(raw, 'bashFence');
   const phasesRaw = raw.phases;
   if (!Array.isArray(phasesRaw)) {
@@ -538,7 +474,6 @@ function parseTurnSpec(raw: Record<string, unknown>, file: string, descIndex: nu
   return {
     kindDir,
     style,
-    ...(schema !== undefined ? { schema } : {}),
     ...(bashFence !== undefined ? { bashFence } : {}),
     phases,
   };
@@ -566,7 +501,6 @@ function parseSessionKindDescriptor(raw: unknown, index: number, file: string): 
   const id = reqString(d, 'id', file);
   const agent = reqString(d, 'agent', file);
   const title = reqString(d, 'title', file);
-  const legacyRoutes = stringArray(d, 'legacyRoutes', file);
   const stages = stringArray(d, 'stages', file);
   const defaultStage = reqString(d, 'defaultStage', file);
   const artifactRaw = reqObject(d, 'artifact', file);
@@ -586,7 +520,6 @@ function parseSessionKindDescriptor(raw: unknown, index: number, file: string): 
     id,
     agent,
     title,
-    legacyRoutes,
     stages,
     defaultStage,
     artifact,

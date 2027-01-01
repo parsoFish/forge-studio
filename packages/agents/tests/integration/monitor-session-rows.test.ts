@@ -59,7 +59,7 @@ function deps(projectsRoot: string): AgentHistoryDeps {
     loadFlowDefinition: () => ({ id: 'none', nodes: [] }),
     listFlowIds: () => [],
     flowPathForId: (flowId: string, forgeRoot: string) => join(forgeRoot, 'studio', 'flows', flowId, 'flow.yaml'),
-    loadSessionKinds: () => [{ id: KIND, agent: SLUG, title: 'Authoring session', legacyRoutes: [] }],
+    loadSessionKinds: () => [{ id: KIND, agent: SLUG, title: 'Authoring session' }],
     parseGuardedEventsJsonl: (logsRoot, entry) => {
       const p = join(logsRoot, entry, 'events.jsonl');
       if (!existsSync(p)) return null;

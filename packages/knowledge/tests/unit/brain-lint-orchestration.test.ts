@@ -60,8 +60,6 @@ test('classifyFinding: AGENT tier — LLM-resolvable, carries a fixHint', () => 
 
 test('classifyFinding: USER tier — needs a human decision', () => {
   assert.equal(classifyFinding(cf('checkFrontmatter', 'category "bug" not in whitelist {pattern|...}')).resolution, 'user');
-  assert.equal(classifyFinding(cf('checkCleanupCandidates', 'cleanup: tier-C (load-bearing — never auto)')).resolution, 'user');
-  assert.equal(classifyFinding(cf('checkCleanupCandidates', 'cleanup: tier-B (routine, > 30 days old)')).resolution, 'user');
 });
 
 test('classifyFinding: unknown check → user (fail-safe, never silent auto-edit)', () => {

@@ -31,7 +31,6 @@ import type { InitiativeManifest } from './manifest.ts';
 import type { EventLogEntry } from '@forge/kernel';
 import type { QueueState } from './queue.ts';
 import { normalizeProjectId } from '@forge/kernel';
-import type { TriggerKindId } from './flow-trigger.ts';
 import {
   deriveNodeStatuses,
   deriveNodeMeta,
@@ -78,10 +77,7 @@ export { buildNodeMapping, buildAgentSlugToNodeId, buildFlowNodeSets, computeFlo
 
 /**
  * Valid origin values for a Run — anything else defaults to 'architect'.
- * R2-08-F4 fidelity fix: `'triggered'` (manifest.ts's own
- * `InitiativeOrigin`) belongs in this set too — it was previously silently
- * coerced to `'architect'` here, which made a triggered run indistinguishable
- * from an autonomous architect one.
+ * Mirrors manifest.ts's own `InitiativeOrigin`.
  */
 const VALID_ORIGINS = new Set(['architect', 'human-directed', 'triggered']);
 
@@ -207,12 +203,11 @@ function aggregateRunWithMapping(args: {
 
   // A `pending`-queue manifest is a blank, never-run initiative when NO
   // cycle has actually STARTED for it yet — which is not the same test as
-  // "does it carry a `cycle_id`". D-20 anchors a TRIGGERED initiative's
-  // `cycle_id` at mint time (`mint-triggered-initiative.ts`'s
-  // `mintAndPersistManifestCycleId`), before the scheduler ever claims it —
-  // that manifest sits in `pending/` with a real `cycle_id` and zero event
+  // "does it carry a `cycle_id`". A manifest can be anchored with a
+  // `cycle_id` (`mintAndPersistManifestCycleId`) before the scheduler ever
+  // claims it — it sits in `pending/` with a real `cycle_id` and zero event
   // history, and must still report the blank planned shape keyed by
-  // initiative id (pinned by `bridge-studio-triggers.test.ts`). Separately,
+  // initiative id. Separately,
   // `forge-requeue.ts`'s Resume and Requeue actions (bead forge-8vfn.8.1.43,
   // ruling 1849, row 155) move an ALREADY-claimed manifest — one with a
   // cycle log full of real history — back to `pending/` to await the
@@ -279,7 +274,7 @@ function buildRun(args: {
   const hasReflectionEvents = events.some((e) => e.phase === 'reflection');
 
   // --- Artifacts ---
-  const artifactsReady = deriveArtifacts(logDir, root, runStatus, manifest.initiative_id, hasReflectionEvents);
+  const artifactsReady = deriveArtifacts(logDir, root, manifest.initiative_id, hasReflectionEvents);
 
   // --- Review round (forge-8vfn.8.1.23) — see findReviewRound's own doc. ---
   const reviewRound = findReviewRound(events);
@@ -471,19 +466,15 @@ function findOrigin(events: readonly EventLogEntry[]): string | undefined {
 }
 
 /**
- * R2-08-F4: find the run's own `*.trigger-firing` event — the ONLY source
- * flow-complete (flow-runner.ts) / merged (finalize-merged.ts) provenance
- * has, since chaining/merged-dispatch never mint a fresh manifest (they
- * repoint or run inline within the SAME initiative). Both emitters write the
- * identical `metadata: { on, target, source_flow }` shape; `on` IS the
- * TriggerKindId string ('flow-complete' | 'merged') and `source_flow` is the
- * declaring flow id — never operator prose, never payload text. The first
- * matching event wins (a run fires at most one trigger per cycle in
- * practice; this mirrors `findOrigin`'s own first-match convention).
+ * Find the run's own `finalize.trigger-firing` event — the one source of
+ * trigger provenance: a merged dispatch runs inline within the SAME initiative
+ * and mints nothing. `finalize-merged.ts` writes `metadata: { on, target,
+ * source_flow }`; `on` is the declaration's `on:` value and `source_flow` is
+ * the declaring flow id — never operator prose. The first matching event wins.
  */
 function findTriggerFiringEvent(events: readonly EventLogEntry[]): { on: string; sourceFlow: string } | undefined {
   for (const e of events) {
-    if (e.message !== 'flow-runner.trigger-firing' && e.message !== 'finalize.trigger-firing') continue;
+    if (e.message !== 'finalize.trigger-firing') continue;
     const on = e.metadata?.on;
     const sourceFlow = e.metadata?.source_flow;
     if (typeof on === 'string' && typeof sourceFlow === 'string') {
@@ -494,39 +485,20 @@ function findTriggerFiringEvent(events: readonly EventLogEntry[]): { on: string;
 }
 
 /**
- * R2-08-F4 (D-10 amendment): derive `Run.trigger`. Two independent
- * sources, because the shipped kinds differ in whether a run is minted at
- * all (see the module-level `Run.trigger` doc):
- *
- *   1. cron / webhook / agent-complete originate a NEW run — provenance was
- *      persisted onto THIS SAME manifest at mint time
- *      (`mintTriggeredInitiative`'s `trigger_kind`/`trigger_source`/
- *      `trigger_scope`).
- *   2. flow-complete / merged mint nothing — provenance comes from the run's
- *      own `*.trigger-firing` event instead; `scope` is the run's OWN
- *      project (there is no separate "event project" to resolve — the
- *      dispatch runs inline within/against this exact initiative), read
- *      through the SAME `normalizeProjectId` every other project-id
- *      comparison in the codebase uses.
- *
- * Absent provenance (a plain architect-originated run) returns `undefined`
- * — never a fabricated placeholder.
+ * Derive `Run.trigger` from the run's own `finalize.trigger-firing` event.
+ * `scope` is the run's OWN project, read through the SAME `normalizeProjectId`
+ * every other project-id comparison in the codebase uses. Absent provenance
+ * (a run that fired no trigger) returns `undefined` — never a fabricated
+ * placeholder.
  */
 function deriveTrigger(
-  manifest: Pick<InitiativeManifest, 'trigger_kind' | 'trigger_source' | 'trigger_scope' | 'project'>,
+  manifest: Pick<InitiativeManifest, 'project'>,
   events: readonly EventLogEntry[],
 ): Run['trigger'] {
-  if (manifest.trigger_kind && manifest.trigger_source) {
-    return {
-      kind: manifest.trigger_kind as TriggerKindId,
-      source: manifest.trigger_source,
-      scope: manifest.trigger_scope ?? null,
-    };
-  }
   const firing = findTriggerFiringEvent(events);
   if (firing) {
     return {
-      kind: firing.on as TriggerKindId,
+      kind: firing.on,
       source: firing.sourceFlow,
       scope: manifest.project ? normalizeProjectId(manifest.project) : null,
     };
@@ -597,11 +569,6 @@ function findNewestCycleId(root: string, initiativeId: string): string | null {
 
 function makePlannedRun(manifest: ReturnType<typeof parseManifest>): Run {
   const origin: Run['origin'] = VALID_ORIGINS.has(manifest.origin) ? (manifest.origin as Run['origin']) : 'architect';
-  // R2-08-F4: a planned (pending) run has no cycle log yet, so only the
-  // manifest-persisted branch of deriveTrigger can ever match here (a
-  // flow-complete/merged run always already has events by the time it
-  // exists at all — see the module-level Run.trigger doc).
-  const trigger = deriveTrigger(manifest, []);
   return {
     id: manifest.initiative_id,
     flowId: manifest.flow_id ?? FALLBACK_FLOW_ID,
@@ -617,7 +584,6 @@ function makePlannedRun(manifest: ReturnType<typeof parseManifest>): Run {
     artifactsReady: {},
     // A planned run hasn't executed any phase yet → lineage is just its own flow.
     flowLineage: [manifest.flow_id ?? FALLBACK_FLOW_ID].filter((f) => f !== FALLBACK_FLOW_ID),
-    ...(trigger !== undefined ? { trigger } : {}),
   };
 }
 

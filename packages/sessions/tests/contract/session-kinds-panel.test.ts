@@ -9,17 +9,15 @@ import type { Finding } from '@forge/kernel';
 import { type FixtureDescriptor, REPO_ROOT, baseDescriptor, byId, makeForgeRoot, writeAgentSkill, writeSessionKindsYaml } from './test-fixtures/session-kinds-core.ts';
 
 // ===========================================================================
-// R4-19-F2 — the "kb-cleanup" session kind (SPEC §5, brain-
-// maintenance / cleanup-plan). RED at branch base: `studio/session-kinds.yaml`
+// R4-19-F2 — the "kb-cleanup" session kind (SPEC §5,
+// cleanup-plan). RED at branch base: `studio/session-kinds.yaml`
 // carries no "kb-cleanup" row yet, and `SESSION_ARTIFACT_KINDS` carries no
 // "cleanup-plan" row yet. This block pins the DESCRIPTOR/REGISTRY half of the
-// feature only — the renderer lives in session-transcript.test.ts, the turn
-// spine in interactive-runner.test.ts, the routes in
-// apps/forge/tests/integration/ui-bridge-kb-cleanup.test.ts, and dry-bridge coverage in
-// apps/forge/tests/contract/dry-bridge-coverage.test.ts.
+// feature only — the renderer lives in session-transcript.test.ts and the turn
+// spine in interactive-runner.test.ts.
 // ===========================================================================
 
-describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup-plan)', () => {
+describe('R4-19-F2 — the "kb-cleanup" session kind (cleanup-plan)', () => {
   // The exact SPEC §5-shaped turnSpec table the task brief specifies
   // verbatim. Binding note (deliberate, the approval gate this whole feature
   // hinges on): "awaiting-approval" carries NO `next` — re-running the turn
@@ -28,11 +26,9 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
     kindDir: '_kb-cleanup',
     style: 'agent',
     phases: [
-      { phase: 'drafting', step: 'agent', writes: ['plan'], next: 'awaiting-approval' },
-      // verdicts (W7-C2, superseding W6-B6's approve-only ruling): the full
-      // three-way branch — revise (feedback -> re-draft) + reject (-> the
-      // terminal `rejected` row below), per sessions-kinds-23.
-      { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'revise', 'reject'] },
+      // verdicts: approve writes the parked draft; reject lands on the
+      // terminal `rejected` row below.
+      { phase: 'awaiting-approval', step: 'noop', awaits: 'verdict', verdicts: ['approve', 'reject'] },
       // W6-B4 adversarial-review fix: the atomic-claim marker
       // `approveKbCleanup` writes synchronously before its one await —
       // see session-kinds.yaml's own comment on this row.
@@ -48,16 +44,15 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
   // a row whose turnSpec drifts from the SPEC §5-shaped table (e.g. a `next`
   // added to awaiting-approval, which would silently defeat the approval
   // gate item #11 below pins); a wrong kindDir/agent/artifact.
-  it('R4-19-F2 AT-1: loadSessionKinds(REPO_ROOT) returns a "kb-cleanup" descriptor with the exact agent/title/legacyRoutes/stages/defaultStage/artifact/turnSpec', () => {
+  it('R4-19-F2 AT-1: loadSessionKinds(REPO_ROOT) returns a "kb-cleanup" descriptor with the exact agent/title/stages/defaultStage/artifact/turnSpec', () => {
     const descs = loadSessionKinds(REPO_ROOT);
     const kbCleanup = descs.find((d) => d.id === 'kb-cleanup');
     assert.ok(
       kbCleanup,
       'expected a "kb-cleanup" row in the real studio/session-kinds.yaml — not present yet (this IS the RED this test pins)',
     );
-    assert.equal(kbCleanup!.agent, 'brain-maintenance');
+    assert.equal(kbCleanup!.agent, 'brain-fix');
     assert.equal(kbCleanup!.title, 'KB cleanup session');
-    assert.deepEqual(kbCleanup!.legacyRoutes, []);
     assert.deepEqual(kbCleanup!.stages, ['brain']);
     assert.equal(kbCleanup!.defaultStage, 'brain');
     assert.deepEqual(kbCleanup!.artifact, { kind: 'cleanup-plan', label: 'Cleanup plan' });
@@ -69,7 +64,7 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
   });
 
   // Kills: a "kb-cleanup" row whose `agent:` does not resolve to a
-  // runtime-bearing SKILL.md (a typo, or brain-maintenance shipped without a
+  // runtime-bearing SKILL.md (a typo, or an agent shipped without a
   // `runtime:` block) — validateSessionKinds' unknown-agent check is the one
   // place that would catch it. The positive control (asserting the
   // descriptor genuinely exists) matters here: filtering findings down to
@@ -88,15 +83,14 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
 
   // Kills: shipping the 'cleanup-plan' artifact renderer without promoting
   // its row in SESSION_ARTIFACT_KINDS (leaving kb-cleanup a permanent
-  // reserved-artifact-kind lint error, mirroring every prior reserved->live
-  // flip's own pin above); a row added as a plain mutable object instead of
+  // unknown-artifact-kind lint error); a row added as a plain mutable object instead of
   // individually Object.freeze()'d (defeating the registry's whole
   // deep-freeze discipline, per this file's own header note on
   // SESSION_ARTIFACT_KINDS).
   it('R4-19-F2 AT-3: SESSION_ARTIFACT_KINDS gains a frozen {id:"cleanup-plan", status:"live"} row, and sessionArtifactKindState("cleanup-plan") === "live" — a mutation attempt on the row must never take effect', () => {
     const row = SESSION_ARTIFACT_KINDS.find((k) => k.id === 'cleanup-plan');
     assert.ok(row, 'expected a "cleanup-plan" row in SESSION_ARTIFACT_KINDS — not present yet (this IS the RED this test pins)');
-    assert.equal(row!.status, 'live', 'cleanup-plan must ship live (a real renderer) — never reserved');
+    assert.equal(row!.status, 'live', 'cleanup-plan must ship live (a real renderer)');
     assert.ok(
       Object.isFrozen(row),
       'each row must be individually frozen — SESSION_ARTIFACT_KINDS.push(Object.freeze({...})) is not enough; the file header is explicit that Object.freeze is SHALLOW on the outer array alone',
@@ -119,10 +113,9 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (brain-maintenance, cleanup
 // ===========================================================================
 // R4-19-F2 — THE CONSTRAINT: a new interactive session kind is authored as
 // turnSpec DATA riding the EXISTING generic `runInteractiveTurn` spine —
-// NEVER a new orchestrator runner, NEVER a new `AGENT_RUNNERS` entry (that
-// half now lives in `apps/forge/tests/contract/agent-run-no-kb-cleanup.test.ts`
-// — `AGENT_RUNNERS` moved to `apps/forge/agent-run.ts`, M7-E boundary fix, so
-// this package can no longer reach it), NEVER a new `FINALIZER_IDS` row
+// NEVER a new orchestrator runner, NEVER a new bespoke dispatch row (that
+// half lives in `apps/forge/tests/contract/agent-run-no-kb-cleanup.test.ts`,
+// beside the CLI verb that reads the table), NEVER a new `FINALIZER_IDS` row
 // (kb-cleanup's phase table — drafting(agent) -> awaiting-approval(noop) ->
 // applied (terminal) — has no `finalize` step at all, so it needs no
 // finalizer). Asserted against the REAL source, not a fixture or a hand-built
@@ -168,10 +161,9 @@ function wellFormedPanel(): Record<string, unknown> {
 }
 
 /** A descriptor fixture carrying `panel`, otherwise identical to
- *  baseDescriptor() — legacyRoutes forced to [] for the same reason
- *  turnSpecDescriptor does (a fresh tmp root has no apps/studio/app/ dir). */
+ *  baseDescriptor(). */
 function panelDescriptor(panel: Record<string, unknown>): FixtureDescriptor & { panel: Record<string, unknown> } {
-  return { ...baseDescriptor({ legacyRoutes: [] }), panel };
+  return { ...baseDescriptor(), panel };
 }
 
 /** Findings scoped to panel-* checks, isolated the same way turnspecFindings
@@ -445,7 +437,7 @@ describe('validateSessionKinds — turnSpec ⊕ panel mutual exclusion (W6-B3, S
     const root = makeForgeRoot();
     writeAgentSkill(root, 'fixture-agent');
     writeSessionKindsYaml(root, [
-      { ...baseDescriptor({ legacyRoutes: [] }), turnSpec: wellFormedTurnSpec(), panel: wellFormedPanel() },
+      { ...baseDescriptor(), turnSpec: wellFormedTurnSpec(), panel: wellFormedPanel() },
     ]);
 
     const findings = validateSessionKinds(root).filter((f) => f.object === 'session-kind:fixture-kind');

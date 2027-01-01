@@ -33,10 +33,9 @@
  * and generated lockfiles are not code. Markdown is NOT in scope: the docs
  * cull is a separate duty with its own budget (spec §4 "Docs").
  *
- * `.sh` JOINED THE SCOPE at forge-8vfn.8.1.29: `merge-slot-doors.sh` grew to
- * 847 lines with no guard ever having looked at it — `gate.sh` (801) and
- * `lanes.sh` (1064) were already over the cap the day this landed too, with
- * nothing having said so either. Same cap, same ratchet, same `--write`;
+ * `.sh` JOINED THE SCOPE at forge-8vfn.8.1.29: three shell scripts (since
+ * deleted) had passed the cap with no guard ever having looked at them.
+ * Same cap, same ratchet, same `--write`;
  * the extension list below is the only change this class of file needed.
  *
  * RUN: node scripts/check-file-size.mjs [--json] [--baseline <path>] [--write]

@@ -44,7 +44,6 @@ function studioAgent(slug: string, tools: string[] = [], mcps: string[] = []): s
 name: ${slug}
 description: fixture agent for the connection-readiness run-block test
 purpose: exercise the pre-spawn connection-readiness refusal
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:
@@ -53,7 +52,6 @@ composition:
   mcps: [${mcps.join(', ')}]
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 allowed-tools: [Read]
@@ -84,8 +82,7 @@ before(async () => {
   writeFileSync(join(forgeRoot, 'skills', 'ready-conn-agent', 'SKILL.md'), studioAgent('ready-conn-agent', ['present-conn-tool']));
 
   const catalogYaml = yaml.dump({
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: [
       {
         id: 'absent-conn-tool',

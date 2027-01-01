@@ -10,10 +10,10 @@
  * cap) — follows that module's conventions: never imports ./ui-bridge.ts,
  * reuses its shared helpers (sendJson/allowedOrigin/sanitizeError/pathOnly/
  * StudioContext from ./bridge-studio.ts), and reuses ITS per-kbId serialization
- * queue (`enqueueConsolidate`, exported from packages/knowledge/bridge-studio-kbs.ts precisely
- * so a second caller can share the same lock — see that export's own doc
- * comment) so a drain run and a consolidate run against the SAME kb can never
- * race real agent turns against each other's files.
+ * queue (`enqueueConsolidate`, packages/knowledge/kb-job-state.ts — one lock
+ * per KB that every writer shares; see that export's own doc
+ * comment) so a drain run and a draft apply against the SAME kb can never
+ * race each other's files.
  *
  * THE STATE MACHINE. `runKbDrain` loops (max `KB_DRAIN_MAX_ROUNDS` rounds):
  * fresh-lint → scope to kb → drain the AUTO tier to a fixed point
@@ -49,9 +49,9 @@
  *                      itself, the initial status persist, a lint/
  *                      applyAutoFixes call, …) — never a single turn's own
  *                      failure, which is caught per-turn and recorded as
- *                      `outcome:'not-cleared'` (mirrors
- *                      `runBrainConsolidateNow`'s per-group catch, cli/
- *                      bridge-studio-kbs.ts). The ENTIRE run — first status
+ *                      `outcome:'not-cleared'` (one turn failing
+ *                      never aborts the rest of the round's
+ *                      queue). The ENTIRE run — first status
  *                      write through last emit — sits inside one try, so a
  *                      throw anywhere in it still reaches an honest 'failed'
  *                      terminal on disk; if even THAT recovery persist
@@ -73,7 +73,7 @@
  * concurrent reader (the GET routes, polled by a caller) can only ever see a
  * fully-written prior or fully-written new version, never a truncated one.
  * Events land in the SAME dir's `events.jsonl` through the standard
- * `createLogger` (packages/kernel/logging.ts) so a future ActivityLog (B7) can
+ * `createLogger` (packages/kernel/logging.ts) so the drain panel's live log can
  * tail it. `runBrainFixTurn`'s own thinking/reasoning sinks stream into ITS
  * OWN per-turn sub-dir (`_logs/_brainfix-<runId>__r<round>__<i>/`) — free,
  * unchanged from how consolidate's per-group turns already work.
@@ -210,7 +210,7 @@ async function noSpawnKbDrainFixTurn(input: KbDrainFixTurnInput): Promise<KbDrai
 // M4 ruling 86 (amended): THIS PACKAGE DECLARES THE PORT. It used to name
 // `@forge/sessions`'s `RunBrainFixInput`/`RunBrainFixResult`, which is an
 // upward import — knowledge is rank 2, sessions rank 4 — and carried four
-// baseline rows (this file, `bridge-studio-kb-consolidate.ts`, and two of our
+// baseline rows (this file, a since-deleted sibling, and two of our
 // own tests). The first instinct was to lift the shapes into
 // `@forge/contracts`, ruling 81's precedent; measured, that was the wrong
 // move, because `KbEditGateResult` is OUR type and names `KbEditChange` and
@@ -293,9 +293,9 @@ export function kbDrainEventFields(): { phase: 'reflection'; skill: 'kb-drain'; 
  * comment above for the full state-machine table.
  *
  * NOT self-serializing — callers (the `POST /drain` route below) MUST
- * dispatch this through `enqueueConsolidate(kbId, …)`, the same per-kbId
- * queue `runBrainConsolidateNow` uses, so a drain and a consolidate against
- * the same kb never race real agent turns on the same files. Calling this
+ * dispatch this through `enqueueConsolidate(kbId, …)`, the one per-kbId
+ * queue every KB writer shares, so a drain and a draft apply against
+ * the same kb never race on the same files. Calling this
  * directly (as the termination-matrix unit tests do) is fine for a test
  * that owns its own isolated forgeRoot fixture and never runs two drains
  * against the same kb concurrently.
@@ -308,8 +308,8 @@ export async function runKbDrain(
 ): Promise<KbDrainStatus> {
   const lint = opts.lint ?? runBrainLintFullFresh;
   const applyAutoFixes = opts.applyAutoFixes ?? applyAutoFixesUntilStable;
-  // CI-safety seam (mirrors runBrainConsolidateNow's own noSpawn guard,
-  // packages/knowledge/bridge-studio-kbs.ts:440): under FORGE_ARCHITECT_NO_SPAWN=1 or
+  // CI-safety seam (the same noSpawn guard every spawning KB path
+  // carries): under FORGE_ARCHITECT_NO_SPAWN=1 or
   // dry-bridge the DEFAULT fix-turn (a real SDK spawn) is replaced by a no-op
   // that leaves the finding uncleared. A caller-INJECTED opts.runFixTurn is by
   // definition not a real spawn (it is how the termination matrix is unit-
@@ -358,8 +358,8 @@ export async function runKbDrain(
     };
 
     /** W7-B2 (knowledge-01): renderable per-transition progress events onto
-     *  the drain's OWN cycle log — the ActivityLog drawer tails these
-     *  (`metadata.kind: 'progress'`, apps/studio/lib/activity-log-view.ts). */
+     *  the drain's OWN cycle log — the drain panel's live log shows these
+     *  (`metadata.kind: 'progress'`, apps/studio/lib/run-log-line.ts). */
     const emitProgress = (message: string, metadata: Record<string, unknown> = {}): void => {
       logger.emit({
         initiative_id: cycleId,
@@ -545,8 +545,8 @@ export async function runKbDrain(
           else costUsd += result.costUsd;
           turnAudit = result.editAudit ?? null;
         } catch (err) {
-          // One turn failing must not abort the rest of the round's queue —
-          // mirrors runBrainConsolidateNow's per-group catch. The failure is
+          // One turn failing must not abort the rest of the round's queue.
+          // The failure is
           // RECORDED rather than swallowed into the outcome (see `turnError`).
           turnError = sanitizeError(err);
           emitProgress(`kb-drain.turn-failed (${basename(f.file)} · ${turnError})`, {

@@ -14,18 +14,14 @@
  *     pin. The generic `:id` pattern (`^/api/studio/projects/([^/]+)$`)
  *     genuinely matches the literal `create` as an id, and nothing in
  *     `RESERVED_OBJECT_IDS` reserves that string — so `create`'s row MUST
- *     precede the `:id` rows or a project literally id'd `create` becomes
- *     permanently un-updatable via POST, still a 200. Written so swapping the
+ *     precede the `:id` rows, or the first POST row added there captures the
+ *     create request, still a 200. Written so swapping the
  *     two rows in the table's array literal makes this test fail.
- *  2. EVERY METHOD `handleProjectPut` ANSWERS. The original handler's own
- *     gate is `if (!(projectMatch && method !== 'DELETE')) return false;` —
- *     PUT and POST both reach it, DELETE never does. `RouteEntry.method` is
- *     singular, so the table carries TWO rows sharing one handler reference;
- *     this test proves both exist and that DELETE matches neither.
- *  3. THE SINGLE `fix-agent` ROW, its `stub-actions` classification, AND WHY
- *     no split exists — pinned as a single-row COUNT (so a later reader
- *     cannot read "one row" as an oversight rather than a decision) plus the
- *     classification value, with the reason (T1 rulings 27/29: the route's
+ *  2. THE ONE METHOD `/api/studio/projects/:id` ANSWERS: PUT. No POST alias,
+ *     and no DELETE.
+ *  3. THE SINGLE `fix-agent` ROW AND WHY no split exists — pinned as a
+ *     single-row COUNT (so a later reader cannot read "one row" as an
+ *     oversight rather than a decision), with the reason (T1 rulings 27/29: the route's
  *     real discriminator is server/body state — the preflight report's
  *     clause-resolution tier — which a `matches: (url) => boolean` predicate
  *     structurally cannot read) recorded in the assertion message itself.
@@ -45,7 +41,7 @@ import { projectsRoutes, type ProjectsRouteDeps } from '../../routes.ts';
 /**
  * Every dependency `projectsRoutes` needs, stubbed. None of these stubs is
  * ever exercised by this file — every assertion below drives `matches` and
- * reads table metadata (`method`, `path`, `dryClassification`), never
+ * reads table metadata (`method`, `path`), never
  * `handler` — so each stub only needs to satisfy the type, not behave.
  */
 const deps: ProjectsRouteDeps = {
@@ -99,25 +95,12 @@ test('routes-table: the create row genuinely precedes both :id rows in array ord
 });
 
 // ---------------------------------------------------------------------------
-// 2. handleProjectPut answers PUT and POST; DELETE matches neither.
+// 2. /api/studio/projects/:id answers PUT alone.
 // ---------------------------------------------------------------------------
 
-test('routes-table: /api/studio/projects/:id has exactly a PUT row and a POST row, sharing one handler', () => {
-  const rows = table.filter((r) => r.path === '/api/studio/projects/:id');
-  const methods = rows.map((r) => r.method).sort();
-  assert.deepEqual(
-    methods,
-    ['POST', 'PUT'],
-    `expected exactly one PUT row and one POST row for /api/studio/projects/:id (RouteEntry.method is ` +
-      `singular, and the original handler's gate "if (!(projectMatch && method !== 'DELETE')) return false;" ` +
-      `answers both PUT and POST) — got methods: ${methods.join(', ') || '(none)'}`,
-  );
-  assert.equal(
-    rows[0]!.handler,
-    rows[1]!.handler,
-    'the PUT and POST rows for /api/studio/projects/:id must reference the exact same handler function ' +
-      '(handleProjectPut) — two different functions here would mean the carve diverged from the original.',
-  );
+test('routes-table: /api/studio/projects/:id has exactly one row, PUT', () => {
+  const methods = table.filter((r) => r.path === '/api/studio/projects/:id').map((r) => r.method);
+  assert.deepEqual(methods, ['PUT']);
 });
 
 test('routes-table: DELETE /api/studio/projects/:id matches no row — a DELETE must fall through unhandled (404)', () => {
@@ -133,10 +116,10 @@ test('routes-table: DELETE /api/studio/projects/:id matches no row — a DELETE 
 });
 
 // ---------------------------------------------------------------------------
-// 3. fix-agent: exactly one row, valued stub-actions, reason pinned.
+// 3. fix-agent: exactly one row, reason pinned.
 // ---------------------------------------------------------------------------
 
-test('routes-table: POST .../preflight/fix-agent is ONE row valued stub-actions — no split exists because the discriminator is server/body state (T1 rulings 27/29), not something a url matcher can read', () => {
+test('routes-table: POST .../preflight/fix-agent is ONE row — no split exists because the discriminator is server/body state (T1 rulings 27/29), not something a url matcher can read', () => {
   const rows = table.filter((r) => r.path === '/api/studio/projects/:id/preflight/fix-agent');
   assert.equal(
     rows.length,
@@ -147,12 +130,6 @@ test('routes-table: POST .../preflight/fix-agent is ONE row valued stub-actions 
       `read; a \`matches\` that computed it would run preflight twice per request. Got ${rows.length} rows.`,
   );
   assert.equal(rows[0]!.method, 'POST');
-  assert.equal(
-    rows[0]!.dryClassification,
-    'stub-actions',
-    'the fix-agent row must be classified stub-actions (dry-bridge.ts:172): the user-tier spawn branch is ' +
-      'suppressed with a marker under FORGE_DRY_BRIDGE=1, while the auto/agent-tier branches never spawn at all.',
-  );
 });
 
 // ---------------------------------------------------------------------------
@@ -198,12 +175,10 @@ const EXPECTED_INVENTORY: readonly string[] = [
   'GET /api/studio/projects/starters',
   'GET /api/studio/starters',
   'POST /api/studio/projects',
-  'POST /api/studio/projects/:id',
   'POST /api/studio/projects/:id/contract-reset',
   'POST /api/studio/projects/:id/contract-reset/apply',
   'POST /api/studio/projects/:id/preflight/fix-agent',
   'POST /api/studio/projects/:id/preflight/fix-auto',
-  'POST /api/studio/projects/:id/save-repo',
   'POST /api/studio/projects/create',
   'PUT /api/studio/projects/:id',
 ].slice().sort();
@@ -222,16 +197,11 @@ test('routes-table: the full route inventory matches exactly — a route silentl
 test('routes-table: no two entries share a method+path — a duplicate silently shadows whichever loses the iteration', () => {
   const seen = new Map<string, number>();
   for (const r of table) seen.set(key(r.method, r.path), (seen.get(key(r.method, r.path)) ?? 0) + 1);
-  // /api/studio/projects/:id legitimately has TWO entries (PUT + POST) — that
-  // is a duplicate PATH, not a duplicate METHOD+PATH key, so it is excluded
-  // here and covered by its own dedicated pair of tests above.
   const dupes = [...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k);
   assert.deepEqual(dupes, [], `duplicate table entries: ${dupes.join(', ')}`);
 });
 
-test('routes-table: every entry carries a dryClassification and a callable handler', () => {
-  const missingClassification = table.filter((r) => !r.dryClassification).map((r) => key(r.method, r.path));
-  assert.deepEqual(missingClassification, [], `entries with no dryClassification: ${missingClassification.join(', ')}`);
+test('routes-table: every entry has a callable handler', () => {
   const missingHandler = table.filter((r) => typeof r.handler !== 'function').map((r) => key(r.method, r.path));
   assert.deepEqual(missingHandler, [], `entries with no callable handler: ${missingHandler.join(', ')}`);
 });

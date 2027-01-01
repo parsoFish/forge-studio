@@ -10,8 +10,8 @@ related_themes: [derived-never-stored-run-model, journey-never-gate-on-async-lag
 
 # Background work is server-owned; the client only ever observes it
 
-Any operator action dispatching work that outlives one HTTP request — an agent turn, a drain, a
-consolidate, an onboarding session — mints its identity SERVER-SIDE and persists progress ON DISK,
+Any operator action dispatching work that outlives one HTTP request — an agent turn, a drain,
+an onboarding session — mints its identity SERVER-SIDE and persists progress ON DISK,
 keyed by that runId. The client never holds the work; it only asks "what is runId X's state right
 now" and renders the answer. Get this backwards — runId in component state only, poll loop inside
 the dispatching click handler — and the work becomes invisible the moment the tab changes, even
@@ -38,12 +38,12 @@ status.json` is the single source of truth, and MOUNTING always reattaches via
 (`lib/agent-dispatch.ts`) is the one shared core: fetch immediately, then on interval while running,
 until a real terminal arrives or the budget exhausts — `onTimeout` fires with the LAST REAL status
 observed, never a guess. The identical bounded-poll-with-silent-give-up shape then recurred
-independently in `RunPanel.tsx`, `OnboardWithAgent`, KB consolidate, and
+independently in `RunPanel.tsx`, `OnboardWithAgent`, KB consolidate (since removed: the drain is the one KB maintenance run), and
 `ContractResolutionPanel.tsx`'s user-tier submit (W6-B14) — each a hand-rolled loop `await`ed
 directly inside a click handler. Two reopens of one class is the stop-and-fix-the-class signal
 ([[journey-never-gate-on-async-lagging-ui-display]]); four is a rule. Reattach-on-mount is added
 wherever a server-side "active/latest" GET exists cheaply — adding one where none existed
-(`GET .../consolidate/active`, `GET .../onboarding/active`) is itself the fix when the alternative
+(`GET .../onboarding/active`) is itself the fix when the alternative
 is a client that forgets its own runId.
 
 ## The rule a planner/reviewer applies

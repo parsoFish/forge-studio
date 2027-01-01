@@ -75,8 +75,7 @@ export type KbSearchHit = {
 /**
  * The pluggable knowledge-base contract. Every backend is bound to one kbId.
  * A future second implementation must satisfy this interface; the
- * `kb-backend.test.ts` contract test is the admission gate (mirrors the
- * RuntimeAdapter conformance suite, SPEC §1).
+ * `kb-backend.test.ts` contract test is the admission gate.
  */
 export interface KbBackend {
   /** The kb this backend is bound to. */

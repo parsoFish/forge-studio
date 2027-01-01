@@ -79,8 +79,7 @@ after(async () => {
 
 function writeMcpCatalog(id: string): void {
   const doc = {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: [],
     mcps: [
       {
@@ -165,6 +164,21 @@ test('REAL non-suppressed install, shadowed npm exits ZERO: top-level "ok" must 
     assert.notEqual(body.suppressed, true, 'sanity: this test\'s whole premise is that the install is REAL, not suppressed');
     assert.equal(body.installed, true, 'sanity: the real (fake) npm child really did succeed (exit 0)');
     assert.equal(body.ok, true, 'a genuinely successful real install must still report ok:true — a naive fix (e.g. always false, or a stale cached value) must not flip this direction');
+  } finally {
+    shadow.restore();
+  }
+});
+
+test('FORGE_DRY_BRIDGE=1 alone runs no npm: the confirmed install answers suppressed', async () => {
+  writeMcpCatalog('dry-mcp');
+  const shadow = shadowFakeNpm(0); // a guard that let this through would answer installed:true
+  process.env.FORGE_DRY_BRIDGE = '1'; // shadow.restore() puts the prior value back
+  try {
+    const res = await postJson(`${bridgeUrl}/api/studio/community/mcp/dry-mcp/install`, { confirm: true });
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { suppressed?: unknown; installed?: unknown };
+    assert.equal(body.suppressed, true);
+    assert.equal(body.installed, undefined, 'no install ran');
   } finally {
     shadow.restore();
   }

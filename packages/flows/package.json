@@ -7,8 +7,7 @@
   "exports": {
     ".": "./index.ts",
     "./testing": "./testing.ts",
-    "./work-item.ts": "./work-item.ts",
-    "./trigger-payload.ts": "./trigger-payload.ts"
+    "./work-item.ts": "./work-item.ts"
   },
   "scripts": {
     "test": "node --test --experimental-strip-types \"**/*.test.ts\""

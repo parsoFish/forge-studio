@@ -33,7 +33,7 @@ import { requireClassProfiles, type ClassProfilePort } from '../class-profile-po
 import { buildWiQualityGate, deriveWiGateCmd } from './wi-quality-gate.ts';
 import { restoreDevWorkItemsAtResume } from './dev-work-items-restore.ts';
 import { type QueryFn, type ClaudeAgentOptions } from '@forge/agents';
-import { getAdapter, resolveSdkId } from '@forge/agents';
+import { createClaudeAgent } from '@forge/agents';
 import type { AgentInvocation } from '@forge/agents';
 import { makeToolEventSink } from '@forge/agents';
 import { makeProjectSkillsLoadedSink } from '@forge/agents';
@@ -45,16 +45,14 @@ import { emitDepsLinkProblems, emitGateEvent, emitGateFeedbackEvent, emitUncommi
 import { createGateFeedbackTracker, writeMergeConflictFeedback } from './gate-feedback.ts';
 // forge-nk1y.35: the feedback writers moved to gate-feedback.ts; re-exported for their existing tests.
 export { GATE_FAILURE_FEEDBACK_HEADING, MERGE_CONFLICT_FEEDBACK_HEADING, writeGateFeedback, writeMergeConflictFeedback } from './gate-feedback.ts';
-import { createMergeQueue, mergeAndPublish, type MergeConflictDetail } from '@forge/flows';
+import { mergeAndPublish, type MergeConflictDetail } from '@forge/flows';
 import { makeQualityGateFromCmd, resolveGateTimeoutMs, type GateRunInfo } from '@forge/agents';
 import { assertLocalRemoteSynced, checkLocalRemoteSynced, type PushResult } from '@forge/flows';
 import {
-  resolveDevWiConcurrency,
   ralphGitIdentity,
   UNIFIER_GIT_IDENTITY,
   type GitIdentity,
 } from '@forge/kernel';
-import { runConcurrentDispatch, type DispatchOutcome } from '@forge/flows';
 import { loadProjectConfig, type AcceptanceGateConfig, type ProjectConfig } from '@forge/projects';
 import { type CycleInput, resumeSkipsPerWiWork } from '@forge/flows';
 import { resolveWiCostBudgetUsd, makeCostCeilingCheck, isCostCeilingHalt } from './dev-cost-bound.ts';
@@ -118,38 +116,23 @@ const DEV_AGENT_CRASH_BACKOFF_MS = 10_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Phase 4 step 7: a WI's fan-in merge conflict is not immediately terminal —
-// a sibling that merged concurrently (or a stale start point) can make a
+// a cycle branch that moved under it (or a stray untracked file) can make a
 // SECOND attempt against the fresh cycle-branch tip succeed cleanly. Bounded
 // to ONE retry (two attempts total): a second conflict for the same WI is a
 // real, persistent conflict — not a race — and stays terminal exactly like
 // the un-bounded step-5 behavior.
 const DEV_WI_MERGE_CONFLICT_MAX_RETRIES = 1;
 
+/** `requeue` — this dispatch did not conclude the WI's outcome; dispatch it again. */
+export type DispatchOutcome = { requeue: boolean };
+
 /**
- * Adapt an EventLogger into the `resolveSdkId` log callback (SPEC §1). When a
- * SKILL.md declares a `runtime.sdk` that is not available (unregistered, or
- * registered-but-available:false in this environment), `resolveSdkId` falls
- * back to `claude` AND fires this callback so the fallback is observable in the
- * event log instead of being a silent downgrade.
+ * Dispatch every WI, one at a time, in the topological order given. A WI's fan-in merge
+ * has run by the time its dispatch resolves, so a dependent always branches from a tip
+ * that carries its prerequisites; a requeued WI runs again before anything after it.
  */
-function sdkFallbackEventSink(
-  logger: EventLogger,
-  initiativeId: string,
-  phase: 'developer-loop' | 'unifier',
-  skill: string,
-): (event: { type: string; sdk?: string }) => void {
-  return (event) => {
-    logger.emit({
-      initiative_id: initiativeId,
-      phase,
-      skill,
-      event_type: 'log',
-      input_refs: [],
-      output_refs: [],
-      message: event.type,
-      metadata: { requested_sdk: event.sdk ?? null, resolved_sdk: 'claude' },
-    });
-  };
+export async function dispatchInOrder(items: readonly WorkItem[], dispatch: (wi: WorkItem) => Promise<DispatchOutcome>): Promise<void> {
+  for (const wi of items) while ((await dispatch(wi)).requeue) { /* the requeued attempt */ }
 }
 
 /**
@@ -176,8 +159,8 @@ export function resolveGitIdentity(sinkCtx: { phase: 'developer-loop' | 'unifier
  *
  * Both the per-WI dev-loop and the unifier follow the identical pattern:
  *   1. build a `makeToolEventSink` for live telemetry
- *   2. build the agent via the runtime adapter (`getAdapter(sdkId).createAgent`)
- *      with `onToolUse` + `onHeartbeat` wired in
+ *   2. build the agent (`createClaudeAgent`) with `onToolUse` + `onHeartbeat`
+ *      wired in
  *
  * This helper collapses that duplication. The caller supplies the logger +
  * context (phase/skill/workItemId) for the sink and the agent-specific
@@ -200,13 +183,6 @@ export function makeAgentWithTelemetry(
     workItemId?: string;
   },
   agentOpts: Omit<ClaudeAgentOptions, 'onToolUse' | 'onHeartbeat' | 'onUsageDelta' | 'onReasoning' | 'onProjectSkillsLoaded'>,
-  // Runtime selection (SPEC §1). Now threaded from the SKILL.md runtime.sdk via
-  // the phase agent spec (devAgentSpec/unifierAgentSpec), resolved through
-  // resolveSdkId at the caller so a free-text/unavailable id falls back to
-  // 'claude' (logged). The 'claude' default here is the safe fallback for any
-  // future call site that does not yet thread an sdk; the conformance suite is
-  // the admission gate for any non-claude adapter.
-  sdkId = 'claude',
   // Studio observability sub-gap #2 — when provided, fired for each non-empty
   // assistant text block. Only wired for dev-loop per-WI agents (not unifier).
   onReasoning?: (text: string) => void,
@@ -219,7 +195,7 @@ export function makeAgentWithTelemetry(
     workItemId: sinkCtx.workItemId,
   });
 
-  const agent = getAdapter(sdkId).createAgent({
+  const agent = createClaudeAgent({
     ...agentOpts,
     gitIdentity: resolveGitIdentity(sinkCtx),
     onToolUse: toolSink.onToolUse,
@@ -264,10 +240,6 @@ export async function runDeveloperLoop(
   logger: EventLogger,
   // Seam F4: the executing node's own agent def. REQUIRED — no fallback.
   agentDef: AgentDefinition,
-  // R2-03-F4: the flow node's wedge-kill signal, now CHAINED into each per-WI
-  // Ralph iteration (claude-agent.ts `externalSignal`) so a wedge-kill cancels
-  // the in-flight per-item CLI subprocesses, not just the outer phase promise.
-  signal?: AbortSignal,
   // The one port (operator ruling, items 81/83): optional, because this station must
   // build with no factory installed; refuses by name below the moment it needs a profile.
   classProfiles?: ClassProfilePort,
@@ -339,15 +311,6 @@ export async function runDeveloperLoop(
   const systemPrompt = buildDevSystemPrompt(forgeRoot, agentDef);
   const sdkQueryFn = sdkQuery as unknown as QueryFn;
 
-  // SPEC §1: resolve the dev agent's runtime sdk ONCE (seam F4: THIS def's
-  // own declared `runtime.sdk`). resolveSdkId gates a free-text / unavailable
-  // id back to 'claude' and logs `sdk.unavailable-fallback` so the downgrade
-  // is observable rather than silent. Stock SKILL.md → 'claude'.
-  const DEV_SDK_ID = resolveSdkId(
-    agentDef.runtime.sdk,
-    sdkFallbackEventSink(logger, input.initiativeId, 'developer-loop', agentDef.slug),
-  );
-
   // Live-acc env guard (2026-06-06): when the project declares an
   // `acceptance_gate` with `requires_env`, a WI whose gate targets the acc
   // suite must run with those vars set — else the runner SKIPS and the gate
@@ -383,17 +346,13 @@ export async function runDeveloperLoop(
   const wiOutcomes = new Map<string, WiOutcome>();
 
   // Phase 4 step 5: each WI runs in its own sibling worktree
-  // (`wi-worktree.ts`), and the fan-in point back into the cycle worktree —
-  // `git merge --no-ff` — is single-flight through this ONE shared queue
-  // instance, even though step 6 now dispatches WIs concurrently: only one
-  // merge may ever touch the cycle worktree's working tree at a time.
+  // (`wi-worktree.ts`) and fans back in with a `git merge --no-ff`.
   const worktreesRoot = dirname(input.worktreePath);
-  const mergeQueue = createMergeQueue();
 
   // Phase 4 step 7: how many times EACH WI has hit a fan-in merge conflict
   // so far, keyed by work_item_id. `runWiDispatchTask` reads this at the top
   // of its merge-decision to tell a retry apart from a first attempt — a
-  // fresh top-level call from the scheduler (after a `{ requeue: true }`
+  // fresh call from `dispatchInOrder` (after a `{ requeue: true }`
   // resolution) has no other way to know it's attempt 2. Never reset; a WI
   // id is dispatched at most `DEV_WI_MERGE_CONFLICT_MAX_RETRIES + 1` times
   // in one dev-loop run.
@@ -406,30 +365,9 @@ export async function runDeveloperLoop(
   // `.forge/last-gate-failure.md` via `writeMergeConflictFeedback`.
   const mergeConflictDetails = new Map<string, MergeConflictDetail>();
 
-  // Phase 4 step 6: the branch-push-failure early exit (see the end of
-  // `runWiDispatchTask` below) used to be a synchronous `break` out of the
-  // serial for-loop plus a dedicated tail loop marking every remaining WI
-  // failed. Under concurrent dispatch there is no single tail loop to run —
-  // instead this flag is checked at the TOP of every dispatch (before
-  // `runWiDispatchTask` even starts, so no `ralph.start` event fires for a
-  // WI that never got a chance to run), and every WI that becomes ready
-  // after the flag flips gets the exact same 'branch-push-failed-early-exit'
-  // skip treatment the old tail loop gave it — just applied lazily, one WI
-  // at a time, as the scheduler would have dispatched it anyway. At
-  // `cap: 1` this reproduces the old code's event sequence byte-for-byte
-  // (see wi-dispatch-scheduler.test.ts's cap-1 equivalence coverage).
-  //
-  // NOT fully equivalent at `cap > 1`, though: a WI that is already in
-  // flight when a sibling's push sets this flag runs to completion —
-  // including its OWN merge and push — rather than being retroactively
-  // skipped. At `cap: 1` nothing can be "already in flight" when the flag
-  // flips (strictly serial dispatch), so this edge case is structurally
-  // impossible there; under real concurrency it is possible for an in-flight
-  // sibling to still land a successful push after a peer's push already
-  // failed. Not unsafe (each WI's own merge/push is still correct in
-  // isolation), just a real behavioral difference from cap 1 that a full
-  // WI-level cancellation (this file's top-of-function AbortSignal note)
-  // would close.
+  // Set when a WI's branch push fails. `dispatchWi` checks it before every
+  // later WI starts (so no `ralph.start` fires for one that never ran) and
+  // skips that WI with reason 'branch-push-failed-early-exit'.
   const pushFailedRef = { current: false };
   // forge-mfv5.1.60: the WIs whose agent died under the operator stop (runWithCrashRetry).
   const operatorStoppedWis: string[] = [];
@@ -437,12 +375,6 @@ export async function runDeveloperLoop(
   /**
    * Run ONE work item's full dev-loop turn: prerequisite check, isolated
    * worktree + Ralph loop, fan-in merge, push, and outcome settlement.
-   * Mechanically unchanged from the pre-step-6 serial for-loop body — the
-   * only behavioral difference is that a branch-push failure now sets
-   * `pushFailedRef.current` instead of directly marking every subsequent
-   * `ordered` WI failed (the dispatch wrapper passed to
-   * `runConcurrentDispatch`, below, does that lazily per-WI so it works
-   * under concurrency too).
    */
   async function runWiDispatchTask(wi: WorkItem): Promise<DispatchOutcome> {
     const wiStart = logger.emit({
@@ -629,11 +561,7 @@ export async function runDeveloperLoop(
         })(),
         maxTurnsPerIteration: DEV_LIVE_MAX_TURNS_PER_ITERATION,
         queryFn: tallyingQueryFn,
-        // R2-03-F4: chain the node wedge-kill into this WI's Ralph iterations.
-        ...(signal ? { externalSignal: signal } : {}),
       },
-      // SPEC §1: spawn on the resolved runtime sdk (default 'claude').
-      DEV_SDK_ID,
       // Studio observability sub-gap #2: emit each assistant reasoning block
       // as a log event so the operator UI can show live "thinking" per WI hex.
       (text) => {
@@ -665,7 +593,7 @@ export async function runDeveloperLoop(
     // F-44: bounded retry on transient agent-subprocess crash only; forge-mfv5.1.60: never under an operator stop.
     const { runnerError, stoppedByOperator } = await runWithCrashRetry({
       logger, initiativeId: input.initiativeId, parentEventId: wiStart.event_id, skill: agentDef.slug, workItemId: wi.work_item_id, specPath,
-      signal, operatorStopRequested: input.operatorStopRequested, maxRetries: DEV_AGENT_CRASH_MAX_RETRIES, backoffMs: DEV_AGENT_CRASH_BACKOFF_MS, sleep,
+      operatorStopRequested: input.operatorStopRequested, maxRetries: DEV_AGENT_CRASH_MAX_RETRIES, backoffMs: DEV_AGENT_CRASH_BACKOFF_MS, sleep,
       attempt: async () => {
         // re-review #1: captured by the gate's onRun each run; read by the
         // runner's gateErrored predicate to stop early on a broken gate.
@@ -803,35 +731,24 @@ export async function runDeveloperLoop(
         : 'failed';
 
     // Phase 4 step 5 fan-in: a clean ralph run merges its isolated branch
-    // back into the cycle worktree, single-flight through the shared queue
-    // — load-bearing since Phase 4 step 6's concurrent WI dispatch. A ralph
-    // FAILURE never attempts a merge at all — nothing merges, nothing
-    // pushes. A merge CONFLICT is terminal for the WI at this step (bounded
-    // requeue is a later step): `mergeWiIntoCycle` already ran `merge
-    // --abort`, so the cycle worktree is clean before the next WI dispatches.
-    //
-    // Phase 4 step 6 review fix: the status write + origin push run INSIDE
-    // the same queued turn as the merge (`mergeAndPublish`, wi-merge-back.ts)
-    // rather than after `mergeQueue.enqueue()` resolves — folding them into
-    // the merge queue's critical section makes "only one op touches the
-    // cycle worktree's working tree/branch at a time" structural, not an
-    // emergent property of every statement between the merge resolving and
-    // the push completing happening to be synchronous.
+    // back into the cycle worktree. A ralph FAILURE never attempts a merge at
+    // all — nothing merges, nothing pushes. On a merge CONFLICT
+    // `mergeWiIntoCycle` already ran `merge --abort`, so the cycle worktree is
+    // clean before the next WI dispatches. `mergeAndPublish` is one synchronous
+    // call: merge, status write and origin push land together.
     let mergeDetail: string | undefined;
     // Phase 4 step 7: this attempt's merge-conflict ordinal (1 = this is the
     // first time this WI has conflicted), 0 when it never conflicts.
     let mergeConflictAttempt = 0;
     if (ralphStatus === 'complete') {
-      const outcome = await mergeQueue.enqueue(() =>
-        mergeAndPublish({
-          cycleWorktreePath: input.worktreePath,
-          wiBranch: wiWorktree.branch,
-          workItemId: wi.work_item_id,
-          specPath, tickedAcs: acsSatisfied,
-          startPointRef: wiBaseSha,
-          wiWorktreePath: wiWorktree.path,
-        }),
-      );
+      const outcome = mergeAndPublish({
+        cycleWorktreePath: input.worktreePath,
+        wiBranch: wiWorktree.branch,
+        workItemId: wi.work_item_id,
+        specPath, tickedAcs: acsSatisfied,
+        startPointRef: wiBaseSha,
+        wiWorktreePath: wiWorktree.path,
+      });
       if (outcome.scratchStripped && outcome.scratchStripped.length > 0) {
         logger.emit({
           initiative_id: input.initiativeId,
@@ -865,9 +782,9 @@ export async function runDeveloperLoop(
         mergeConflict = true;
         mergeDetail = outcome.detail;
         // Step 7: bounded requeue — the FIRST conflict for this WI does not
-        // conclude its outcome. It goes back to the scheduler for exactly
+        // conclude its outcome. It is dispatched again for exactly
         // ONE retry (a fresh worktree + ralph run + merge, against whatever
-        // the cycle-branch tip is once a slot next opens); only a SECOND
+        // the cycle-branch tip is by then); only a SECOND
         // conflict for the same WI is terminal (`finalStatus` stays its
         // initial 'failed' default in both cases).
         mergeConflictAttempt = (mergeConflictAttempts.get(wi.work_item_id) ?? 0) + 1;
@@ -975,7 +892,7 @@ export async function runDeveloperLoop(
     // are already on the branch; publishing now keeps origin in lock-step.
     //
     // Phase 4 step 6 review fix: the push itself now runs INSIDE
-    // `mergeAndPublish` above, in the same merge-queue turn as the merge
+    // `mergeAndPublish` above, in the same call as the merge
     // (`pushResult` was set there) — this block only logs the outcome.
     //
     // Push failure is still a HARD EARLY-EXIT (post-2026-05-23 dogfood
@@ -1026,27 +943,16 @@ export async function runDeveloperLoop(
     }
 
     if (pushResult && !pushResult.pushed) {
-      // Phase 4 step 6: under concurrent dispatch there is no single tail
-      // loop of "everything remaining" to mark failed synchronously — set
-      // the shared flag instead. `dispatchWi` (below) checks it at the top
-      // of every subsequent dispatch and applies the exact same
-      // 'branch-push-failed-early-exit' skip treatment lazily, one WI at a
-      // time, as the scheduler would have reached it anyway (see the flag's
-      // declaration above `runWiDispatchTask` for the full rationale).
       pushFailedRef.current = true;
     }
 
-    // Phase 4 step 7: tells the scheduler whether this WI's outcome
+    // Phase 4 step 7: tells `dispatchInOrder` whether this WI's outcome
     // concluded (settled above) or needs a fresh re-dispatch.
     return { requeue: requeueForMergeConflict };
   }
 
-  // Phase 4 step 6: the dispatch wrapper handed to `runConcurrentDispatch`.
-  // Checked BEFORE `runWiDispatchTask` so a WI that will never get to run
-  // (because an earlier sibling's branch-push already failed) never emits a
-  // `ralph.start` event — the lazy per-WI equivalent of the old tail loop's
-  // synchronous "mark everything remaining failed" (see `pushFailedRef`'s
-  // declaration above).
+  // Checked BEFORE `runWiDispatchTask`, so a WI that will never get to run
+  // (cost ceiling, or an earlier branch push failed) emits no `ralph.start`.
   async function dispatchWi(wi: WorkItem): Promise<DispatchOutcome> {
     // M0-A Task 1: consult the flow's cost ceiling BEFORE this WI's worktree
     // is created — a per-WI boundary check, reusing the SAME "skip before
@@ -1097,22 +1003,7 @@ export async function runDeveloperLoop(
     return runWiDispatchTask(wi);
   }
 
-  // Phase 4 step 6: dispatch every WI over the dependency graph, up to the
-  // configured concurrency cap (default 1 — byte-identical to the pre-
-  // step-6 serial loop; see wi-dispatch-scheduler.test.ts's cap-1
-  // equivalence coverage). Readiness is keyed off a dependency's dispatch
-  // PROMISE settling, which for `runWiDispatchTask` only resolves after that
-  // WI's fan-in merge (step 5's single-flight `mergeQueue`) has already run
-  // — so a dependent's worktree always branches from a tip that contains
-  // every prerequisite (see `wiBaseSha` inside `runWiDispatchTask`).
-  await runConcurrentDispatch({
-    items: toRun,
-    idOf: (wi) => wi.work_item_id,
-    dependsOn: (wi) => wi.depends_on,
-    // R2-03-F4 (seam F4): THIS def's own declared concurrencyCap (env still overrides).
-    cap: resolveDevWiConcurrency(undefined, agentDef.fanout?.concurrencyCap),
-    dispatch: dispatchWi,
-  });
+  await dispatchInOrder(toRun, dispatchWi);
 
   // Step 3: assert the outcome snapshot is COMPLETE for every WI actually run
   // (toRun — [] on a unifier-only resume) before deriving any count. See

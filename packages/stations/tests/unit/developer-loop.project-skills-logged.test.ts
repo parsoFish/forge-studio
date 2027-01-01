@@ -8,11 +8,11 @@
  *
  * `runDeveloperLoop` itself can't be driven end-to-end here (same documented
  * constraint as `developer-loop.cost-ceiling.test.ts` /
- * `developer-loop.wi-concurrent-dispatch.test.ts`: it always spawns a real
+ * `developer-loop.wi-worktree-fanin.test.ts`: it always spawns a real
  * Claude SDK query internally, with no injection seam on `CycleInput`). This
  * instead calls the exported `makeAgentWithTelemetry` directly — the exact
- * function the commit under test changed — through the REAL `claude` adapter
- * (`getAdapter('claude').createAgent` → `createClaudeAgent`), with only the
+ * function the commit under test changed — through the REAL
+ * `createClaudeAgent`, with only the
  * SDK's own `query()` faked via `queryFn` (the same DI seam
  * `claude-agent.project-skills.test.ts` uses). No worktree/merge/gate
  * machinery is needed: `createClaudeAgent` only reads `worktreePath`'s

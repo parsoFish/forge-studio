@@ -122,14 +122,13 @@ test('loadStudioObject refuses a document whose frontmatter is not an object, na
 test('THE INVARIANT: kernel names NO field of any single kind — the loader is generic or it is not a loader', () => {
   // Asserted against the module's own source. A generic loader that quietly
   // learns one kind's vocabulary stops being generic, and the commit that does
-  // it looks harmless line by line. `runtime`/`composition`/`brainAccess` are
+  // it looks harmless line by line. `runtime`/`composition` are
   // the Agent kind's; `bands`/`stations` are the Flow kind's.
   const source = readFileSync(join(HERE, '..', '..', 'studio-object.ts'), 'utf8');
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
   const kindVocabulary = [
     'runtime',
     'composition',
-    'brainAccess',
     'interactivity',
     'loopStrategy',
     'quarantined',

@@ -9,12 +9,10 @@ import { guardedReadSessionStatus, guardedWriteSessionStatus } from '../session-
 import type { AffordanceRouteContext } from '../bridge-studio-sessions-affordance-shell.ts';
 
 // ---------------------------------------------------------------------------
-// verdict — kb-cleanup. W7-C2 (sessions-kinds-23) SUPERSEDED W6-B6's
-// approve-only ruling: the `awaiting-approval` row now declares
-// `verdicts: [approve, revise, reject]`, and the function below handles
-// `reject` (terminal `rejected`, no spawn, nothing drained) alongside
-// approve; `revise` never reaches here at all — it is the ONE generic
-// `handleGenericRevise` arm. This route carries
+// verdict — kb-cleanup. The `awaiting-approval` row declares
+// `verdicts: [approve, reject]`, and the function below handles
+// `reject` (terminal `rejected`, no spawn, nothing applied) alongside
+// approve. This route carries
 // no URL-supplied kb id at all (there is no `:id` segment in
 // `/api/studio/sessions/:kind/:sessionId/:affordance`), so `status.kb_id` is
 // the ONLY candidate value — the security invariant ("the drain's SOLE
@@ -66,7 +64,6 @@ export async function handleKbCleanupVerdict(
   // Ruling 99: knowledge declares the guarded status IO as a port and cannot
   // import it; sessions owns those functions, so this kind supplies them.
   const outcome = await approveKbCleanup(ctx.forgeRoot, logsRoot, dirSegs, {
-    runFixTurn: ctx.runFixTurn,
     sessionStatusIo: { read: guardedReadSessionStatus, write: guardedWriteSessionStatus },
   });
   if (!outcome.ok) {

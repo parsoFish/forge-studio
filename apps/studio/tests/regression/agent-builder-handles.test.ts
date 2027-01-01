@@ -70,7 +70,7 @@ vi.mock('next/link', () => ({
 }));
 
 // Partial: only the network reads are replaced. The module's real constants
-// (`MATERIAL_KINDS`, `KB_SEEDING_ANCHOR_PREFIX`, …) keep their real values, so
+// (`KB_SEEDING_ANCHOR_PREFIX`, …) keep their real values, so
 // this test cannot pass against a vocabulary the product does not ship.
 vi.mock('@/lib/studio-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/studio-client')>()),
@@ -81,14 +81,9 @@ vi.mock('@/lib/studio-client', async (importOriginal) => ({
     mcps: [],
     guards: [{ id: 'event-log', name: 'event-log', desc: 'observability' }],
     hooks: [],
-    // `BLANK_STATE.runtime.sdk` is `'claude'` and `modelsForSdk` filters the
-    // model list by `m.sdk === runtime.sdk`, so the fixture uses the real id:
-    // a mismatched one renders an EMPTY chip row and the model assertion below
-    // would pass or fail for the wrong reason.
-    sdks: [{ id: 'claude', name: 'Claude Code', vendor: 'Anthropic', desc: '', installed: true }],
     models: [
-      { id: 'claude-sonnet-4-6', name: 'Sonnet', tier: 'worker', sdk: 'claude' },
-      { id: 'claude-opus-4-1', name: 'Opus', tier: 'planner', sdk: 'claude' },
+      { id: 'claude-sonnet-4-6', name: 'Sonnet', tier: 'worker' },
+      { id: 'claude-opus-4-1', name: 'Opus', tier: 'planner' },
     ],
   })),
   fetchStudioFlows: vi.fn(async () => []),
@@ -96,7 +91,6 @@ vi.mock('@/lib/studio-client', async (importOriginal) => ({
     { id: 'dev', name: 'Developer', purpose: 'write code' },
   ]),
   fetchStudioProjects: vi.fn(async () => [{ id: 'mdtoc', name: 'mdtoc' }]),
-  fetchStandingTriggers: vi.fn(async () => []),
   saveAgent: vi.fn(),
   deleteAgent: vi.fn(),
   requestInstructionsDraft: vi.fn(),
@@ -267,10 +261,9 @@ test('the runtime pickers and the run panel carry the remaining named handles', 
   await mountBuilder();
   await press('starter-blank');
 
-  // Runtime: SDK / model / loop strategy / brain access (S5.md's own table).
-  expect(q('[data-action="sdk-claude"]')).not.toBeNull();
-  // The model chips are the fourth of that table's four picks, and they were
-  // the ONE handle the first version of this file left unasserted — the
+  // Runtime: model / loop strategy.
+  // The model chips were the ONE handle the first version of this file left
+  // unasserted — the
   // mutation pass caught it: deleting `data-action` from the model chip left
   // all eight tests green. A control that is green either way is not a
   // control (§15.68).
@@ -278,9 +271,6 @@ test('the runtime pickers and the run panel carry the remaining named handles', 
   expect(q('[data-action="model-claude-opus-4-1"]')).not.toBeNull();
   expect(q('[data-action="loop-ralph"]')).not.toBeNull();
   expect(q('[data-action="loop-one-shot"]')).not.toBeNull();
-  for (const access of ['mandatory', 'advisory', 'none']) {
-    expect(q(`[data-action="access-${access}"]`), `brain access "${access}"`).not.toBeNull();
-  }
 
   // The run surface: the project to run against and the ceiling for the run.
   // Both were bespoke boolean markers with no `fill` handle before this bead.

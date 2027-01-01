@@ -50,8 +50,8 @@ private reporting is the only supported disclosure channel.
   `*.env` (keeping `*.env.example`), and the same convention is enforced in
   every onboarded managed project.
 - CI runs with no live credentials — tests run against injected mocks with
-  `FORGE_ARCHITECT_NO_SPAWN=1` set; the real-money regression harness
-  (`npm run verify:cycle`) is operator-gated and never runs in CI.
+  `FORGE_ARCHITECT_NO_SPAWN=1` set; the real-money story
+  runs need the operator's `--approve-spend` and never run in CI.
 
 ## Response
 

@@ -7,15 +7,6 @@
  * count: everything here serves the DISPATCH verb — one-shot, non-interactive,
  * any roster agent by slug — while what stays behind serves `forge agent run`,
  * the interactive turn path over the session kinds.
- *
- * WHY THE FORK STAYED PUT. `agent-run.ts` keeps `AGENT_RUNNERS` and the
- * `AGENT_RUNNERS[id] ?? SESSION_KIND_RUNNERS[id]` resolution even though the
- * table is now EMPTY, because it is load-bearing in a way its size hides:
- * `packages/sessions/tests/contract/session-kinds-panel.test.ts` imports it and asserts it
- * gains no `kb-cleanup` key, which is the tripwire keeping SPEC §5's
- * dispatch fork from re-opening the per-runner cap park, and `knownAgentIds`
- * derives the operator's usage line from the UNION of both tables so a ported
- * kind cannot go invisible (COMMON §15.77). Neither is this lane's to collapse.
  */
 
 import { existsSync, realpathSync, statSync } from 'node:fs';
@@ -24,20 +15,10 @@ import { guardedReadFile, resolveGuardedPath } from '@forge/kernel';
 import { guardedWriteSessionStatus } from '@forge/sessions';
 import { beginStudioTransaction } from '@forge/projects';
 import {
-  dispatchAgentRun, isSafeRunId, isStandaloneBandAgent, dispatchStandaloneBand,
-  installDispatchSignalGuard, recordDispatchTerminal, type BandAgentDeps,
+  dispatchAgentRun, isSafeRunId, installDispatchSignalGuard, recordDispatchTerminal,
 } from '@forge/agents';
 import { defaultConfigPath, loadConfig, resolveProjectsDir } from '@forge/kernel';
 import { skillRoots } from '@forge/kernel';
-// M7-E boundary fix: the on:agent-complete trigger scan that used to run
-// INSIDE `dispatchAgentRun` (packages/agents/agent-dispatch.ts) moved here —
-// this is `dispatchAgentRun`'s one production caller, and the assembly is
-// where a package (agents, rank 4) may not import flows (rank 6) but the
-// composition of the two is legal. See `loadFlowRosterBestEffort` and its
-// call site below.
-import { listFlowIds, loadFlowDefinition, fireAgentCompleteTriggers } from '@forge/flows';
-import { flowRoots, resolveIdAcrossRoots, normalizeProjectId } from '@forge/kernel';
-import type { FlowDefinition } from '@forge/contracts';
 
 /**
  * R4-17, D7 — writes the TERMINAL phase (`complete`/`failed`) into
@@ -316,7 +297,6 @@ function checkLogsRootFlag(forgeRoot: string, rawLogsRoot: string): { ok: true; 
 
 export type AgentDispatchDeps = {
   dispatch?: typeof dispatchAgentRun;
-  band?: BandAgentDeps;
   /**
    * Ports a ported session kind needs that this package may not import
    * (M4 ruling 79/81): architect reads and writes initiative manifests, whose
@@ -331,39 +311,11 @@ export type AgentDispatchDeps = {
 };
 
 /**
- * Best-effort flow-roster load for the `fireAgentCompleteTriggers` scan
- * below — mirrors `cron-triggers.ts`'s `scanDeclaredCronTriggers`: a flow
- * whose `flow.yaml` fails to load is skipped rather than aborting the whole
- * scan (one broken flow definition must not block every other watcher).
- *
- * M7-E boundary fix: moved here (from `packages/agents/agent-dispatch.ts`)
- * along with the trigger-firing call in `cmdAgentDispatch` below — see that
- * module's doc for why.
- */
-function loadFlowRosterBestEffort(forgeRoot: string): Array<Pick<FlowDefinition, 'id' | 'triggers'>> {
-  const root = resolve(forgeRoot);
-  const roots = flowRoots(root);
-  const out: Array<Pick<FlowDefinition, 'id' | 'triggers'>> = [];
-  for (const flowId of listFlowIds(root)) {
-    // SEAM F1: search every flow root directly via kernel (not `@forge/
-    // flows`' `flowPathForId` — this file's boundary edge to `flow-runner.ts`
-    // is not baselined, unlike its existing edge to `flow-registry.ts`).
-    const path = resolveIdAcrossRoots(roots, flowId, ['flow.yaml'])?.path ?? join(roots[0], flowId, 'flow.yaml');
-    try {
-      out.push(loadFlowDefinition(path));
-    } catch {
-      /* skip a broken flow.yaml — it must not block other flows' watchers */
-    }
-  }
-  return out;
-}
-
-/**
  * `forge agent dispatch <slug> --run-id <id> [--project <name>] [--input k=v]
  * [--session-dir <abs>] [--cost-ceiling-usd <usd>]` — the generic
  * standalone-run path for a NON-interactive roster agent (R2-01-F3 dispatch
- * half). Unlike `forge agent run` (the four bespoke interactive
- * turn-runners in `AGENT_RUNNERS`), this resolves ANY studio agent def by
+ * half). Unlike `forge agent run` (the interactive session-kind
+ * turns), this resolves ANY studio agent def by
  * slug and runs it once through the F1 `runAgent` primitive via
  * `dispatchAgentRun`. This is the CLI the bridge's `POST /api/agents/:slug/run`
  * spawns detached (mirroring `spawnAgentTurn`), so the run's events/cost land
@@ -391,9 +343,6 @@ function loadFlowRosterBestEffort(forgeRoot: string): Array<Pick<FlowDefinition,
  * mirrors `RunContext.queryFn`/`ctx.probeConnection`'s existing seam
  * (`packages/agents/run-agent.ts`). Defaults to the real `dispatchAgentRun`;
  * every production call site omits it, so behaviour is unchanged.
- * `deps.band` — the band pipelines + queue/manifest readers, bound at
- * `apps/forge/cli.ts` (all three live above this package's rank). Absent, the
- * two band slugs are REFUSED, never downgraded to the bare spawn.
  */
 
 export async function cmdAgentDispatch(rest: string[], forgeRoot: string, deps?: AgentDispatchDeps): Promise<void> {
@@ -462,20 +411,6 @@ export async function cmdAgentDispatch(rest: string[], forgeRoot: string, deps?:
   const uninstallSignalGuard = installDispatchSignalGuard({ runId, slug, forgeRoot, ...(writePhase ? { writePhase } : {}) });
 
   try {
-    // R4-10-F3 isolation surface: the two band-guard node agents (demo-agent /
-    // adversarial-review) run standalone through their FLOW pipeline (parity),
-    // against an existing initiative's worktree — NOT the bare `runAgent` spawn
-    // the generic dispatch uses (which would skip the pipeline bands entirely).
-    // Its policy (usage, the missing-binding refusal, the summary line) lives
-    // with the band module — see `dispatchStandaloneBand`.
-    if (isStandaloneBandAgent(slug)) {
-      const band = await dispatchStandaloneBand({ slug, initiativeId: inputs.initiative, runId, forgeRoot }, deps?.band);
-      if (!band.ok) { console.error(`forge agent dispatch: ${band.usage}`); process.exit(2); return; }
-      console.log(band.summary);
-      if (sessionDir) writeSessionTerminalPhase(forgeRoot, sessionDir, 'complete', trustedLogsRoot);
-      return;
-    }
-
     // forge-mfv5.1.12 — a project-bound run commits its edits to forge-studio on
     // success; a failed run's stay dirty, where the Save refusal names them.
     const studioTx = project ? beginStudioTransaction(project.repoPath) : undefined;
@@ -500,31 +435,6 @@ export async function cmdAgentDispatch(rest: string[], forgeRoot: string, deps?:
     } catch (err) {
       // The run itself succeeded; its edits stay dirty, where the Save refusal names them.
       console.error(`forge agent dispatch: committing ${out.slug}'s edits to forge-studio failed — they remain uncommitted: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    // R2-08-F2, M7-E boundary fix: on a real (non-suppressed) completion,
-    // fire every declared `on: agent-complete` watcher for this slug — the
-    // ONE production standalone-agent completion site (moved here from
-    // `dispatchAgentRun` itself; see that function's doc). A firing failure
-    // must never fail the dispatch itself: caught and surfaced via
-    // `console.error`, never silently swallowed.
-    if (!result.suppressed) {
-      const forgeRootResolved = resolve(forgeRoot);
-      try {
-        await fireAgentCompleteTriggers(loadFlowRosterBestEffort(forgeRootResolved), out.slug, {
-          queueRoot: join(forgeRootResolved, '_queue'),
-          // N1 (round-4): `project.name` is a raw operator/request-supplied
-          // directory name (e.g. this CLI's `--project` value, or the
-          // bridge's `body.project` — both checked against `existsSync`,
-          // never against `discoverProjects`' normalized ids), so it is run
-          // through the SAME `normalizeProjectId` `discoverProjects` uses —
-          // lint and dispatch must read identical evidence (rule 2).
-          ...(project ? { eventProject: normalizeProjectId(project.name) } : {}),
-        });
-      } catch (err) {
-        console.error(
-          `forge agent dispatch: firing on:agent-complete triggers for "${out.slug}" failed (agent run itself already succeeded — not failing it): ${err instanceof Error ? err.message : String(err)}`,
-        );
-      }
     }
     if (result.suppressed) {
       console.log(`agent dispatch: ${out.slug} run ${out.runId} — spawn suppressed (dry-bridge / no-spawn seam)`);

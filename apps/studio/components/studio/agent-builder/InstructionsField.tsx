@@ -51,7 +51,7 @@ export function InstructionsField({ value, isDraft, pending, canGenerate, onGene
           title={
             !canGenerate
               ? 'Save the agent once before generating an instructions draft.'
-              : 'Compose a deterministic instructions draft from the current (possibly unsaved) purpose, composition, interactivity and brain-access fields.'
+              : 'Compose a deterministic instructions draft from the current (possibly unsaved) purpose, composition and interactivity fields.'
           }
         >
           {pending ? 'Generating…' : 'Generate draft'}

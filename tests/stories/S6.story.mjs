@@ -523,10 +523,10 @@ export default {
     {
       // NOT expressible, and this is the finding. §3's row asks for a
       // `brain-index` event to be VISIBLE. `brain-index` appears nowhere in
-      // `forge-ui`: every brain-related `data-*` the UI declares is
+      // `forge-ui`: every brain-related `data-*` the UI declared was
       // `data-ingest-kb`/`data-ingest-fresh-themes`/`data-ingest-impl` on the
-      // Ingest Activity tab, and those render the REFLECTOR'S WRITE
-      // (`reflect.kb-ingest`), not a planner's READ. Asserting one of them
+      // Ingest Activity tab (since deleted), and those rendered the REFLECTOR'S
+      // WRITE (`reflect.kb-ingest`), not a planner's READ. Asserting one of them
       // here would be bending the story to the product: it would report a
       // write as if it were a read, and the compounding claim would go
       // unproven while the beat went green. So the beat asserts only that the

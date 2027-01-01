@@ -27,8 +27,6 @@
 
 // --- brain paths: where a brain, a KB and a cycle archive live --------------
 export {
-  cycleArchivePath,
-  cycleArchiveRelPath,
   cyclesRawDir,
   cyclesThemesDir,
   deriveKbIdFromBrainPath,
@@ -80,6 +78,7 @@ export {
   buildAnalyzePlan,
   commitProjectBrain,
   listStagedThemes,
+  projectBrainTurnPlan,
 } from './project-brain-build.ts';
 export type { ProjectBrainCommitInput } from './project-brain-build.ts';
 
@@ -89,17 +88,12 @@ export { acquireBrainWriteLease, BrainWriteLeaseContentionError, reapDeadBrainWr
 // --- KB validation (the studio-lint entry point) -----------------------------
 export { validateKb } from './studio/validate-kb.ts';
 
-// --- cycle retention --------------------------------------------------------
-export { assignRetention, collectCitedBy, patchArchiveFrontmatter } from './cycle-retention.ts';
-export type { RetentionTag, ThemeMeta } from './cycle-retention.ts';
-
 // --- the HTTP route table ---------------------------------------------------
 export { knowledgeRoutes } from './routes.ts';
-export type { KnowledgeRouteDeps } from './routes.ts';
 
 // --- the fix-turn PORT (M4 ruling 86) ---------------------------------------
-// This package declares the shape of the brain-fix turn its drain and
-// consolidate loop dispatch; the real turn is supplied by the assembly
+// This package declares the shape of the brain-fix turn its drain
+// loop dispatches; the real turn is supplied by the assembly
 // (`apps/forge/brain-fix-turn.ts`), because knowledge is rank 2 and
 // `@forge/sessions` is rank 4. The port belongs on the public door for the
 // same reason the route table does: the host has to name it to inject it, and

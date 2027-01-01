@@ -15,10 +15,8 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-haiku-4-5-20251001
-brainAccess: advisory
 interactivity: Fully autonomous; applies the operator's decision, never blocks on the operator.
 allowed-tools: [Read, Edit, Write]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Bash, Grep, Glob, Task, Agent]
@@ -44,7 +42,7 @@ smallest edit that satisfies the clause — nothing else.
 2. If the target says "not a file edit" (a git remote, an installer run), make
    no change and stop — that action is the operator's to do, not yours.
 3. Otherwise, edit that exact file to apply the operator's decision:
-   - **A `.forge/project.json` target** (C1, C1b, C7, C10, BUILD, SKILLS) —
+   - **A `.forge/project.json` target** (C1, C1b, C7, C10, SKILLS) —
      the prompt names the JSON key path (e.g. `testProcess.local.cmd`,
      `testProcess.ci`). Edit the CURRENT content shown to you, preserving
      every other key, and write back valid JSON. If the file does not exist

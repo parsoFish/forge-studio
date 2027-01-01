@@ -11,11 +11,9 @@ composition:
   mcps: []
   guards: [event-log, reflection-close]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: one-shot
-brainAccess: mandatory
 interactivity: Autonomous self-reflection with an optional operator feedback round.
 allowed-tools: [Read, Grep, Glob, Write, Edit, Bash]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Task, Agent]
@@ -52,7 +50,7 @@ Invoke `brain-query` BEFORE writing anything (SPEC §4). First tool calls MUST b
 
 - `_logs/<cycle-id>/retro.md` — three sections: `## Self-reflection`, `## User questions`, `## User feedback`.
 - Theme pages in `brain/projects/<project>/themes/<YYYY-MM-DD>-<slug>.md` — one file per significant pattern. Required frontmatter: `title`, `description`, `category`, `keywords` (flow-style list of 5–10 lowercase search terms — feeds brain-query slug/one-liner matching and the contradiction lint), `created_at`, `updated_at`, and `related_themes` (flow-style list of sibling theme slugs — see Stage 4 linking; `[]` only if genuinely standalone). `keywords` and `related_themes` are mandatory, not best-effort: a prior reflector run dropped both and never indexed its themes, costing a 132-theme brain all of its theme↔theme edges (SPEC §4). Body must include `## Sources` listing ≥1 path resolving to `_logs/<cycle-id>/...` or `brain/cycles/_raw/<cycle-id>.md`, and — when `related_themes` is non-empty — a `## See also` section mirroring it as `[[slug]] — why` bullets. This matches the canonical format in [`brain/cycles/themes/README.md`](../../brain/cycles/themes/README.md).
-- `brain/cycles/_raw/<cycle-id>.md` (cycle log archived). Required frontmatter (write these placeholder values exactly — the orchestrator post-processes to compute `retention` and populate `cited_by`; do NOT compute these yourself):
+- `brain/cycles/_raw/<cycle-id>.md` (cycle log archived). Required frontmatter:
   ```yaml
   ---
   source_type: cycle
@@ -63,8 +61,6 @@ Invoke `brain-query` BEFORE writing anything (SPEC §4). First tool calls MUST b
   project: <project>
   ingested_at: <ISO-8601 timestamp>
   ingested_by: reflector
-  retention: auto
-  cited_by: []
   ---
   ```
   Body: short summary plus the full event-log excerpt (or a link).

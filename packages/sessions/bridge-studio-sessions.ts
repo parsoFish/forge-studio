@@ -28,7 +28,7 @@
  *   - `terminal` (W6-B8) — `isTerminalPhase(descriptor, phase)`, the SAME
  *     derivation this route already used internally to gate `ensureSessionTail`,
  *     now also threaded onto the wire so the generic `SessionInteractivePanel`
- *     can gate its ActivityLog drawer without a second, hand-kept
+ *     can gate its live log without a second, hand-kept
  *     terminal-phase table client-side. ALWAYS present (never omitted).
  *
  * Mirrors bridge-studio-templates.ts's contract exactly: a single
@@ -45,8 +45,8 @@
  * 16/17) needs no code change here. The on-disk session dir is derived as
  * `<projectsRoot>/<project>/_<kind>/<sessionId>` — `_<kind>` built from
  * `descriptor.id`, the same shape `architectSessionDir` / `instructionsSessionDir`
- * / `projectBrainSessionDir` already use (apps/forge/ui-bridge.ts:1416,
- * packages/sessions/kinds/instructions.ts, kinds/project-brain.ts).
+ * already use (apps/forge/ui-bridge.ts:1416,
+ * packages/sessions/kinds/instructions.ts).
  *
  * Security (the part reviewers attack hardest — a standing brief after 3
  * consecutive lexical-check failures in this campaign):
@@ -110,7 +110,7 @@
  *     with it: a corrupt verdicts.json used to make the session
  *     unrenderable, so the operator could not approve/reject/revise their
  *     way out of the very state that produced it. Fail-closed, scoped to the
- *     one pane. A `deriveSessionArtifact` throw (reserved artifact kind)
+ *     one pane. A `deriveSessionArtifact` throw (unrecognised artifact kind)
  *     surfaces as a 500 — never a 200 with an empty artifact.
  */
 
@@ -123,10 +123,6 @@ import { defaultConfigPath, loadConfig, resolveProjectsDir } from '@forge/kernel
 import { loadSessionKinds, type SessionKindDescriptor } from './studio/session-kinds.ts';
 import { deriveSessionAffordances } from './studio/session-kinds-affordances.ts';
 import { readSessionCostUsd } from './session-readability.ts';
-// Deep path, not the door (bead forge-8vfn.5.31, same cycle as
-// packages/sessions/kinds/architect-session.ts's own module doc).
-import { deriveAgentSpec } from '@forge/agents/studio/derive.ts';
-import { skillPathRelative } from '@forge/library';
 import { deriveSessionTranscript, deriveSessionArtifact, safeReadFileInSession, type ParseManifestPort } from './studio/session-transcript.ts';
 import { tryGetKbBackend } from '@forge/knowledge';
 import { deriveContractStages } from '@forge/projects';
@@ -560,7 +556,7 @@ export async function handleStudioSessionsRoutes(
         artifact = deriveSessionArtifact({ descriptor, sessionDir, parseManifest: ctx.parseManifest });
       }
     } catch (err) {
-      // A reserved (or otherwise unrecognised) artifact kind — an explicit
+      // An unrecognised artifact kind — an explicit
       // error, never a 200 with an empty artifact.
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
       return true;
@@ -620,13 +616,11 @@ export async function handleStudioSessionsRoutes(
         // forge-nk1y.5 — off `statusParsed`; ALWAYS present like `costUsd`
         // (`null` = none recorded, rendered "not recorded", never "uncapped").
         ceiling: deriveCeiling(statusParsed),
-        // Stated, not chosen (418): read live off the agent's SKILL.md, never stored.
-        sdk: deriveAgentSpec(skillPathRelative(descriptor.agent)).sdk,
         // W6-B8 — the SAME `isTerminalPhase` derivation this route already
         // used internally to gate `ensureSessionTail` (this file's header),
         // now also threaded onto the wire (ALWAYS present, never omitted —
         // mirrors `affordances`' own unconditional presence) so the generic
-        // `SessionInteractivePanel` can gate its ActivityLog drawer without a
+        // `SessionInteractivePanel` can gate its live log without a
         // second, hand-kept terminal-phase table client-side.
         terminal,
         // W8-F6 (bead forge-6gv.27) — ALWAYS present, mirroring `terminal`:

@@ -28,14 +28,6 @@
  * so a future change that moved the table's dispatch ABOVE that gate would
  * silently drop CSRF on both of them. The contract test asserts the ordering in
  * the host source; a comment cannot.
- *
- * `dryClassification` — three of the five are carried from `cli/dry-bridge.ts`
- * VERBATIM (`POST /api/agents/:id/run` `stub-actions` at :165,
- * `POST /api/agents/runs/:runId/cancel` `exempt-local` at :306). The two GETs
- * have NO row in that table and never did — it is a mutating-route manifest —
- * so they are `exempt-local` here BY CONSTRUCTION: each reads on-disk state and
- * nothing else. If either grows a spawn, this value becomes wrong and the route
- * owes a real `dry-bridge.ts` row.
  */
 import { pathOnly, type RouteContext, type RouteTable } from '@forge/kernel';
 
@@ -71,7 +63,6 @@ export function agentsRoutes(deps: AgentsRouteDeps): RouteTable<RouteContext> {
     {
       method: 'GET',
       path: '/api/studio/agents',
-      dryClassification: 'exempt-local',
       matches: (url) => pathOf(url) === '/api/studio/agents',
       handler: handleStudioAgentsList(),
     },
@@ -84,49 +75,42 @@ export function agentsRoutes(deps: AgentsRouteDeps): RouteTable<RouteContext> {
     {
       method: 'PUT',
       path: '/api/studio/agents/:slug',
-      dryClassification: 'exempt-local',
       matches: (url) => AGENT_SLUG_PATH.test(pathOf(url)),
       handler: studioAgentWrite,
     },
     {
       method: 'DELETE',
       path: '/api/studio/agents/:slug',
-      dryClassification: 'exempt-local',
       matches: (url) => AGENT_SLUG_PATH.test(pathOf(url)),
       handler: studioAgentWrite,
     },
     {
       method: 'GET',
       path: '/api/agents/runs/recent',
-      dryClassification: 'exempt-local',
       matches: (url) => pathOf(url) === '/api/agents/runs/recent',
       handler: handleAgentRunsRecent(deps),
     },
     {
       method: 'POST',
       path: '/api/agents/runs/:runId/cancel',
-      dryClassification: 'exempt-local',
       matches: (url) => pathOf(url).startsWith('/api/agents/runs/') && pathOf(url).endsWith('/cancel'),
       handler: handleAgentRunCancel(deps),
     },
     {
       method: 'GET',
       path: '/api/agents/runs/:runId',
-      dryClassification: 'exempt-local',
       matches: (url) => pathOf(url).startsWith('/api/agents/runs/'),
       handler: handleAgentRunDetail(deps),
     },
     {
       method: 'GET',
       path: '/api/agents/:slug/history',
-      dryClassification: 'exempt-local',
       matches: (url) => pathOf(url).startsWith('/api/agents/') && pathOf(url).endsWith('/history'),
       handler: handleAgentHistory(deps),
     },
     {
       method: 'POST',
       path: '/api/agents/:slug/run',
-      dryClassification: 'stub-actions',
       matches: (url) => pathOf(url).startsWith('/api/agents/') && pathOf(url).endsWith('/run'),
       handler: handleAgentRunStart(deps),
     },

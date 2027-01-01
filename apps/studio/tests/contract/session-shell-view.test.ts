@@ -36,7 +36,7 @@
  *    RATIFIED by T2 (2026-08-05, Correction 2), verified against the
  *    acceptance reference: a
  *    session has ONE artifact kind, and a future multi-stage renderer (the
- *    reserved `contract-buildout` row, R4-17) is a STAGE-AWARE renderer that
+ *    `contract-buildout` row, R4-17) is a STAGE-AWARE renderer that
  *    switches its own sub-view on the selected stage — not a different
  *    artifact per stage. T2 additionally required the SEAM that makes R4-17
  *    a drop-in: `state.selectedStage` (this module) must be a value a caller
@@ -132,7 +132,7 @@ const SINGLE_STAGE_PAYLOAD: SessionShellPayload = {
   // value — nothing finalized, and the transcript derivation succeeded.
   finalized: null,
   transcriptError: null,
-  modelTier: null, costUsd: null, sdk: 'claude', ceiling: null,
+  modelTier: null, costUsd: null, ceiling: null,
   // W6-B8 — 'awaiting-verdict' is not a terminal phase for architect.
   terminal: false,
   // W8-B3 (ON-5) — the candidate sources actually on disk for this session.
@@ -174,7 +174,7 @@ const MULTI_STAGE_PAYLOAD: SessionShellPayload = {
   // value — nothing finalized, and the transcript derivation succeeded.
   finalized: null,
   transcriptError: null,
-  modelTier: null, costUsd: null, sdk: 'claude', ceiling: null,
+  modelTier: null, costUsd: null, ceiling: null,
   // W6-B8 — a synthetic 'in-progress' phase, not terminal.
   terminal: false,
   // W8-B3 (ON-5) — a synthetic session with real sources on disk.

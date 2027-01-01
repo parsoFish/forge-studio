@@ -55,7 +55,6 @@ function architectDescriptor(overrides: Partial<SessionKindDescriptor> = {}): Se
     id: 'architect',
     agent: 'architect',
     title: 'Architect',
-    legacyRoutes: ['/architect/[sessionId]', '/architect/[sessionId]/interview'],
     stages: ['roadmap'],
     defaultStage: 'roadmap',
     artifact: { kind: 'roadmap-draft', label: 'Roadmap draft' },
@@ -249,12 +248,7 @@ describe('deriveSessionArtifact — markdown-draft (byte-faithful AGENTS.draft.m
 
 // ===========================================================================
 // R4-16 — deriveSessionArtifact — generation-gallery (a new LIVE artifact
-// kind). TEST-FIRST PIN: `deriveGenerationGallery` does not exist yet, and
-// `generation-gallery` is still `reserved` in the real, unmodified
-// session-kinds.ts (SESSION_ARTIFACT_KINDS) — every test below currently
-// throws inside `deriveSessionArtifact`'s own `state === 'reserved'` gate
-// (session-kinds.ts:531), before ever reaching a derivation. That is the
-// correct RED: the reserved-kind guard IS the thing R4-16 must flip.
+// kind).
 // ===========================================================================
 
 describe('deriveSessionArtifact — generation-gallery (R4-16)', () => {

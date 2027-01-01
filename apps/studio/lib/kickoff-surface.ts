@@ -55,8 +55,8 @@ export const KICKOFF_SURFACES: Record<KickoffSurfaceId, KickoffSurface> = {
    * and NO launcher. This is the row `flows-25` was missing.
    */
   'initiative-select': { launches: false, launchAction: null, builderLabel: 'A planned initiative — picked from a project roadmap' },
-  /** Runs only when its declared FlowTrigger fires: no manual launch exists. */
-  'trigger-only': { launches: false, launchAction: null, builderLabel: 'Nothing — this flow runs only when its trigger fires' },
+  /** No manual launch exists, and no trigger starts a flow. */
+  'trigger-only': { launches: false, launchAction: null, builderLabel: 'Nothing — this flow has no manual launch' },
   /** Authored flows with no `kickoff:` block: the generic Start-Run picker. */
   generic: { launches: true, launchAction: 'start-run', builderLabel: 'A queued initiative — the generic Start-Run picker' },
 };

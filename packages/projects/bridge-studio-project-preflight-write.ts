@@ -3,7 +3,6 @@
  * carved out of `apps/forge/bridge-studio-writes.ts` (M4 §4 step 2, projects lane,
  * worker B):
  *
- *   POST /api/studio/projects/:id/save-repo
  *   POST /api/studio/projects/:id/preflight/fix-auto
  *   POST /api/studio/projects/:id/preflight/fix-agent   — PROJECTS HALF ONLY
  *
@@ -14,7 +13,7 @@
  * which launches a detached `forge preflight fix` agent turn — is
  * SESSIONS-owned (it mints an agent run the same way `POST
  * /api/studio/onboarding/start` does). Both halves stay ONE handler and ONE
- * `dryClassification: 'stub-actions'` route-table row (T1 rulings 27/29: no
+ * route-table row (T1 rulings 27/29: no
  * `matches` predicate may read the clause tier — that is server/body state,
  * not something a `(url) => boolean` can see); the split here is an
  * INJECTED DEPENDENCY, not a second row. `classifyPreflightFixAgentClause`
@@ -31,8 +30,8 @@
  * `bridge-studio-project-onboard.ts` uses for `seedProjectBrain` — so this module never
  * imports a sessions-owned symbol directly.
  *
- * `resolveManagedProject`/`toClauseDto` moved here because both write routes
- * (`save-repo`, `fix-auto`) and the fix-agent validate half all call them;
+ * `resolveManagedProject`/`toClauseDto` moved here because `fix-auto` and the
+ * fix-agent validate half both call them;
  * they are file-local, not exported to any other module (verbatim from the
  * original, which never exported them either).
  *
@@ -62,13 +61,12 @@ import {
   type RouteContext,
   decodeUrlPart,
 } from '@forge/kernel';
-// The dry-bridge guards live in @forge/kernel, which every package may import.
-import { isDryBridge, refuseDryBridge, dryBridgeAgentTurnMarker } from '@forge/kernel';
+// The dry-bridge guard lives in @forge/kernel, which every package may import.
+import { dryBridgeAgentTurnMarker } from '@forge/kernel';
 
 import { classifyClause, type ClauseClassification } from './preflight-resolve.ts';
 import { applyPreflightAutoFixes } from './preflight-fix-auto.ts';
 import { ensureStudioBranch, commitStudioChange } from './project-repo-tx.ts';
-import { saveProjectRepo } from './project-repo-save.ts';
 import { runPreflight, type ClauseResult } from './preflight.ts';
 
 /** Resolve a managed-project id to its absolute root, or send an error + return null. */
@@ -159,51 +157,16 @@ export type PreflightWriteDeps = {
 };
 
 /**
- * Builds the three write-side preflight route handlers. A factory rather
+ * Builds the two write-side preflight route handlers. A factory rather
  * than plain exports because `handleProjectPreflightFixAgent`'s USER-tier
  * branch needs `spawnPreflightFix` — see this file's header and
  * `PreflightWriteDeps` above for why that is an injected dependency rather
  * than a direct import.
  */
 export function makePreflightWriteHandlers(deps: PreflightWriteDeps): {
-  handleProjectSaveRepo: (req: IncomingMessage, res: ServerResponse, ctx: RouteContext, rawUrl: string, method: string) => Promise<boolean>;
   handleProjectPreflightFixAuto: (req: IncomingMessage, res: ServerResponse, ctx: RouteContext, rawUrl: string, method: string) => Promise<boolean>;
   handleProjectPreflightFixAgent: (req: IncomingMessage, res: ServerResponse, ctx: RouteContext, rawUrl: string, method: string) => Promise<boolean>;
 } {
-  // ---- POST /api/studio/projects/:id/save-repo (R1-2) ----------------------
-  // Merge the project's accumulated forge-studio changes into main + push.
-  async function handleProjectSaveRepo(
-    req: IncomingMessage,
-    res: ServerResponse,
-    ctx: RouteContext,
-    rawUrl: string,
-    method: string,
-  ): Promise<boolean> {
-    const url = pathOnly(rawUrl);
-    const origin = allowedOrigin(req);
-    const saveRepoMatch = url.match(/^\/api\/studio\/projects\/([^/]+)\/save-repo$/);
-    if (!(saveRepoMatch && method === 'POST')) return false;
-
-    if (isDryBridge()) {
-      refuseDryBridge(res, origin, { route: '/api/studio/projects/:id/save-repo', method, action: 'git-remote', logsRoot: ctx.logsRoot });
-      return true;
-    }
-    const projectId = decodeUrlPart(saveRepoMatch[1]);
-    try {
-      const projectRoot = resolveManagedProject(ctx, projectId, res, origin);
-      if (!projectRoot) return true;
-      const result = saveProjectRepo(projectRoot);
-      if (result.refused) {
-        sendJson(res, 409, { error: result.detail, uncommitted: result.refused }, origin);
-        return true;
-      }
-      sendJson(res, 200, { ok: true, ...result }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
-
   // ---- POST /api/studio/projects/:id/preflight/fix-auto (Stage D) ----------
   async function handleProjectPreflightFixAuto(
     req: IncomingMessage,
@@ -293,7 +256,7 @@ export function makePreflightWriteHandlers(deps: PreflightWriteDeps): {
       }
       sendJson(res, 200, {
         ok: true, resolution: 'user', route: 'preflight-fix', runId,
-        // R5-01-F1 stub-actions: only this user-tier branch spawns; the
+        // R5-01-F1: only this user-tier branch spawns; the
         // auto/agent-tier branches above return without a marker.
         ...dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/studio/projects/:id/preflight/fix-agent', runId),
       }, origin);
@@ -303,5 +266,5 @@ export function makePreflightWriteHandlers(deps: PreflightWriteDeps): {
     return true;
   }
 
-  return { handleProjectSaveRepo, handleProjectPreflightFixAuto, handleProjectPreflightFixAgent };
+  return { handleProjectPreflightFixAuto, handleProjectPreflightFixAgent };
 }

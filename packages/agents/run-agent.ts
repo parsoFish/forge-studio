@@ -8,10 +8,10 @@
  * Two spawn shapes, selected by the def's declared `runtime.loopStrategy`
  * (R4-01-F2, SPEC §1):
  *
- *   - absent — the legacy single-iteration `AgentInvocation` path (adapter
- *     `createAgent`, prompt stamped to a scratch PROMPT.md). One call, one
- *     iteration; never a loop.
- *   - `'one-shot'` — a direct `adapter.query` stream: the exact SDK call
+ *   - absent — the legacy single-iteration `AgentInvocation` path
+ *     (`createClaudeAgent`, prompt stamped to a scratch PROMPT.md). One call,
+ *     one iteration; never a loop.
+ *   - `'one-shot'` — a direct pinned-query stream: the exact SDK call
  *     shape the phase pipelines (PM / reflector) make, with options built
  *     from the derived spec + declared `budgets` caps. Raw stream messages
  *     flow OUT via `ctx.onMessage`; judgments/telemetry stay caller-side.
@@ -25,7 +25,7 @@
  * would double-count cost into CostTracker. In caller mode the caller also
  * owns harness-safety — parity: the phase pipelines never carried an env
  * suppression check of their own; suppression is each entry point's
- * responsibility (dry-bridge stub-actions on the bridge routes, the daemon
+ * responsibility (the dry-bridge guards on the bridge routes, the daemon
  * guard + NO_SPAWN-aware harnesses on the scheduler path). The env
  * suppression check below guards the self-lifecycle paths exactly as
  * before.
@@ -55,8 +55,7 @@ import { sdkHooksForAgent, withSessionEndHooks } from './studio/hook-dispatch.ts
 import { withIdleDeadline } from './stream-deadline.ts';
 import { mintRunMarker, recordRunMarker } from './spawn-marker.ts';
 import type { AgentBudgets, AgentDefinition } from '@forge/contracts';
-import { getAdapter, resolveSdkId } from './_adapters/registry.ts';
-import type { QueryFn } from './_adapters/types.ts';
+import { createClaudeAgent, type QueryFn } from './ralph/claude-agent.ts';
 import { unreadyConnectionsFor, formatUnreadyConnections } from './studio/connection-run-gate.ts';
 import type { ProbeResult } from '@forge/library';
 import { loadAndComposeProjectSkills } from './project-skills.ts';
@@ -105,11 +104,7 @@ function assertConnectionsReady(def: AgentDefinition, ctx: RunContext): void {
 
 /**
  * Harness-safety env vars that suppress a real SDK spawn (R5-01 dry-bridge
- * seam). SSOT for the dry-bridge predicate is `cli/dry-bridge.ts`
- * (`isDryBridge` / `DRY_BRIDGE_ENV`) — this module reads `process.env`
- * directly rather than importing that CLI module, to avoid an
- * orchestrator → cli reverse import (no existing orchestrator/ module
- * exports an equivalent spawn-suppression predicate).
+ * seam), read from `process.env` directly.
  */
 const FORGE_DRY_BRIDGE_ENV = 'FORGE_DRY_BRIDGE';
 const FORGE_ARCHITECT_NO_SPAWN_ENV = 'FORGE_ARCHITECT_NO_SPAWN';
@@ -344,7 +339,7 @@ export async function runAgent(def: AgentDefinition, ctx: RunContext): Promise<R
   }
   // W7-B5 (agents-21) RETIRES R6-04's "refuse a ceiling for any non-one-shot
   // agent" guard: the legacy invocation path now ENFORCES the ceiling for
-  // real — `runInvocationSpawn` threads it to the adapter's
+  // real — `runInvocationSpawn` threads it to
   // `maxBudgetUsdPerIteration`, which `createClaudeAgent` hands the SDK as
   // `options.maxBudgetUsd` (packages/agents/ralph/claude-agent.ts:228), and one
   // invocation-path run is exactly ONE iteration, so a per-iteration cap IS
@@ -464,7 +459,7 @@ export async function runAgent(def: AgentDefinition, ctx: RunContext): Promise<R
   // spent real money had no record of what the agent did. Both spawn shapes
   // ride the SAME shared sink (`makeToolEventSink`, the dev-loop/PM/
   // interactive-session machinery — one sampler, one vocabulary): the
-  // legacy path hands the sink's callbacks to the adapter; the one-shot
+  // legacy path hands the sink's callbacks to `createClaudeAgent`; the one-shot
   // path derives tool details from its own observed stream below.
   const turnSink = makeToolEventSink(logger, {
     initiativeId,
@@ -481,7 +476,7 @@ export async function runAgent(def: AgentDefinition, ctx: RunContext): Promise<R
     if (loopStrategy === 'one-shot') {
       spawned = await runOneShotSpawn(def, ctx, spec, runMarker, turnSink);
     } else {
-      spawned = await runInvocationSpawn(def, ctx, spec, logger, initiativeId, inputRefs, runMarker, turnSink);
+      spawned = await runInvocationSpawn(def, ctx, spec, logger, initiativeId, runMarker, turnSink);
     }
   } catch (err) {
     turnSink.flushIteration(1);
@@ -522,7 +517,7 @@ export async function runAgent(def: AgentDefinition, ctx: RunContext): Promise<R
 }
 
 /**
- * The one-shot spawn: a direct `adapter.query` stream, options built from
+ * The one-shot spawn: a direct pinned-query stream, options built from
  * the derived spec + the def's declared `budgets` caps — the exact SDK call
  * shape the phase pipelines make (byte-parity is pinned by the golden
  * spawn-capture suite). No PROMPT.md is written: the prompt travels inline,
@@ -594,10 +589,10 @@ async function runOneShotSpawn(
     // Defect fix: this path used to return `outputRefs: []` unconditionally, so
     // every one-shot run (reflector/adversarial-review/PM/demo-agent/
     // contract-check/release-finalizer) reported zero outputs even when it
-    // really wrote files. Derive real refs the same way the sibling adapter
+    // really wrote files. Derive real refs the same way the sibling invocation
     // path does (`packages/agents/ralph/claude-agent.ts`'s `filesChanged`): accumulate
     // file-modifying tool_use paths — via the SAME shared `extractLiveToolDetails`
-    // helper the adapter path's `fileChangeForTool` backs — into an
+    // helper the invocation path's `fileChangeForTool` backs — into an
     // order-preserving dedup Set.
     const outputRefs = new Set<string>();
     let toolSeq = 0;
@@ -613,7 +608,7 @@ async function runOneShotSpawn(
     //
     // The timer lives HERE, around the spawn, rather than hoisted around both
     // branches in `runAgent`. Hoisted, it would report "the spawn is
-    // outstanding"; here it reports "the adapter is alive", which is what the
+    // outstanding"; here it reports "the agent is alive", which is what the
     // other path's heartbeat already means. One event name, one fact.
     let heartbeatHandle: unknown = null;
     let lastTool = '';
@@ -670,7 +665,7 @@ async function runOneShotSpawn(
       }
     } finally {
       // Cleared however the stream ends — result, throw, or abort. A heartbeat
-      // outliving its spawn would assert the adapter is alive after it is gone,
+      // outliving its spawn would assert the agent is alive after it is gone,
       // which is the same false reading in the opposite direction.
       if (heartbeatHandle !== null) {
         const timers = ctx.heartbeatTimers ?? { clearInterval: (h: unknown) => clearInterval(h as ReturnType<typeof setInterval>) };
@@ -693,7 +688,7 @@ async function runOneShotSpawn(
 }
 
 /**
- * The legacy single-iteration invocation path (adapter `createAgent`) —
+ * The legacy single-iteration invocation path (`createClaudeAgent`) —
  * unchanged behaviour for defs with no declared loopStrategy, except the
  * prompt now lands in a `.forge/agent-run/` scratch dir instead of the
  * worktree root (a root-level PROMPT.md could leak into a PR from a
@@ -707,26 +702,11 @@ async function runInvocationSpawn(
   spec: PhaseAgentSpec,
   logger: EventLogger,
   initiativeId: string,
-  inputRefs: string[],
   runMarker: string,
   turnSink?: ReturnType<typeof makeToolEventSink>,
 ): Promise<RunAgentResult> {
-  // Resolve the adapter + build the agent invocation.
-  const sdkId = resolveSdkId(spec.sdk, (event) => {
-    logger.emit({
-      initiative_id: initiativeId,
-      phase: 'orchestrator',
-      skill: def.slug,
-      event_type: 'log',
-      input_refs: inputRefs,
-      output_refs: [],
-      message: event.type,
-      metadata: { sdk: event.sdk },
-    });
-  });
-  const adapter = getAdapter(sdkId);
   // W7-B5 (agents-21): the run ceiling, ENFORCED on this path via the
-  // adapter's per-iteration budget — one invocation-path run is exactly ONE
+  // agent's per-iteration budget — one invocation-path run is exactly ONE
   // iteration (`iteration: 1` below), so a per-iteration cap IS the run
   // ceiling. Same precedence rule as the one-shot path: an explicit operator
   // ceiling WINS over the agent's own declared budget (`??`, not max/min).
@@ -734,7 +714,7 @@ async function runInvocationSpawn(
   // W8-B6/forge-8vfn.8.1.7 — same derivation as the one-shot path above.
   const hooksBag = sdkHooksForAgent({ skill: spec.skill, logger, initiativeId, forgeRoot: ctx.forgeRoot });
   return withSessionEndHooks(hooksBag, async (sdkHooks) => {
-    const agent = adapter.createAgent({
+    const agent = createClaudeAgent({
       model: modelForSpec(spec),
       allowedTools: [...spec.allowedTools],
       disallowedTools: [...spec.disallowedTools],
@@ -749,13 +729,13 @@ async function runInvocationSpawn(
       // change riding along inside a cost-ceiling lane. Wiring the turn cap
       // (with its own honest terminal state) is its own piece of work.
       ...(invocationBudgetUsd !== undefined ? { maxBudgetUsdPerIteration: invocationBudgetUsd } : {}),
-      // W7-B5 (agents-23): the adapter's own live telemetry hooks feed the
+      // W7-B5 (agents-23): the agent's own live telemetry hooks feed the
       // shared per-turn sink, so a standalone legacy-path run leaves a real
       // transcript (tool calls + file changes + heartbeats), not just
       // start/end lines.
       ...(turnSink !== undefined ? { onToolUse: turnSink.onToolUse, onHeartbeat: turnSink.onHeartbeat } : {}),
       ...(sdkHooks !== undefined ? { hooks: sdkHooks } : {}),
-      // StreamQueryFn requires an options bag; the adapter's QueryFn keeps it
+      // StreamQueryFn requires an options bag; the agent's QueryFn keeps it
       // optional — the closure always supplies one, so the cast is sound.
       // forge-8vfn.5.50: the invocation path spawns too — and it is the path
       // the S3 escape took (`onboarding-agent` declares no `loopStrategy`) — so

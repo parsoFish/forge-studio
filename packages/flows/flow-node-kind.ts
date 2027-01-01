@@ -8,13 +8,11 @@
  */
 
 import type { FlowNode, AgentDefinition } from '@forge/contracts';
-import { PHASE_EXECUTOR_KINDS } from '@forge/agents';
 
 export type NodeKind =
   | 'architect'   // has gate:'plan' — pre-satisfied, emit synthetic events
   | 'review'      // has gate:'verdict' — openPrInline + runClosure
-  | 'agent'       // agent def exists, no executor declared — generic path (R2-01-F2); SPEC §1 declared dispatch: a band guard (wi-contract / reflection-close) or loopStrategy:'ralph' routes to its orchestrator band inside execAgent
-  | 'unknown';    // defensive fallback — no def, or an invalid declared executor
+  | 'agent';      // agent def exists — generic path (R2-01-F2); SPEC §1 declared dispatch: a band guard (wi-contract / reflection-close) or loopStrategy:'ralph' routes to its orchestrator band inside execAgent
 
 /**
  * Gate id → node kind. A gate ALWAYS wins over the agent field (the architect
@@ -27,11 +25,10 @@ export type NodeKind =
  * declared dispatch — no privileged executor enum). Mapping the gate id to
  * the ordinary `'agent'` kind does two things at once: it declares `contract`
  * as known gate vocabulary (so `resolveNodeKind` never falls through to
- * `'unknown'` for it), AND it routes the node through the SAME `execAgent` →
+ * `null` for it), AND it routes the node through the SAME `execAgent` →
  * band-guard dispatch every other declared-dispatch node uses — so a
  * `{gate:'contract'}` node that lost its `agent:` field fails LOUD via
- * execAgent's "no agent definition" throw, instead of silently no-opping
- * through `execUnknown` the way an unmapped gate id would.
+ * execAgent's "no agent definition" throw.
  */
 const GATE_KIND: Readonly<Record<string, NodeKind>> = {
   plan: 'architect',
@@ -39,28 +36,22 @@ const GATE_KIND: Readonly<Record<string, NodeKind>> = {
   contract: 'agent',
 };
 
-type PhaseExecutorKind = (typeof PHASE_EXECUTOR_KINDS)[number];
-
-function isPhaseExecutorKind(value: string): value is PhaseExecutorKind {
-  return (PHASE_EXECUTOR_KINDS as readonly string[]).includes(value);
+/**
+ * Resolve a node's kind: its gate through GATE_KIND, else its agent, which must
+ * be in the roster. `null` means nothing can execute the node (no gate row and
+ * no agent the roster holds). The builder save path reads that as "no launch
+ * surface to derive" (`packages/flows/studio/flow-kickoff.ts`), so this does not
+ * throw; the runner goes through `requireNodeKind`.
+ */
+export function resolveNodeKind(node: FlowNode, agents: ReadonlyMap<string, AgentDefinition>): NodeKind | null {
+  if (node.gate && GATE_KIND[node.gate]) return GATE_KIND[node.gate];
+  return node.agent && agents.has(node.agent) ? 'agent' : null;
 }
 
-/**
- * Resolve a node's executor kind from its gate/agent fields. Gates resolve
- * via the GATE_KIND table (unchanged). Agent nodes resolve from the AGENT
- * DEFINITION (R2-01-F2) instead of a hardcoded slug table:
- *   - no def for `node.agent` → 'unknown' (genuinely unresolvable ref).
- *   - def declares a valid `executor` (one of PHASE_EXECUTOR_KINDS) → that kind.
- *   - def declares an `executor` NOT in PHASE_EXECUTOR_KINDS → 'unknown'
- *     (invalid declared executor; also caught by lint's node-executor check).
- *   - def exists with no `executor` → 'agent' (generic library agent, runs
- *     via the F1 execAgent path).
- */
-export function resolveNodeKind(node: FlowNode, agents: ReadonlyMap<string, AgentDefinition>): NodeKind {
-  if (node.gate && GATE_KIND[node.gate]) return GATE_KIND[node.gate];
-  if (!node.agent) return 'unknown';
-  const def = agents.get(node.agent);
-  if (!def) return 'unknown';
-  if (def.executor !== undefined) return isPhaseExecutorKind(def.executor) ? def.executor : 'unknown';
-  return 'agent';
+/** The runner's form: a node nothing can execute is an error that names it. */
+export function requireNodeKind(flowId: string, node: FlowNode, agents: ReadonlyMap<string, AgentDefinition>): NodeKind {
+  const kind = resolveNodeKind(node, agents);
+  if (kind !== null) return kind;
+  const missing = node.agent ? `agent "${node.agent}", which is not in the roster` : (node.gate ? `no agent, and gate "${node.gate}" has no executor` : 'neither an agent nor a gate');
+  throw new Error(`flow-runner: flow "${flowId}" cannot run — node "${node.id}" names ${missing} (see \`forge studio lint\`)`);
 }

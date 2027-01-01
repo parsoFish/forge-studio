@@ -15,19 +15,14 @@
  * opted into it per-file. Nothing here changed; the parenthetical did.
  *
  * Renders the shared `RunLog` (composed, never reimplemented), the run's
- * cost, materials and ceiling provenance READ-ONLY (no editable control —
+ * cost and ceiling provenance READ-ONLY (no editable control —
  * that lives only on the pre-dispatch `RunPanel`, not on a view of a run
  * that already happened), and typed outputs as collapsed-by-default
  * `<details>` cards carrying the full artifact body.
  *
- * Materials render as REFERENCES only (path + kind) — NEVER contents, even
- * if a caller's data happens to carry a `contents`-shaped field alongside
- * path/kind (this component destructures only path/kind, so anything else
- * on the object is structurally unreachable here).
- *
  * `found: false` (no dispatch record exists for this runId) suppresses
  * EVERY other section — even if the caller also supplied non-empty lines/
- * materials/outputs/ceiling — degrading honestly rather than leaking
+ * outputs/ceiling — degrading honestly rather than leaking
  * fabricated content through a not-found path.
  */
 
@@ -36,8 +31,6 @@ import type { ReactNode } from 'react';
 import { RunLog } from '@/components/studio/RunLog';
 import type { RunLogLine } from '@/lib/run-log-line';
 import { MAIN_CONTENT_ID } from '@/lib/main-landmark';
-
-export type RunMaterialRef = { path: string; kind: string };
 
 export type RunViewProps = {
   /** The Studio nav (with the halt control and banner), rendered as the first
@@ -51,7 +44,6 @@ export type RunViewProps = {
   /** Passthrough of `costUsd`. */
   costUsd: number;
   lines: RunLogLine[];
-  materials: RunMaterialRef[];
   /** undefined = no ceiling was ever set for this run. */
   ceilingUsd?: number;
   /** W7-B5 (agents-06 / forge-75j): the run's REAL output references (the
@@ -74,7 +66,7 @@ export type RunViewProps = {
   };
 };
 
-export function RunView({ runId, found, state, costUsd, lines, materials, ceilingUsd, outputRefs, errorText, trigger, nav = null }: RunViewProps) {
+export function RunView({ runId, found, state, costUsd, lines, ceilingUsd, outputRefs, errorText, trigger, nav = null }: RunViewProps) {
   return (
     // W7-C3 (agents-35): <main>, not <div> — the run page had no <main>
     // landmark at all; every other route roots its [data-page] on one.
@@ -123,7 +115,6 @@ export function RunView({ runId, found, state, costUsd, lines, materials, ceilin
               <RunLog lines={lines} />
             </section>
 
-            <RunMaterialsSection materials={materials} />
             <CeilingProvenance ceilingUsd={ceilingUsd} />
             <RunOutputsSection outputRefs={outputRefs} />
           </>
@@ -157,27 +148,6 @@ function RunNotFound({ runId }: { runId: string }) {
     <div data-component="run-not-found" className="muted" style={{ fontSize: 13 }}>
       No run found for id <code>{runId}</code>.
     </div>
-  );
-}
-
-function RunMaterialsSection({ materials }: { materials: RunMaterialRef[] }) {
-  return (
-    <section data-section="run-materials" data-materials-count={materials.length}>
-      <h3 style={{ margin: '0 0 8px', fontSize: 13 }}>Materials</h3>
-      {materials.length === 0 ? (
-        <div data-component="run-materials-empty" className="muted" style={{ fontSize: 12 }}>
-          No materials were attached to this run.
-        </div>
-      ) : (
-        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12 }}>
-          {materials.map((m) => (
-            <li key={m.path} data-material-ref={m.path} data-material-kind={m.kind}>
-              {m.path} <span className="muted">({m.kind})</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 

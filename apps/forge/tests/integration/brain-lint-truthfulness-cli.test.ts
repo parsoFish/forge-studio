@@ -15,8 +15,7 @@
  * worktree and in CI (`projects/mdtoc/`, tracked — see `projects/README.md`),
  * so its `truthfulness:` row is always present to assert on.
  *
- * Spawn pattern copied from `packages/projects/tests/integration/create-cli.test.ts`
- * / `preflight-converge-cli.test.ts` (the house `spawnSync` + `FORGE_ROOT` shape
+ * Spawn pattern copied from `preflight-converge-cli.test.ts` (the house `spawnSync` + `FORGE_ROOT` shape
  * for driving `apps/forge/cli.ts` as a real subprocess).
  */
 

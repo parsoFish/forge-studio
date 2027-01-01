@@ -10,9 +10,8 @@
 # and not porcelain, and labelled a count `_agent-dirs` while counting only
 # `_agent-*` and not `_authoring-*` (875). Three lanes, three omissions, and each
 # lane had instrumented the item its OWN last incident was about. That is not a
-# memory problem to be solved by remembering harder — it is `heartbeat.sh`'s
-# shape: when the rule is "remember to also print X", make X structurally
-# inseparable from the rest.
+# memory problem to be solved by remembering harder: when the rule is
+# "remember to also print X", make X structurally inseparable from the rest.
 #
 # ONE DATE. Every line carries the same stamp, taken once, so a reader can never
 # be shown two items measured at different moments and read them as one census.

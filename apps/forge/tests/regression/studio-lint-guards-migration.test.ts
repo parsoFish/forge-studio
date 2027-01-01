@@ -113,7 +113,6 @@ name: ${slug}
 description: A fixture agent still declaring the old composition.hooks field.
 library: true
 purpose: Prove the legacy-hooks load-time guard fires.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -121,7 +120,6 @@ composition:
   mcps: []
   hooks: [${hookId}]
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -136,10 +134,8 @@ This agent still declares composition.hooks.
 
 /** Minimal valid catalog.yaml — mirrors studio-lint.test.ts's `validCatalogYaml`. */
 function validCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 hooks: []
@@ -264,7 +260,6 @@ name: ${slug}
 description: A fixture agent declaring a typo'd composition.guards id.
 library: true
 purpose: Prove composition/guard-unknown fires through the real lint entry point.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -272,7 +267,6 @@ composition:
   mcps: []
   guards: [event-log, not-a-real-guard]
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -289,10 +283,8 @@ This agent declares an unknown guard id.
  * carrying the 9 real ids — the real "known guard id" ground truth
  * `validGuardIds` must eventually be built from. */
 function validGuardsCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards:

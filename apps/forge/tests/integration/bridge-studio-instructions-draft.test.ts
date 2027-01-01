@@ -44,7 +44,6 @@ function makeAgentSkillMd(): string {
     'phase: developer',
     'surface: unattended',
     'purpose: Exercise the instructions-draft route.',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills:',
@@ -54,7 +53,6 @@ function makeAgentSkillMd(): string {
     '  guards:',
     '    - event-log',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools:',
@@ -74,7 +72,6 @@ function draftBody(overrides: Record<string, unknown> = {}): Record<string, unkn
     purpose: 'Exercise the instructions-draft route.',
     composition: { skills: ['tdd-workflow'], tools: [], mcps: [], guards: ['event-log'], hooks: [] },
     interactivity: 'none',
-    brainAccess: 'advisory',
     ...overrides,
   };
 }

@@ -12,7 +12,6 @@ import { MODEL_BY_TIER, type ModelTier, type PhaseAgentSpec } from '../phase-age
 import { rangeTiers } from '../model-range.ts';
 import { loadAgentDefinition } from './agent-registry.ts';
 import { loadCatalog } from '@forge/library';
-import { MATERIAL_KINDS } from './materials.ts';
 import type { AgentDefinition } from '@forge/contracts';
 
 /**
@@ -43,8 +42,7 @@ const TIER_BY_MODEL: Record<string, ModelTier> = Object.fromEntries(
  * Resolve the model tier(s) a def's declared `runtime` strategy spawns at —
  * the ONE piece of `deriveAgentSpec` below that any def-holding caller (not
  * just a canonical, path-loaded one) may need on its own. Everything else a
- * spawn needs (`allowedTools`/`disallowedTools`/`runtime.sdk`/`budgets`/
- * `fanout`) is already a plain field on `AgentDefinition` — no derivation.
+ * spawn needs (`allowedTools`/`disallowedTools`/`budgets`/`fanout`) is already a plain field on `AgentDefinition` — no derivation.
  *
  * Shared by `deriveAgentSpec` (canonical, path-loaded) and any band that
  * resolves a model from its OWN already-loaded def (seam F4 round 2 — e.g.
@@ -91,10 +89,6 @@ export function deriveAgentSpec(skillPathFromRoot: string, root = FORGE_ROOT): P
     tier,
     allowedTools: def.allowedTools,
     disallowedTools: def.disallowedTools,
-    // SPEC §1: carry the SKILL.md runtime.sdk through to the spec so the
-    // orchestrator can spawn the phase on a non-claude runtime. Previously
-    // dropped here; resolveSdkId gates it at the dev-loop call site.
-    sdk: def.runtime.sdk,
     // SPEC §5: omit the key entirely for strategy:fixed (never
     // set to `undefined`) so the M0 frontmatter-regression literal-equality
     // lock (derive.test.ts) stays byte-identical for every fixed-strategy
@@ -151,28 +145,13 @@ export type AgentCapabilityDescriptor = {
    */
   interactive: boolean;
   /**
-   * The runtime SDK(s) the agent declares — today a one-element set from
-   * `runtime.sdk` (a single required string); extension point for R2-06
-   * multi-adapter. A surfaced FACT, not a constraint.
-   */
-  runtimeSdks: string[];
-  /**
    * R2-03-F2 — true iff the agent declares a `fanout:` block (dispatches one
    * instance per driving-artifact item). A surfaced FACT: lint rejects a node
    * whose `fanOut` targets a non-fanout-capable agent, and the builder gates
-   * the fanout toggle on it. The full fanout block (driving artifact, isolation,
+   * the fanout toggle on it. The full fanout block (driving artifact,
    * cap) rides on the AgentDefinition itself, already spread onto the wire.
    */
   fanoutCapable: boolean;
-  /**
-   * R2-09 D4 — the materials this agent accepts, filtered to MATERIAL_KINDS.
-   * Absent AND declared-empty definitions both project to `[]` (D2 collapses
-   * on the wire, though the two stay distinguishable on the AgentDefinition
-   * itself). A value that slipped past `materials/enum` lint (declared on the
-   * def but outside the vocabulary) is filtered OUT here — a def that never
-   * ran lint must never advertise a non-vocabulary capability on the wire.
-   */
-  materials: string[];
   /**
    * ⚑ AMENDED W7-B5 (agents-21) — true iff the standalone spawn path can
    * enforce a per-run ceiling: loopStrategy absent (the legacy invocation
@@ -245,11 +224,10 @@ export type AgentCapabilityDescriptor = {
  * existing call site (none of which pass a `root` today) is unaffected.
  */
 export function agentCapabilityDescriptor(def: AgentDefinition, root: string = FORGE_ROOT): AgentCapabilityDescriptor {
-  // Mirrors the materials guard immediately below: a hand-built/malformed
+  // A hand-built/malformed
   // def (or a root with no readable catalog.yaml) must degrade to an ABSENT
   // allowedTiers, never crash the whole capability-descriptor response over
-  // one agent — the same "guard the shape first" discipline this function
-  // already applies to `def.materials`.
+  // one agent.
   let allowedTiers: ModelTier[] | undefined;
   if (def.runtime.strategy === 'range' && Array.isArray(def.runtime.range) && def.runtime.range.length > 0) {
     try {
@@ -273,18 +251,7 @@ export function agentCapabilityDescriptor(def: AgentDefinition, root: string = F
 
   return {
     interactive: executionPathForSurface(def.surface) === 'interactive',
-    runtimeSdks: def.runtime.sdk ? [def.runtime.sdk] : [],
     fanoutCapable: def.fanout !== undefined,
-    // 2026-08-05 adversarial-review round 2, finding B/3: `def.materials` may
-    // be a non-array shape on any hand-built AgentDefinition that didn't go
-    // through `loadAgentDefinition` (`(def.materials ?? []).filter(...)`
-    // threw `TypeError: ....filter is not a function` on a bare string,
-    // crashing the WHOLE capability-descriptor response over one malformed
-    // agent). Guard the shape first — a non-array materials value degrades
-    // to `[]`, never a throw.
-    materials: Array.isArray(def.materials)
-      ? def.materials.filter((m) => (MATERIAL_KINDS as readonly string[]).includes(m))
-      : [],
     // Exact match only — see the field's own doc comment above for why a
     // truthy/substring check is the wrong shape here.
     costCeilingEnforceable:

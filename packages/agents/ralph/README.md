@@ -43,7 +43,6 @@ The loop exits when **any one** condition fires:
 ## Why Ralph specifically
 
 - **Pattern, not a framework.** ~30 lines of driver code; we own everything that matters.
-- **Agent-swappable.** The underlying agent (Claude Agent SDK here) can be replaced with Aider, Hermes, etc., without changing the pattern. Future adapters under `loops/_adapters/`.
 - **Spec/PRD shape matches forge.** `PROMPT.md` is exactly the work-item spec the project manager emits.
 - **Loggable per iteration.** Each iteration emits one event-log entry — perfect input for the reflector.
 - **Battle-tested.** Anthropic, Vercel, Geoffrey Huntley, and the community have shipped reference implementations.

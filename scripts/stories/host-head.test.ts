@@ -182,7 +182,6 @@ test('row 188: containmentVerdict reds a moved HEAD regardless of a green beat s
     forkGrounds: { redReason: null },
     row: { status: 'green' },
     spendHalt: null,
-    galleryRegenFailure: null,
   };
   assert.equal(containmentVerdict({ ...quiet, hostHead: { red: false }, hostRefs: { red: false } }), 0);
   assert.equal(containmentVerdict({ ...quiet, hostHead: { red: true, summary: 'HEAD moved a..b on refs/heads/work' }, hostRefs: { red: false } }), 1);

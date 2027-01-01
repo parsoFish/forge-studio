@@ -117,7 +117,7 @@ export function mintedSessionDirsToClear(producedPaths) {
  * delete is attacker-influenced in principle. `forge-8vfn.7.6.55a` found four
  * destructive `rmSync` calls that had skipped exactly this, one of them for a
  * missing length cap; this is the same sink class and gets the same guard shape
- * as `assertSafeSessionId` (`scripts/lib/journey-assertions.mjs`): allowlist,
+ * as every other id that becomes a path segment: allowlist,
  * length cap, and an explicit refusal of stringified nullish.
  */
 const MAX_MINTED_DIR_CHARS = 128;

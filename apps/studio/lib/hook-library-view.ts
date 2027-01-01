@@ -15,32 +15,6 @@
 import type { HookLibraryEntry, HookLibraryEntryOk, HookDetail, HookScanReport, HookScanFinding } from './hook-client';
 
 // ---------------------------------------------------------------------------
-// filterHooks — matches ok:true entries on name+description; ok:false
-// entries match on id (their only real text field). Empty query returns a
-// NEW array of every entry.
-// ---------------------------------------------------------------------------
-
-export function filterHooks(entries: readonly HookLibraryEntry[], query: string): HookLibraryEntry[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...entries];
-  return entries.filter((e) => {
-    if (!e.ok) return e.id.toLowerCase().includes(q);
-    const name = e.name.toLowerCase();
-    const description = e.description.toLowerCase();
-    return name.includes(q) || description.includes(q);
-  });
-}
-
-// ---------------------------------------------------------------------------
-// carriedByCountOf — derived from carriedBy.length, present on both branches
-// of the discriminated union.
-// ---------------------------------------------------------------------------
-
-export function carriedByCountOf(entry: HookLibraryEntry): number {
-  return entry.carriedBy.length;
-}
-
-// ---------------------------------------------------------------------------
 // needsReviewCountOf — root-level summary stat, derived from the array,
 // never a declared/independently-tracked count.
 // ---------------------------------------------------------------------------

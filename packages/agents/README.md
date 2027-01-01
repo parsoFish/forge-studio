@@ -7,20 +7,19 @@ spawns contained, classify how it ended. `SPEC.md` §1 is the contract;
 Rank 3 in the allow-graph. It may import `contracts`, `kernel`, `library`,
 `knowledge` and `projects`. Anything above — `sessions`, `flows`, `factory`,
 `orchestrator/`, `cli/` — arrives by **injection at `apps/forge`**, never by
-import. That is why the route table and the band surface take a deps object
-rather than importing what they need.
+import. That is why the route table takes a deps object
+rather than importing what it needs.
 
-## API (67 values)
+## API (62 values)
 
 | seam | exports |
 |---|---|
 | run one agent | `runAgent` · `isSafeRunId` · `resolveOneShotBudgetUsd` · `dispatchAgentRun` · `findSessionProject` |
 | dispatch terminus recording | `installDispatchSignalGuard` · `recordDispatchTerminal` |
-| bands | `resolveBandGuard` · `BAND_GUARD_IDS` · `PLATFORM_GUARD_IDS` · `BAND_CANONICAL_SLUG` · `runBandAgentStandalone` · `isStandaloneBandAgent` · `dispatchStandaloneBand` |
-| the Ralph loop | `runRalphLoop` · `makeQualityGateFromCmd` · `parseGateTestSummary` · `resolveGateTimeoutMs` |
-| the Agent kind | `loadAgentDefinition` · `listAgentDefinitions` · `listStarterAgents` · `isStudioAgent` · `isUnfilteredStudioAgent` · `deriveAgentSpec` · `agentCapabilityDescriptor` · `serializeAgentDefinition` · `PHASE_EXECUTOR_KINDS` |
+| bands | `resolveBandGuard` · `BAND_GUARD_IDS` · `PLATFORM_GUARD_IDS` · `BAND_CANONICAL_SLUG` |
+| the Ralph loop | `runRalphLoop` · `createClaudeAgent` · `makeQualityGateFromCmd` · `parseGateTestSummary` · `resolveGateTimeoutMs` |
+| the Agent kind | `loadAgentDefinition` · `listAgentDefinitions` · `listStarterAgents` · `isStudioAgent` · `isUnfilteredStudioAgent` · `deriveAgentSpec` · `agentCapabilityDescriptor` · `serializeAgentDefinition` |
 | the reverse index | `agentUsageIndex` · `agentsUsing` |
-| adapters | `getAdapter` · `resolveSdkId` · `isSdkAvailable` |
 | the pinned SDK seam | `pinnedSdkQuery` · `pinnedStreamQuery` · `withRunMarker` · `withIdleDeadline` · `StreamDeadlineError` |
 | spawn containment | `processesCarryingMarker` · `readRunMarkers` · `tokenBelongsToRunDir` · `AGENT_RUN_MARKER_FILE` |
 | skill packages | `skillPath` · `skillsDir` · `skillPathRelative` · `assertSkillSlug` · `listSkillMdDirs` · `listSkillDirs` · `loadSkillTurnPrompt` · `splitSkillTurnSections` · `SLUG_RE` (kernel's own object, re-exported — AT-89) |
@@ -32,10 +31,10 @@ rather than importing what they need.
 | scope and hooks | `takeScopeSnapshot` · `scopeViolations` · `sdkHooksForAgent` |
 | AGENTS.md and HTTP | `composeAgentsMd` · `agentsRoutes` |
 
-### Types (14)
+### Types (12)
 
-`BandGuardId` · `BandAgentDeps` · `StreamQueryFn` · `ModelTier` ·
-`AgentsRouteDeps` · `AgentUsageIndex` · `AgentUsageKind` · `AgentInvocation` ·
+`BandGuardId` · `StreamQueryFn` · `ModelTier` ·
+`AgentUsageIndex` · `AgentUsageKind` · `AgentInvocation` ·
 `QueryFn` · `ClaudeAgentOptions` · `ToolUseLiveDetail` · `GateRunInfo` ·
 `PhaseAgentSpec` · `SdkHooksOption`
 
@@ -68,9 +67,7 @@ separate, unstarted effort.
 
 ### The one test-only subpath
 
-`@forge/agents/testing` exports `packages/agents/studio/materials.ts`'s vocabulary
-(`MATERIAL_KINDS`, `MAX_MATERIALS_COUNT`, `MAX_MATERIAL_BYTES`,
-`MAX_MATERIALS_TOTAL_BYTES`), `DEFAULT_IDLE_DEADLINE_MS`, `registeredSdkIds`,
+`@forge/agents/testing` exports `DEFAULT_IDLE_DEADLINE_MS`
 and `DispatchAgentRunOpts`/`DispatchAgentRunResult` — each has no production
 consumer outside this package, only test files reach for them, so they stay
 off the main door (bead `forge-8vfn.5.31`).
@@ -147,16 +144,13 @@ outside this package because `AgentRunStateDeps` is bound at `apps/forge`.
 `run-agent.ts` is the spawn primitive; `agent-dispatch.ts` is the one-shot
 dispatch verb's package-side half (`dispatchAgentRun` — resolve, assemble the
 prompt, run it). Its CLI wrapper `agent-dispatch-cmd.ts` (`cmdAgentDispatch`)
-and the interactive turn verb `agent-run.ts` (`cmdAgent`/`cmdAgentRun`/
-`AGENT_RUNNERS`) live in `apps/forge/`: both compose this package with
+and the interactive turn verb `agent-run.ts` (`cmdAgent`/`cmdAgentRun`)
+live in `apps/forge/`: both compose this package with
 `@forge/sessions` and `@forge/flows`, which is the assembly's job, not this
-one-door package's. `agent-dispatch.ts` no longer fires `on: agent-complete`
-triggers itself — `cmdAgentDispatch` does that immediately after
-`dispatchAgentRun` returns, since firing them needs `@forge/flows` (rank 6),
-above this package's rank. `band-agent-run.ts` runs the two banded successors
-through their real flow pipelines, injected. `ralph/` is the multi-iteration
+one-door package's. A band-guard agent runs only through the flow that
+carries its band. `ralph/` is the multi-iteration
 loop. `studio/` is the Agent kind — loader, derivation, usage index, hook
-dispatch. `_adapters/` is the SDK registry. `routes.ts` plus
+dispatch. `routes.ts` plus
 `bridge-agents-*.ts` are the HTTP surface, assembled at `apps/forge/routes.ts`.
 Design notes: `design.md`.
 

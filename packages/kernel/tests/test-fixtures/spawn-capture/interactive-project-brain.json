@@ -20,8 +20,7 @@
       "allowedTools": [
         "Read",
         "Grep",
-        "Glob",
-        "Write"
+        "Glob"
       ],
       "canUseTool": "<canUseTool>"
     }
@@ -32,10 +31,7 @@
       "<TMP>/_logs/_sessions/testproj/_project-brain/2026-01-01T00-00-00/themes/profile.md",
       "<TMP>/_logs/_sessions/testproj/_project-brain/2026-01-01T00-00-00/themes/structure.md"
     ],
-    "themes": [
-      "profile.md",
-      "structure.md"
-    ]
+    "artifacts": {}
   },
   "statusAfter": {
     "session_id": "2026-01-01T00-00-00",

@@ -35,8 +35,8 @@ import { reqString, optString, optBool, stringArray, oneOf, loadYaml } from '@fo
 import type { Finding } from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
-// F1 — the closed lifecycle-event registry (mirrors flow-trigger.ts's
-// TRIGGER_KINDS pattern: a fixed, exhaustive vocabulary checked at load time).
+// F1 — the closed lifecycle-event registry: a fixed, exhaustive vocabulary
+// checked at load time.
 // ---------------------------------------------------------------------------
 
 export const HOOK_LIFECYCLE_EVENTS = [
@@ -128,7 +128,7 @@ export function parseHookMatcher(raw: string | undefined): HookMatcherParse {
 /**
  * The trigger-coherence rule, as a pure predicate so it has ONE implementation
  * and five callers (`lintHookDefinitions` below, the hook create and update
- * bridge routes, the authoring-session finalize route, and the community
+ * bridge routes, the authoring finalize sequence, and the community
  * install route). Returns an operator-facing message, or `undefined` when the
  * trigger is coherent.
  *

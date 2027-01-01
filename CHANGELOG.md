@@ -149,6 +149,32 @@ review of what GitWeave does, and an improve-and-simplify runway.
   closed with a named reason; the flake register emptied.
 - The 320-px filmstrip composite as a checkpoint's evidence: the native still is kept, the grid is a thumbnail
   (nk1y.30).
+- CLI verbs with a second door or no caller: `forge init` (`forge studio` scaffolds on launch), `forge create`,
+  `forge project migrate`, `forge community` and the per-kind verbs `forge architect`, `forge demo-builder` and
+  `forge project-brain` (every agent starts as `forge agent run <id>`); `npm run verify:cycle`.
+- Every trigger kind but `merged`: cron, webhooks (`POST /api/hooks/:id`), `flow-complete` and `agent-complete`,
+  the flow-run request queue, the builder's trigger editor and the agent page's standing-trigger list with its
+  read (`GET /api/triggers`), with the `croner` and `@octokit/webhooks-methods` dependencies.
+- The runtime adapter registry, the gemini and aider adapters and the `runtime.sdk` field: agents run on the
+  Claude Agent SDK ([D-01](./DECISIONS.md)).
+- Definition keys that changed nothing at run time: an agent's `brainAccess` (the project manager's brain-read
+  check is now unconditional), `materials` and the attach-files run option, `executor` and the inert iteration
+  and gate fields; a flow's `budgets.wedgeKillMs` and a node's `resumable`; a session kind's `legacyRoutes` and
+  the structured turn style; `project.json`'s `repo`, `buildProcess`, `logging`, `metrics` and `sweep`.
+- Knowledge maintenance doors: the Consolidate button, the operator-started cleanup, guidance pinning, the
+  Ingest Activity tab, the starter packs and the retention tag. The drain and the index refresh stay.
+- Studio surfaces with a second door or no press: the gate bar beside the verdict page, the activity drawer and
+  the event tail, the project page's Start work bar, the roadmap canvas (now an ordered list), the project
+  showcase page, the redirects for retired URLs and the search boxes on the Flows, Hooks, Templates and
+  Connections indexes.
+- Bridge routes nothing in the repository called, among them `GET /api/graph`, `GET /api/liveness`,
+  `POST /api/runs` and `POST /api/initiatives`.
+- Desktop and webhook notifications (`notify` in `forge.config.json`), and the per-cycle `report.md`,
+  `recap.md` and `brain-lint.md`.
+- Six skills no spawn path loaded (`cruft-sweep`, `pre-impl-interview`, `handoff`, `demo`, `changelog-semver`,
+  `doc-updater`), and `brain-maintenance` with the cleanup it drafted.
+- Harness weight: the lane scripts of the tiered-orchestration skill, the verify-cycle family, the story
+  alignment gate and the story gallery. `demos/` is local output and no longer tracked (317 files).
 
 ## [0.9.0] - 2026-08-28
 
@@ -285,7 +311,7 @@ alongside it (0.7.0 was tagged without its own section).
   judgment-tier checks — `duplicate-theme` and `dangling-edge` (which found 2
   real dangling edges in forge's own brain) — and a `kb-cleanup` interactive
   session kind ships as pure turnSpec data on the ADR-043 primitive (no new
-  orchestrator runner), with `skills/brain-maintenance/SKILL.md` structurally
+  orchestrator runner), with its brain-maintenance skill structurally
   excluded from brain-ingest and a cleanup-plan approval flow driven by the
   kb-maintain journey.
 - **List-level KB health (UI honesty pass).** The `GET /api/studio/kbs`
@@ -414,7 +440,7 @@ user-visible capabilities (Added) → minor.
 
 - **Harness isolation (real-money hazard)** — `ui:journey` now refuses to seed
   while a forge daemon is alive or stray queue manifests exist
-  (`scripts/lib/journey-daemon-guard.mjs`), strips the grounding project's
+  (its daemon guard), strips the grounding project's
   `releaseProcess` for the run so the bridge's verdict-approve cannot start a
   real release-finalizer, sandboxes the seeded review worktree as a no-remote
   git repo, and restores/sweeps all seeded state (including corpus archives an
@@ -597,7 +623,7 @@ surface**. (Reconciles the stray 0.1.1 self-release back into a clean lockstep b
 
 - **Spine as the runtime.** The `forge-architect → [plan gate] → forge-develop →
   [verdict gate] → merge → forge-reflect` spine now runs end-to-end on real cycles
-  (proven on the gitpulse verify ground). `scripts/verify-cycle.mjs` drives the spine
+  (proven on the gitpulse verify ground). `scripts/verify-cycle.mjs` (historical: since deleted) drives the spine
   via the bridge API as three gated runs threading one cycle_id (DEC-2), and now WAITS
   for `reflector.end` so reflect-writes-central-brain is asserted.
 - **Per-flow spine observability (Model B).** Each flow's monitor renders its OWN slice;
@@ -711,7 +737,7 @@ real data-table dispatch and a second, gated implementation behind it).
   (`available: false` until provisioned):
   - **Gemini** `RuntimeAdapter` — `loops/_adapters/gemini` (needs `@google/genai` + `GEMINI_API_KEY`).
   - **Aider** dev-loop `RuntimeAdapter` — `loops/_adapters/aider` (needs the Aider CLI + a model key).
-  - Adapters are wired in `loops/_adapters/registry.ts` and surfaced in `studio/catalog.yaml`.
+  - Adapters are wired in the adapter registry and surfaced in `studio/catalog.yaml`.
 
 #### M7 — Studio consolidation (Forge Studio is the one product)
 

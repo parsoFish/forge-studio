@@ -43,12 +43,10 @@ platform bakes execution machinery only: executors, gates, budgets, guards.
   loop). The two strategies are two code paths chosen by a declared field, never
   by which agent it happens to be.
 - **Budgets are declared numbers.** `budgets.maxTurns`, `maxBudgetUsd`,
-  `maxBudgetUsdShare`, `wedgeKillMs` resolve generically. A cost cap is never a
+  `maxBudgetUsdShare` resolve generically. A cost cap is never a
   constant hand-coded per agent.
 - **Capabilities are composed, not restated.** Shared capabilities are skills the
   agent invokes; a capability lives in one skill, not once per agent.
-- **The runtime is swappable.** Spawns go through the pinned SDK query or the
-  runtime-adapter registry, and every adapter passes the conformance suite.
 - **Every spawn site honours bound hooks.** A file that can spawn an agent wires
   hook dispatch or carries a named exemption; a hook bound to an agent is never
   shown as carried while it cannot fire.
@@ -65,7 +63,6 @@ platform bakes execution machinery only: executors, gates, budgets, guards.
 - A spawn that emits no structured event to the JSONL event log.
 
 **enforced by:** `packages/agents/tests/contract/pinned-sdk-query.enforce.test.ts` ·
-`packages/agents/tests/contract/conformance.test.ts` ·
 `packages/agents/tests/contract/hook-dispatch-coverage.test.ts` ·
 `packages/agents/tests/contract/skill-md-fidelity.test.ts` ·
 `packages/stations/tests/contract/band-def-generalisation.test.ts`; prompt intent
@@ -92,9 +89,7 @@ interprets it.
   state, manifest, `events.jsonl` and the artifacts directory. Read-only; there
   is no second write path for run state.
 - **Budgets and safety live in the runner.** Flow `costCeilingUsd` warns at 70%
-  and stops at a clean node boundary at 100%, never mid-write. Per-node
-  `wedgeKillMs` kills through a concurrent timer, emits `phase.wedge-killed`, and
-  classifies the node resumable.
+  and stops at a clean node boundary at 100%, never mid-write.
 - **Gates are server-verified.** Approval and send-back arrive through the gate
   endpoint. **No auto-approve code path exists**.
 - **Definitions are immutable while running.** A flow with in-flight runs is
@@ -108,7 +103,6 @@ interprets it.
 - A hardcoded station sequence beside the flow engine. No parallel old and new
   implementations survive a cutover.
 - A gate that reports no checks counting as a pass. Never merge on absence of red.
-- Resuming a node not flagged `resumable`.
 
 **enforced by:** `packages/flows/tests/integration/claim-validator.test.ts` ·
 `packages/flows/tests/unit/cost-ceiling-binds.test.ts` ·
@@ -216,13 +210,13 @@ runner**.
   title, stages, artifact kind, and a `turnSpec` phase table. `runInteractiveTurn`
   reads `status.phase`, looks up the phase row, runs the declared step, and
   advances to `next`. There is no per-kind runner.
-- **Closed vocabularies with total lookups.** `style`, `step`, finalizer id and
-  schema id each resolve against a deep-frozen vocabulary; an unknown value is
+- **Closed vocabularies with total lookups.** `style`, `step` and finalizer id
+  each resolve against a deep-frozen vocabulary; an unknown value is
   rejected naming the offending value **and** the allowed set.
 - **Loading is structural; validation is semantic.** `loadSessionKinds` parses
   and validates nothing semantic; all semantic enforcement lives in
   `validateSessionKinds`.
-- **Affordances are derived, never authored.** A structured interview phase
+- **Affordances are derived, never authored.** An interview phase
   yields a question form; an `awaiting-*` phase yields a verdict affordance; a
   staging `writes:` yields a staged-file review. One authored field; the surface
   falls out of it.
@@ -241,7 +235,6 @@ runner**.
 
 **enforced by:** `packages/sessions/tests/contract/session-kinds-vocab.test.ts` ·
 `packages/sessions/tests/contract/session-kinds-affordances.test.ts` ·
-`packages/sessions/tests/contract/session-kinds-containment.test.ts` ·
 `packages/sessions/tests/regression/session-kinds-kinddir-kernel-predicate.test.ts` ·
 `packages/sessions/tests/regression/interactive-session-cancel-sticky.test.ts`.
 

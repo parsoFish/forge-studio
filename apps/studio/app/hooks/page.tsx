@@ -5,9 +5,8 @@ import Link from 'next/link';
 import { StudioPage } from '@/components/StudioPage';
 import { HookLibraryResults } from '@/components/studio/HookLibraryResults';
 import { fetchHookLibrary, type HookLibraryEntry } from '@/lib/hook-client';
-import { filterHooks, needsReviewCountOf, communityHooksToUnion } from '@/lib/hook-library-view';
+import { needsReviewCountOf, communityHooksToUnion } from '@/lib/hook-library-view';
 import { fetchCommunityIndex, type CommunityItem } from '@/lib/community-client';
-import { filterCommunityItems } from '@/lib/community-view';
 
 // ---------------------------------------------------------------------------
 // Hooks library — /hooks (R3-03-F4). The local file-package list, plus —
@@ -25,7 +24,6 @@ export default function HookLibraryPage() {
   const [entries, setEntries] = useState<HookLibraryEntry[]>([]);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
   // W7-B3 (library-11) — community hook items, separate fetch + failure mode.
   const [communityItems, setCommunityItems] = useState<CommunityItem[]>([]);
 
@@ -55,35 +53,18 @@ export default function HookLibraryPage() {
     return () => { cancelled = true; };
   }, []);
 
-  const filtered = filterHooks(entries, query);
   const needsReviewCount = needsReviewCountOf(entries);
-  // W8-B4 (library-38, S2 regression): the community union MUST be filtered
-  // by the SAME query as the local list — the pre-fix code derived
-  // `communityHooks` with no query applied at all, so a query matching only
-  // a community hook rendered "No hooks match your search." directly ABOVE
-  // the matching card (the empty state was gated on the local `filtered`
-  // count alone). `filterCommunityItems` is the SAME query-match function
-  // the real /community browser already uses (community-view.ts) — reused,
-  // not re-derived.
-  const communityHooksAll = communityHooksToUnion(communityItems, new Set(entries.map((e) => e.id)));
-  const communityHooks = filterCommunityItems(communityHooksAll, query);
+  const communityHooks = communityHooksToUnion(communityItems, new Set(entries.map((e) => e.id)));
 
   return (
     <StudioPage
       dataPage="hook-library"
       ready={status !== 'loading'}
       data={{
-        // W8-B4 (library-38 count half — kept SURGICALLY SEPARATE from the
-        // search/empty-state fix below; see hook-library-view.ts's own
-        // header and this WI's report for why): data-hook-count now counts
-        // BOTH lists, mirroring /skills' data-skill-count (grouped.total —
-        // every entry in its fetched+filtered list, never just a subset).
-        // This is a load-bearing data-* contract
-        // (docs/forge-ui-dom-and-harness.md) driven by
-        // scripts/journeys/hooks.mjs — if this one line is ever reverted on
-        // its own, revert it to `filtered.length` and nothing else in this
-        // file needs to change.
-        'data-hook-count': filtered.length + communityHooks.length,
+        // W8-B4 (library-38): data-hook-count counts BOTH lists, mirroring
+        // /skills' data-skill-count (grouped.total) — a load-bearing data-*
+        // contract.
+        'data-hook-count': entries.length + communityHooks.length,
         'data-needs-review-count': needsReviewCount,
       }}
       title="Hooks"
@@ -106,21 +87,7 @@ export default function HookLibraryPage() {
       }
     >
 
-        <input
-          type="text"
-          data-field="hook-search"
-          aria-label="Search hooks"
-          placeholder="Search hooks by name or description…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          style={{
- width: '100%', maxWidth: 420, marginBottom: 24, background: 'var(--bg-2)',
-            border: '1px solid var(--line)', borderRadius: 'var(--radius-sm, 6px)', color: 'var(--text)',
-            fontSize: 13, padding: '8px 11px', boxSizing: 'border-box',
-          }}
-        />
-
-        <HookLibraryResults status={status} error={error} query={query} filtered={filtered} communityHooks={communityHooks} />
+        <HookLibraryResults status={status} error={error} entries={entries} communityHooks={communityHooks} />
     </StudioPage>
   );
 }

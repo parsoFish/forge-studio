@@ -51,10 +51,8 @@ name: ${slug}
 description: Agent ${slug}.
 phase: ${phase}
 purpose: history-rows fixture.
-brainAccess: none
 interactivity: Fully autonomous.
 runtime:
-  sdk: claude
   strategy: fixed
 composition:
   skills: []

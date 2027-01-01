@@ -13,7 +13,7 @@
  * the authoritative source, correct under a `--bridge-port` override) only
  * if that first real bridge call fails outright. This still avoids the
  * build-time embedding fragility of `next.config` `env` blocks across
- * `forge watch` restarts — the DEFAULT inlined by the root layout is a
+ * `forge studio` restarts — the DEFAULT inlined by the root layout is a
  * plain literal, never an observed env value that could go stale.
  *
  * One subscribe() opens a single WebSocket; the page is expected to
@@ -79,10 +79,7 @@ export type BridgeMessage =
   | { type: 'instructions-list-changed' }
   | { type: 'demo-list-changed' };
 
-// `daemon-stalled` (Feature #8): the bridge is reachable but the scheduler
-// daemon's heartbeats have gone stale past a generous threshold — the daemon
-// process is wedged / dead. Distinct from `reconnecting` (bridge unreachable).
-export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'no-bridge' | 'daemon-stalled';
+export type ConnectionState = 'connecting' | 'open' | 'reconnecting' | 'no-bridge';
 
 // ---- runtime bridge URL --------------------------------------------------
 
@@ -434,7 +431,7 @@ export function subscribe(handlers: SubscribeHandlers): Subscription {
   // Review fix #2: consecutive `onclose` events with no intervening `onopen`
   // — a WS that keeps failing to (re)connect. After N of these, the bridge
   // may have restarted on a DIFFERENT port (e.g. a `--bridge-port` override
-  // across a `forge watch` restart); without this, `cachedBridgeUrl` stayed
+  // across a `forge studio` restart); without this, `cachedBridgeUrl` stayed
   // pinned to the dead port forever and every reconnect attempt kept
   // retrying it. Reset to 0 on any successful `onopen`.
   let consecutiveCloseFailures = 0;

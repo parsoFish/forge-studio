@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { postSessionAffordance, type SessionAffordance, type SessionArtifactPayload } from '@/lib/session-client';
 import type { SessionLifecycle } from '@/lib/session-lifecycle-client';
 import type { EventLogEntry } from '@/lib/bridge-client';
-import { ActivityLog } from '@/components/studio/ActivityLog';
+import { LiveLog } from '@/components/studio/LiveLog';
+import { activityEvents, deriveLogLine } from '@/lib/run-log-line';
 import { ProvenanceStrip } from '@/components/studio/session/ProvenanceStrip';
 import { SessionQuestionFormAffordance } from '@/components/studio/session/SessionQuestionFormAffordance';
 import { SessionVerdictAffordance } from '@/components/studio/session/SessionVerdictAffordance';
@@ -34,7 +35,7 @@ import { type AuthoringPackageKind, isAuthoringPackageKind } from '@/lib/authori
 //
 // **File-size split (bead forge-8vfn.8.3.4).** This file used to render
 // every affordance kind inline; it now owns ONLY the orchestration (which
-// affordances are renderable, the zero-affordance state, the drawer, the
+// affordances are renderable, the zero-affordance state, the live log, the
 // finalized-object link, the per-affordance-id busy/error bookkeeping and
 // the ONE generic `submit`) and delegates the two renderable kinds' actual
 // markup to their own components:
@@ -42,7 +43,7 @@ import { type AuthoringPackageKind, isAuthoringPackageKind } from '@/lib/authori
 //     briefing/answer box, and the per-question `ArchitectQuestionForm`
 //     path for a real interview round).
 //   - `verdict` → `SessionVerdictAffordance.tsx` (approve/reject/revise, the
-//     generation picker, the authoring package-id field). See that file's
+//     authoring package-id field). See that file's
 //     own header for the render contract each kind pins.
 // `staged-review` / `next-turn` stay HIDDEN entirely (W6-B9 reviewer fix;
 // previously rendered disabled with a "not yet wired" label). B4 returns 501
@@ -58,7 +59,7 @@ import { type AuthoringPackageKind, isAuthoringPackageKind } from '@/lib/authori
 // the operator VERBATIM via `data-affordance-error`, never swallowed and
 // never replaced by a generic "failed" string.
 //
-// The shared `ActivityLog` bottom drawer (W6-B7) renders in exactly ONE
+// The live `LiveLog` renders in exactly ONE
 // place: the ZERO-RENDERABLE-affordances early return, gated on `!terminal`
 // (W6-B8) — `terminal` (session-client.ts, mirroring the server's own
 // `isTerminalPhase`) is a session-level fact, not derived from
@@ -101,7 +102,6 @@ export function SessionInteractivePanel({
   onPackageFinalized,
   finalized = null,
   selectedGeneration = null,
-  onSelectGeneration = () => {},
 }: {
   /** The session-kind id (e.g. 'demo', 'onboarding') — the POST route's own
    *  `:kind` segment. */
@@ -118,12 +118,12 @@ export function SessionInteractivePanel({
    *  was recorded. Never editable from this panel (SPEC §5: the tier is
    *  chosen once, at kickoff). */
   modelTier?: string | null;
-  /** This session's live event stream, handed straight to the shared
-   *  `ActivityLog` drawer — REQUIRED (W6-B8; the real page always has one,
+  /** This session's live event stream, the live log's
+   *  source — REQUIRED (W6-B8; the real page always has one,
    *  even if empty before the first event lands). */
   events: EventLogEntry[];
   /** W6-B8 — session-client.ts's `terminal` (mirrors the server's own
-   *  `isTerminalPhase`), the ONE gate for the ActivityLog drawer (`drawer`
+   *  `isTerminalPhase`), the ONE gate for the live log (`liveLog`
    *  below, rendered only in the zero-renderable-affordances early return):
    *  it renders only while `!terminal` — a settled session has nothing left
    *  to watch work, onboarding's `running` phase legitimately has zero
@@ -132,9 +132,8 @@ export function SessionInteractivePanel({
   /** W8-F6 (bead forge-6gv.27) — session-client.ts's `legacy`: this session's
    *  working dir is gone and its central event log is the ONLY surviving
    *  record of it. Such a session is ALWAYS `terminal: true`, so the
-   *  `!terminal` drawer gate would hide the one thing there is left to show.
-   *  `legacy` therefore re-opens the drawer — with `phaseActive` false,
-   *  because nothing is running: the log is history, not a live feed. */
+   *  `!terminal` gate would hide the one thing there is left to show.
+   *  `legacy` therefore shows the log: history, not a live feed. */
   legacy?: boolean;
   /** W7-A2 — the shell payload's server-derived lifecycle
    *  (session-lifecycle-client.ts). Read ONLY to pick the zero-affordance
@@ -153,16 +152,11 @@ export function SessionInteractivePanel({
    *  the object this session produced. Rendered as a PERMANENT link in the
    *  terminal state. */
   finalized?: { kind: string; id: string; exists: boolean } | null;
-  /** bead forge-8vfn.8.3.4 — the ONE generation selection, lifted to the
-   *  session page and shared verbatim with `GenerationGallery`
-   *  (`SessionArtifactPane`'s own `selectedGeneration` prop) so the two
-   *  controls can never disagree about which generation an approve locks.
-   *  Optional, defaulting to "nothing picked" / a no-op setter, so a DOM-pin
-   *  test that predates this (or any kind whose artifact is never a
-   *  generation-gallery) needs no update — the real page always passes the
-   *  live pair. */
+  /** bead forge-8vfn.8.3.4 — the ONE generation selection, held by the
+   *  session page, set by `GenerationGallery` and only read here, so what the
+   *  gallery shows selected is what an approve locks. Optional, defaulting to
+   *  "nothing picked": most kinds' artifacts are never a generation-gallery. */
   selectedGeneration?: GenerationSelection;
-  onSelectGeneration?: (next: GenerationSelection) => void;
 }): JSX.Element {
   const [answerText, setAnswerText] = useState('');
   const [packageId, setPackageId] = useState('');
@@ -206,8 +200,8 @@ export function SessionInteractivePanel({
     onChanged?.();
   }
 
-  const drawer = (!terminal || legacy) && (
-    <ActivityLog label={`${kind} activity`} events={events} phaseLabel={phase} phaseActive={!legacy} />
+  const liveLog = (!terminal || legacy) && (
+    <LiveLog label={`${kind} activity`} lines={activityEvents(events).map(deriveLogLine)} />
   );
 
   // W6-B9 reviewer fix — filtered to what this panel can actually RENDER;
@@ -239,7 +233,7 @@ export function SessionInteractivePanel({
           {copy}
         </div>
         <FinalizedLink finalized={finalized} />
-        {drawer}
+        {liveLog}
       </div>
     );
   }
@@ -278,7 +272,6 @@ export function SessionInteractivePanel({
               artifact={artifact}
               sessionId={sessionId}
               selectedGeneration={selectedGeneration}
-              onSelectGeneration={onSelectGeneration}
               packageId={packageId}
               setPackageId={setPackageId}
               notesText={notesText}
@@ -306,12 +299,9 @@ export function SessionInteractivePanel({
           </div>
         );
       })}
-      {/* No `{drawer}` here (this branch: renderableAffordances.length > 0) —
-          W6-B9's isRenderableAffordance filter (above) makes W6-B10's
-          separate `showActivityLog` flag redundant: a phase whose ENTIRE
-          derived affordances[] is non-renderable never reaches this branch
-          at all — renderableAffordances is empty, so execution takes the
-          EARLY RETURN above instead, where `{drawer}` already renders it. */}
+      {/* No `{liveLog}` here (this branch: renderableAffordances.length > 0):
+          a phase whose ENTIRE derived affordances[] is non-renderable takes
+          the EARLY RETURN above, where `{liveLog}` already renders it. */}
     </div>
   );
 }
@@ -334,8 +324,7 @@ function FinalizedLink({ finalized }: { finalized: { kind: string; id: string; e
     : finalized.kind === 'community-registry' ? '/community'
     // W7-C2 T1 review (P0-4) — the three kinds whose producers previously
     // wrote no pointer at all. Each names the object's own home page.
-    : finalized.kind === 'agents-md' ? `/projects/${encodeURIComponent(finalized.id)}`
-    : finalized.kind === 'demo' ? `/projects/${encodeURIComponent(finalized.id)}/showcase`
+    : finalized.kind === 'agents-md' || finalized.kind === 'demo' ? `/projects/${encodeURIComponent(finalized.id)}`
     : finalized.kind === 'kb' ? '/knowledge'
     : null;
   const label =

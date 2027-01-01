@@ -5,11 +5,10 @@
  * network. The agents pillar was the only library pillar without an
  * extracted pure view module before this initiative.
  *
- * AMBIGUITY (see final report): T2's spec names `toggleMaterial`,
- * `applyInstructionsDraft`, and `catalogAddTarget` explicitly. It does NOT
- * name a function for the click-to-add idempotency check (AT59) or the
- * YAML-preview line builder (AT60), nor the draft-flag-clearing half of
- * AT57. This file adds `addChip`, `buildYamlPreviewLines`,
+ * AMBIGUITY (see final report): T2's spec names
+ * `applyInstructionsDraft` and `catalogAddTarget` explicitly. It does NOT
+ * name a function for the click-to-add idempotency check (AT59), nor
+ * the draft-flag-clearing half of AT57. This file adds `addChip`,
  * `clearInstructionsDraftFlag`, and `editInstructionsText` as reasonable,
  * minimal complements — the implementer may reasonably choose different
  * names, in which case these specific tests (clearly grouped below) are the
@@ -18,45 +17,12 @@
 import { test, expect } from 'vitest';
 
 import {
-  toggleMaterial,
   applyInstructionsDraft,
   clearInstructionsDraftFlag,
   editInstructionsText,
   catalogAddTarget,
   addChip,
-  buildYamlPreviewLines,
 } from '../../lib/agent-builder-view';
-
-// ---------------------------------------------------------------------------
-// toggleMaterial(list, kind) — MATERIAL_KINDS-ordered toggle
-// ---------------------------------------------------------------------------
-
-test('toggleMaterial: adds a kind not yet present', () => {
-  expect(toggleMaterial([], 'images')).toEqual(['images']);
-});
-
-test('toggleMaterial: removes a kind already present', () => {
-  expect(toggleMaterial(['images', 'audio'], 'images')).toEqual(['audio']);
-});
-
-test('toggleMaterial: the result is always ordered by MATERIAL_KINDS canonical order, not click order', () => {
-  // Click order: audio, then images, then documents.
-  const afterAudio = toggleMaterial([], 'audio');
-  const afterImages = toggleMaterial(afterAudio, 'images');
-  const afterDocuments = toggleMaterial(afterImages, 'documents');
-  expect(afterDocuments).toEqual(['images', 'documents', 'audio']);
-});
-
-test('toggleMaterial: toggling a kind outside the vocabulary is a no-op, never an append (fail closed)', () => {
-  expect(toggleMaterial(['images'], 'holograms' as never)).toEqual(['images']);
-});
-
-test('toggleMaterial: does not mutate its input array', () => {
-  const input = ['images'];
-  const result = toggleMaterial(input, 'audio');
-  expect(input).toEqual(['images']);
-  expect(result).not.toBe(input);
-});
 
 // ---------------------------------------------------------------------------
 // applyInstructionsDraft(state, draft) / clearInstructionsDraftFlag /
@@ -137,27 +103,4 @@ test('addChip: does not mutate its input array', () => {
   const result = addChip(input, 'b');
   expect(input).toEqual(['a']);
   expect(result).not.toBe(input);
-});
-
-// ---------------------------------------------------------------------------
-// buildYamlPreviewLines — hooks + materials rows, declared-empty visibility
-// ---------------------------------------------------------------------------
-
-test('the YAML preview includes a hooks row and a materials row', () => {
-  const lines = buildYamlPreviewLines({
-    composition: { skills: [], tools: [], mcps: [], guards: [], hooks: ['pre-commit-lint'] },
-    materials: ['images'],
-  });
-  expect(lines.some((l) => l.startsWith('hooks:'))).toBe(true);
-  expect(lines.some((l) => l.startsWith('materials:'))).toBe(true);
-});
-
-test('materials: [] renders an explicit empty list in the preview, not an omitted row (declared-empty must be VISIBLE)', () => {
-  const lines = buildYamlPreviewLines({
-    composition: { skills: [], tools: [], mcps: [], guards: [], hooks: [] },
-    materials: [],
-  });
-  const materialsLine = lines.find((l) => l.startsWith('materials:'));
-  expect(materialsLine).toBeDefined();
-  expect(materialsLine).toMatch(/\[\s*\]/);
 });

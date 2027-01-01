@@ -27,7 +27,7 @@
  * mutation applied to `findRun`, the resulting RED output, and the
  * byte-for-byte restore proof (the mutation is never committed).
  *
- * Harness pattern copied from `apps/forge/tests/integration/bridge-studio-triggers.test.ts`:
+ * Harness pattern:
  * `startBridge({ forgeRoot, port: 0 })` — port 0 is an OS-assigned ephemeral
  * port, never 4123/4124 (this test never touches the operator's fixed-port
  * Studio session). Seeds a tmp forge root with a `_queue/done/` manifest plus
@@ -47,7 +47,7 @@ import { tmpdir } from 'node:os';
 import { startBridge } from '../../ui-bridge.ts';
 
 // ---------------------------------------------------------------------------
-// Fixture helpers — mirrors bridge-studio-triggers.test.ts's manifest shape
+// Fixture helpers
 // ---------------------------------------------------------------------------
 
 const REAL_INIT_ID = 'INIT-flow-run-detail-real-1';

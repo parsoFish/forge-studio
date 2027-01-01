@@ -11,15 +11,12 @@
  *      surfaces the outcome on a new sibling `lint_status` field of
  *      `CycleResult` (per CONTRACTS.md C8 — NOT a new `reflection_status`
  *      enum value);
- *   2. tags the cycle archive (`brain/cycles/_raw/<id>.md`) with a
- *      `retention` tier + `cited_by` list so plan 01's cleanup pass has
- *      a load-bearing signal for which archives to keep vs. summarise;
- *   3. derives `user-questions.json` from the agent-written
+ *   2. derives `user-questions.json` from the agent-written
  *      `user-questions.md` so the in-UI /reflect screen can render the
  *      structured questions without the agent needing to write two files
  *      (REF-1 fix: the agent only ever wrote the .md; the .json is
  *      derived here post-exit);
- *   4. calls `regenerateBrainIndex` after theme writes so the brain index
+ *   3. calls `regenerateBrainIndex` after theme writes so the brain index
  *      stays current without a separate operator step.
  */
 
@@ -40,7 +37,6 @@ import {
   type ReflectorPhaseResult,
 } from '@forge/flows';
 import { runBrainLint, type RunBrainLintResult } from '@forge/knowledge';
-import { writeCycleRecap } from '../cycle-recap.ts';
 import { cyclesThemesDir, projectThemesDir } from '@forge/knowledge';
 import { runPostReflectionKbHealth } from '@forge/knowledge';
 import { acquireBrainWriteLease, BrainWriteLeaseContentionError } from '@forge/knowledge';
@@ -139,13 +135,12 @@ async function reflectFromStart(
   const forgeRoot = resolve(import.meta.dirname, '..', '..', '..');
   const cycleId = logger.cycleId;
   // Row 212 follow-up 3 (bead forge-8vfn.8.5.48): `cycleLogDir` is scratch
-  // (brain-gaps.jsonl, user-questions.md/json, retro.md, brain-lint.md,
-  // artifacts/, recap.md) beside the cycle's OWN event log, not the shared
+  // (brain-gaps.jsonl, user-questions.md/json, retro.md,
+  // artifacts/) beside the cycle's OWN event log, not the shared
   // `brain/` under the always-real `forgeRoot` above. `input.logsRoot` is
   // `CycleInput`'s documented override for exactly this (forge-8vfn.8.1.10),
   // honoured by sibling phases too; omitted ⇒ `<forgeRoot>/_logs` (the
-  // scheduler never sets it). `writeCycleRecap` below gets `logsRoot` as well,
-  // since `cycle-recap.ts` derives the same `_logs/<cycleId>/*` paths itself.
+  // scheduler never sets it).
   const logsRoot = input.logsRoot ?? resolve(forgeRoot, '_logs');
   const cycleLogDir = resolve(logsRoot, cycleId);
 
@@ -168,7 +163,7 @@ async function reflectFromStart(
     projectName = manifest.project;
     // G6: carry the cohort tag onto reflector.end so a reflection-cohort
     // reader (autonomous vs hand-directed) can split retros the same way
-    // `forge metrics` splits cycles.
+    // the cycle metrics split cycles.
     origin = manifest.origin;
     disposable = manifest.disposable ?? false;
   } catch (err) {
@@ -299,7 +294,7 @@ async function reflectFromStart(
   try {
     brainWrites = await runReflectorBrainWrites({
       input, logger, deps, startEventId: start.event_id, forgeRoot, cycleId,
-      projectName, systemPrompt, prompt, cycleArchivePath, themesDir, startedAtMs,
+      projectName, systemPrompt, prompt, startedAtMs,
       agentDef: def,
     });
   } finally {
@@ -314,7 +309,7 @@ async function reflectFromStart(
     }
     return { reflection_status: 'failed', lint_status: 'skipped' };
   }
-  const { costUsd, durationMs, resultSubtype, retention, toolUseSummary } = brainWrites;
+  const { costUsd, durationMs, resultSubtype, toolUseSummary } = brainWrites;
   if (foldBefore) emitFoldOutcome(logger, { initiativeId: input.initiativeId, parentEventId: start.event_id, skill: def.slug, feedbackPath }, foldBefore);
 
   // S6A — brain-lint trigger. Run AFTER themes + archive are written (and after
@@ -324,7 +319,6 @@ async function reflectFromStart(
   const lintStatus = runPostReflectionLint({
     forgeRoot,
     cycleId,
-    cycleLogDir,
     logger,
     initiativeId: input.initiativeId,
     parentEventId: start.event_id,
@@ -357,50 +351,15 @@ async function reflectFromStart(
   // REF-4: the brain index is regenerated as the KB-health `ingest` builtin
   // above (R4-09-F5), which emits reflector.brain-index-regenerated.
 
-  // S6B — write `_logs/<cycle-id>/recap.md`. Orchestrator-side, NOT agent.
-  // Always written on a successful reflector close (additive — does NOT
-  // gate reflection_status; per CONTRACTS.md C15a the PR-comment surface
-  // belongs to plan 04).
   const freshThemes = listFreshThemes(themesDir, startedAtMs);
-  const themesWritten = freshThemes.map((t) => t.path);
   // M5-5: write structured reflection.json with KB-node targets so the
   // artifact viewer's /artifact?type=reflection path can render lesson → KB
   // badges. Best-effort — a failure here must NOT break the cycle close.
   writeReflectionDocBestEffort({
     cycleLogDir,
     retroPath: resolve(cycleLogDir, 'retro.md'),
-    freshThemeSlugs: freshThemes.map((t) => basename(t.path, '.md')),
+    freshThemeSlugs: freshThemes.map((path) => basename(path, '.md')),
   });
-  const recapResult = writeCycleRecap({
-    forgeRoot,
-    logsRoot,
-    cycleId,
-    initiativeId: input.initiativeId,
-    manifestPath,
-    projectName,
-    themesWritten,
-    cycleArchivePath,
-    lintStatus,
-    reflectorCostUsd: costUsd,
-    reflectorDurationMs: durationMs,
-  });
-  if (recapResult.written) {
-    logger.emit({
-      initiative_id: input.initiativeId,
-      parent_event_id: start.event_id,
-      phase: 'reflection',
-      skill: def.slug,
-      event_type: 'log',
-      input_refs: [logger.logFilePath],
-      output_refs: [recapResult.recapPath],
-      message: 'reflector.recap-emitted',
-      metadata: {
-        recap_path: recapResult.recapPath,
-        themes_count: themesWritten.length,
-        lint_status: lintStatus,
-      },
-    });
-  }
 
   logger.emit({
     initiative_id: input.initiativeId,
@@ -420,7 +379,6 @@ async function reflectFromStart(
       result_subtype: resultSubtype,
       tool_use: toolUseSummary,
       lint_status: lintStatus,
-      retention: retention.retention,
       questions: questionCount,
     },
   });
@@ -432,13 +390,11 @@ async function reflectFromStart(
  *
  * Per C8 + plan 06: `lint_status: 'flagged'` does NOT block
  * `reflection_status: 'closed'`. Errors are surfaced through the
- * `reflector.lint-flagged` event + `_logs/<id>/brain-lint.md` artefact so
- * the next cycle / operator can act on them.
+ * `reflector.lint-flagged` event; `forge brain lint` names each finding.
  */
 function runPostReflectionLint(opts: {
   forgeRoot: string;
   cycleId: string;
-  cycleLogDir: string;
   logger: EventLogger;
   initiativeId: string;
   parentEventId?: string;
@@ -446,7 +402,7 @@ function runPostReflectionLint(opts: {
   /** Seam F4: the executing node's own agent slug (`def.slug`). */
   skill: string;
 }): LintStatus {
-  const { forgeRoot, cycleId, cycleLogDir, logger, initiativeId, parentEventId, brainLint, skill } = opts;
+  const { forgeRoot, cycleId, logger, initiativeId, parentEventId, brainLint, skill } = opts;
   const lintImpl =
     brainLint ??
     ((o: { cwd: string; cycleId: string }) =>
@@ -488,9 +444,7 @@ function runPostReflectionLint(opts: {
   }
 
   if (result.exitCode === 0) {
-    // Clean — emit an invoked event + a stub report for operator-facing
-    // discoverability ("lint ran, nothing to report").
-    writeLintReport(cycleLogDir, result.findings, forgeRoot);
+    // Clean — the invoked event is the "lint ran, nothing to report" signal.
     logger.emit({
       initiative_id: initiativeId,
       parent_event_id: parentEventId,
@@ -498,7 +452,7 @@ function runPostReflectionLint(opts: {
       skill,
       event_type: 'log',
       input_refs: [],
-      output_refs: [resolve(cycleLogDir, 'brain-lint.md')],
+      output_refs: [],
       message: 'reflector.lint-invoked',
       metadata: { result: 'clean', findings_count: result.findings.length },
     });
@@ -506,7 +460,6 @@ function runPostReflectionLint(opts: {
   }
 
   // exitCode === 1 → errors present
-  writeLintReport(cycleLogDir, result.findings, forgeRoot);
   const errorFindings = result.findings.filter((f) => f.category === 'error').length;
   logger.emit({
     initiative_id: initiativeId,
@@ -515,56 +468,11 @@ function runPostReflectionLint(opts: {
     skill,
     event_type: 'log',
     input_refs: [],
-    output_refs: [resolve(cycleLogDir, 'brain-lint.md')],
+    output_refs: [],
     message: 'reflector.lint-flagged',
     metadata: { findings_count: errorFindings, total_findings: result.findings.length },
   });
   return 'flagged';
-}
-
-/**
- * Write a human-readable lint report to `_logs/<cycle-id>/brain-lint.md`.
- * Always writes a file — even a clean run gets `(no findings)` so the
- * presence of the file is a reliable "lint ran" signal in operator-facing
- * tooling (S6B recap, future notification path).
- */
-function writeLintReport(
-  cycleLogDir: string,
-  findings: RunBrainLintResult['findings'],
-  forgeRoot: string,
-): void {
-  try {
-    mkdirSync(cycleLogDir, { recursive: true });
-    const path = resolve(cycleLogDir, 'brain-lint.md');
-    if (findings.length === 0) {
-      writeFileSync(path, '# Brain-lint report\n\n(no findings)\n');
-      return;
-    }
-    const errors = findings.filter((f) => f.category === 'error');
-    const flags = findings.filter((f) => f.category === 'flag');
-    const fixes = findings.filter((f) => f.category === 'auto-fix');
-    const lines: string[] = ['# Brain-lint report', ''];
-    for (const [label, group] of [
-      ['Errors', errors],
-      ['Flags', flags],
-      ['Auto-fixes', fixes],
-    ] as const) {
-      if (group.length === 0) continue;
-      lines.push(`## ${label} (${group.length})`, '');
-      for (const f of group) {
-        const rel = f.file.startsWith(forgeRoot + '/') ? f.file.slice(forgeRoot.length + 1) : f.file;
-        lines.push(`- [${f.check ?? 'check'}] ${rel}: ${f.message}`);
-      }
-      lines.push('');
-    }
-    lines.push(
-      `Summary: ${errors.length} error(s), ${flags.length} flag(s), ${fixes.length} auto-fix(es).`,
-      '',
-    );
-    writeFileSync(path, lines.join('\n'));
-  } catch {
-    /* best-effort */
-  }
 }
 
 /**

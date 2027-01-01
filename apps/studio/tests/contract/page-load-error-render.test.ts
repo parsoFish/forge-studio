@@ -1,8 +1,7 @@
 /**
  * W7-FIX-A1 (A1-01 / A1-02) — the ONE shared page-level LOAD-ERROR state
  * (`components/PageLoadError.tsx`) every detail route renders when its own
- * read fails: /agents/<id>, /projects/<id>, /flows/<id>,
- * /projects/<id>/showcase.
+ * read fails: /agents/<id>, /projects/<id>, /flows/<id>.
  *
  * Why a THIRD shape beside `NotFound` and the inline `FetchErrorState`: a
  * detail page whose roster read failed knows NEITHER that the object exists

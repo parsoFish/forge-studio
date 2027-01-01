@@ -254,29 +254,12 @@ describe('deriveSessionArtifact — brain-structure (shared PackageFile shape)',
 });
 
 // ===========================================================================
-// deriveSessionArtifact — reserved kind (AT-34)
+// deriveSessionArtifact — unrecognised kind (AT-34)
 // ===========================================================================
 
-// AT-34 RETARGETED (R4-21, documented edit — T3): this AT used 'file-package'
-// as its RESERVED-row example — but file-package is THE row R4-21 flips
-// reserved→live (see this file's RED-2a/b/c, below), and per
-// session-kinds.test.ts's AT-2 it was already the LAST reserved row in the
-// whole vocabulary, so after this round SESSION_ARTIFACT_KINDS carries ZERO
-// reserved rows — there is no other genuinely-reserved kind left anywhere to
-// build a fresh fixture from. Retargeted (per the task brief's own
-// instruction) rather than deleted: the underlying claim this AT protects —
-// "an unrecognised artifact kind is never a stub, it throws naming itself" —
-// still has a live code path to pin (deriveSessionArtifact's `state ===
-// undefined` branch), so this AT now exercises THAT branch via a kind that
-// is not, and never was, a member of SESSION_ARTIFACT_KINDS at all — proving
-// the same "never a stub" contract without depending on a reserved row that
-// no longer exists. GREEN both before and after the R4-21 flip lands (an
-// entirely-unknown kind's behaviour is untouched by this round) — kept as
-// coverage, not a fresh RED pin; RED-2a/b/c (below) are this round's actual
-// RED pins for file-package itself.
 describe('deriveSessionArtifact — an unrecognised artifact kind is never a stub', () => {
   it('AT-34 (retargeted): a descriptor whose artifact.kind is not a member of SESSION_ARTIFACT_KINDS at all → throws, naming the unrecognised kind', () => {
-    const sessionDir = makeTmpDir('artifact-reserved-');
+    const sessionDir = makeTmpDir('artifact-unrecognised-');
     const descriptor = architectDescriptor({ artifact: { kind: 'no-such-artifact-kind-at-all-9911' as SessionKindDescriptor['artifact']['kind'], label: 'Unrecognised' } });
     assert.throws(
       () => deriveSessionArtifact({ parseManifest, descriptor, sessionDir }),
@@ -288,7 +271,7 @@ describe('deriveSessionArtifact — an unrecognised artifact kind is never a stu
 // ===========================================================================
 // R4-21 — deriveSessionArtifact — file-package (creation-agent authoring
 // session). RED-2a/b/c (T3 pins for the OOTB authoring agent / skill-hook
-// package producer): file-package flips reserved→live, backed by a real
+// package producer): file-package is backed by a real
 // derivation reading the session's own `staging/` subdirectory (R4-21 phase
 // 2, D2 rename — see writeStagingFile's own header note). Mirrors AT-33
 // (brain-structure)'s file-derivation shape and AT-36/37's symlink-escape

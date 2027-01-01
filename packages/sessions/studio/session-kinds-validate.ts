@@ -19,8 +19,8 @@
  * `validatePhaseTable` has no importer outside this module. `validateSessionKinds`
  * has three, and they now name this file directly rather than the parent.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { basename, join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import matter from 'gray-matter';
 
 import { isSafeSegment, type Finding, SLUG_RE } from '@forge/kernel';
@@ -29,9 +29,9 @@ import { listSkillMdDirs } from '@forge/agents';
 import { FINALIZERS } from '../interactive-finalizers.ts';
 
 import {
-  AWAITS_KINDS, BASH_FENCE_MODES, FINALIZER_IDS, SCHEMA_IDS, SESSION_ARTIFACT_KINDS,
+  AWAITS_KINDS, BASH_FENCE_MODES, FINALIZER_IDS, SESSION_ARTIFACT_KINDS,
   SESSION_STAGES, TURN_STEPS, TURN_STYLES, VERDICT_VALUES, awaitsKindState,
-  bashFenceModeState, loadSessionKinds, schemaIdState, sessionArtifactKindState,
+  bashFenceModeState, loadSessionKinds, sessionArtifactKindState,
   turnStepState, turnStyleState, verdictValueState,
 } from './session-kinds.ts';
 import type { FinalizerIdRow, SessionKindDescriptor, TurnSpecPhase } from './session-kinds.ts';
@@ -49,9 +49,9 @@ import type { FinalizerIdRow, SessionKindDescriptor, TurnSpecPhase } from './ses
  * (packages/sessions/interactive-runner.ts) resolves its `finalizer` id via
  * `resolveFinalizer`, which throws `InteractiveFinalizerError` at SPAWN TIME
  * for any id `FINALIZERS` does not carry. `FINALIZER_IDS` above is the
- * DESCRIPTIVE, SPEC §5 vocabulary (every finalizer the spec names, whether
- * or not it is wired to the primitive yet) — validating a `turnSpec` row
- * against that WIDER set would lint-approve `writeToRepoRoot`/
+ * DESCRIPTIVE vocabulary `panel.phases` rows draw from (it does not list
+ * `commitToCentralBrain`, which only a `turnSpec` row names) — validating a
+ * `turnSpec` row against that set would lint-approve `writeToRepoRoot`/
  * `recordLockedDemo`, both of which are real, but neither of which
  * `FINALIZERS` implements (demo/instructions never migrate onto `turnSpec`,
  * 2026-08-14 amendment §1) — a shared vocabulary must never lint-approve
@@ -64,7 +64,7 @@ const DISPATCHABLE_FINALIZER_IDS: readonly FinalizerIdRow[] = Object.freeze(FINA
 
 
 /** Renders a closed-vocabulary's allowed set for an error message — honest
- *  even when the set is empty (SCHEMA_IDS today), never silently omitted. */
+ *  even when the set is empty, never silently omitted. */
 function allowedIdsSummary(rows: readonly { readonly id: string }[]): string {
   return rows.length > 0 ? rows.map((r) => r.id).join('|') : '(none registered yet)';
 }
@@ -118,18 +118,15 @@ const CHECK_RETIRED_KIND_ID = 'session-kinds/retired-kind-id';
  * remove: retiring a kind twice must still be caught the second time.
  */
 const RETIRED_SESSION_KIND_IDS: ReadonlySet<string> = new Set([
-  'community-refresh', // W6-CR-3, retired W8-B5b (superseded by `forge community refresh`)
+  'community-refresh', // W6-CR-3, retired W8-B5b (superseded by the deterministic community refresh)
 ]);
 const CHECK_EMPTY_STAGES = 'session-kinds/empty-stages';
 const CHECK_UNKNOWN_STAGE = 'session-kinds/unknown-stage';
 const CHECK_DEFAULT_STAGE_NOT_IN_STAGES = 'session-kinds/default-stage-not-in-stages';
 const CHECK_UNKNOWN_ARTIFACT_KIND = 'session-kinds/unknown-artifact-kind';
-const CHECK_RESERVED_ARTIFACT_KIND = 'session-kinds/reserved-artifact-kind';
-const CHECK_LEGACY_ROUTE_NOT_FOUND = 'session-kinds/legacy-route-not-found';
 const CHECK_TURNSPEC_UNKNOWN_STYLE = 'session-kinds/turnspec-unknown-style';
 const CHECK_TURNSPEC_UNKNOWN_STEP = 'session-kinds/turnspec-unknown-step';
 const CHECK_TURNSPEC_UNKNOWN_FINALIZER = 'session-kinds/turnspec-unknown-finalizer';
-const CHECK_TURNSPEC_UNKNOWN_SCHEMA = 'session-kinds/turnspec-unknown-schema';
 const CHECK_TURNSPEC_UNKNOWN_BASH_FENCE = 'session-kinds/turnspec-unknown-bash-fence';
 // R4-22 WI-1 adversarial-review round (AT-R422-11..18): turnSpec.phases is a
 // STATE MACHINE, and its graph coherence was validated nowhere — every check
@@ -141,12 +138,11 @@ const CHECK_TURNSPEC_FINALIZE_MISSING_FINALIZER = 'session-kinds/turnspec-finali
 const CHECK_TURNSPEC_NO_TERMINAL_PHASE = 'session-kinds/turnspec-no-terminal-phase';
 const CHECK_TURNSPEC_DUPLICATE_PHASE = 'session-kinds/turnspec-duplicate-phase';
 const CHECK_TURNSPEC_EMPTY_PHASES = 'session-kinds/turnspec-empty-phases';
-const CHECK_TURNSPEC_STRUCTURED_UNSUPPORTED = 'session-kinds/turnspec-structured-unsupported';
 // W6-B3 (SPEC §5) — panel.phases reuses the SAME
 // phase-row vocab checks as turnSpec.phases (validatePhaseTable below is
 // shared by both), under a "panel-" prefix so a panel-side rejection is
 // never confused with a turnSpec-side one in test/log output. No panel
-// analog exists for kindDir/style/schema/structured-unsupported — panel
+// analog exists for kindDir/style — panel
 // carries none of those fields.
 const CHECK_PANEL_UNKNOWN_STEP = 'session-kinds/panel-unknown-step';
 const CHECK_PANEL_UNKNOWN_FINALIZER = 'session-kinds/panel-unknown-finalizer';
@@ -192,12 +188,6 @@ const CHECK_PANEL_REQUIRES_MISPLACED = 'session-kinds/panel-requires-misplaced';
 // both are present, so this is the ONLY finding a doubly-declared descriptor
 // ever produces.
 const CHECK_TURNSPEC_PANEL_EXCLUSIVE = 'session-kinds/turnspec-panel-exclusive';
-// doneField/nextOnDone/ceiling (interview ceiling + fall-through) are turnSpec-ONLY — panel never dispatches, no panel-* counterpart.
-const CHECK_TURNSPEC_DONEFIELD_COREQUIRED = 'session-kinds/turnspec-donefield-corequired';
-const CHECK_TURNSPEC_DANGLING_NEXT_ON_DONE = 'session-kinds/turnspec-dangling-next-on-done';
-// review finding — doneField/nextOnDone/ceiling are read only inside runAgentStyleStep (step:'agent' phases); on
-// any other step they are declared-data-fails-open (silently inert at runtime).
-const CHECK_TURNSPEC_DONEFIELD_NOT_AGENT_STEP = 'session-kinds/turnspec-donefield-not-agent-step';
 
 /**
  * turnSpec.kindDir must be a safe single path segment — it becomes
@@ -452,43 +442,6 @@ function validatePhaseTable(
   }
 }
 
-const FORGE_UI_APP_DIRNAME = join('apps', 'studio', 'app');
-
-/** A `legacyRoutes` entry ("/architect/[sessionId]/interview") maps 1:1 onto a
- *  Next.js App Router directory ("apps/studio/app/architect/[sessionId]/interview")
- *  — route path segments ARE the directory names, including literal
- *  `[sessionId]` dynamic-segment folders. An entry with no non-empty segments
- *  (blank or "/") never resolves.
- *
- *  Containment (AT-amendment-3, A1 / AT-61..67): `path.join()` normalises
- *  `..` segments BEFORE `existsSync` ever runs, so a naive
- *  `join(appDir, ...segments)` can resolve anywhere on the filesystem —
- *  including, with enough repeated `..`, an arbitrary absolute path once the
- *  climb clamps past the real filesystem root. Two independent guards apply,
- *  mirroring the `resolveSafeSessionDir` / `safeReadFileInSession`
- *  containment pattern used elsewhere in this PR: (1) the join-normalised
- *  candidate must equal `appDir` or start with `appDir + sep`; (2) ANY raw
- *  segment that is literally `..` is rejected outright, even when the
- *  resulting path would numerically round-trip back inside `appDir` — a
- *  `legacyRoutes` value is a declared Studio route path, not a filesystem
- *  expression to be evaluated (T2 ruling, AT-67), so an escape-and-return
- *  string like "../app/foo/[sessionId]" is refused on its own terms rather
- *  than accidentally accepted because it normalises back inside.
- *
- *  Honest limit (accepted, not fixed): this checks that the DIRECTORY
- *  exists, not that it still hosts a live route (a `page.tsx`/`route.ts`
- *  file). A directory left behind after its page file was deleted still
- *  passes — see AT coverage; a follow-up, stated rather than implied away. */
-function legacyRouteResolves(forgeRoot: string, route: string): boolean {
-  const segments = route.trim().replace(/^\//, '').split('/').filter((s) => s.length > 0);
-  if (segments.length === 0) return false;
-  if (segments.includes('..')) return false;
-  const appDir = join(forgeRoot, FORGE_UI_APP_DIRNAME);
-  const candidate = join(appDir, ...segments);
-  if (candidate !== appDir && !candidate.startsWith(appDir + sep)) return false;
-  return existsSync(candidate);
-}
-
 /**
  * All semantic rules over `studio/session-kinds.yaml`: closed-vocabulary
  * membership (stages, artifact kinds), cross-field consistency
@@ -549,22 +502,6 @@ export function validateSessionKinds(forgeRoot: string): Finding[] {
       findings.push(err(obj, CHECK_EMPTY_STAGES, `Session kind "${d.id}" declares an empty stages list — at least one stage is required`));
     }
 
-    // legacyRoutes: an empty LIST is legal (a future kind may have no
-    // predecessor route) — but every entry PRESENT must be non-blank and
-    // resolve to a real apps/studio/app/ route directory (previously parsed,
-    // typed, and echoed by tests but never actually checked here).
-    for (const route of d.legacyRoutes) {
-      if (!legacyRouteResolves(forgeRoot, route)) {
-        findings.push(
-          err(
-            obj,
-            CHECK_LEGACY_ROUTE_NOT_FOUND,
-            `Session kind "${d.id}" declares legacyRoutes entry "${route}" which does not resolve to a real apps/studio/app/ route directory`,
-          ),
-        );
-      }
-    }
-
     for (const stage of d.stages) {
       if (!(SESSION_STAGES as readonly string[]).includes(stage)) {
         findings.push(
@@ -583,21 +520,12 @@ export function validateSessionKinds(forgeRoot: string): Finding[] {
       );
     }
 
-    const artifactState = sessionArtifactKindState(d.artifact.kind);
-    if (artifactState === undefined) {
+    if (sessionArtifactKindState(d.artifact.kind) === undefined) {
       findings.push(
         err(
           obj,
           CHECK_UNKNOWN_ARTIFACT_KIND,
           `Session kind "${d.id}" declares unknown artifact kind "${d.artifact.kind}" — must be one of ${allowedArtifactKinds}`,
-        ),
-      );
-    } else if (artifactState === 'reserved') {
-      findings.push(
-        err(
-          obj,
-          CHECK_RESERVED_ARTIFACT_KIND,
-          `Session kind "${d.id}" declares reserved artifact kind "${d.artifact.kind}" — it parses fine but has no renderer implementation anywhere; wire the renderer (and flip it live in SESSION_ARTIFACT_KINDS) before using it`,
         ),
       );
     }
@@ -621,7 +549,7 @@ export function validateSessionKinds(forgeRoot: string): Finding[] {
       // with none skips this block entirely (AT-R422-5) — no finding, no
       // default. Every closed-vocabulary rejection below names BOTH the
       // offending value AND the allowed set (the file's binding rule, header
-      // comment), even when that set is empty (SCHEMA_IDS today).
+      // comment).
       if (d.turnSpec !== undefined) {
         const ts = d.turnSpec;
 
@@ -650,31 +578,6 @@ export function validateSessionKinds(forgeRoot: string): Finding[] {
           );
         }
 
-        // structured-unsupported (bead 8vfn.6.6 item 1, supersedes AT-R422-18's
-        // blanket form now that SCHEMA_IDS is seeded): a structured turnSpec
-        // needs its OWN schema field — the unknown-schema check just below
-        // only fires when `ts.schema` IS present, so an absent one used to
-        // validate clean with nothing to resolve at runtime.
-        if (ts.style === 'structured' && ts.schema === undefined) {
-          findings.push(
-            err(
-              obj,
-              CHECK_TURNSPEC_STRUCTURED_UNSUPPORTED,
-              `Session kind "${d.id}" declares turnSpec.style "structured" but no turnSpec.schema is declared — a structured turnSpec requires a schema id (one of ${allowedIdsSummary(SCHEMA_IDS)})`,
-            ),
-          );
-        }
-
-        if (ts.schema !== undefined && schemaIdState(ts.schema) === undefined) {
-          findings.push(
-            err(
-              obj,
-              CHECK_TURNSPEC_UNKNOWN_SCHEMA,
-              `Session kind "${d.id}" declares turnSpec.schema "${ts.schema}" — must be one of ${allowedIdsSummary(SCHEMA_IDS)}`,
-            ),
-          );
-        }
-
         // W7-FIX-A2 (W7A2-03): bashFence is a closed vocabulary — an
         // unknown value is an ERROR (the runner refuses to start a turn on
         // it), never silently read as `deny` or `inspect`.
@@ -693,30 +596,12 @@ export function validateSessionKinds(forgeRoot: string): Finding[] {
         // `writes` (each phase's optional staging-area list) is deliberately
         // NOT validated anywhere in this block — see TurnSpecPhase's own
         // EXPIRY CONDITION doc comment above for why and when.
-        // doneField/nextOnDone co-required, ceiling meaningless without doneField, nextOnDone must resolve.
-        const doneNames = ts.phases.map((p) => p.phase);
-        for (const phase of ts.phases) {
-          const hasDone = phase.doneField !== undefined;
-          const hasNextOnDone = phase.nextOnDone !== undefined;
-          if (hasDone !== hasNextOnDone || (phase.ceiling !== undefined && !hasDone)) {
-            findings.push(err(obj, CHECK_TURNSPEC_DONEFIELD_COREQUIRED,
-              `Session kind "${d.id}" turnSpec.phases phase "${phase.phase}" declares doneField/nextOnDone/ceiling inconsistently — doneField and nextOnDone must be declared TOGETHER, and ceiling is meaningless without doneField.`));
-          }
-          if (hasNextOnDone && !doneNames.includes(phase.nextOnDone!)) {
-            findings.push(err(obj, CHECK_TURNSPEC_DANGLING_NEXT_ON_DONE,
-              `Session kind "${d.id}" turnSpec.phases phase "${phase.phase}" nextOnDone "${phase.nextOnDone}" is not a member of its own declared phases [${doneNames.join(', ')}]`));
-          }
-          if ((hasDone || hasNextOnDone || phase.ceiling !== undefined) && phase.step !== 'agent') {
-            findings.push(err(obj, CHECK_TURNSPEC_DONEFIELD_NOT_AGENT_STEP,
-              `Session kind "${d.id}" turnSpec.phases phase "${phase.phase}" declares doneField/nextOnDone/ceiling on step "${phase.step}" — only meaningful on step "agent" (runAgentStyleStep never reads them otherwise).`));
-          }
-        }
       }
 
       // panel (W6-B3, SPEC §5): additive-optional,
       // same discipline as turnSpec above — a descriptor with none skips this
       // block entirely, no finding, no default. Only the phase-row-level
-      // checks apply (panel carries no kindDir/style/schema to validate).
+      // checks apply (panel carries no kindDir/style to validate).
       if (d.panel !== undefined) {
         validatePhaseTable(d, d.panel.phases, obj, 'panel.phases', PANEL_PHASE_CHECK_IDS, FINALIZER_IDS, findings);
       }

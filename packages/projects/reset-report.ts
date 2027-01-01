@@ -71,7 +71,7 @@ function sectionNeedsAppType(mode: RegenMode, current: unknown, everyStarterValu
   return everyStarterValue.some((v) => jsonEqual(v, current));
 }
 
-/** The six fields whose drift can vary by starter — excludes
+/** The five fields whose drift can vary by starter — excludes
  *  `testProcess.acceptance` ('protected') and 'skills' (no starter opinion). */
 function anySectionNeedsAppType(config: ProjectConfig | null, everyStarter: readonly ProjectConfig[]): boolean {
   const across = (pick: (s: ProjectConfig) => unknown): unknown[] => everyStarter.map(pick).filter((v) => v !== undefined);
@@ -80,8 +80,7 @@ function anySectionNeedsAppType(config: ProjectConfig | null, everyStarter: read
     sectionNeedsAppType('fillOnly', config?.testProcess.ci, across((s) => s.testProcess.ci)) ||
     sectionNeedsAppType('fillOnly', config?.standing_work_item_acs, across((s) => s.standing_work_item_acs)) ||
     sectionNeedsAppType('unconditional', config?.demoProcess, across((s) => s.demoProcess)) ||
-    sectionNeedsAppType('unconditional', config?.releaseProcess, across((s) => s.releaseProcess)) ||
-    sectionNeedsAppType('fillOnly', config?.buildProcess, across((s) => s.buildProcess))
+    sectionNeedsAppType('unconditional', config?.releaseProcess, across((s) => s.releaseProcess))
   );
 }
 
@@ -145,7 +144,6 @@ const SECTION_PURPOSE: Record<ContractSection, string> = {
   demoProcess: "The steps that capture and verify evidence a cycle's change works, compiled into the shipped demo.",
   skills: 'The project-specific skills an agent loads when working this project, and where their SKILL.md files live.',
   releaseProcess: "What happens after a cycle's change merges to main, before forge's release stage runs it.",
-  buildProcess: "This project's build command, when it has one distinct from its test command.",
 };
 
 /** skills-resolve: each declared id resolves to a real SKILL.md? Reuses

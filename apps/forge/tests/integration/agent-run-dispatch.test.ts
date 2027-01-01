@@ -114,6 +114,27 @@ test('cmdAgentDispatch: happy path under the no-spawn seam → suppressed, no ex
   }
 });
 
+// A band-guard agent runs only through the flow that carries its band: a direct
+// dispatch would spawn the bare SKILL.md with none of the pipeline's checks and
+// report success, so it must stop, by name, and leave a terminus for the bridge.
+test('cmdAgentDispatch: a band-guard agent (adversarial-review) is refused by name with a terminal marker, never spawned bare', async () => {
+  const prior = process.env.FORGE_ARCHITECT_NO_SPAWN;
+  process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
+  const runId = '_agent-cli-band-refused-test';
+  try {
+    const r = await run(['adversarial-review', '--run-id', runId, '--input', 'initiative=INIT-x']);
+    assert.equal(r.exitCode, 1);
+    assert.match(r.err, /agent "adversarial-review" declares band guard "review-band"/);
+    assert.doesNotMatch(r.out, /spawn suppressed/, 'the dispatch never reached the spawn');
+    const events = readFileSync(join(FIXTURE_FORGE_ROOT, '_logs', runId, 'events.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { message?: string; metadata?: { outcome?: string } });
+    assert.deepEqual(events.map((e) => e.metadata?.outcome), ['failed'], 'one terminal failure marker and no start event');
+  } finally {
+    if (prior === undefined) delete process.env.FORGE_ARCHITECT_NO_SPAWN;
+    else process.env.FORGE_ARCHITECT_NO_SPAWN = prior;
+    rmSync(join(FIXTURE_FORGE_ROOT, '_logs', runId), { recursive: true, force: true });
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Bead forge-8vfn.8.3.3 (M7-C G2a follow-up to forge-8vfn.5.64) —
 // `dispatchAgentRun`'s OWN run record (packages/agents/agent-dispatch.ts's

@@ -9,8 +9,7 @@
 
 import type { EventLogger } from '@forge/kernel';
 import { type ClosureResult, type CycleInput, type CycleOutcome, type ReviewerOutcome } from './cycle-context.ts';
-import type { FlowNode, AgentBudgets, AgentDefinition } from '@forge/contracts';
-import { WedgeDetector } from './flow-budgets.ts';
+import type { FlowNode, AgentDefinition } from '@forge/contracts';
 import type { NodeKind } from './flow-node-kind.ts';
 import type { ProjectGate } from '@forge/kernel';
 
@@ -40,12 +39,8 @@ export type NodeExecContext = {
   /** The injected project-contract preflight (SPEC.md §6); flows never import it. */
   projectGate: ProjectGate;
   input: CycleInput;
-  /** Per-node logger (cost + wedge wrapped). Executors emit here. */
+  /** The run's cost-tracking logger. Executors emit here. */
   nodeLogger: EventLogger;
-  /** Cost-only logger — used for out-of-band events (e.g. wedge-kill). */
-  costLogger: EventLogger;
-  wedgeDetector: WedgeDetector;
-  nodeBudget: AgentBudgets | undefined;
   state: NodeRunState;
   /** The run's agent roster (R2-01-F2), slug → definition. Built once per run. */
   agents: ReadonlyMap<string, AgentDefinition>;

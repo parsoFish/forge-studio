@@ -3,8 +3,7 @@
  * (plan-everything-before-kickoff, item 3).
  *
  * The route was reworked from a single-id body ({initiativeId}) to a batch
- * body ({initiativeIds: string[]}) so the roadmap "start eligible" button can
- * kick off every ready initiative in one request. It always returns HTTP 200
+ * body ({initiativeIds: string[]}). It always returns HTTP 200
  * for a well-formed batch — per-id outcomes live in `results[]` (there is no
  * single HTTP status that can represent N independent outcomes).
  *

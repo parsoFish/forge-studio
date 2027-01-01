@@ -395,10 +395,8 @@ export function deriveStandaloneRunState(deps: AgentRunStateDeps, logsRoot: stri
 
 /** D4 (amended, round 3): standalone identity is EXACT EQUALITY against the
  *  run's OWN events, on EITHER `metadata.agent_slug` (the shape `runAgent`'s
- *  real start/end events carry) OR top-level `skill` (the shape a
- *  materials-staged-only run carries, no `metadata.agent_slug` key at all —
- *  see `POST /api/agents/:slug/run`'s own 'agent-run.materials-staged' log
- *  event). NEVER a runId prefix/substring match — `_agent-probe-x-…` must
+ *  real start/end events carry) OR top-level `skill` (the shape a run with
+ *  no `metadata.agent_slug` key at all carries). NEVER a runId prefix/substring match — `_agent-probe-x-…` must
  *  never satisfy a query for `probe` just because the string starts with
  *  `_agent-probe-`. */
 export function standaloneRunMatchesSlug(events: readonly Record<string, unknown>[], slug: string): boolean {

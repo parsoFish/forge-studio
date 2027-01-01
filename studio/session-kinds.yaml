@@ -2,7 +2,7 @@
 #
 # The typed session-kind registry (R2-10, PR1) backing the operator-facing
 # session shell. Each entry describes one interactive session surface: which
-# agent drives it, which legacy Studio routes it replaces, which of the six
+# agent drives it, which of the six
 # SESSION_STAGES (a CLOSED vocabulary — see orchestrator/studio/session-kinds.ts)
 # it can occupy, and which artifact renderer displays its output.
 #
@@ -12,39 +12,20 @@
 # for any new artifact.kind those descriptors need — the session shell is
 # generic over whatever is declared in this file.
 
-# legacyRoutes is deliberately [] as of W6-IA-8 — the two prior entries
-# (/architect/[sessionId], /architect/[sessionId]/interview) named
-# forge-ui/app/ page directories that implemented the redirect themselves;
-# both were PURE path-shape moves (the destination is knowable from the URL
-# alone), so policy converted them to next.config.mjs `redirects()` entries
-# and deleted the page directories outright. `legacyRoutes`/`legacyRouteResolves`
-# (this file's own header comment, orchestrator/studio/session-kinds.ts) model
-# ONLY a forge-ui/app/ route directory — a next.config.mjs wire redirect is a
-# structurally different mechanism, so the honest value here is now `[]`,
-# same as every other kind below with no live forge-ui/app/ predecessor. The
-# old paths still work (see next.config.mjs); collectSessionRows
-# (cli/ui-bridge.ts) falls back to the modern `/sessions/architect/<sid>` href
-# for freshly-generated session rows, which is a strict improvement — no
-# redirect hop on internally-generated links.
+# Every kind's session page is /sessions/<id>/<sessionId>; the history rows
+# build that href from the descriptor id.
 - id: architect
   agent: architect
   title: Planning session
-  legacyRoutes: []
   stages: [roadmap]
   defaultStage: roadmap
   artifact:
     kind: roadmap-draft
     label: Roadmap draft
 
-# legacyRoutes is deliberately [] as of W6-IA-8 — /instructions/[sessionId]
-# was a pure path-shape move (destination knowable from the URL alone),
-# converted to a next.config.mjs `redirects()` entry with its page directory
-# deleted outright (see the "architect" descriptor above for the full
-# rationale — same policy, same mechanism).
 - id: instructions
   agent: instructions-creator
   title: Instructions session
-  legacyRoutes: []
   stages: [instructions]
   defaultStage: instructions
   artifact:
@@ -110,41 +91,46 @@
       # orchestrator/instructions-runner.ts:23 — terminal.
       - { phase: rejected, step: terminal }
 
-# legacyRoutes is deliberately [] as of W6-IA-8 — /project-brain/[sessionId]
-# was a pure path-shape move (destination knowable from the URL alone, its
-# `?project=` query forwarded automatically by Next's redirect passthrough),
-# converted to a next.config.mjs `redirects()` entry with its page directory
-# deleted outright (see the "architect" descriptor above for the full
-# rationale — same policy, same mechanism).
+# turnSpec — the kind runs on the generic turn runner. `analyzing` is the one
+# agent turn: it reads the project repo (or, for a flow-and-band KB, the cycle
+# archives) and stages theme pages in `themes/`; `committing` files them into
+# the central brain. The operator's brief, verdicts and abandon are written by
+# this kind's own routes (packages/sessions/bridge-studio-project-brain.ts),
+# which the Studio panel calls: the generic affordance write route has no
+# handler for this kind and answers 501. `abandoned` is reached only through
+# the abandon route, never through a `next`.
 - id: project-brain
   agent: project-brain-builder
   title: Brain creation session
-  legacyRoutes: []
   stages: [brain]
   defaultStage: brain
   artifact:
     kind: brain-structure
     label: Seeded structure
+  turnSpec:
+    kindDir: _project-brain
+    style: agent
+    phases:
+      - { phase: briefing, step: noop, awaits: questions }
+      - { phase: analyzing, step: agent, writes: [themes], next: awaiting-review }
+      - { phase: awaiting-review, step: noop, awaits: verdict, verdicts: [approve, revise, reject] }
+      - { phase: committing, step: finalize, finalizer: commitToCentralBrain, next: committed }
+      - { phase: committed, step: terminal }
+      - { phase: abandoned, step: terminal }
 
 # R4-16: id is "demo" — NOT "demo-builder" — because the bridge derives the
 # session dir as <projectsRoot>/<project>/_<descriptor.id>/<sessionId>, and
 # real demo-builder sessions live under _demo/<sid> (demoSessionDir,
 # orchestrator/demo-builder-runner.ts). "demo-builder" would resolve
 # _demo-builder/ and 404 for every real session.
-# legacyRoutes is deliberately [] as of W6-B10 — /demo/[sessionId] is now a
-# next.config.mjs wire redirect (like architect/instructions/project-brain
-# above), not a forge-ui/app/ page directory, so it cannot be declared here
-# (legacyRouteResolves — this file's own header comment,
-# orchestrator/studio/session-kinds.ts — checks a REAL page directory).
-# Before W6-B10 it was a data-dependent client shim redirecting to the
-# PROJECT PAGE (R1-03-F2's inline DemoBuilderPanel); R1-03-F2 is now
+# Before W6-B10 the demo builder sat on the PROJECT PAGE (R1-03-F2's inline
+# DemoBuilderPanel); R1-03-F2 is now
 # REVERSED (docs/roadmaps/R1-contract-componentry.md) — the demo builder is
 # this dedicated session screen, the same one every other interactive kind
 # shares, not an inline panel.
 - id: demo
   agent: demo-builder
   title: Demo capability session
-  legacyRoutes: []
   stages: [demo]
   defaultStage: demo
   artifact:
@@ -164,7 +150,7 @@
       # (the phase table had no matching row at all) and the operator could
       # never get the agent started from the dedicated screen. `awaits:
       # questions` renders the generic free-text box (SessionInteractivePanel)
-      # exactly the way `demoBuilderBrief`/`SessionBriefing` did inline;
+      # exactly the way `demoBuilderBrief` did inline;
       # `handleDemoBrief` (cli/bridge-studio-affordances.ts) mirrors
       # `POST /api/demo-builder/brief` (cli/ui-bridge.ts) — same prompt.md
       # write, same phase -> generating transition. No `next:` here — the
@@ -204,12 +190,6 @@
 # start route creates exactly <projectsRoot>/<project>/_onboarding/<sid>/, so
 # the descriptor id must match that literal directory-name prefix, same rule
 # as "demo" above.
-# legacyRoutes is deliberately [] — there was no predecessor onboarding
-# session ROUTE at all before this initiative: onboarding-agent
-# (skills/onboarding-agent/SKILL.md) was a fire-and-forget POST /api/agents/
-# :slug/run dispatch with no session dir, no status.json, no turns (spec
-# evidence #3, _wave5/specs/R4-17.md). There is nothing for this kind to
-# legacy-replace.
 # This descriptor is REUSED, not duplicated, for project CREATION too (D1) —
 # the mockup gives SESSIONS['project-onboarding'] and SESSIONS['create-project']
 # the SAME artifact ('contract-full') and the SAME label ("Contract
@@ -225,7 +205,6 @@
 - id: onboarding
   agent: onboarding-agent
   title: Onboarding session
-  legacyRoutes: []
   stages: [contract, instructions, secrets, demo, roadmap]
   defaultStage: contract
   artifact:
@@ -265,9 +244,7 @@
 # R4-21 — the authoring session (creation-agent). A single-stage session:
 # 'authoring' is SESSION_STAGES's first-ever extension (session-kinds.ts),
 # added purely to back this descriptor — unrelated to the ordered onboarding
-# sequence the other six stage tokens encode. legacyRoutes is deliberately
-# [] — there was no predecessor authoring session ROUTE at all before this
-# initiative (creation-agent is new). artifact.kind is 'file-package' — the
+# sequence the other six stage tokens encode. artifact.kind is 'file-package' — the
 # session's accumulating draft skill/hook package (deriveFilePackage reads
 # the session dir's own staging/ subdirectory).
 #
@@ -282,7 +259,6 @@
 - id: authoring
   agent: creation-agent
   title: Authoring session
-  legacyRoutes: []
   stages: [authoring]
   defaultStage: authoring
   artifact:
@@ -296,8 +272,8 @@
     # Bash is denied by default; this ONE opt-in switches it to static
     # inspection (orchestrator/bash-fence.ts): read-only commands pass,
     # every write-shaped operation must target a path inside `staging/`,
-    # anything the inspector cannot reason about is refused. kb-cleanup does
-    # NOT opt in — Bash is refused outright there.
+    # anything the inspector cannot reason about is refused. No other kind
+    # opts in.
     bashFence: inspect
     phases:
       - { phase: analyzing, step: agent, writes: [staging], next: awaiting-review }
@@ -334,61 +310,42 @@
       # route's reject arm, never via any `next` edge).
       - { phase: rejected, step: terminal }
 
-# R4-19-F2 — the kb-cleanup session (brain-maintenance, cleanup-plan). Drafts
-# a reviewable cleanup plan from one KB's agent-tier brain-lint findings
-# (skills/brain-maintenance/SKILL.md) and stops for operator approval; a
-# separate route (POST /api/studio/kbs/:id/cleanup/apply) drains the
-# approved plan. legacyRoutes is deliberately [] — there was no predecessor
-# kb-cleanup session ROUTE at all before this initiative.
+# The kb-cleanup session (cleanup-plan). The KB drain mints it, already at
+# `awaiting-approval`, when a fix turn proposes a prose edit: the edit is
+# reverted, parked in the session as a draft with its diff, and waits for the
+# operator. Nothing else starts one.
+#
+# `agent: brain-fix` names the agent whose turn produced the parked edit.
 #
 # `id` MUST equal the `_<kindDir>` directory prefix without its leading
 # underscore (`kb-cleanup` <-> `_kb-cleanup`) — the bridge derives the
-# on-disk session dir as `<projectsRoot>/<project>/_<descriptor.id>/<sid>`
-# (cli/bridge-studio-sessions.ts) while the generic turn runner derives it
-# independently as `<projectRoot>/<turnSpec.kindDir>/<sid>`
-# (orchestrator/interactive-runner.ts's `resolveGuardedPath(projectRoot,
-# [turnSpec.kindDir, sessionId])`) — a mismatch here would silently split one
-# session across two different directories, one for reads and one for turns.
-#
-# `legacyRoutes: []` is legal per validateSessionKinds (an empty list is
-# never itself an error, AT-51) and, as above, honestly reflects that this
-# session replaces no prior Studio page.
+# on-disk session dir from the descriptor id while the generic turn runner
+# derives it independently from `turnSpec.kindDir`; a mismatch would silently
+# split one session across two directories.
 #
 # `awaiting-approval` deliberately declares NO `next` key at all — that
 # ABSENCE *is* the approval gate. The generic runner (runInteractiveTurn)
 # treats a `noop` phase as a true no-op: re-running the turn while a session
 # sits at `awaiting-approval` leaves `status.phase` (and the whole session
-# dir) byte-for-byte unchanged, so a duplicate/retried turn dispatch can
-# never auto-advance an unapproved plan into `applied`. `applied` is written
-# by exactly one caller — the dedicated apply route
-# (POST /api/studio/kbs/:id/cleanup/apply, and its generic W6-B4 sibling
-# POST /api/studio/sessions/kb-cleanup/:sid/awaiting-approval-verdict, both
-# funneling through the ONE shared `approveKbCleanup`,
-# cli/bridge-studio-kbs.ts) — after it independently checks
-# `phase === 'awaiting-approval'` itself; the ordinary turn-dispatch path
-# (`forge agent run kb-cleanup ...`) never writes it. Adding a `next` here
-# would silently defeat the whole approval-gate feature.
+# dir) byte-for-byte unchanged. `applied` is written by exactly one caller —
+# `approveKbCleanup` (packages/knowledge/bridge-studio-kbs.ts), reached through
+# POST /api/studio/sessions/kb-cleanup/:sid/awaiting-approval-verdict — after
+# it independently checks `phase === 'awaiting-approval'` itself. Adding a
+# `next` here would silently defeat the whole approval-gate feature.
 #
-# `applying` (W6-B4 adversarial-review fix, closing a live-reproduced
-# double-drain race): the ATOMIC CLAIM `approveKbCleanup` writes
-# SYNCHRONOUSLY — no `await` — the instant it observes `awaiting-approval`,
-# strictly BEFORE the awaited `enqueueConsolidate` drain runs. A second
-# concurrent approve then reads `applying`, not `awaiting-approval`, and
-# 409s instead of ALSO running the drain (the pre-fix repro: two concurrent
-# approves produced two independent `runBrainConsolidateNow` runs, two
-# `_brainfix-<runId>` log dirs). Like `applied`, this row is UNREACHABLE via
-# any `next` in this table (nothing points `next: applying` at it) —
-# `approveKbCleanup` is its only writer, exactly mirroring how `applied`
-# itself has always been written outside the `next` graph. `step: terminal`
-# here is not a claim that the session has finished (it has not — the very
-# next write is `applied`); it is the one TURN_STEPS value that makes
-# `deriveSessionAffordances` correctly derive ZERO affordances while a claim
-# is in flight, matching the row's real semantics ("nothing is currently
-# writable here") without inventing a fifth step kind.
+# `applying` (closing a live-reproduced double-apply race): the ATOMIC CLAIM
+# `approveKbCleanup` writes SYNCHRONOUSLY — no `await` — the instant it
+# observes `awaiting-approval`, strictly BEFORE the awaited draft write runs.
+# A second concurrent approve then reads `applying`, not `awaiting-approval`,
+# and 409s instead of ALSO applying. Like `applied`, this row is UNREACHABLE
+# via any `next` in this table — `approveKbCleanup` is its only writer.
+# `step: terminal` here is not a claim that the session has finished (it has
+# not — the very next write is `applied`); it is the one TURN_STEPS value that
+# makes `deriveSessionAffordances` correctly derive ZERO affordances while a
+# claim is in flight, without inventing a fifth step kind.
 - id: kb-cleanup
-  agent: brain-maintenance
+  agent: brain-fix
   title: KB cleanup session
-  legacyRoutes: []
   stages: [brain]
   defaultStage: brain
   artifact:
@@ -398,16 +355,9 @@
     kindDir: _kb-cleanup
     style: agent
     phases:
-      - { phase: drafting, step: agent, writes: [plan], next: awaiting-approval }
-      # verdicts (W7-C2, sessions-kinds-23 — supersedes W6-B6's approve-only
-      # ruling): a cleanup plan the operator does not want now has real
-      # rejection semantics (`reject` -> the terminal `rejected` row below),
-      # and `revise` (feedback.md + phase -> drafting + the next
-      # brain-maintenance turn) lets a nearly-right plan be redrafted instead
-      # of applied-or-abandoned. The approval gate itself is unchanged —
-      # `awaiting-approval` still declares no `next`, and `applied` is still
-      # written only by approveKbCleanup.
-      - { phase: awaiting-approval, step: noop, awaits: verdict, verdicts: [approve, revise, reject] }
+      # verdicts: approve writes the parked draft; reject lands on the terminal
+      # `rejected` row below and writes nothing.
+      - { phase: awaiting-approval, step: noop, awaits: verdict, verdicts: [approve, reject] }
       - { phase: applying, step: terminal }
       - { phase: applied, step: terminal }
       # W7-C2 — reject's terminal landing row (generic write route only).

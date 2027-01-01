@@ -29,7 +29,7 @@
  */
 import { test, expect } from 'vitest';
 
-import { armedControl, branchDiscardRefusal, deriveRunControls, intentForControlClick, mayPostControl, queuedServeTone, runAwaitsServe, runControlsShouldRender, RUN_CONTROL_ACTIONS } from '../../lib/run-controls.ts';
+import { armedControl, branchDiscardRefusal, deriveRunControls, intentForControlClick, mayPostControl, queuedServeTone, runAwaitsServe, runControlsShouldRender } from '../../lib/run-controls.ts';
 import type { Run, RunStatus } from '../../lib/studio-client.ts';
 import type { ServeStatus } from '../../lib/bridge-client-core.ts';
 
@@ -59,8 +59,6 @@ test('flows-28: every control names the bridge action it drives, and abandon is 
   const controls = deriveRunControls(run('failed'));
   expect(controls.map((c) => c.action)).toEqual(['resume-run', 'requeue-run', 'abandon-run']);
   expect(controls.filter((c) => c.destructive).map((c) => c.id)).toEqual(['abandon']);
-  // RUN_CONTROL_ACTIONS is what the DOM contract and the journeys key on.
-  expect(RUN_CONTROL_ACTIONS).toEqual(['stop-run', 'resume-run', 'requeue-run', 'abandon-run']);
 });
 
 // ---------------------------------------------------------------------------

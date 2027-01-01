@@ -449,7 +449,7 @@ test('[forge-8vfn.5.3] onboard: an id collision with an ALREADY-ONBOARDED projec
 // / check-file-size.mjs).
 
 // ---------------------------------------------------------------------------
-// handleProjectPut — PUT and POST /api/studio/projects/:id (never DELETE)
+// handleProjectPut — PUT /api/studio/projects/:id
 // ---------------------------------------------------------------------------
 
 function projectWithConfig(forgeRoot: string, id: string, cfg: Record<string, unknown>): string {
@@ -486,23 +486,25 @@ test('PUT: a DELETE on a matching url is declined, never enters the write logic 
   }
 });
 
-for (const method of ['PUT', 'POST']) {
-  test(`PUT: answers ${method} identically (the legacy entry gate is "method !== DELETE", not "method === PUT")`, async () => {
-    const forgeRoot = baseForgeRoot();
-    projectWithConfig(forgeRoot, 'demoproj', { name: 'demoproj', testProcess: { local: { cmd: ['echo', 'ok'] } } });
-    try {
-      const { handleProjectPut } = makeOnboardHandlers(fakeDeps());
-      const { res, captured } = mockRes();
-      const answered = await handleProjectPut(mockReq(), res, ctx(forgeRoot, { northStar: 'updated north star' }), '/api/studio/projects/demoproj', method);
-      assert.equal(answered, true, `${method} must be claimed and answered`);
-      assert.equal(captured.status, 200, `expected 200 for ${method}, got ${captured.status} body=${captured.body}`);
-      const cfg = JSON.parse(readFileSync(join(forgeRoot, 'projects', 'demoproj', '.forge', 'project.json'), 'utf8'));
-      assert.equal(cfg.northStar, 'updated north star');
-    } finally {
-      rmSync(forgeRoot, { recursive: true, force: true });
-    }
-  });
-}
+test('PUT: writes the changed field and answers 200; a POST to the same url is declined', async () => {
+  const forgeRoot = baseForgeRoot();
+  projectWithConfig(forgeRoot, 'demoproj', { name: 'demoproj', testProcess: { local: { cmd: ['echo', 'ok'] } } });
+  const northStar = () => JSON.parse(readFileSync(join(forgeRoot, 'projects', 'demoproj', '.forge', 'project.json'), 'utf8')).northStar;
+  try {
+    const { handleProjectPut } = makeOnboardHandlers(fakeDeps());
+    const post = mockRes();
+    assert.equal(await handleProjectPut(mockReq(), post.res, ctx(forgeRoot, { northStar: 'via post' }), '/api/studio/projects/demoproj', 'POST'), false);
+    assert.equal(post.captured.status, null);
+    assert.equal(northStar(), undefined, 'a declined POST writes nothing');
+
+    const put = mockRes();
+    assert.equal(await handleProjectPut(mockReq(), put.res, ctx(forgeRoot, { northStar: 'updated north star' }), '/api/studio/projects/demoproj', 'PUT'), true);
+    assert.equal(put.captured.status, 200, `got ${put.captured.status} body=${put.captured.body}`);
+    assert.equal(northStar(), 'updated north star');
+  } finally {
+    rmSync(forgeRoot, { recursive: true, force: true });
+  }
+});
 
 test('PUT: an invalid project id is refused 400', async () => {
   const forgeRoot = baseForgeRoot();

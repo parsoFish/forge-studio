@@ -10,18 +10,18 @@ import { NewIdeaBox } from '@/components/NewIdeaBox';
 import { routeReady } from '@/lib/route-readiness';
 import { useProjectRoster } from '@/lib/use-project-roster';
 import { startInstructions, startDemoBuilder, startProjectBrain, startAuthoring } from '@/lib/bridge-client';
-import { fetchStudioProjects, fetchAgentCapability, fetchStudioKbs, fetchStudioSessions, fetchRun, startKbCleanup, startOnboardingSession, type AgentCapability, type Kb, type SessionIndexRow } from '@/lib/studio-client';
+import { fetchStudioProjects, fetchAgentCapability, fetchStudioSessions, fetchRun, startOnboardingSession, type AgentCapability, type SessionIndexRow } from '@/lib/studio-client';
 import { KickoffModelTierPicker, allowedTiersFromCapability } from '@/components/studio/session/KickoffModelTierPicker';
 import { KickoffContextCard } from '@/components/studio/session/KickoffContextCard';
 import { describeLifecycle } from '@/lib/session-lifecycle-client';
-import { KB_SEEDING_ANCHOR_PREFIX, COMMUNITY_REGISTRY_ANCHOR } from '@/lib/session-shell-view';
-import { reconcileProjectPrefill, reconcileSelectPrefill } from '@/lib/kickoff-form';
+import { COMMUNITY_REGISTRY_ANCHOR } from '@/lib/session-shell-view';
+import { reconcileProjectPrefill } from '@/lib/kickoff-form';
 import { kickoffSpecFor, sessionKindTitle } from '@/lib/session-kind-meta';
 import { defaultKickoffTier, sessionDirPreview, kickoffMainData } from '@/lib/kickoff-view';
 
 // ---------------------------------------------------------------------------
 // SessionKickoffPage — the ONE kickoff screen for every session kind (W6-B6,
-// task item 3). Context card + project/KB select + prompt (when the kind
+// task item 3). Context card + project select + prompt (when the kind
 // takes one) + a model-tier picker (`KickoffModelTierPicker`) rendered from
 // the agent's OWN `SKILL.md`-declared envelope
 // (`agentCapabilityDescriptor.allowedTiers`, SPEC §5)
@@ -34,12 +34,12 @@ import { defaultKickoffTier, sessionDirPreview, kickoffMainData } from '@/lib/ki
 // `fetchStudioAgents()`'s roster, which drops every `library:false` agent
 // (`@forge/agents`'s `isStudioAgent`). Every kickoff-only
 // system agent this page dispatches (instructions-creator, demo-builder,
-// brain-maintenance, creation-agent, project-brain-builder) sets that flag,
+// creation-agent, project-brain-builder) sets that flag,
 // so the roster lookup never found any of them and the picker always fell
 // back to the read-only 'fixed' chip — even for a real `strategy:range`
 // SKILL.md.
 //
-// Kinds: instructions, demo, kb-cleanup (KB select, not project), authoring
+// Kinds: instructions, demo, authoring
 // (the only one that takes a free-text prompt — its `/start` body REQUIRES
 // one), project-brain, onboarding (W7-C1 — the retired onboard-project flow
 // wrapper's replacement entry; project select only). `architect` is
@@ -76,14 +76,10 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
   // never used to look anything up — sessions here are project-scoped).
   const prefillProject = searchParams.get('project') ?? '';
   const prefillInitiative = searchParams.get('initiative');
-  // W7-B2 (knowledge-33): the KB screen's "Cleanup plan" button deep-links
-  // here with its KB pre-selected — ONE kickoff surface, same options.
-  const prefillKb = searchParams.get('kb') ?? '';
 
   // W7-B6 (sessions-kinds-02): real roster IDS (+ display names) — the field
   // below is a SELECT over them, never free text a typo could submit.
   const [knownProjects, setKnownProjects] = useState<{ id: string; name: string }[]>([]);
-  const [kbs, setKbs] = useState<Kb[]>([]);
   // W7-A2 (home-sessions-22, sessions-kinds-28) — every in-flight session
   // (the SAME `GET /api/studio/sessions?active=1` read /sessions and Home
   // use), so this screen can show the ones already open for the chosen
@@ -101,14 +97,6 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
   // lib/kickoff-form.ts) — a miss surfaces `data-unknown-project` instead.
   const [project, setProject] = useState('');
   const [unknownPrefill, setUnknownPrefill] = useState<string | null>(null);
-  // W8-B3 (sessions-kinds-R03) — the `?kb=` prefill goes through the SAME
-  // reconcile rule as `?project=` (lib/kickoff-form.ts). It used to be seeded
-  // raw, so `/sessions/kb-cleanup/new?kb=not-a-real-kb` showed the select's
-  // "select a KB…" placeholder while Start stayed enabled and POSTed the value
-  // the operator could not see, straight into a 404. Start empty; the loader
-  // below seeds it only when the roster really has that id.
-  const [kbId, setKbId] = useState('');
-  const [unknownKbPrefill, setUnknownKbPrefill] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('');
   const [modelTier, setModelTier] = useState<string>('');
   // forge-8vfn.5.10 (sessions-owned site), completed by operator ruling 396 —
@@ -150,10 +138,9 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
       // roster lookup NEVER found them and the picker always fell back to the
       // read-only 'fixed' chip, even for a real strategy:range SKILL.md.
       fetchAgentCapability(spec.agentSlug),
-      spec.selector === 'kb' ? fetchStudioKbs() : Promise.resolve([]),
       fetchStudioSessions(),
     ])
-      .then(([projects, cap, kbList, sessions]) => {
+      .then(([projects, cap, sessions]) => {
         if (cancelled) return;
         const list = projects
           .map((p) => ({ id: p.id, name: p.name ?? p.id }))
@@ -165,12 +152,6 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
         if (reconciled.project) setProject(reconciled.project);
         setUnknownPrefill(reconciled.unknownPrefill);
         setCapability(cap);
-        setKbs(kbList);
-        // W8-B3 (sessions-kinds-R03) — same treatment, same rule, same notice
-        // shape as the project prefill above.
-        const reconciledKb = reconcileSelectPrefill(prefillKb, kbList.map((k) => k.id));
-        if (reconciledKb.selected) setKbId(reconciledKb.selected);
-        setUnknownKbPrefill(reconciledKb.unknownPrefill);
         setActiveSessions(sessions);
         // W7-B3 (community-12) / W7-B2 (knowledge-26): pre-select the tier the
         // agent will ACTUALLY run on when nothing is chosen — the cheapest of
@@ -224,7 +205,7 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
   // independently-computed copies that could drift.
   const isRangeTier = allowedTiersFromCapability(capability).length > 0;
 
-  const selectorFilled = spec?.selector === 'kb' ? kbId.trim().length > 0 : spec?.selector === 'none' ? true : project.trim().length > 0;
+  const selectorFilled = spec?.selector === 'none' ? true : project.trim().length > 0;
   // W7-B3 (community-08): a prompt field is only a Start-gate when the kind
   // REQUIRES it (authoring) — an optional prompt (`promptRequired: false`)
   // never blocks Start.
@@ -234,28 +215,19 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
   const kickoffDisabledReason = submitting || canSubmit
     ? null
     : !selectorFilled
-      ? spec?.selector === 'kb' ? 'select a knowledge base' : 'select a project'
+      ? 'select a project'
       : !promptFilled
         ? `${spec?.promptLabel ?? 'a prompt'} is required`
         : null;
 
   // W7-A2 — the in-flight sessions of THIS kind on the SAME target. The
   // target is the session's anchor project exactly as the bridge indexes it:
-  // the project id; for a KB-anchored kind, the KB's OWN binding decides —
-  // a `project`-bound KB nests its sessions under that real project, every
-  // other binding under the `.kb-<id>` dot-anchor (`POST /api/studio/kbs/
-  // :id/cleanup/start`, apps/forge/ui-bridge.ts — mirrored here, never guessed
-  // from the id alone); `COMMUNITY_REGISTRY_ANCHOR` (`.community-registry`)
+  // the project id; `COMMUNITY_REGISTRY_ANCHOR` (`.community-registry`)
   // remains the dot-anchor for any selector-less kind — the retired
   // community-refresh kind was its one real consumer (W8-B5b WI-3); the two
   // historical sessions filed under it, and `/community` itself, are still
   // real (see `pseudoProjectAnchorDestination`, session-shell-view.ts).
-  const selectedKb = spec?.selector === 'kb' ? kbs.find((k) => k.id === kbId.trim()) ?? null : null;
-  const targetAnchor =
-    spec?.selector === 'kb'
-      ? (selectedKb === null ? null : selectedKb.binding.kind === 'project' ? selectedKb.binding.ref : `${KB_SEEDING_ANCHOR_PREFIX}${selectedKb.id}`)
-    : spec?.selector === 'none' ? COMMUNITY_REGISTRY_ANCHOR
-    : project.trim() || null;
+  const targetAnchor = spec?.selector === 'none' ? COMMUNITY_REGISTRY_ANCHOR : project.trim() || null;
   const existingSessions = targetAnchor !== null ? activeSessions.filter((r) => r.kind === kind && r.project === targetAnchor && !r.terminal) : [];
   const hasExisting = existingSessions.length > 0;
   // A changed target disarms a pending "start another" confirm — and
@@ -315,11 +287,6 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
         case 'project-brain':
           result = await startProjectBrain({ project: project.trim(), modelTier: tier });
           break;
-        case 'kb-cleanup': {
-          const r = await startKbCleanup(kbId.trim(), tier);
-          result = r.ok ? { ok: true, sessionId: r.sessionId, project: r.project } : { ok: false, error: r.error };
-          break;
-        }
         // W7-C1 (sessions-kinds-01/crosscut-14): the onboarding session's
         // generic kickoff — the onboard-project FLOW wrapper is retired, so
         // this page is onboarding's one direct entry. The route takes only
@@ -409,7 +376,7 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
       dataPage="session-kickoff"
       ready={ready}
       title={sessionKindTitle(kind)}
-      mainData={kickoffMainData(kind, mintedSessionId, capability?.runtimeSdks?.[0] ?? '')}
+      mainData={kickoffMainData(kind, mintedSessionId)}
     >
       {/* W7-B1 (sessions-kinds-05): plain-English orientation first, the
           on-disk provenance demoted to one line, and a way back out —
@@ -442,54 +409,30 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
 
       {spec.selector !== 'none' && (
         <div data-section="kickoff-selector" style={{ ...cardStyle, marginBottom: 14 }}>
-          {spec.selector === 'kb' ? (
-            <>
-              <div style={rowLabel}>Knowledge base</div>
-              {/* W8-B3 (sessions-kinds-R03) — the honest notice the project
-                  select already had: a prefill the roster does not know is
-                  surfaced, never silently submitted. */}
-              {unknownKbPrefill && (
-                <div data-unknown-kb={unknownKbPrefill} style={{ color: 'var(--red, #f87171)', fontSize: 12, marginBottom: 8 }}>
-                  Knowledge base &quot;{unknownKbPrefill}&quot; is not in the roster — pick a real one below.
-                </div>
-              )}
-              <select value={kbId} onChange={(e) => setKbId(e.target.value)} data-field="kickoff-kb" style={inputStyle}>
-                <option value="">select a KB…</option>
-                {kbs.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.name} ({k.id})
-                  </option>
-                ))}
-              </select>
-            </>
-          ) : (
-            <>
-              <div style={rowLabel}>Project</div>
-              {/* Review F2 — same honest notice as NewIdeaBox: a prefill the
-                  roster does not know is surfaced, never silently submitted. */}
-              {unknownPrefill && (
-                <div data-unknown-project={unknownPrefill} style={{ color: 'var(--red, #f87171)', fontSize: 12, marginBottom: 8 }}>
-                  Project &quot;{unknownPrefill}&quot; is not in the roster — pick a real project below (or onboard it first).
-                </div>
-              )}
-              {/* W7-B6 (sessions-kinds-02): a SELECT over the roster ids the
-                  page already fetched — free text minted phantom
-                  projects/<typo>/ dirs (the server now 404s unknowns too). */}
-              <select
-                value={project}
-                onChange={(e) => setProject(e.target.value)}
-                data-field="kickoff-project"
-                style={inputStyle}
-              >
-                <option value="">select a project…</option>
-                {knownProjects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name === p.id ? p.id : `${p.name} (${p.id})`}
-                  </option>
-                ))}
-              </select>
-            </>
+          <div style={rowLabel}>Project</div>
+          {/* Review F2 — same honest notice as NewIdeaBox: a prefill the
+              roster does not know is surfaced, never silently submitted. */}
+          {unknownPrefill && (
+            <div data-unknown-project={unknownPrefill} style={{ color: 'var(--red, #f87171)', fontSize: 12, marginBottom: 8 }}>
+              Project &quot;{unknownPrefill}&quot; is not in the roster — pick a real project below (or onboard it first).
+            </div>
           )}
+          {/* W7-B6 (sessions-kinds-02): a SELECT over the roster ids the
+              page already fetched — free text minted phantom
+              projects/<typo>/ dirs (the server now 404s unknowns too). */}
+          <select
+            value={project}
+            onChange={(e) => setProject(e.target.value)}
+            data-field="kickoff-project"
+            style={inputStyle}
+          >
+            <option value="">select a project…</option>
+            {knownProjects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name === p.id ? p.id : `${p.name} (${p.id})`}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 

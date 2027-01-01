@@ -27,13 +27,6 @@ export type InitiativeGroup = {
   priorCycleIds: string[];
 };
 
-export type ProjectTrack = {
-  project: string;
-  initiatives: InitiativeGroup[];
-};
-
-const UNASSIGNED_PROJECT = 'unassigned';
-
 /**
  * Collapse a raw cycle list to one group per initiative.
  *
@@ -72,26 +65,4 @@ export function groupCyclesByInitiative(cycles: Cycle[]): InitiativeGroup[] {
   }
 
   return groups.sort((a, b) => b.activeCycleId.localeCompare(a.activeCycleId));
-}
-
-/**
- * Bucket initiative groups into per-project tracks, alpha-sorted by project
- * name. Groups with no `project` fall into a shared "unassigned" track
- * rather than being dropped.
- */
-export function groupInitiativesByProject(groups: InitiativeGroup[]): ProjectTrack[] {
-  const byProject = new Map<string, InitiativeGroup[]>();
-  for (const group of groups) {
-    const project = group.project ?? UNASSIGNED_PROJECT;
-    const bucket = byProject.get(project);
-    if (bucket) {
-      bucket.push(group);
-    } else {
-      byProject.set(project, [group]);
-    }
-  }
-
-  return [...byProject.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([project, initiatives]) => ({ project, initiatives }));
 }
