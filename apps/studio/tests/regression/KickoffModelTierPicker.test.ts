@@ -154,7 +154,7 @@ test('R06: a NOT-YET-LOADED capability keeps the read-only chip — the picker m
 });
 
 // ---------------------------------------------------------------------------
-// S9 beat 5 — "Set the SDK, the model and the effort this session will run on".
+// S9 beat 5 — "Pick the model tier this session will run on".
 //
 // THE GAP, read off a live bridge and recorded in `_1.0/stories/S9.md`: the
 // picker publishes `data-model-tier-picker` ("range" | "fixed") and, in the
