@@ -1,11 +1,5 @@
 [
   {
-    "file": ".claude/skills/tiered-orchestration/reference/measured-lessons.md",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
     "file": "apps/forge/bridge-studio-writes.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
@@ -3384,12 +3378,6 @@
     "count": 1
   },
   {
-    "file": "scripts/lane-lsp.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
     "file": "scripts/lib/journey-assertions.mjs",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
@@ -3417,12 +3405,6 @@
     "file": "scripts/no-live-tree-plants.test.ts",
     "kind": "path",
     "cited": "packages/kernel/__assembly_probe__.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/owner-census.test.ts",
-    "kind": "path",
-    "cited": "scripts/shared-ac.ts",
     "count": 1
   },
   {
