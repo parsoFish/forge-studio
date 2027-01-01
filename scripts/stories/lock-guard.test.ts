@@ -306,8 +306,8 @@ test('7.6.33: no holder and no waiter reads as free, not as unknown', () => {
 
 /**
  * `lockOrderVerdict` — finding row 73 (2026-09-19 14:5x): a launcher took the
- * run-lock first and queued for the suite-lock, the reverse of `with-locks.sh`'s
- * ratified order (suite first, run inside it); a build meanwhile held the
+ * run-lock first and queued for the suite-lock, the reverse of the ratified
+ * order (suite first, run inside it); a build meanwhile held the
  * suite-lock and waited on the run-lock. Deadlock.
  *
  * THE FIXTURE IS A REAL LOCK FILE (for its inode) UNDER A FAKE `/proc`. The
@@ -361,7 +361,7 @@ test('lockOrderVerdict: run-lock held by an ancestor, suite-lock not — refused
     assert.equal(v.ok, false, v.reason);
     assert.match(v.reason, new RegExp(RUN_LOCK_ENV), 'names the lock this launch holds');
     assert.match(v.reason, new RegExp(SUITE_LOCK_ENV), 'names the lock it is missing');
-    assert.match(v.reason, /with-locks\.sh <campaign> both -- <cmd>/, 'names the fix verbatim');
+    assert.match(v.reason, /`flock "\$FORGE_SUITE_LOCK" flock "\$FORGE_RUN_LOCK" <cmd>`/, 'names the fix verbatim');
   } finally {
     rmSync(runLock.dir, { recursive: true, force: true });
     rmSync(suiteLock.dir, { recursive: true, force: true });

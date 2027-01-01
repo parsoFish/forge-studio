@@ -309,7 +309,7 @@ async function main() {
     // 0b. THE ORDER ITSELF — finding row 73 (2026-09-19). A launcher that holds
     //     the run-lock (by ancestry) without ALSO holding the suite-lock is
     //     exactly the shape that can be waiting for the suite-lock while
-    //     holding the run-lock — the reverse of `with-locks.sh`'s ratified order
+    //     holding the run-lock — the reverse of the ratified order
     //     and the deadlock this bead exists to close. Checked here, before any
     //     spawn, port bind, or story resolution, with the runner's own
     //     lock-refusal exit code (75) so a refusal is never read as a suite

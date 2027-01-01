@@ -510,7 +510,7 @@ export function runLockVerdict(env = process.env, procRoot = '/proc') {
  *
  * Finding row 73 (2026-09-19 14:5x): a story-replica launcher took the
  * run-lock and then queued for the suite-lock — the reverse of
- * `with-locks.sh`'s ratified order (suite first, run-lock inside it). A build
+ * the ratified order (suite first, run-lock inside it). A build
  * meanwhile held the suite-lock and waited on the run-lock: deadlock, nine
  * suites queued behind it, bounded only by `flock -w 900`.
  *
@@ -521,14 +521,13 @@ export function runLockVerdict(env = process.env, procRoot = '/proc') {
  * of `selfPids` — this process's own ancestor chain (`ancestorPids`) — is
  * itself a run-lock holder, which is the shape a launch produces by taking
  * the run-lock and then spawning the story runner as its own descendant
- * (directly, or through `with-locks.sh <campaign> run --`, or a launcher that
- * bypasses both and takes the lock by hand — the incident's own shape, opaque
- * to any check that only reads command words).
+ * (directly, or through a launcher that takes the lock by hand — the incident's
+ * own shape, opaque to any check that only reads command words).
  *
  * A launch with NEITHER lock set is unaffected: today's costless local runs
  * and CI's smoke/proof keep running exactly as before. A launch holding only
  * the suite-lock is fine too — suite-then-run is the point, not a mandate
- * that every run go through the wrapper.
+ * that every run take both.
  *
  * m7-d-guard-unknown-audit.md row 14 widens this to TWO more UNKNOWNs that
  * must refuse rather than fold into "not held by me": `lockHolders` itself
@@ -618,7 +617,7 @@ export function lockOrderVerdict(env = process.env, procRoot = '/proc', selfPids
       `refusing to start: this launch holds ${RUN_LOCK_ENV} (${runLockPath}) but not ${SUITE_LOCK_ENV} ` +
       `(${suiteLockPath || 'not set'}) — suite-lock first, run-lock inside it, is the one ratified order, ` +
       'and a launch holding only the run-lock is exactly the shape that can wait for the suite-lock while ' +
-      'holding the run-lock. Launch through `with-locks.sh <campaign> both -- <cmd>`.',
+      `holding the run-lock. Launch as \`flock "$${SUITE_LOCK_ENV}" flock "$${RUN_LOCK_ENV}" <cmd>\`.`,
   };
 }
 
