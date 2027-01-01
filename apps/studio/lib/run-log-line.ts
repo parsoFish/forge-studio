@@ -149,6 +149,12 @@ export function deriveLogLine(event: EventLogEntry): RunLogLine {
   };
 }
 
+/** The same line led by its station, for a log that shows every station's events together. */
+export function deriveStationLogLine(event: EventLogEntry): RunLogLine {
+  const line = deriveLogLine(event);
+  return event.phase ? { ...line, text: `[${event.phase}] ${line.text}` } : line;
+}
+
 const ACTIVITY_LOG_KINDS = new Set<unknown>([...THINKING_LOG_KINDS, 'progress']);
 const ACTIVITY_MAX_ROWS = 150;
 

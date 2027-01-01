@@ -40,7 +40,7 @@
 
 import { test, expect } from 'vitest';
 import type { EventLogEntry } from '../../lib/bridge-client.ts';
-import { activityEvents, deriveLogLine } from '../../lib/run-log-line.ts';
+import { activityEvents, deriveLogLine, deriveStationLogLine } from '../../lib/run-log-line.ts';
 
 function ev(overrides: Partial<EventLogEntry> & { event_type: string }): EventLogEntry {
   return {
@@ -184,6 +184,12 @@ test('a classified failure shows its reason and the runner error beside its mess
 
 test('a line carries the time of its event', () => {
   expect(deriveLogLine(ev({ event_type: 'log', message: 'x', started_at: '2026-08-06T12:00:01.000Z' })).at).toBe('2026-08-06T12:00:01.000Z');
+});
+
+test('a line of a log that mixes stations is led by its station; an event with no station reads as before', () => {
+  expect(deriveStationLogLine(ev({ event_type: 'tool_use', phase: 'developer-loop', message: 'tool.bash' })).text).toBe('[developer-loop] tool.bash');
+  expect(deriveStationLogLine(ev({ event_type: 'error', phase: 'review-loop', message: 'node.failed' })).text).toBe('[review-loop] error: node.failed');
+  expect(deriveStationLogLine(ev({ event_type: 'log', phase: '', message: 'gate.pass' }))).toEqual(deriveLogLine(ev({ event_type: 'log', phase: '', message: 'gate.pass' })));
 });
 
 test('activityEvents keeps tool calls and log rows of kind thinking, reasoning or progress, in order', () => {
