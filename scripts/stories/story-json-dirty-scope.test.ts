@@ -1,5 +1,5 @@
 /**
- * gallery-dirty-scope.test.ts — `git.dirty` ignores the run's OWN generated
+ * story-json-dirty-scope.test.ts — `git.dirty` ignores the run's OWN generated
  * artifacts.
  *
  * Coordinator review of the provenance fix: `git status --porcelain` with no
@@ -12,9 +12,9 @@
  * checkout have uncommitted SOURCE changes, not "did an earlier beat in this
  * same run write its own output yet".
  *
- * New file: `gallery-artifact-provenance.test.ts` already pins git.sha/dirty
+ * `story-json-provenance.test.ts` already pins git.sha/dirty
  * against a real repo; this is the seam-level and generated-tree-specific
- * half, kept separate per "new tests go in new test files".
+ * half.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,7 +23,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { writeStoryJson, defaultGitDirty } from './gallery.mjs';
+import { writeStoryJson, defaultGitDirty } from './story-json.mjs';
 
 test('the dirty check excludes demos/stories and the docs site\'s generated how-to and media trees', () => {
   let seenArgs = null;
@@ -39,7 +39,7 @@ test('the dirty check excludes demos/stories and the docs site\'s generated how-
 });
 
 function repo() {
-  const root = mkdtempSync(join(tmpdir(), 'gallery-dirty-scope-'));
+  const root = mkdtempSync(join(tmpdir(), 'story-json-dirty-scope-'));
   const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' });
   git('init', '-q');
   git('config', 'user.email', 'd@e');

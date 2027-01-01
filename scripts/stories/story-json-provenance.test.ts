@@ -1,15 +1,11 @@
 /**
- * gallery-artifact-provenance.test.ts — the written story.json records where
+ * story-json-provenance.test.ts — the written story.json records where
  * it came from: the checkout's git state, whatever spend figure reached this
  * writer, and a digest of the story file that produced it.
  *
  * Findings row 56 + row 14 (T1 ruling 1283, option B). Without this, a
  * `demos/stories/<id>/story.json` on disk cannot be told apart from one
- * recorded against a DIFFERENT version of `tests/stories/<id>.story.mjs` —
- * exactly the drift `artifact-staleness.mjs` (this brief's next item) exists
- * to name.
- *
- * New file: `writeStoryJson` has no existing test file to extend.
+ * recorded against a DIFFERENT version of `tests/stories/<id>.story.mjs`.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,10 +15,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
-import { writeStoryJson } from './gallery.mjs';
+import { writeStoryJson } from './story-json.mjs';
 
 function repoWithStory(id, bytes) {
-  const root = mkdtempSync(join(tmpdir(), 'gallery-provenance-'));
+  const root = mkdtempSync(join(tmpdir(), 'story-json-provenance-'));
   const git = (...a) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' });
   git('init', '-q');
   git('config', 'user.email', 'd@e');

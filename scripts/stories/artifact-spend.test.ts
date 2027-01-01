@@ -1,7 +1,7 @@
 /**
  * artifact-spend.test.ts — findings row 56 (second half), the narrowing.
  *
- * `artifactSpend` (`gallery.mjs`) is the pure narrowing `run-story.mjs`'s
+ * `artifactSpend` (`story-json.mjs`) is the pure narrowing `run-story.mjs`'s
  * `result.spend` is built from: exactly `{measured, usd, label}`, the shape
  * PR #890's `spendFieldFor` reads — never the whole `summariseRunSpend`
  * object, whose `priced`/`notes` are console diagnostics for the run's own
@@ -9,7 +9,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { artifactSpend } from './gallery.mjs';
+import { artifactSpend } from './story-json.mjs';
 
 test('narrows a measured spend reading to exactly measured/usd/label', () => {
   const spend = { measured: true, usd: 1.5, label: '$1.5000', priced: 1, notes: ['whatever'] };

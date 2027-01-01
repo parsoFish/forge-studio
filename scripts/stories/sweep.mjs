@@ -282,18 +282,16 @@ export function readGitPorcelain(root) {
 }
 
 /**
- * The run's own output: frames + story.json, the gallery index, the generated
- * how-to page (`docPage`, repo-relative — its name is the slug of the story
- * title, so the caller passes it) and the frames published for that page. All
- * are listed so the fence is independent of WHERE in the run it is called —
- * the doc and the gallery are written after the snapshot today, and an
- * ordering nobody has to remember is one that cannot be got wrong later
- * (§15.80).
+ * The run's own output: frames + story.json, the generated how-to page
+ * (`docPage`, repo-relative — its name is the slug of the story title, so the
+ * caller passes it) and the frames published for that page. All are listed so
+ * the fence is independent of WHERE in the run it is called — the doc is
+ * written after the snapshot today, and an ordering nobody has to remember is
+ * one that cannot be got wrong later (§15.80).
  */
 function runArtifactPaths(storyId, docPage) {
   return [
     `demos/stories/${storyId}/`,
-    'demos/stories/index.html',
     `apps/docs/public/media/stories/${storyId}/`,
     ...(typeof docPage === 'string' && docPage !== '' ? [docPage] : []),
   ];
