@@ -59,16 +59,16 @@ operator-ratified new cap — never a silent raise.
 | `library` | 60 | 16,245 | **16,992** | ratified 16,992 — +65: installCommunityHookPackage/installSkillPackage adopt stage-then-rename, G2 staged community install (forge-8vfn.8.5.2); see git history for prior raises. |
 | `projects` | 54 | 11,640 | **10,337** | ratified 10,337 — forge-8vfn.31: `demoMeans.portal` (`demo-portal.ts`) and the `portal-before-after` plan form; +94 measured on this PR's tree after a read for slack (−8), lane-ratified (≤100, ruling 666). |
 | `knowledge` | 41 | 11,649 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
-| `agents` | 38 | 10,560 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted; the cap ratchets down to the measured tree. |
-| `sessions` | 64 | 20,468 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
+| `agents` | 38 | 10,557 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted; the cap ratchets down to the measured tree. |
+| `sessions` | 64 | 20,145 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
 | `flows` | 92 | 24,630 | **26,657** | ratified 26,657 — forge-mfv5.1.62: Requeue re-classifies a failure from its log, a superseded fix WI is resolved, a failed drain round with nothing pending lands in failed/; +31 measured after a read for slack, lane-ratified (≤100, ruling 666). |
 | `factory` | 18 | 3,419 | **2,297** | ratified 2,297 — F3 re-attribution of the station executor to `stations` (operator ruling items 81/83); see git history for prior raises. |
 | `stations` | 56 | 12,861 | **13,771** | ratified 13,771 — forge-mfv5.1.61: a turn-capped review chunk is partial, never a failed review (`review-partial.ts`); the reviewer is told its bound; integrate skips on a review resume; +69 measured on this PR's tree, lane-ratified (≤100, ruling 666). |
 | `forge-docs` | 3 | 344 | **352** | ratified 352 — introduced as a NEW ROW at G3 (the second factory; operator items 73/81), exact measured total, no headroom; see git history for detail. |
-| `apps/forge` | 38 | 8,559 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
+| `apps/forge` | 38 | 8,554 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
 | `apps/studio` | 0 | 0 | — | the `git mv` of `forge-ui`; it quarries nothing from these four trees. |
 | `apps/docs` | 0 | 0 | — | the published docs site (R20), owner `apps/docs`; it quarries nothing and imports nothing from the product (`check-boundaries.mjs` rule `docs-app-imports-product`). Its content is pages, not production code: word ceilings (`check-docs-budget.mjs --strict`) bound it, not a LOC cap. |
-| **total** | **516** | **129,027** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
+| **total** | **516** | **128,696** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
 
 ## Three numbers that are findings, not targets
 
@@ -285,7 +285,7 @@ operator-ratified new cap — never a silent raise.
 | packages/agents/dispatch-terminal.ts | agents | verbatim | 194 |
 | packages/agents/routes.ts | agents | rewritten | 134 |
 | packages/agents/bridge-agents-run-state.ts | agents | rewritten | 430 |
-| packages/agents/bridge-agents-history-rows.ts | agents | rewritten | 534 |
+| packages/agents/bridge-agents-history-rows.ts | agents | rewritten | 531 |
 | packages/agents/bridge-agents-runs.ts | agents | rewritten | 240 |
 | packages/agents/bridge-agents-slug.ts | agents | rewritten | 567 |
 | packages/agents/bridge-agents-studio.ts | agents | rewritten | 629 |
@@ -345,9 +345,9 @@ operator-ratified new cap — never a silent raise.
 | packages/flows/initiative-id.ts | flows | verbatim | 27 |
 | packages/library/instruction-seed-match.ts | library | verbatim | 152 |
 | packages/sessions/kinds/instructions.ts | sessions | verbatim | 753 |
-| packages/sessions/interactive-finalizers.ts | sessions | verbatim | 595 |
-| packages/sessions/interactive-runner.ts | sessions | verbatim | 305 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
-| packages/sessions/interactive-agent-step.ts | sessions | rewritten | 768 |
+| packages/sessions/interactive-finalizers.ts | sessions | verbatim | 500 |
+| packages/sessions/interactive-runner.ts | sessions | verbatim | 296 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
+| packages/sessions/interactive-agent-step.ts | sessions | rewritten | 692 |
 | packages/sessions/interactive-session.ts | sessions | rewritten | 780 Row 164 (forge-8vfn.8.1.51, ruling 1904): wires the shared interval heartbeat ticker around `runStructuredTurn`/`runAgentTurn`'s stream loops, stopped in a `finally`. |
 | packages/sessions/heartbeat.ts | sessions | rewritten | 109 Row 164 (forge-8vfn.8.1.51, ruling 1904): adds `startHeartbeatTicker`, the interval ticker every SDK-call path shares — see the function's own doc comment. |
 | packages/sessions/turn-cost-rows.ts | sessions | verbatim | 167 |
@@ -410,12 +410,12 @@ operator-ratified new cap — never a silent raise.
 | packages/flows/pr-branch-sync.ts | flows | verbatim | 642 |
 | packages/flows/pr-ci-watch.ts | flows | verbatim | 187 |
 | packages/sessions/kinds/preflight-fix.ts | sessions | rewritten | 172 |
-| packages/sessions/kinds/kind-turn.ts | sessions | rewritten | 482 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
+| packages/sessions/kinds/kind-turn.ts | sessions | rewritten | 481 `makeHeartbeatWriter` now imported from the new `heartbeat.ts` (pure move, forge-8vfn.8.1.51 prep). |
 | packages/sessions/kinds/registry.ts | sessions | rewritten | 95 |
 | packages/sessions/kinds/architect-ports.ts | sessions | rewritten | 52 |
 | packages/contracts/manifest-types.ts | contracts | rewritten | 245 |
 | packages/sessions/tests/architect-ports-stub.ts | sessions | rewritten | 49 |
-| apps/forge/session-kind-deps.ts | apps/forge | rewritten | 62 |
+| apps/forge/session-kind-deps.ts | apps/forge | rewritten | 57 |
 | apps/forge/brain-fix-turn.ts | apps/forge | rewritten | 99 |
 | apps/forge/manifest-fixtures.ts | apps/forge | rewritten | 46 |
 | packages/knowledge/project-brain-build.ts | knowledge | rewritten | 300 |
@@ -508,8 +508,8 @@ operator-ratified new cap — never a silent raise.
 | packages/knowledge/studio/kb-descriptor.ts | knowledge | verbatim | 206 |
 | packages/knowledge/studio/validate-kb.ts | knowledge | rewritten | 33 |
 | packages/agents/studio/materials.ts | agents | verbatim | 194 |
-| packages/sessions/studio/session-kinds.ts | sessions | verbatim | 582 |
-| packages/sessions/studio/session-kinds-validate.ts | sessions | rewritten | 717 |
+| packages/sessions/studio/session-kinds.ts | sessions | verbatim | 545 |
+| packages/sessions/studio/session-kinds-validate.ts | sessions | rewritten | 612 |
 | packages/sessions/studio/session-kinds-affordances.ts | sessions | rewritten | 148 |
 | packages/sessions/studio/session-transcript.ts | sessions | verbatim | 630 **Ceiling re-keyed +9 to 1,368 (M4-sessions s3 3b, T1 ruling 83), and that condition is now DISCHARGED (s4).** The re-key paid for the ruled manifest seam (ruling 81) threading an injected port through this file — three `package-layer-order` rows closed for it — and ruling 83 accepted it *on the condition that row 5's split brought the file back down*. It has: `deriveRoadmapDraft` and its three types moved to `packages/sessions/studio/roadmap-draft.ts`, taking the file to **1,298**, below even the pre-3b ceiling of 1,359, and the exemption was TIGHTENED to 1,298 rather than left as a stale allowance. Earlier payment, before the re-key, is still on the record: the ports contract went to `kinds/architect-ports.ts` (returning `kinds/architect.ts` to exactly 1,584, no raise), comments tightened, stale runner paths corrected. Not a licence — the next edit measures against 1,298. |
 | packages/sessions/studio/session-artifact-derivers.ts | sessions | rewritten | 696 |

@@ -571,10 +571,9 @@ packages/sessions/interactive-agent-step.ts readdirSync 1
 packages/sessions/interactive-agent-step.ts readFileSync 2
 packages/sessions/interactive-agent-step.ts rmSync 1
 packages/sessions/interactive-finalizers.ts lstatSync 1
-packages/sessions/interactive-finalizers.ts mkdirSync 2
+packages/sessions/interactive-finalizers.ts mkdirSync 1
 packages/sessions/interactive-finalizers.ts openSync 2
 packages/sessions/interactive-finalizers.ts readdirSync 1
-packages/sessions/interactive-finalizers.ts readFileSync 1
 packages/sessions/interactive-finalizers.ts realpathSync 1
 packages/sessions/interactive-session.ts existsSync 2
 packages/sessions/interactive-session.ts mkdirSync 1
@@ -625,7 +624,6 @@ packages/sessions/session-status-io.ts writeFileSync 2
 packages/sessions/session-write-fence.ts realpathSync 3
 packages/sessions/studio/session-artifact-derivers.ts readdirSync 2
 packages/sessions/studio/session-artifact-derivers.ts realpathSync 4
-packages/sessions/studio/session-kinds-validate.ts existsSync 1
 packages/sessions/studio/session-kinds-validate.ts readFileSync 1
 packages/sessions/studio/session-kinds.ts readFileSync 1
 packages/sessions/turn-budget.ts readdirSync 1
