@@ -451,7 +451,6 @@ test('BEHAVIOUR: deriveSessionArtifact(file-package) and copyStagingToLibrary bo
       id: 'authoring',
       agent: 'creation-agent',
       title: 'Authoring session',
-      legacyRoutes: [],
       stages: ['roadmap'],
       defaultStage: 'roadmap',
       artifact: { kind: 'file-package', label: 'Draft package' },

@@ -43,9 +43,7 @@ export function wellFormedTurnSpec(): Record<string, unknown> {
   };
 }
 /** A descriptor fixture carrying `turnSpec`, otherwise identical to
- *  baseDescriptor() — legacyRoutes forced to [] so the unrelated
- *  legacy-route-not-found check never pollutes the turnspec-specific
- *  assertions below (a fresh tmp root has no apps/studio/app/ dir at all). */
+ *  baseDescriptor(). */
 export function turnSpecDescriptor(turnSpec: Record<string, unknown>): FixtureDescriptor & { turnSpec: Record<string, unknown> } {
-  return { ...baseDescriptor({ legacyRoutes: [] }), turnSpec };
+  return { ...baseDescriptor(), turnSpec };
 }

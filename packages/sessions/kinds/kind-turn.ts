@@ -5,11 +5,11 @@
  * SPEC §5's original plan was that every bespoke runner would eventually
  * become DATA: a `turnSpec` phase table the generic `runInteractiveTurn`
  * walks. Measured against the code (M4 sessions PARK 2, recorded in the ADR's
- * 2026-09-03 amendment) that is not reachable inside M4 — `style: structured`
- * is a stub behind an empty `SCHEMA_IDS`, the dispatchable finalizer set is
- * `copyStagingToLibrary` alone, `runFinalizeStep` slug-gates a `packageId`
- * that instructions sessions never carry, and `FinalizerContext` cannot reach
- * `status`. Four instructions behaviours and five architect ones have no
+ * 2026-09-03 amendment) that was not reachable inside M4 — `style: structured`
+ * was a stub behind an empty schema vocabulary (both since deleted), the
+ * dispatchable finalizer set was `copyStagingToLibrary` alone, `runFinalizeStep`
+ * slug-gated a `packageId` that instructions sessions never carry, and
+ * `FinalizerContext` could not reach `status`. Four instructions behaviours and five architect ones have no
  * phase-table form at all.
  *
  * Ruling 60 took the other half of the ADR's own architect carve-out instead:
@@ -107,9 +107,8 @@ export type KindTurnInput = {
   logger?: EventLogger;
   skillPromptPath?: string;
   /** The ONE exception to "no widening" above: instructions' runFinalizeStep
-   *  needs the SAME injected @forge/flows containment re-check writeToRepoRoot
-   *  uses (interactive-finalizers.ts's ProjectRepoPathGuard, mirrored here —
-   *  rank-5, cannot import). Already flows in opaquely via agent-run.ts's
+   *  needs the injected @forge/flows containment re-check (rank-5, cannot
+   *  import). Already flows in opaquely via agent-run.ts's
    *  deps.sessionKind spread; this just gives it a real type. */
   isContainedProjectRepoPath?: (p: string, opts: { forgeRoot: string; projectsRoot?: string }) => boolean;
 };

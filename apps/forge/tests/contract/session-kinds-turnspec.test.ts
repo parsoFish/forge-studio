@@ -39,7 +39,7 @@ describe('validateSessionKinds — turnSpec (AT-R422-1..4): unknown value in a c
     assert.equal(f.level, 'error');
     assert.ok(f.message.includes(bogus), 'message must name the offending value');
     const styles: readonly { id: string }[] = mod.TURN_STYLES ?? [];
-    assert.ok(styles.length > 0, 'TURN_STYLES must be seeded (the ADR names style: agent | structured) for this allowed-set assertion to be meaningful');
+    assert.ok(styles.length > 0, 'TURN_STYLES must be seeded for this allowed-set assertion to be meaningful');
     for (const row of styles) {
       assert.ok(f.message.includes(row.id), `message must name the allowed set (missing "${row.id}")`);
     }
@@ -100,24 +100,6 @@ describe('validateSessionKinds — turnSpec (AT-R422-1..4): unknown value in a c
         !FINALIZERS.some((row) => row.id === descriptiveOnlyId),
         `arrange: "${descriptiveOnlyId}" must be absent from the REAL FINALIZERS registry (a precondition of this test, not the assertion under test)`,
       );
-    }
-  });
-
-  it('AT-R422-4: turnSpec.schema outside SCHEMA_IDS → error naming the offending value AND every id in SCHEMA_IDS (kills an implementation that resolves style/step/finalizer but skips schema — the 4th vocabulary the ADR names explicitly; if SCHEMA_IDS is seeded EMPTY for WI-1 this allowed-set loop is vacuously true — see the T3 report\'s flagged ambiguity, this assertion alone cannot distinguish "seeded empty" from "seeded correctly" and the offending-value assertion above it is what actually carries the pin)', async () => {
-    const mod = await import('@forge/sessions/studio/session-kinds.ts');
-    const root = makeForgeRoot();
-    writeAgentSkill(root, 'fixture-agent');
-    const bogus = 'not-a-real-schema-id-at-all';
-    writeSessionKindsYaml(root, [turnSpecDescriptor({ ...wellFormedTurnSpec(), schema: bogus })]);
-
-    const findings = turnspecFindings(validateSessionKinds(root));
-    const f = findings.find((x) => x.check === 'session-kinds/turnspec-unknown-schema');
-    assert.ok(f, `expected a session-kinds/turnspec-unknown-schema finding, got: ${JSON.stringify(findings)}`);
-    assert.equal(f.level, 'error');
-    assert.ok(f.message.includes(bogus), 'message must name the offending value');
-    const schemas: readonly { id: string }[] = mod.SCHEMA_IDS ?? [];
-    for (const row of schemas) {
-      assert.ok(f.message.includes(row.id), `message must name the allowed set (missing "${row.id}")`);
     }
   });
 });
@@ -292,14 +274,13 @@ describe('loadSessionKinds — turnSpec is STRUCTURAL ONLY (AT-R422-6, mirrors A
 });
 
 describe('turnSpec vocabularies — deep-frozen registries + total lookup fns (AT-R422-7, AT-R422-8)', () => {
-  it('AT-R422-7 (widened by bead 8vfn.6.6 item 1 — the gap-pin\'s own disclosed expiry): TURN_STYLES, TURN_STEPS, FINALIZER_IDS, SCHEMA_IDS are each seeded (length > 0) and DEEP-frozen — the outer array AND every row are frozen, and an in-place mutation on a row never takes effect (kills an implementation that does `Object.freeze(array)` alone without freezing each row first — the exact shallow-freeze regression SESSION_ARTIFACT_KINDS\'s own header comment warns against, reproduced here). SCHEMA_IDS moved from the deliberately-empty R4-22 WI-1 state into this SAME shared-coverage loop the instant its first real schema id (interview-qa, reusing kinds/instructions.ts\'s own INTERVIEW_SCHEMA) was seeded — exactly the widening this test\'s own prior text said it must consciously get.', async () => {
+  it('AT-R422-7: TURN_STYLES, TURN_STEPS, FINALIZER_IDS are each seeded (length > 0) and DEEP-frozen — the outer array AND every row are frozen, and an in-place mutation on a row never takes effect', async () => {
     const mod = await import('@forge/sessions/studio/session-kinds.ts');
 
     const seededRegistries: Record<string, readonly { readonly id: string }[]> = {
       TURN_STYLES: mod.TURN_STYLES,
       TURN_STEPS: mod.TURN_STEPS,
       FINALIZER_IDS: mod.FINALIZER_IDS,
-      SCHEMA_IDS: mod.SCHEMA_IDS,
     };
     for (const [name, registry] of Object.entries(seededRegistries)) {
       assert.ok(Array.isArray(registry) && registry.length > 0, `${name} must exist and be seeded with at least one row`);
@@ -330,13 +311,12 @@ describe('turnSpec vocabularies — deep-frozen registries + total lookup fns (A
     }
   });
 
-  it('AT-R422-8: turnStyleState/turnStepState/finalizerIdState/schemaIdState are TOTAL — undefined for an unrecognised id, NEVER throw (kills an implementation using a non-total lookup like array indexing or a bang-asserted .find()! that throws or returns null instead of undefined for an unknown id)', async () => {
+  it('AT-R422-8: turnStyleState/turnStepState/finalizerIdState are TOTAL — undefined for an unrecognised id, NEVER throw', async () => {
     const mod = await import('@forge/sessions/studio/session-kinds.ts');
     const lookups: [string, (id: string) => unknown][] = [
       ['turnStyleState', mod.turnStyleState],
       ['turnStepState', mod.turnStepState],
       ['finalizerIdState', mod.finalizerIdState],
-      ['schemaIdState', mod.schemaIdState],
     ];
     for (const [name, fn] of lookups) {
       assert.equal(typeof fn, 'function', `${name} must be an exported function`);
@@ -513,25 +493,25 @@ describe('validateSessionKinds — turnSpec.phases graph coherence (AT-R422-13..
     assert.ok(f.message.includes('fixture-kind'), 'message must name the offending descriptor id');
   });
 
-  it('AT-R422-18: turnSpec.style "structured" → an HONEST error stating it is not usable until a schema is registered, NOT a silent pass (SCHEMA_IDS ships deliberately empty for R4-22 WI-1 — reviewer-confirmed by EXECUTION: today ANY `schema` value errors via turnspec-unknown-schema, which means a `structured` turnSpec can NEVER be made valid, yet nothing says so — a `structured` style with no `schema` field never even enters the schema-check branch, so it validates clean today); must NOT fire for style: "agent" (negative control — the ADR\'s only real worked example)', () => {
+  it('turnSpec.style "structured" is an unknown style — an error naming the value and the allowed set; style "agent" never trips it', () => {
     const root = makeForgeRoot();
     writeAgentSkill(root, 'fixture-agent');
     writeSessionKindsYaml(root, [turnSpecDescriptor({ ...wellFormedTurnSpec(), style: 'structured' })]);
 
     const findings = turnspecFindings(validateSessionKinds(root));
-    const f = findings.find((x) => x.check === 'session-kinds/turnspec-structured-unsupported');
-    assert.ok(f, `expected a session-kinds/turnspec-structured-unsupported finding, got: ${JSON.stringify(findings)}`);
+    const f = findings.find((x) => x.check === 'session-kinds/turnspec-unknown-style');
+    assert.ok(f, `expected a session-kinds/turnspec-unknown-style finding, got: ${JSON.stringify(findings)}`);
     assert.equal(f.level, 'error');
-    assert.ok(/structured/i.test(f.message), `message must name the offending style value, got: ${f.message}`);
-    assert.ok(/schema/i.test(f.message), `message must explain WHY — no schema is registered yet (SCHEMA_IDS is empty) — not just reject blindly, got: ${f.message}`);
+    assert.ok(f.message.includes('"structured"'), `message must name the offending style value, got: ${f.message}`);
+    assert.ok(f.message.includes('agent'), `message must name the allowed set, got: ${f.message}`);
 
     const agentRoot = makeForgeRoot();
     writeAgentSkill(agentRoot, 'fixture-agent');
     writeSessionKindsYaml(agentRoot, [turnSpecDescriptor(wellFormedTurnSpec())]);
     const agentFindings = turnspecFindings(validateSessionKinds(agentRoot));
     assert.ok(
-      !agentFindings.some((x) => x.check === 'session-kinds/turnspec-structured-unsupported'),
-      `style: "agent" must never trip the structured-unsupported check, got: ${JSON.stringify(agentFindings)}`,
+      !agentFindings.some((x) => x.check === 'session-kinds/turnspec-unknown-style'),
+      `style: "agent" must never trip the unknown-style check, got: ${JSON.stringify(agentFindings)}`,
     );
   });
 });
@@ -570,7 +550,7 @@ describe('loadSessionKinds — the six new graph-coherence checks are STRUCTURAL
       'session-kinds/turnspec-finalize-missing-finalizer',
       'session-kinds/turnspec-no-terminal-phase',
       'session-kinds/turnspec-duplicate-phase',
-      'session-kinds/turnspec-structured-unsupported',
+      'session-kinds/turnspec-unknown-style',
     ]) {
       assert.ok(
         checks.has(expected),

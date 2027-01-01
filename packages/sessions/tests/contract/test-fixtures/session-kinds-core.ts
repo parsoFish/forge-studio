@@ -26,45 +26,17 @@
  *   AT-19 .. AT-37 — packages/sessions/studio/session-transcript.test.ts
  *   AT-38 .. AT-48 — packages/sessions/bridge-studio-sessions.test.ts
  * AT-amendment-2 round (T2-ratified, adversarial-review findings) adds:
- *   AT-49 .. AT-56 — this file (A3: legacyRoutes declared-data-fails-open;
- *                    A4: YAML structural coverage gap)
+ *   AT-53 .. AT-56 — this file (A4: YAML structural coverage gap)
  *   AT-57 .. AT-58 — session-transcript.test.ts (A2: phase-driven pending)
  *   AT-59 .. AT-60 — bridge-studio-sessions.test.ts (A1: status.json symlink
  *                    escape blocker; A2 route-level re-ask case)
  * AT-amendment-3 round (fresh re-review of the amendment-2 fix, `8893ffcd`)
  * adds:
- *   AT-61 .. AT-67 — this file (A1: legacyRouteResolves has no containment
- *                    check — a regression the amendment-2 FIX ITSELF
- *                    introduced while closing the original declared-data
- *                    gap; see the AT-61..67 block below)
  *   AT-68 .. AT-69 — session-transcript.test.ts (A2: listDirEntries can
  *                    enumerate an outside directory when manifests/themes
  *                    is itself a dir-level symlink)
  *   AT-70 .. AT-74 — bridge-studio-sessions.test.ts (A3: the 404 message
  *                    buckets for every status.json failure shape)
- *
- * A3 (this file, AT-49..52): `legacyRoutes` was parsed, typed, and echoed
- * back, but never actually checked — declared-data-fails-open. New contract:
- * `validateSessionKinds` errors when a `legacyRoutes` entry is empty/blank OR
- * does not correspond to a real route directory under `apps/studio/app/` (route
- * path segments map 1:1 onto Next.js App Router directory names, including
- * literal `[sessionId]` dynamic-segment folders — e.g.
- * `/architect/[sessionId]/interview` → `apps/studio/app/architect/[sessionId]/interview`,
- * verified to exist on disk for AT-52).
- *
- * AT-amendment-3, A1 (this file, AT-61..67): the amendment-2 fix for A3
- * added `legacyRouteResolves(forgeRoot, route)`, which does
- * `existsSync(join(forgeRoot, 'apps', 'studio', 'app', ...segments))` with NO
- * check that the resolved path stays under `apps/studio/app/` — `path.join`
- * normalizes `..` segments before `existsSync` ever runs. A route entry
- * containing enough `..` escapes to ANY real directory (including, via
- * enough `..` segments to clamp past the filesystem root, arbitrary
- * absolute paths like `/etc`) and is wrongly accepted as "resolved". Every
- * AT below was empirically verified against the actual (unfixed)
- * `legacyRouteResolves`/`validateSessionKinds` before being written — see
- * each test's comment for whether it demonstrates a LIVE bypass (RED today)
- * or pins an already-safe shape (GREEN today, coverage only — reported
- * honestly per T2's brief, not disguised as a fresh catch).
  *
  * AT-R422-1 .. AT-R422-10 (this file) — R4-22 WI-1, SPEC §5:
  * the additive-optional
@@ -93,15 +65,14 @@
  *   - Four total lookup fns, one per registry, mirroring
  *     `sessionArtifactKindState`'s exact shape (`.find(...)?.id`, never
  *     throws, `undefined` for unknown): `turnStyleState`, `turnStepState`,
- *     `finalizerIdState`, `schemaIdState`.
+ *     `finalizerIdState`.
  *   - New Finding check ids, mirroring the `session-kinds/unknown-*` family:
  *     `session-kinds/turnspec-unknown-style`, `-unknown-step`,
- *     `-unknown-finalizer`, `-unknown-schema`.
+ *     `-unknown-finalizer`.
  *   - Validated set membership per AT-6/AT-9's shape: every error message
  *     names BOTH the offending value AND enumerates every id in the relevant
  *     imported registry (loop-based, self-adapting to however many ids the
- *     implementer seeds — including the degenerate case of an empty
- *     SCHEMA_IDS, which would make that one loop vacuous; see the T3 report).
+ *     implementer seeds).
  *
  * Design decisions this file pins (see the T3 report for the full rationale):
  *   - `studio/session-kinds.yaml` is a bare top-level YAML sequence of
@@ -126,7 +97,7 @@
  *
  * AT-R422-11 .. AT-R422-19 (this file) — R4-22 WI-1 adversarial-review
  * findings (T3 gap-pin round): AT-R422-1..10 above proved WI-1 validates
- * turnSpec VOCABULARY MEMBERSHIP only (style/step/finalizer/schema each
+ * turnSpec VOCABULARY MEMBERSHIP only (style/step/finalizer each
  * resolve against a closed set) — but `turnSpec.phases` is a STATE MACHINE,
  * and its GRAPH COHERENCE is validated nowhere. Every gap below was
  * CONFIRMED BY EXECUTION against the real (unfixed) module before being
@@ -219,7 +190,6 @@ export type FixtureDescriptor = {
   id: string;
   agent: string;
   title: string;
-  legacyRoutes: string[];
   stages: string[];
   defaultStage: string;
   artifact: { kind: string; label: string };
@@ -230,7 +200,6 @@ export function baseDescriptor(overrides: Partial<FixtureDescriptor> = {}): Fixt
     id: 'fixture-kind',
     agent: 'fixture-agent',
     title: 'Fixture Kind',
-    legacyRoutes: ['/fixture/[sessionId]'],
     stages: ['roadmap'],
     defaultStage: 'roadmap',
     artifact: { kind: 'roadmap-draft', label: 'Fixture draft' },
@@ -272,15 +241,5 @@ export function byId(descs: readonly SessionKindDescriptor[], id: string): Sessi
   const d = descs.find((x) => x.id === id);
   assert.ok(d, `expected descriptor "${id}" to be present`);
   return d!;
-}
-
-/** Creates a REAL `apps/studio/app/<...segments>/` directory under `root` for a
- *  legacyRoutes entry like `/fixture-kind/[sessionId]` — route path segments
- *  map 1:1 onto Next.js App Router directory names, including a literal
- *  `[sessionId]` dynamic-segment folder (verified against the real repo:
- *  `apps/studio/app/architect/[sessionId]/interview/page.tsx` exists on disk). */
-export function writeForgeUiRoute(root: string, routePath: string): void {
-  const segments = routePath.replace(/^\//, '').split('/').filter((s) => s.length > 0);
-  mkdirSync(join(root, 'apps', 'studio', 'app', ...segments), { recursive: true });
 }
 

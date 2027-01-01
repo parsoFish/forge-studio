@@ -73,7 +73,6 @@ const SESSION_KINDS_YAML = `
 - id: ${TURNSPEC_ID}
   agent: project-brain-builder
   title: Fixture turnSpec kind (bead forge-poc)
-  legacyRoutes: []
   stages: [contract]
   defaultStage: contract
   artifact:

@@ -4,30 +4,18 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, lstatSync, realpathSync, symlinkSync, linkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { FINALIZERS, resolveFinalizer, copyStagingToLibrary, promoteToQueue, commitToCentralBrain } from '../../interactive-finalizers.ts';
+import { FINALIZERS, resolveFinalizer, copyStagingToLibrary, commitToCentralBrain } from '../../interactive-finalizers.ts';
 
 // ---------------------------------------------------------------------------
 // Registry structure — FINALIZERS + resolveFinalizer.
 // ---------------------------------------------------------------------------
 
-test('FINALIZERS is seeded with the real turnSpec-dispatchable finalizers: copyStagingToLibrary, writeToRepoRoot, promoteToQueue, commitToCentralBrain (bead 8vfn.6.6 items 2+4) — and no more', () => {
-  // SPEC §5 seeds the registry incrementally. R4-22 WI-2 pinned "exactly
-  // one" as a ratchet against a PRE-population of the remaining SPEC §5-named
-  // finalizers before their own WIs build them; 8vfn.6.6 built writeToRepoRoot
-  // (a real, generalized form of instructions' own runFinalizeStep), then
-  // promoteToQueue/commitToCentralBrain (item 2 — architect's/project-brain's
-  // own real finalize steps, called through injected ports / a direct
-  // rank-2 import respectively, never re-implemented). Demo's
-  // snapshot-restore lock stays out — it has no descriptor row (panel or
-  // turnSpec) naming it and never migrates onto turnSpec (SPEC §5 2026-08-14
-  // amendment §1) — the ratchet still kills THAT one specifically.
+test('FINALIZERS holds exactly the finalizers a turnSpec row names: copyStagingToLibrary and commitToCentralBrain', () => {
+  // A finalizer enters the registry with the row that dispatches it. The
+  // instructions repo-root write and demo's snapshot-restore lock are named
+  // by panel rows only, and their bespoke runners do the work.
   const ids = FINALIZERS.map((row) => row.id).sort();
-  assert.deepEqual(
-    ids,
-    ['commitToCentralBrain', 'copyStagingToLibrary', 'promoteToQueue', 'writeToRepoRoot'],
-    `Got ${JSON.stringify(ids)}. This ratchet kills a pre-population of demo's snapshot-restore lock, the one ` +
-      `SPEC §5 finalizer that never migrates onto turnSpec.`,
-  );
+  assert.deepEqual(ids, ['commitToCentralBrain', 'copyStagingToLibrary'], `Got ${JSON.stringify(ids)}.`);
 });
 
 test('FINALIZERS (outer container) is frozen', () => {
@@ -79,12 +67,11 @@ test('resolveFinalizer("copyStagingToLibrary") resolves to the SAME function ref
 
 test('resolveFinalizer is TOTAL: an unknown id returns undefined, never throws', () => {
   assert.equal(resolveFinalizer('does-not-exist'), undefined);
-  // bead 8vfn.6.6 item 2 — promoteToQueue/commitToCentralBrain are now REAL,
-  // registered finalizers (see the FINALIZERS-membership test above); this
-  // probe moved to demo's snapshot-restore lock, the one SPEC §5 name
-  // that still resolves to undefined and always will (never migrates onto
-  // turnSpec).
-  assert.equal(resolveFinalizer('promoteToQueue'), promoteToQueue);
+  // commitToCentralBrain is a registered finalizer (see the
+  // FINALIZERS-membership test above); the names only a panel row or no row
+  // carries resolve to undefined.
+  assert.equal(resolveFinalizer('promoteToQueue'), undefined);
+  assert.equal(resolveFinalizer('writeToRepoRoot'), undefined);
   assert.equal(resolveFinalizer('commitToCentralBrain'), commitToCentralBrain);
   assert.equal(
     resolveFinalizer('recordLockedDemo'),

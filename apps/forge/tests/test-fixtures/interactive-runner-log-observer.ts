@@ -137,7 +137,6 @@ export const FIXTURE_SESSION_KINDS_YAML = `
 - id: ${TURNSPEC_ONLY_ID}
   agent: project-brain-builder
   title: Fixture turnSpec kind (R4-22 WI-5, T3)
-  legacyRoutes: []
   stages: [contract]
   defaultStage: contract
   artifact:
@@ -151,7 +150,6 @@ export const FIXTURE_SESSION_KINDS_YAML = `
 - id: ${PROMOTE_QUEUE_ID}
   agent: project-brain-builder
   title: Fixture turnSpec kind (bead 8vfn.6.6 item 2 follow-up, promoteToQueue wiring)
-  legacyRoutes: []
   stages: [contract]
   defaultStage: contract
   artifact:
@@ -166,7 +164,6 @@ export const FIXTURE_SESSION_KINDS_YAML = `
 - id: architect
   agent: architect
   title: Architect (fixture, deliberately carries NO turnSpec)
-  legacyRoutes: []
   stages: [roadmap]
   defaultStage: roadmap
   artifact:

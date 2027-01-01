@@ -61,9 +61,8 @@
  *     `_logs/_<kind>-<sessionId>/events.jsonl` — mirrors
  *     the retired journey harness's fixtures (deleted in 7.6.131) — `archDir`/`writeStatus`/`archEvent`
  *     helpers verbatim (an already-shipped, already-used fixture shape, not
- *     invented for this file). `studio/session-kinds.yaml`'s `architect`
- *     descriptor names `legacyRoutes: [/architect/[sessionId], ...]` — the
- *     session row's href.
+ *     invented for this file). The session row's href is the session page,
+ *     `/sessions/<kind>/<sessionId>?project=<project>`.
  *
  * D-DECISIONS PINNED HERE (verbatim from the task brief):
  *   D3  — status/cost come from that TARGET's own record, never an aggregate.
@@ -163,9 +162,6 @@ function seedForgeArchitectFlow(): void {
 const SESSION_KINDS_YAML = `- id: architect
   agent: architect
   title: Planning session
-  legacyRoutes:
-    - /architect/[sessionId]
-    - /architect/[sessionId]/interview
   stages: [roadmap]
   defaultStage: roadmap
   artifact:
@@ -649,7 +645,7 @@ test('SHARED DERIVATION: GET /api/agents/runs/<runId> and this row inside GET /a
 // SESSION join
 // ---------------------------------------------------------------------------
 
-test('SESSION: a real architect session appears with linkKind "session", href from session-kinds.yaml\'s legacyRoutes, and its OWN phase/cost', async () => {
+test('SESSION: a real architect session appears with linkKind "session", the /sessions/<kind>/<id> page href, and its OWN phase/cost', async () => {
   seedArchitectSession('proj-alpha', '2026-05-01T00-00-00-sess-a', 'committed', 3.33);
   const { status, body } = await getJson('/api/agents/architect/history');
   assert.equal(status, 200);
@@ -658,7 +654,7 @@ test('SESSION: a real architect session appears with linkKind "session", href fr
   const row = rows.find((r) => r.id === '2026-05-01T00-00-00-sess-a');
   assert.ok(row, `expected a session row, got ${JSON.stringify(rows)}`);
   assert.equal(row!.linkKind, 'session');
-  assert.equal(row!.href, '/architect/2026-05-01T00-00-00-sess-a');
+  assert.equal(row!.href, '/sessions/architect/2026-05-01T00-00-00-sess-a?project=proj-alpha');
   assert.equal(row!.status, 'committed', 'session status is the session\'s OWN status.json phase string verbatim — D12, no cross-vocabulary mapping');
   assert.equal(row!.costUsd, 3.33);
 });
@@ -1029,7 +1025,7 @@ test('CONTRACT (session): the REAL /api/agents/:slug/history response for a sess
   // descriptor's own human-readable `title`; and any stray extra field.
   assert.deepEqual(row, {
     id: '2026-07-03T00-00-00-sess-r8', linkKind: 'session',
-    href: '/architect/2026-07-03T00-00-00-sess-r8',
+    href: '/sessions/architect/2026-07-03T00-00-00-sess-r8?project=proj-r8',
     status: 'drafting', costUsd: 2.0,
     when: '2026-01-01T00:10:00.000Z', what: 'Planning session',
   }, `captured session row drifted from the current contract: ${JSON.stringify(row)}`);

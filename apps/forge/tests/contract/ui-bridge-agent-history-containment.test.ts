@@ -109,8 +109,6 @@ let close: () => Promise<void>;
 const SESSION_KINDS_YAML = `- id: esc4kind
   agent: esc4agent
   title: Escape 4 kind
-  legacyRoutes:
-    - /esc4/[sessionId]
   stages: [roadmap]
   defaultStage: roadmap
   artifact:
@@ -119,8 +117,6 @@ const SESSION_KINDS_YAML = `- id: esc4kind
 - id: esc5kind
   agent: esc5agent
   title: Escape 5 kind
-  legacyRoutes:
-    - /esc5/[sessionId]
   stages: [roadmap]
   defaultStage: roadmap
   artifact:
@@ -129,8 +125,6 @@ const SESSION_KINDS_YAML = `- id: esc4kind
 - id: esc6kind
   agent: esc6agent
   title: Escape 6 kind
-  legacyRoutes:
-    - /esc6/[sessionId]
   stages: [roadmap]
   defaultStage: roadmap
   artifact:
@@ -139,8 +133,6 @@ const SESSION_KINDS_YAML = `- id: esc4kind
 - id: ordinarykind
   agent: ordinaryagent
   title: Ordinary (false-rejection control) kind
-  legacyRoutes:
-    - /ordinary/[sessionId]
   stages: [roadmap]
   defaultStage: roadmap
   artifact:

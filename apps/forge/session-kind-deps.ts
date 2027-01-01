@@ -22,11 +22,7 @@ import { projectBrainTurnPlan } from '@forge/knowledge';
 import type { ArchitectManifestPorts } from '@forge/sessions';
 import type { ParseManifestPort } from '@forge/sessions';
 
-/** Bound once; the same object is handed to every architect turn. bead
- *  8vfn.6.6 item 2 follow-up: `promoteManifests`/`mintAndPersistManifestCycleId`
- *  are also the exact two functions the turnSpec-driven `promoteToQueue`
- *  finalizer's `QueuePorts` needs — no second binding; `AGENT_DISPATCH_DEPS`
- *  below carries this SAME object down `runTurnSpecAgent`'s fork too. */
+/** Bound once; the same object is handed to every architect turn. */
 export const architectManifestPorts: ArchitectManifestPorts = {
   parseManifest,
   serializeManifest,
@@ -50,10 +46,9 @@ export const parseManifestPort: ParseManifestPort = parseManifest;
  * account of the defect it closes.
  */
 export const AGENT_DISPATCH_DEPS = {
-  // isContainedProjectRepoPath — bead 8vfn.6.6 review: writeToRepoRoot and
-  // instructions' runFinalizeStep both re-validate status.json's untrusted
-  // project_repo_path through this SAME shipped guard before using it as a
-  // write root (mirrors ContainmentCheck's HTTP-route binding, apps/forge/routes.ts).
+  // isContainedProjectRepoPath — instructions' runFinalizeStep re-validates
+  // status.json's untrusted project_repo_path through this shipped guard
+  // before using it as a write root (mirrors ContainmentCheck's HTTP-route binding, apps/forge/routes.ts).
   // turnPlan — project-brain's analyze turn reads the project repo (or the
   // cycle archives) from one turn section of its skill; every other kind gets
   // the generic plan (the function answers undefined for them).

@@ -64,10 +64,10 @@ export type AgentHistoryDeps = AgentRunStateDeps & {
   listFlowIds(forgeRoot: string): readonly string[];
   flowPathForId(flowId: string, forgeRoot: string): string;
   /** `loadSessionKinds` — allowed to THROW; a misconfigured studio must fail
-   *  loudly rather than degrade to a stale mirror. Narrowed to the four fields
-   *  read here (`legacyRoutes[0]` is the per-kind href template). */
+   *  loudly rather than degrade to a stale mirror. Narrowed to the fields
+   *  read here. */
   loadSessionKinds(forgeRoot: string): readonly {
-    id: string; agent: string; title: string; dir?: string; legacyRoutes: readonly string[];
+    id: string; agent: string; title: string; dir?: string;
   }[];
 };
 
@@ -507,10 +507,7 @@ export function collectSessionRows(deps: AgentHistoryDeps, ctx: { forgeRoot: str
         if (sessionId.startsWith('_')) continue; // skip _archived/, mirrors listInstructionsSessions
         const status = readGuardedSessionStatus(ctx.logsRoot, project, kindDirName, sessionId);
         if (!status || typeof status.phase !== 'string') continue; // unreadable/missing/escaping/hardlinked phase -> not a real session row
-        const template = descriptor.legacyRoutes[0];
-        const href = template
-          ? template.replace('[sessionId]', sessionId)
-          : `/sessions/${encodeURIComponent(descriptor.id)}/${encodeURIComponent(sessionId)}?project=${encodeURIComponent(project)}`;
+        const href = `/sessions/${encodeURIComponent(descriptor.id)}/${encodeURIComponent(sessionId)}?project=${encodeURIComponent(project)}`;
         // R6-06 ROUND 9 MEASUREMENT: `what` is the session-kind descriptor's
         // OWN `title` (e.g. 'Planning session') — a per-KIND, not per-
         // instance, label; `readGuardedSessionStatus`'s narrowed return type
