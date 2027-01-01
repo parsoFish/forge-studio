@@ -40,7 +40,7 @@ import yaml from 'js-yaml';
 import { reqString, reqObject, stringArray, optString } from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
-// Closed vocabularies (frozen — rows-as-data, mirrors TRIGGER_KINDS)
+// Closed vocabularies (frozen — rows-as-data)
 // ---------------------------------------------------------------------------
 
 /** The session stages, order significant (the session shell's tab/stepper
