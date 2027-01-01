@@ -272,8 +272,8 @@
     # Bash is denied by default; this ONE opt-in switches it to static
     # inspection (orchestrator/bash-fence.ts): read-only commands pass,
     # every write-shaped operation must target a path inside `staging/`,
-    # anything the inspector cannot reason about is refused. kb-cleanup does
-    # NOT opt in — Bash is refused outright there.
+    # anything the inspector cannot reason about is refused. No other kind
+    # opts in.
     bashFence: inspect
     phases:
       - { phase: analyzing, step: agent, writes: [staging], next: awaiting-review }

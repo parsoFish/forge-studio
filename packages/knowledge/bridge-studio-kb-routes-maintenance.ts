@@ -239,7 +239,7 @@ export async function handleKbMaintenance(
           sendJson(res, 400, { error: 'file must be an absolute path under brain/' }, origin); return true;
         }
         // HIGH-1 — same active-kb-job gate op=index and the drain use: a
-        // per-finding agent fix must not race a live drain or consolidate.
+        // per-finding agent fix must not race a live drain.
         const fixAgentActiveJob = deriveKbActiveJob(ctx.forgeRoot, kbId);
         if (fixAgentActiveJob) {
           sendJson(res, 409, { error: activeJobReason(fixAgentActiveJob), runId: fixAgentActiveJob.runId }, origin);
