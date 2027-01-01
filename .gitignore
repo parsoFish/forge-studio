@@ -14,12 +14,10 @@ apps/studio/.next/
 apps/studio/out/
 apps/studio/tsconfig.tsbuildinfo
 apps/studio/next-env.d.ts
-# demos/verify PNG frame galleries + index.html + summary.json are version-tracked.
-# The big full-run VIDEOS are NOT — regenerable + too large for git (a verify
-# cycle.webm hit 110MB, past GitHub's 100MB cap). The harness that wrote them is
-# deleted. Story clips are ignored too, under their own rule and
-# their own reasoning, near the bottom of this file.
-demos/verify/**/*.webm
+
+# Story-run output (`npm run stories`): clips, frames and story.json. CI uploads
+# it as the `stories` artifact; the how-to frames live under apps/docs/public/.
+/demos/
 
 # Runtime state — not source. Ignore contents but keep .gitkeep so structure
 # is preserved in git.
@@ -206,11 +204,6 @@ _walkthrough/
 
 # forge 1.0 campaign state
 _1.0
-
-# Story clips: the .webm encode is not byte-deterministic, so every committed re-run adds a
-# permanent blob (46 MB / 150 files after one milestone). Frames, story.json and the generated
-# doc ARE deterministic and stay tracked — operator ruling 2026-08-30, amends 1.0.md §3.
-demos/stories/**/*.webm
 
 # Vale packages fetched by `vale sync` (.vale.ini Packages) — not source.
 apps/docs/vale/Google/
