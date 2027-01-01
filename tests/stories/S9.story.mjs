@@ -284,8 +284,7 @@ export default {
       // session surface carries one. The session read route returns
       // `{ok, kind, title, sessionId, project, phase, stages, defaultStage,
       // turns, artifact, affordances, modelTier, terminal, lifecycle, [kbId]}`
-      // and there is no cost field in it; the activity drawer's cost ticker
-      // renders ONLY from caller-supplied `costUsd`. The sentence this comment
+      // and there is no cost field in it. The sentence this comment
       // used to quote — that only `RunPanel` has a real source for cost while
       // the session-summary types "carry no cost field yet, a disclosed gap,
       // not papered over" — was in `docs/reference/studio-dom-contract.md`, which no
