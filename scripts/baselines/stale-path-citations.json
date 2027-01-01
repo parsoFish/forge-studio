@@ -594,12 +594,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/components/studio/session/SessionArchitectPanel.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
     "file": "apps/studio/components/studio/session/SessionArtifactPane.tsx",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
@@ -873,12 +867,6 @@
     "file": "apps/studio/tests/contract/wi-status-parity.test.ts",
     "kind": "stem",
     "cited": "wi-status",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/integration/activity-log-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
   },
   {
