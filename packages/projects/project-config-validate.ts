@@ -1,9 +1,9 @@
 /**
- * Per-project configuration — `validateProjectConfig`'s field parsers (every
- * `parse*` helper besides `parseRepo`). A leaf of `project-config.ts`, whose
- * header carries the split's reasoning, the sibling map, and why
- * `validateProjectConfig` and `parseRepo` stay in the barrel rather than
- * joining the other field parsers here.
+ * Per-project configuration — `validateProjectConfig`'s field parsers (the
+ * `parse*` helpers). A leaf of `project-config.ts`, whose header carries the
+ * split's reasoning and the sibling map. `validateProjectConfig` itself stays
+ * in the barrel, where `loadProjectConfig` calls it, rather than joining the
+ * field parsers here.
  */
 
 import {

@@ -19,7 +19,7 @@
  * baseline cap): `loadProjectConfig`, `readAgentInstructionsFile` and
  * `validateProjectConfig` stay here. Siblings:
  * `project-config-types.ts` (the `ProjectConfig` type family),
- * `project-config-validate.ts` (the other field parsers),
+ * `project-config-validate.ts` (the field parsers),
  * `project-config-sidecar.ts` (the `.forge/quality_gate_cmd` sidecar).
  */
 
@@ -79,7 +79,7 @@ export function loadProjectConfig(projectRoot: string): ProjectConfig | null {
   // `<projectRoot>/.forge/project.json` path — LEAF INCLUDED — through the guard.
   // `projectRoot` is the TRUSTED root: the verdict send-back validates it with
   // isContainedProjectRepoPath BEFORE this call; contract-stages realpath-contains
-  // it; resolveProjectIdForRepo passes only discovered project dirs. `.forge` +
+  // it. `.forge` +
   // `project.json` ride as their OWN segments (split from the REL_PATH constant,
   // never a second hardcoded literal). A symlinked `.forge/project.json` leaf — or
   // a symlinked `.forge` dir — inside the blessed projectRoot fails the guard's
