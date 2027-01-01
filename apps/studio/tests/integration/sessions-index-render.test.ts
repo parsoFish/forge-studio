@@ -126,6 +126,8 @@ test('zero-state (ready, no sessions): renders "No sessions in flight" plus kick
   expect(html).toContain('href="/sessions/project-brain/new"');
   expect(html).not.toContain('href="/sessions/kb-cleanup/new"');
   expect(html).toContain('href="/sessions/authoring/new"');
+  // Seven doors, one per session kind: kb-cleanup's leads to Knowledge.
+  expect((html.match(/data-action="kickoff-/g) ?? []).length).toBe(7);
   expect(html).not.toContain('href="/sessions/community-refresh/new"');
   // A real session set must never ALSO render the zero-state dead end.
   expect(html).not.toContain('data-section="sessions-table"');
@@ -187,7 +189,7 @@ test('W7-A1: error AFTER a successful read (rows already known) keeps the last-k
 // ---- crosscut-13: the kickoff CTAs render with rows PRESENT too — the ----
 // ---- normal steady state must never lose the only way to start one. ------
 
-test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state — all five entries, alongside the table (kb-cleanup has no kickoff: the KB drain mints it)', () => {
+test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state — a door for each of the seven kinds, alongside the table (kb-cleanup\'s leads to Knowledge: the KB drain mints it)', () => {
   const sessions = [makeRow({ kind: 'instructions', sessionId: 's1' })];
   const html = renderToStaticMarkup(React.createElement(SessionsIndexBody, { sessions, ready: true }));
   expect(html).toContain('data-section="sessions-table"');
@@ -196,7 +198,10 @@ test('W7-B1 (crosscut-13): the kickoff section renders in the POPULATED state �
   expect(html).toContain('data-action="kickoff-instructions"');
   expect(html).toContain('data-action="kickoff-demo"');
   expect(html).toContain('data-action="kickoff-project-brain"');
-  expect(html).not.toContain('data-action="kickoff-kb-cleanup"');
+  expect(html).toContain('data-action="kickoff-kb-cleanup"');
+  expect(html).toContain('data-action="kickoff-onboarding"');
+  expect((html.match(/data-action="kickoff-/g) ?? []).length).toBe(7);
+  expect(html.match(/<a [^>]*data-action="kickoff-kb-cleanup"[^>]*>/)?.[0] ?? '').toContain('href="/knowledge"');
   expect(html).toContain('data-action="kickoff-authoring"');
   expect(html).not.toContain('data-action="kickoff-community-refresh"');
 });
