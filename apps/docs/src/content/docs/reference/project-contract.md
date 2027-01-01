@@ -50,7 +50,6 @@ The fields of `.forge/project.json` are in that file's schema; the project build
 | `testProcess.acceptance` | map | none | The live tier: `match`, `requiresEnv`. |
 | `releaseProcess` | map | none | Opt-in release steps, `changelogPath`, `versionFile`, `docsDir`. |
 | `artifactRoot` | relative path | `.` | Where the in-repo demo is written. |
-| `repo` | `owner/name` | none | Maps GitHub events to this project. |
 
 ### Test tiers
 
