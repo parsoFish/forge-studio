@@ -810,18 +810,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/contract/roadmap-canvas-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/roadmap-canvas-render.test.ts",
-    "kind": "stem",
-    "cited": "roadmap-dag-render.test",
-    "count": 3
-  },
-  {
     "file": "apps/studio/tests/contract/roadmap-serpentine-retired.test.ts",
     "kind": "path",
     "cited": "forge-ui/components/studio/SerpentineTimeline.tsx",
