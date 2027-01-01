@@ -401,10 +401,8 @@ export const ACT_2 = [
       // TWO checkpoints — `CycleInput.shouldStopBeforeWorkItem`, consulted
       // BEFORE a WI's worktree is created (`developer-loop.ts:1152`,
       // wired to the flag file at `flow-runner.ts:461-464`), and the next
-      // clean NODE boundary — never mid-turn: SPEC §2's amendment records
-      // that `cycle.ts` never threads `nodeBudgets` into `runFlow` in
-      // production, so the wedge-kill live-abort path is "presently dormant
-      // outside tests" (SPEC §2).
+      // clean NODE boundary — never mid-turn: nothing in production aborts a
+      // running turn.
       // Waiting for WI-1 `complete` before pressing stop (the ORIGINAL,
       // wrong shape) means WI-2's worktree is already created and its own
       // Ralph loop is already running by the time the press lands — the next
