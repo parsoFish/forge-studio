@@ -16,10 +16,10 @@
  * back to see the run they had just started.
  *
  * WHY THE FIX IS A RE-READ AND NOT AN OPTIMISTIC ROW. The row already exists
- * when the dispatch resolves: `packages/agents/bridge-agents-slug.ts:466-479`
+ * when the dispatch resolves: `packages/agents/bridge-agents-slug.ts:285-298`
  * emits `agent-run.dispatched` through kernel logging's SYNCHRONOUS
- * `appendFileSync` (`packages/kernel/logging.ts:164`) before the response at
- * `:543` hands the runId back, and that marker exists — its own comment says
+ * `appendFileSync` (`packages/kernel/logging.ts:168`) before the response at
+ * `:309` hands the runId back, and that marker exists — its own comment says
  * so — precisely so "the history route can attribute the run to its slug even
  * if the child dies before runAgent's own `start` event". Splicing in a row
  * here would mean inventing its status and cost, which is what
@@ -146,7 +146,6 @@ async function mountRunPanel(onRunDispatched: (runId: string) => void): Promise<
         canRun: true,
         blockedMessage: '',
         projects: [{ id: 'mdtoc', name: 'mdtoc' }] as never,
-        declaredMaterialKinds: [],
         defaultCostCeilingUsd: 2,
         costCeilingEnforceable: true,
         onRunDispatched,
@@ -268,7 +267,6 @@ async function mountRunPanelWithSettled(
         canRun: true,
         blockedMessage: '',
         projects: [{ id: 'mdtoc', name: 'mdtoc' }] as never,
-        declaredMaterialKinds: [],
         defaultCostCeilingUsd: 2,
         costCeilingEnforceable: true,
         onRunDispatched,

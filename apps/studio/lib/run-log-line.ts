@@ -34,7 +34,7 @@
  *   - `file_change` / `test_run`          -> 'tool'   (both are effects of a
  *                                             tool invocation — Edit/Write,
  *                                             or a test-runner command)
- *   - `log` (incl. materials-staged, spawn-suppressed, dispatch-failed
+ *   - `log` (incl. spawn-suppressed, dispatch-failed
  *     markers)                            -> 'out'    (freeform narration —
  *                                             never filtered out of the
  *                                             mapped stream)

@@ -35,15 +35,10 @@ export * from './initiative-worktree.ts';
 /** Where a session dir lives: `<logsRoot>/_sessions/<project>/<kindDir>/<sid>`, never in the ground. */
 export * from './session-dir.ts';
 export { safeReadFileInSession } from './contained-read.ts';
-/** The direct-filesystem case-folding probe shared by every staging module
- *  that dedupes entries by resolved path before writing them (forge-qn8,
- *  forge-gp4) — moved down from `agents`/`library` (M7-C) so both rank-3
- *  packages import ONE mechanism instead of each carrying a verbatim copy. */
-export * from './case-folding-probe.ts';
 /** Guarded mtime read + newest-first bound + guarded tail read — the shared
  *  mechanism for a request-path scan that must not open every entry on disk
- *  (forge-8vfn.5.16, M7-C U2) — moved down from `library` for the same
- *  reason `case-folding-probe.ts` was. */
+ *  (forge-8vfn.5.16, M7-C U2) — moved down from `library` so every rank
+ *  above kernel imports one copy. */
 export * from './guarded-scan.ts';
 
 /** The project-contract report shape the `ProjectGate` port carries (SPEC.md §6). */

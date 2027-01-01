@@ -278,24 +278,6 @@ test('GET /api/agents/runs/<runId>: each line carries its own event_type + messa
   assert.equal(body.lines[1]!.message, 'Bash · npm test');
 });
 
-test('GET /api/agents/runs/<runId>: a materials-staged log line survives into `lines` with its metadata.materials REFERENCES intact — kills "metadata dropped in transit, so the run view has no way to show which materials were attached"', async () => {
-  const runId = '_agent-lines-materials';
-  const dir = join(forgeRoot, '_logs', runId);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'events.jsonl'),
-    JSON.stringify({
-      event_type: 'log', skill: 'test-runnable', message: 'agent-run.materials-staged',
-      metadata: { materials: [{ path: 'materials/notes.md', kind: 'documents' }] },
-    }) + '\n');
-  const res = await fetch(`${url}/api/agents/runs/${runId}`);
-  const body = (await res.json()) as {
-    lines: Array<{ message?: string; metadata?: { materials?: Array<{ path: string; kind: string }> } }>;
-  };
-  const materialsLine = body.lines.find((l) => l.message === 'agent-run.materials-staged');
-  assert.ok(materialsLine, 'the materials-staged line must survive into `lines`');
-  assert.deepEqual(materialsLine!.metadata?.materials, [{ path: 'materials/notes.md', kind: 'documents' }]);
-});
-
 test('GET /api/agents/runs/<runId>: a ceiling-carrying end event survives into `lines` with metadata.kickoff_ceiling_usd intact — kills "ceiling provenance stripped in transit, so the run view cannot show what ceiling was actually in force"', async () => {
   const runId = '_agent-lines-ceiling';
   const dir = join(forgeRoot, '_logs', runId);

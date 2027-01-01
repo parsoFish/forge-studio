@@ -34,7 +34,6 @@ import { StarterPicker } from '@/components/studio/agent-builder/StarterPicker';
 import { ZoneWrap } from '@/components/studio/agent-builder/ZoneWrap';
 import { ReadOnlyFields } from '@/components/studio/agent-builder/ReadOnlyFields';
 import { InstructionsField } from '@/components/studio/agent-builder/InstructionsField';
-import { MaterialsPicker } from '@/components/studio/agent-builder/MaterialsPicker';
 import { HistoryLedger } from '@/components/studio/HistoryLedger';
 import {
   fetchStudioAgentsWithMeta,
@@ -56,7 +55,6 @@ import { fetchConnections, type ConnectionWire } from '@/lib/connection-client';
 import { unreadyBoundConnections, blockedRunMessage, type BoundConnectionRef } from '@/lib/connection-library-view';
 import { fetchAgentHistory, type AgentHistoryResolution } from '@/lib/agent-ledger';
 import {
-  toggleMaterial,
   applyInstructionsDraft,
   clearInstructionsDraftFlag,
   editInstructionsText,
@@ -244,12 +242,6 @@ export default function AgentBuilderPage() {
   function removeFromZone(kind: Kind, id: string) {
     const key = kind === 'mcp' ? 'mcps' : `${kind}s` as keyof AgentState;
     setState((s) => ({ ...s, [key]: (s[key] as string[]).filter((x) => x !== id) }));
-    markDirty();
-  }
-
-  // ---- materials (C4) ----
-  function toggleMaterialInState(kind: string) {
-    setState((s) => ({ ...s, materials: toggleMaterial(s.materials, kind) }));
     markDirty();
   }
 
@@ -720,11 +712,6 @@ export default function AgentBuilderPage() {
                 onChange={(e) => patchState({ interactivity: e.target.value })}
               />
             </div>
-
-            {/* Allowed input materials (C4) — the closed upload-kind vocabulary
-                this agent declares it accepts. Surfaced on the agent's kickoff
-                screen; ENFORCEMENT happens at R6-04-F2's upload seam, not here. */}
-            <MaterialsPicker materials={state.materials} onToggle={toggleMaterialInState} />
           </section>
 
           <section data-page-section="runtime" aria-label="Runtime" style={{ padding: '0 var(--space-5) var(--space-5)' }}>
@@ -851,7 +838,6 @@ export default function AgentBuilderPage() {
             canRun={!isNew && !dirty && state.slug.length > 0}
             blockedMessage={runBlockMessage}
             projects={projects}
-            declaredMaterialKinds={state.materials}
             defaultCostCeilingUsd={state.declaredMaxBudgetUsd ?? defaultCostCeilingUsd}
             costCeilingEnforceable={state.costCeilingEnforceable}
             standaloneBlockedReason={standaloneBlockedReasonFor({

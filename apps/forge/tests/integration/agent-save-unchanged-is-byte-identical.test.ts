@@ -66,7 +66,6 @@ for (const { slug } of SHIPPED) {
       process: served.body,
       interactivity: served.interactivity,
       runtime: { ...served.runtime, model: served.runtime.model ?? null, range: served.runtime.range ?? [] },
-      materials: served.materials ?? [],
       allowedTools: served.allowedTools,
       disallowedTools: served.disallowedTools,
     }, { create: false });

@@ -51,7 +51,6 @@ const ROSTER: ProjectRoster = {
   capability: {
     interactive: false,
     fanoutCapable: false,
-    materials: [],
     costCeilingEnforceable: true,
   },
   state: 'ok',

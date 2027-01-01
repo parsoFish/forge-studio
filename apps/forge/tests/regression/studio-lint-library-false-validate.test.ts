@@ -6,7 +6,7 @@
  * `isStudioAgent()` (the flow-composable ROSTER gate, `library !== false`),
  * so every `library: false` agent that DOES declare a `runtime:` block
  * (brain-fix, creation-agent, instructions-creator, onboarding-agent shape)
- * got NO check beyond `validateLibraryFlag` — `surface`/`materials`/
+ * got NO check beyond `validateLibraryFlag` — `surface`/
  * `runtime.loopStrategy`/etc were never validated for it. The fix widens the
  * "is this a loadable agent def" gate to `isUnfilteredStudioAgent()` (no
  * roster filter) while keeping `agentMap` (flow-composability) on the

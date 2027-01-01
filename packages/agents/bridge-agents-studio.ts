@@ -62,7 +62,6 @@ import type { AgentFacts } from '@forge/library';
 import { PLATFORM_GUARD_IDS } from './agent-bands.ts';
 import { agentsUsing } from './studio/agent-usage.ts';
 import { skillsDir as toSkillsDir } from './skill-path.ts';
-import { MAX_MATERIALS_LENGTH } from './studio/materials.ts';
 import { agentCapabilityDescriptor } from './studio/derive.ts';
 import { serializeAgentDefinition } from './studio/skill-md-fidelity.ts';
 import {
@@ -100,8 +99,7 @@ type Handler = (
 
 /** forge-hoq — type guard for a PUT body's `allowedTools`/`disallowedTools`:
  *  an array of strings, nothing looser. Used to reject a malformed explicit
- *  value (400) rather than silently downgrading it to "field omitted" —
- *  same rigor as the `materials` field's explicit-shape check above.
+ *  value (400) rather than silently downgrading it to "field omitted".
  *
  *  NOT a projects helper — it lived inside the C4 scaffolding block by file
  *  position only, and is used exclusively by the agents-owned `PUT
@@ -425,57 +423,12 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
       loopStrategy: typeof rtIn['loopStrategy'] === 'string' ? rtIn['loopStrategy'] : existing?.runtime.loopStrategy,
     };
 
-    // materials (R2-09 D2/D7 + 2026-08-05 adversarial-review round 2,
-    // findings C/8 and C/9): the SAME inherit-when-omitted convention as
-    // `phase`/`surface` above — omitted from the PUT body ⇒
-    // inherited from disk (`existing?.materials`); explicitly `[]` (or any
-    // other array, up to the vocabulary-derived length cap) in the body ⇒
-    // replaces it, including clearing to empty. The presence test is now
-    // `b['materials'] !== undefined`, NOT `Array.isArray` — the previous
-    // version treated ANY non-array explicit value as "not sent" and
-    // silently fell back to the on-disk value with a 200 OK, so a caller
-    // sending `materials: null` / `{}` / `"images"` believed it saved and
-    // nothing changed (this campaign's recurring "declared data fails
-    // open" shape). An explicit, malformed shape is now REJECTED (400,
-    // file byte-unchanged) before any further processing — never
-    // downgraded to "omitted". An oversized array (longer than the
-    // vocabulary can ever legitimately need) is rejected the same way,
-    // BEFORE validateAgent's per-value materials/enum lint would otherwise
-    // fan out into one finding per element.
-    if (b['materials'] !== undefined) {
-      if (!Array.isArray(b['materials'])) {
-        sendJson(
-          res,
-          400,
-          { error: `materials must be an array of strings, got ${b['materials'] === null ? 'null' : typeof b['materials']}` },
-          origin,
-        );
-        return true;
-      }
-      if ((b['materials'] as unknown[]).length > MAX_MATERIALS_LENGTH) {
-        sendJson(
-          res,
-          400,
-          {
-            error: `materials array too long (${(b['materials'] as unknown[]).length} entries) — the vocabulary has only ${MAX_MATERIALS_LENGTH} kinds`,
-          },
-          origin,
-        );
-        return true;
-      }
-    }
-    const materials: string[] | undefined = Array.isArray(b['materials'])
-      ? (b['materials'] as string[])
-      : existing?.materials;
-
     // forge-hoq — allowedTools/disallowedTools: SAME inherit-when-omitted /
-    // explicit-replaces convention as `materials` above. `disallowed-tools`
+    // explicit-replaces convention as `phase`/`surface`. `disallowed-tools`
     // is the only real fence against a skill reaching the subagent-spawn
     // tool (packages/library/studio-lint-tool-fence.ts) — this is a security control, not
     // cosmetic state, so a malformed explicit value is REJECTED (400, file
-    // byte-unchanged) rather than silently downgraded to "omitted" (the
-    // same declared-data-fails-open shape `materials` already guards
-    // against). The field must be read from the body at all: a BRAND-NEW
+    // byte-unchanged) rather than silently downgraded to "omitted". The field must be read from the body at all: a BRAND-NEW
     // agent (starter-derived via applyStarter, or duplicateAgentState) has
     // no `existing` to inherit from, so `existing?.disallowedTools ?? []`
     // alone silently strips the fence on every new-agent save — forge-ui's
@@ -520,7 +473,6 @@ export const handleStudioAgentWrite = (deps: AgentStudioRouteDeps): Handler => a
       // convention as `phase`/`surface` — the PUT body has no
       // fanout-editing UI yet, so this is always inherited from disk.
       fanout: existing?.fanout,
-      materials,
       interactivity,
       budgets: existing?.budgets ?? {},
       allowedTools,

@@ -219,7 +219,7 @@ export function runStudioLint(root: string): StudioLintResult {
       // gate) decides whether this is a real, loadable agent def at all.
       // Skipping validateAgent on the roster gate meant every library:false
       // agent (brain-fix, creation-agent, instructions-creator,
-      // onboarding-agent) got NO surface/materials/loopStrategy/etc check —
+      // onboarding-agent) got NO surface/loopStrategy/etc check —
       // only validateLibraryFlag ran for them.
       let isStudio: boolean;
       let isUnfiltered: boolean;

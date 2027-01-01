@@ -308,94 +308,6 @@ describe('serializeAgentDefinition', () => {
 });
 
 // ---------------------------------------------------------------------------
-// materials (R2-09 D1/D2) — new optional AgentDefinition field
-// ---------------------------------------------------------------------------
-
-describe('loadAgentDefinition — materials', () => {
-  it('parses materials: [images, documents] onto def.materials, order preserved', () => {
-    const p = writeAgentFixture(
-      'materials-agent',
-      AGENT_FIXTURE.replace('purpose: Test things.', 'purpose: Test things.\nmaterials: [images, documents]'),
-    );
-    const def = loadAgentDefinition(p);
-    assert.deepEqual(def.materials, ['images', 'documents']);
-  });
-
-  it('absent materials ⇒ def.materials is undefined ("not declared", distinct from [])', () => {
-    const p = writeAgentFixture('no-materials-agent', AGENT_FIXTURE);
-    const def = loadAgentDefinition(p);
-    assert.equal(def.materials, undefined);
-  });
-
-  it('an unknown material VALUE loads fine (lenient) and is preserved verbatim — lint rejects it, not load', () => {
-    const p = writeAgentFixture(
-      'unknown-materials-agent',
-      AGENT_FIXTURE.replace('purpose: Test things.', 'purpose: Test things.\nmaterials: [holograms]'),
-    );
-    const def = loadAgentDefinition(p);
-    assert.deepEqual(def.materials, ['holograms']);
-  });
-
-  it('non-array materials: (a SHAPE error) throws at load', () => {
-    const p = writeAgentFixture(
-      'bad-shape-materials-agent',
-      AGENT_FIXTURE.replace('purpose: Test things.', 'purpose: Test things.\nmaterials: images'),
-    );
-    assert.throws(() => loadAgentDefinition(p));
-  });
-});
-
-describe('serializeAgentDefinition — materials', () => {
-  it('emits materials when present', () => {
-    const p = writeAgentFixture(
-      'serialize-materials-agent',
-      AGENT_FIXTURE.replace('purpose: Test things.', 'purpose: Test things.\nmaterials: [images]'),
-    );
-    const def = loadAgentDefinition(p);
-    const out = serializeAgentDefinition(def);
-    const { data } = matter(out);
-    assert.deepEqual(data.materials, ['images']);
-  });
-
-  it('omits the materials key entirely when undefined (not declared)', () => {
-    const p = writeAgentFixture('serialize-no-materials-agent', AGENT_FIXTURE);
-    const def = loadAgentDefinition(p);
-    assert.equal(def.materials, undefined);
-    const out = serializeAgentDefinition(def);
-    const { data } = matter(out);
-    assert.ok(!('materials' in data), 'materials key must be omitted, not emitted as null/[]');
-  });
-
-  it('emits an explicit empty list when materials is declared [] (declared-empty is meaningful, must survive)', () => {
-    const p = writeAgentFixture(
-      'serialize-empty-materials-agent',
-      AGENT_FIXTURE.replace('purpose: Test things.', 'purpose: Test things.\nmaterials: []'),
-    );
-    const def = loadAgentDefinition(p);
-    assert.deepEqual(def.materials, []);
-    const out = serializeAgentDefinition(def);
-    const { data } = matter(out);
-    assert.ok('materials' in data, 'declared-empty materials must still be emitted, not dropped like undefined');
-    assert.deepEqual(data.materials, []);
-  });
-
-  it('serialize → load round-trip preserves materials exactly', () => {
-    const p = writeAgentFixture(
-      'roundtrip-materials-agent',
-      AGENT_FIXTURE.replace('purpose: Test things.', 'purpose: Test things.\nmaterials: [audio, data-files]'),
-    );
-    const original = loadAgentDefinition(p);
-    const serialized = serializeAgentDefinition(original);
-    const rtDir = join(tmpDir, 'roundtrip-materials-agent-rt');
-    mkdirSync(rtDir, { recursive: true });
-    const rtPath = join(rtDir, 'SKILL.md');
-    writeFileSync(rtPath, serialized, 'utf8');
-    const reloaded = loadAgentDefinition(rtPath);
-    assert.deepEqual(reloaded.materials, ['audio', 'data-files']);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // serializeAgentDefinition(def, originalRaw) — golden-file byte-fidelity
 // (D5/D6). Real repo SKILL.md files, located relative to THIS test file (not
 // a hardcoded absolute path).
@@ -511,18 +423,9 @@ describe('serializeAgentDefinition(def, originalRaw) — golden files', () => {
 });
 
 // ---------------------------------------------------------------------------
-// serializeAgentDefinition(def, originalRaw) — materials vs D5 byte-fidelity
-// interaction (R2-09 defect). The agent builder UI
-// (apps/studio/app/agents/[id]/page.tsx) initializes `materials: []` and always
-// sends it on save, so every agent with no declared materials (all 16 roster
-// agents) round-trips through the PUT with an explicit `materials: []`
-// against an on-disk file that has NO `materials:` key at all. D2 (registry
-// tests above) establishes that absent and declared-empty are semantically
-// IDENTICAL ("accepts nothing" either way) — so this representational
-// difference alone must never defeat the D5 byte-faithful fast path and
-// destroy the original frontmatter's comments/key order. A fixture with a
-// real multi-line YAML comment is used so the assertions are about comment
-// survival, not just data equality.
+// The shared fixture for the D5 byte-fidelity tests below. It carries a real
+// multi-line YAML comment so the assertions are about comment survival, not
+// just data equality.
 // ---------------------------------------------------------------------------
 
 const COMMENTED_AGENT_FIXTURE = `---
@@ -548,107 +451,18 @@ budgets: {}
 Body text here.
 `;
 
-const COMMENTED_AGENT_FIXTURE_WITH_MATERIALS = COMMENTED_AGENT_FIXTURE.replace(
-  'purpose: Test the byte-fidelity fast path against a real comment block.',
-  'purpose: Test the byte-fidelity fast path against a real comment block.\nmaterials: [images]',
-);
-
 const COMMENT_NEEDLE = '# This is a load-bearing YAML comment';
-
-describe('serializeAgentDefinition(def, originalRaw) — materials vs byte-fidelity (R2-09 defect)', () => {
-  it('DEFECT: materials: [] vs no materials: key on original must NOT defeat the byte-faithful fast path (frontmatter + comment must survive)', () => {
-    const p = writeAgentFixture('materials-empty-vs-absent-agent', COMMENTED_AGENT_FIXTURE);
-    const raw = readFileSync(p, 'utf8');
-    const def = loadAgentDefinition(p);
-    assert.equal(def.materials, undefined, 'sanity: the original file declares no materials key at all');
-
-    // Mirrors the real UI save payload: body-only edit, materials sent as [].
-    const updated = { ...def, materials: [] as string[], body: def.body + '\n(probe)\n' };
-    const output = serializeAgentDefinition(updated, raw);
-
-    const { content } = matter(raw);
-    const bodyStart = raw.length - content.length;
-    assert.equal(
-      output.slice(0, bodyStart),
-      raw.slice(0, bodyStart),
-      'D2: absent and declared-empty materials are semantically identical — materials: [] on save must not force a re-serialize that destroys the frontmatter block',
-    );
-    assert.ok(
-      output.slice(0, bodyStart).includes(COMMENT_NEEDLE),
-      'the YAML comment in the frontmatter must survive the byte-faithful save verbatim',
-    );
-  });
-
-  it('mirror (non-regression): materials: undefined vs no materials: key on original stays byte-faithful — a fix must not trade this working case away', () => {
-    const p = writeAgentFixture('materials-undefined-vs-absent-agent', COMMENTED_AGENT_FIXTURE);
-    const raw = readFileSync(p, 'utf8');
-    const def = loadAgentDefinition(p);
-    assert.equal(def.materials, undefined);
-
-    const updated = { ...def, body: def.body + '\n(probe)\n' };
-    const output = serializeAgentDefinition(updated, raw);
-
-    const { content } = matter(raw);
-    const bodyStart = raw.length - content.length;
-    assert.equal(
-      output.slice(0, bodyStart),
-      raw.slice(0, bodyStart),
-      'materials left undefined (not touched by the save) must remain byte-faithful',
-    );
-    assert.ok(output.slice(0, bodyStart).includes(COMMENT_NEEDLE), 'comment must survive');
-  });
-
-  it('real change: materials: [images] vs no materials: key on original must NOT be byte-faithful — a genuine declaration must persist, not be silently dropped', () => {
-    const p = writeAgentFixture('materials-real-change-agent', COMMENTED_AGENT_FIXTURE);
-    const raw = readFileSync(p, 'utf8');
-    const def = loadAgentDefinition(p);
-    assert.equal(def.materials, undefined, 'sanity: original declares no materials key');
-
-    const updated = { ...def, materials: ['images'], body: def.body + '\n(probe)\n' };
-    const output = serializeAgentDefinition(updated, raw);
-
-    const { content } = matter(raw);
-    const bodyStart = raw.length - content.length;
-    assert.notEqual(
-      output.slice(0, bodyStart),
-      raw.slice(0, bodyStart),
-      'a genuine materials declaration must force the full re-serialize — a fix that ignores materials entirely in the comparison would wrongly keep this byte-faithful and silently drop the new declaration',
-    );
-    const { data } = matter(output);
-    assert.deepEqual(data.materials, ['images'], 'the real materials declaration must actually be written to the file');
-  });
-
-  it('reverse asymmetry: original declares materials: [images], saved with materials: [] must NOT be byte-faithful — deselecting all materials is a genuine change', () => {
-    const p = writeAgentFixture('materials-deselect-agent', COMMENTED_AGENT_FIXTURE_WITH_MATERIALS);
-    const raw = readFileSync(p, 'utf8');
-    const def = loadAgentDefinition(p);
-    assert.deepEqual(def.materials, ['images'], 'sanity: the original file declares materials: [images]');
-
-    const updated = { ...def, materials: [] as string[], body: def.body + '\n(probe)\n' };
-    const output = serializeAgentDefinition(updated, raw);
-
-    const { content } = matter(raw);
-    const bodyStart = raw.length - content.length;
-    assert.notEqual(
-      output.slice(0, bodyStart),
-      raw.slice(0, bodyStart),
-      'the operator clearing a previously-declared materials list is a genuine change and must not be masked as byte-faithful — a fix that treats materials as always-insignificant would wrongly pass this',
-    );
-    const { data } = matter(output);
-    assert.deepEqual(data.materials, [], 'the cleared materials list must actually be persisted as []');
-  });
-});
 
 // ---------------------------------------------------------------------------
 // serializeAgentDefinition(def, originalRaw) — runtime.range / allowed-tools /
-// disallowed-tools vs byte-fidelity (R2-09 defect class — same absent-vs-[]
-// shape as materials above, pinned in registry.ts + skill-md-fidelity.ts).
+// disallowed-tools vs byte-fidelity (R2-09 defect class — an absent key and a
+// declared-[] key mean the same; pinned in registry.ts + skill-md-fidelity.ts).
 //
 // Both reported instances were VERIFIED against today's implementation
 // (direct probes against serializeAgentDefinition, not assumed from the
 // report) before writing these tests:
 //
-// - runtime.range: LIVE and reachable today, MORE severe than materials.
+// - runtime.range: LIVE and reachable today.
 //   apps/studio/app/agents/[id]/page.tsx defaults `runtime.range` to `[]`
 //   (DEFAULT_RUNTIME / parseAgent) and always sends it in buildPutBody;
 //   apps/forge/bridge-studio-writes.ts's PUT merge takes the client's array
@@ -662,8 +476,7 @@ describe('serializeAgentDefinition(def, originalRaw) — materials vs byte-fidel
 //   `projectAgentFrontmatter` only omits `range` when `undefined` — `[]` IS
 //   emitted — and `normalizeOriginalDataForComparison` normalizes only
 //   `composition.*`, never `runtime.*`. Confirmed defeats the fast path
-//   today (probed directly): unlike materials, this fires on EVERY save
-//   regardless of whether materials is touched.
+//   today (probed directly): this fires on EVERY save.
 //
 // - allowed-tools / disallowed-tools: latent, NOT reachable today. Verified
 //   registry.ts's loader calls `stringArray(d, 'allowed-tools', ...)` /
@@ -892,11 +705,11 @@ describe('serializeAgentDefinition(def, originalRaw) — disallowed-tools vs byt
 // ---------------------------------------------------------------------------
 // General-rule pin (not tied to any single field): a definition where NOTHING
 // semantically changed but the body must ALWAYS take the byte-faithful fast
-// path, even when EVERY optional array key (composition.*, materials,
+// path, even when EVERY optional array key (composition.*,
 // runtime.range, allowed-tools, disallowed-tools) is absent from the
 // original and the merge produces the corresponding empty-array default for
 // each. This is deliberately NOT a per-field test: a wrong implementation
-// that fixes only some of today's known instances (e.g. materials +
+// that fixes only some of today's known instances (e.g.
 // composition, but not range or allowed/disallowed-tools) still fails this,
 // because ALL of them must be normalized at once for a genuinely untouched
 // agent to round-trip byte-faithfully. A future optional array field added
@@ -919,11 +732,10 @@ Minimal body.
 `;
 
 describe('serializeAgentDefinition(def, originalRaw) — general rule: untouched agent stays byte-faithful regardless of which optional array keys are absent', () => {
-  it('a definition with NOTHING changed but the body round-trips byte-faithful even when composition.*, materials, range, allowed-tools, disallowed-tools are all absent from the original', () => {
+  it('a definition with NOTHING changed but the body round-trips byte-faithful even when composition.*, range, allowed-tools, disallowed-tools are all absent from the original', () => {
     const p = writeAgentFixture('minimal-all-keys-omitted-agent', MINIMAL_ORIGINAL_FIXTURE);
     const raw = readFileSync(p, 'utf8');
     const def = loadAgentDefinition(p);
-    assert.equal(def.materials, undefined, 'sanity: materials absent');
     assert.equal(def.runtime.range, undefined, 'sanity: range absent');
     assert.deepEqual(def.allowedTools, [], 'sanity: allowed-tools defaults to [] on load');
     assert.deepEqual(def.disallowedTools, [], 'sanity: disallowed-tools defaults to [] on load');
@@ -931,12 +743,11 @@ describe('serializeAgentDefinition(def, originalRaw) — general rule: untouched
 
     // Simulate exactly what a real, genuinely no-op UI save merges for every
     // optional array field (each defaults to a concrete [] on the wire, per
-    // the report's own JOB context): materials and range go from undefined
+    // the report's own JOB context): range goes from undefined
     // to [], mirroring buildPutBody/DEFAULT_RUNTIME; composition/tools stay
     // the [] the loader already produced.
     const updated = {
       ...def,
-      materials: [] as string[],
       runtime: { ...def.runtime, range: [] as string[] },
       body: def.body + '\n(probe)\n',
     };

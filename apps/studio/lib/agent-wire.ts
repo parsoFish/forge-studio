@@ -14,8 +14,8 @@
  * import `Agent`/`parseAgentDefinition`/`AgentCapability`/
  * `parseAgentCapability` from here instead.
  *
- * `Provenance`/`parseProvenance` and `parseMaterials` stay in
- * `studio-client.ts` — both are used well beyond agents (Flow, Kb, …) — and
+ * `Provenance`/`parseProvenance` stay in
+ * `studio-client.ts` — used well beyond agents (Flow, Kb, …) — and
  * are imported back into this module. `studio-client.ts` in turn imports
  * `Agent`/`parseAgentDefinition` (and this module's other exports) from
  * here, so the two files reference each other. That is safe: every
@@ -27,7 +27,7 @@
  */
 
 import type { AgentBudgets, AgentFanout } from '@forge/contracts';
-import { parseMaterials, parseProvenance, type Provenance } from './studio-client';
+import { parseProvenance, type Provenance } from './studio-client';
 
 export type { AgentBudgets, AgentFanout };
 
@@ -70,15 +70,6 @@ export type Agent = {
   // from `guards` (SPEC §1 R3-03 amendment: composition.hooks holds library
   // hook ids, composition.guards holds the fixed platform dispatch-key set).
   hooks: string[];
-  /**
-   * R2-09 D1/D2 — the closed set of upload kinds (see MATERIAL_KINDS in
-   * studio-client.ts) this agent declares it accepts. `undefined` = not
-   * declared on the wire payload (parse failure or genuinely absent —
-   * parseMaterials collapses both, see its header); `[]` = declared-empty
-   * ("accepts nothing"), a meaningful value distinct from absence. Never
-   * fabricate one from the other.
-   */
-  materials?: string[];
   interactivity?: string;
   process?: string;
   runtime?: AgentRuntime;
@@ -94,9 +85,7 @@ export type Agent = {
    * the wire's `capability` object rather than through `parseCapability`
    * (whose 3-key return shape is pinned byte-for-byte by
    * `studio-client.test.ts`'s existing `toEqual` assertions — adding a 4th
-   * key there would break those unrelated, already-green pins). Mirrors the
-   * SAME "own top-level field, parsed independently of `capability`"
-   * precedent `materials` already established above. Absent/malformed wire
+   * key there would break those unrelated, already-green pins). Absent/malformed wire
    * payload degrades to `false` — never fabricated as enforceable.
    */
   costCeilingEnforceable?: boolean;
@@ -255,7 +244,6 @@ export function parseAgentDefinition(raw: unknown): Agent {
     disallowedTools:Array.isArray(r['disallowedTools']) ? (r['disallowedTools'] as string[]) : [],
     capability:     parseCapability(r['capability']),
     fanout:         parseFanout(r['fanout']),
-    materials:      parseMaterials(r['materials']),
     costCeilingEnforceable: cap['costCeilingEnforceable'] === true,
     // W7-B5 (agents-21): the agent's OWN declared default ceiling
     // (SKILL.md `budgets.maxBudgetUsd`) — seeds the kickoff field ahead of
@@ -299,7 +287,6 @@ export function parseAgentDefinition(raw: unknown): Agent {
 export type AgentCapability = {
   interactive: boolean;
   fanoutCapable: boolean;
-  materials: string[];
   costCeilingEnforceable: boolean;
   allowedTiers?: ModelTier[];
   /**
@@ -327,7 +314,6 @@ export function parseAgentCapability(raw: unknown): AgentCapability | null {
   return {
     interactive: c['interactive'] as boolean,
     fanoutCapable: c['fanoutCapable'] === true,
-    materials: Array.isArray(c['materials']) ? (c['materials'] as string[]) : [],
     costCeilingEnforceable: c['costCeilingEnforceable'] === true,
     // Omit the key entirely when absent (never `allowedTiers: undefined`) —
     // same discipline as the server's own AgentCapabilityDescriptor

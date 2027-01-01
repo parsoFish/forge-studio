@@ -26,7 +26,6 @@ import {
   buildTriggerDeclaration,
   isValidCronSchedule,
   parseRunInputs,
-  parseMaterials,
   parseInstructionsDraftResponse,
   parseRun,
   // AT-F1-1 (R4-12-F1): does NOT exist yet — the RED trigger for the new
@@ -169,17 +168,17 @@ test('parseCapability: malformed shapes return undefined without throwing (older
 test('parseAgentCapability: a well-formed range descriptor is carried through verbatim, allowedTiers included', () => {
   expect(parseAgentCapability({
     interactive: false, fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
+    costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
   })).toEqual({
     interactive: false, fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
+    costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
   });
 });
 
 test('parseAgentCapability: a fixed-strategy descriptor has no allowedTiers key — stays absent, never fabricated as []', () => {
   const parsed = parseAgentCapability({
     interactive: false, fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false,
+    costCeilingEnforceable: false,
   });
   expect(parsed).not.toBeNull();
   expect(parsed && 'allowedTiers' in parsed).toBe(false);
@@ -190,7 +189,7 @@ test('parseAgentCapability: undefined/absent/malformed input returns null, never
   expect(parseAgentCapability(null)).toBeNull();
   expect(parseAgentCapability({})).toBeNull();
   expect(parseAgentCapability({ interactive: 'yes', fanoutCapable: true })).toBeNull();
-  expect(parseAgentCapability({ fanoutCapable: true, materials: [] })).toBeNull();
+  expect(parseAgentCapability({ fanoutCapable: true })).toBeNull();
   expect(parseAgentCapability('not-an-object')).toBeNull();
   expect(parseAgentCapability(42)).toBeNull();
 });
@@ -198,7 +197,7 @@ test('parseAgentCapability: undefined/absent/malformed input returns null, never
 test('parseAgentCapability: an allowedTiers array with ANY unrecognised element degrades the WHOLE array to absent, not a partial list', () => {
   const parsed = parseAgentCapability({
     interactive: false, fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'not-a-real-tier'],
+    costCeilingEnforceable: false, allowedTiers: ['sonnet', 'not-a-real-tier'],
   });
   expect(parsed && 'allowedTiers' in parsed).toBe(false);
 });
@@ -211,7 +210,7 @@ test('fetchAgentCapability: issues one GET to /api/studio/agents/:slug/capabilit
       slug: 'demo-builder',
       capability: {
         interactive: true, fanoutCapable: false,
-        materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
+        costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
       },
     }),
   }));
@@ -544,34 +543,6 @@ test('isValidCronSchedule: valid croner patterns pass, empty/invalid do not thro
   expect(isValidCronSchedule('   ')).toBe(false);
   expect(isValidCronSchedule('not a cron pattern')).toBe(false);
   expect(isValidCronSchedule('99 99 * * *')).toBe(false);
-});
-
-// ---------------------------------------------------------------------------
-// parseMaterials (R2-09 D1) — wire parse of AgentDefinition.materials
-// ---------------------------------------------------------------------------
-
-test('parseMaterials: an array of strings parses as-is', () => {
-  expect(parseMaterials(['images', 'audio'])).toEqual(['images', 'audio']);
-  expect(parseMaterials([])).toEqual([]);
-});
-
-test('parseMaterials: absent (undefined/null) parses to undefined', () => {
-  expect(parseMaterials(undefined)).toBeUndefined();
-  expect(parseMaterials(null)).toBeUndefined();
-});
-
-test('parseMaterials: a non-array value is a parse FAILURE (undefined) — never silently coerced to []', () => {
-  // A real finding in this campaign was a client turning a missing/malformed
-  // field into a fabricated default value instead of reporting the absence —
-  // this pins the fix: a malformed payload must never masquerade as a
-  // legitimate "declared empty" ([]), which D2 gives real meaning to.
-  expect(parseMaterials('images')).toBeUndefined();
-  expect(parseMaterials(42)).toBeUndefined();
-  expect(parseMaterials({ images: true })).toBeUndefined();
-});
-
-test('parseMaterials: a non-string entry inside the array is also a parse failure, not a partial list', () => {
-  expect(parseMaterials(['images', 42])).toBeUndefined();
 });
 
 // ---------------------------------------------------------------------------

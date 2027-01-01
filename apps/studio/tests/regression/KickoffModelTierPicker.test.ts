@@ -41,7 +41,6 @@ function rangeCapability(): AgentCapability {
   return {
     interactive: true,
     fanoutCapable: false,
-    materials: [],
     costCeilingEnforceable: false,
     allowedTiers: ['sonnet', 'opus'],
   };
@@ -51,7 +50,6 @@ function fixedCapability(): AgentCapability {
   return {
     interactive: false,
     fanoutCapable: false,
-    materials: [],
     costCeilingEnforceable: false,
   };
 }
@@ -134,7 +132,7 @@ test('allowedTiersFromCapability: fixed / null / undefined all return []', () =>
 
 test('R06: a fixed-strategy capability NAMES its tier in the read-only chip, and exposes it as a data attribute', () => {
   const html = render({
-    capability: { interactive: true, fanoutCapable: false, materials: [], costCeilingEnforceable: true, fixedTier: 'opus' },
+    capability: { interactive: true, fanoutCapable: false, costCeilingEnforceable: true, fixedTier: 'opus' },
   });
   expect(html).toContain('data-model-tier-picker="fixed"');
   expect(html).toContain('data-model-tier="opus"');
@@ -144,7 +142,7 @@ test('R06: a fixed-strategy capability NAMES its tier in the read-only chip, and
 
 test('R06: a capability with no resolvable tier keeps the honest read-only chip — never an invented tier', () => {
   const html = render({
-    capability: { interactive: true, fanoutCapable: false, materials: [], costCeilingEnforceable: true },
+    capability: { interactive: true, fanoutCapable: false, costCeilingEnforceable: true },
   });
   expect(html).toContain('fixed · read-only');
   expect(html).toContain('data-model-tier=""');

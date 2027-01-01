@@ -16,7 +16,7 @@ package above kernel — `library`, `knowledge`, `projects`, `agents`,
 `sessions`, `flows`, `stations`, `factory`, and both apps — imports it
 directly.
 
-## API (192 values)
+## API (190 values)
 
 | the JSONL event log + cost accounting | `createLogger` · `bridgeCycleId` · `emitGroundFileChanges` · `writeProjectGroundFile` · `phasesWithIterationEvents` · `isAuthoritativeCostEvent` · `restatedSyntheticEventIds` · `costStreamFacts` · `countsTowardCost` · `sumAuthoritativeCostUsd` · `deriveSessionCostUsd` · `errorEndMetadata` · `endStartOnThrow` · `isPerWorkItemRow` |
 | the SDK tool-use fence | `toolFenceOptions` |
@@ -32,7 +32,6 @@ directly.
 | whether a manifest worktree path is the initiative's own forge worktree (forge-nk1y.20): null, or a fixed refusal name; plus the raw-path canonical-form check it shares with the project-repo guard | `initiativeWorktreeRefusal` · `isCanonicalAbsolutePath` |
 | where a session dir lives: under the logs root, never in the ground | `SESSIONS_DIRNAME` · `ARCHITECT_KIND_DIR` · `sessionDirSegments` · `sessionKindSegments` · `resolveSessionDir` |
 | the session/project-dir realpath-guarded single-file read | `safeReadFileInSession` |
-| case-folding probe (duplicate-target detection) | `CaseFoldingProbeError` · `detectVolumeCaseFolding` |
 | resolving a demo checkpoint command's head inside the tree under capture (declared run prefix, contained package.json bin, then PATH for system tools; a PATH copy of the tree's own command is refused) and validating a run prefix | `resolveCheckpointHead` · `validateRunPrefix` · `RUN_PREFIX_KEY` |
 | guarded scan (bounded mtime + tail reads) | `guardedMtime` · `selectRecentEntries` · `guardedReadFileTail` |
 | the studio validator Finding shape | `err` · `flag` |
@@ -56,9 +55,9 @@ directly.
 | the one emergency halt record (D-03) | `haltPath` · `readHalt` · `writeHalt` · `releaseHalt` · `forgeQueueRoot` |
 | the dispatch claim every detached-agent spawn seam shares (row 206) | `claimDispatchSlot` · `releaseDispatchSlot` · `CLAIM_PLACEHOLDER_STALE_MS` · `newRunStamp` · `randomRunSuffix` |
 
-### Types (42)
+### Types (41)
 
-`BandExecutor` · `BandRegistry` · `ByteRange` · `CanUseTool` · `CaseFoldingProbe` ·
+`BandExecutor` · `BandRegistry` · `ByteRange` · `CanUseTool` ·
 `ClauseId` · `ClauseResult` · `CostStreamFacts` ·
 `DiscoveredProject` · `DryBridgeAction` · `DryBridgeRefusalInput` ·
 `DryBridgeStubAction` · `EnvAssertionMode` ·

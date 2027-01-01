@@ -9,7 +9,7 @@
  * and lives in `@forge/kernel`; deciding what a valid one
  * MEANS is this kind's, so every field name below stays here —
  * `runtime`, `library`, `provenance`, `quarantined`,
- * `composition`, `budgets`, `fanout`, `materials`. Kernel names none of them,
+ * `composition`, `budgets`, `fanout`. Kernel names none of them,
  * and its own test asserts that against its source.
  */
 import { join, dirname, basename, resolve } from 'node:path';
@@ -17,7 +17,6 @@ import { join, dirname, basename, resolve } from 'node:path';
 import { readFrontmatter, loadStudioObject, type FrontmatterDoc } from '@forge/kernel';
 import { reqString, optString, optNumber, optBool, stringArray, reqObject, oneOf } from '@forge/kernel';
 import { listSkillMdDirs } from '../skill-path.ts';
-import { parseMaterials } from './materials.ts';
 import type {
   AgentBudgets,
   AgentComposition,
@@ -165,17 +164,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
   const toolFenceExempt = optBool(d, 'tool-fence-exempt');
   const library = optBool(d, 'library');
 
-  // R2-09 D1 — lenient on VALUES (an unknown material string survives; lint's
-  // job, not the loader's), strict on SHAPE (parseMaterials throws on a
-  // non-array/non-string entry). Rethrown with the file path so this loader's
-  // error messages stay consistent with every other field in this function.
-  let materials: string[] | undefined;
-  try {
-    materials = parseMaterials(d['materials']);
-  } catch (err) {
-    throw new Error(`${skillMdPath}: ${(err as Error).message}`);
-  }
-
   const slug = basename(dirname(skillMdPath));
 
   return {
@@ -189,7 +177,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
     composition,
     runtime,
     ...(fanout ? { fanout } : {}),
-    ...(materials !== undefined ? { materials } : {}),
     interactivity,
     budgets,
     allowedTools,

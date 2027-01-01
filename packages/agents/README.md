@@ -67,9 +67,7 @@ separate, unstarted effort.
 
 ### The one test-only subpath
 
-`@forge/agents/testing` exports `packages/agents/studio/materials.ts`'s vocabulary
-(`MATERIAL_KINDS`, `MAX_MATERIALS_COUNT`, `MAX_MATERIAL_BYTES`,
-`MAX_MATERIALS_TOTAL_BYTES`), `DEFAULT_IDLE_DEADLINE_MS`,
+`@forge/agents/testing` exports `DEFAULT_IDLE_DEADLINE_MS`
 and `DispatchAgentRunOpts`/`DispatchAgentRunResult` — each has no production
 consumer outside this package, only test files reach for them, so they stay
 off the main door (bead `forge-8vfn.5.31`).

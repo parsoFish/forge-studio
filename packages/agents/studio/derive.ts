@@ -12,7 +12,6 @@ import { MODEL_BY_TIER, type ModelTier, type PhaseAgentSpec } from '../phase-age
 import { rangeTiers } from '../model-range.ts';
 import { loadAgentDefinition } from './agent-registry.ts';
 import { loadCatalog } from '@forge/library';
-import { MATERIAL_KINDS } from './materials.ts';
 import type { AgentDefinition } from '@forge/contracts';
 
 /**
@@ -154,15 +153,6 @@ export type AgentCapabilityDescriptor = {
    */
   fanoutCapable: boolean;
   /**
-   * R2-09 D4 — the materials this agent accepts, filtered to MATERIAL_KINDS.
-   * Absent AND declared-empty definitions both project to `[]` (D2 collapses
-   * on the wire, though the two stay distinguishable on the AgentDefinition
-   * itself). A value that slipped past `materials/enum` lint (declared on the
-   * def but outside the vocabulary) is filtered OUT here — a def that never
-   * ran lint must never advertise a non-vocabulary capability on the wire.
-   */
-  materials: string[];
-  /**
    * ⚑ AMENDED W7-B5 (agents-21) — true iff the standalone spawn path can
    * enforce a per-run ceiling: loopStrategy absent (the legacy invocation
    * path) OR exactly 'one-shot'. Both real spawn shapes now enforce — the
@@ -234,11 +224,10 @@ export type AgentCapabilityDescriptor = {
  * existing call site (none of which pass a `root` today) is unaffected.
  */
 export function agentCapabilityDescriptor(def: AgentDefinition, root: string = FORGE_ROOT): AgentCapabilityDescriptor {
-  // Mirrors the materials guard immediately below: a hand-built/malformed
+  // A hand-built/malformed
   // def (or a root with no readable catalog.yaml) must degrade to an ABSENT
   // allowedTiers, never crash the whole capability-descriptor response over
-  // one agent — the same "guard the shape first" discipline this function
-  // already applies to `def.materials`.
+  // one agent.
   let allowedTiers: ModelTier[] | undefined;
   if (def.runtime.strategy === 'range' && Array.isArray(def.runtime.range) && def.runtime.range.length > 0) {
     try {
@@ -263,16 +252,6 @@ export function agentCapabilityDescriptor(def: AgentDefinition, root: string = F
   return {
     interactive: executionPathForSurface(def.surface) === 'interactive',
     fanoutCapable: def.fanout !== undefined,
-    // 2026-08-05 adversarial-review round 2, finding B/3: `def.materials` may
-    // be a non-array shape on any hand-built AgentDefinition that didn't go
-    // through `loadAgentDefinition` (`(def.materials ?? []).filter(...)`
-    // threw `TypeError: ....filter is not a function` on a bare string,
-    // crashing the WHOLE capability-descriptor response over one malformed
-    // agent). Guard the shape first — a non-array materials value degrades
-    // to `[]`, never a throw.
-    materials: Array.isArray(def.materials)
-      ? def.materials.filter((m) => (MATERIAL_KINDS as readonly string[]).includes(m))
-      : [],
     // Exact match only — see the field's own doc comment above for why a
     // truthy/substring check is the wrong shape here.
     costCeilingEnforceable:

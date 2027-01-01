@@ -41,7 +41,6 @@ import { readSaveRefusal, type SaveRecoveryProposal } from './save-refusal';
 import { readRepoStatus, type RepoStatus } from './save-control';
 import { parseContractStageRow, type ContractStageRow } from './session-client';
 import { parseSessionLifecycle, type SessionLifecycle } from './session-lifecycle-client';
-import { MATERIAL_KINDS, type MaterialKind } from '@forge/contracts';
 import { carryWireFieldIfDefined } from './run-wire-field';
 // Row 201: the agent-fix status wire type + its parse live in their own module.
 import { parseAgentFixStatus, type AgentFixStatus, type AgentFixWire } from './agent-fix-status';
@@ -1437,36 +1436,26 @@ export function parseRunInputs(text: string): Record<string, string> {
   return out;
 }
 
-/** One agent-kickoff upload, base64-encoded (R6-04-F2 WI-1 wire shape:
- *  `POST /api/agents/:slug/run`'s `materials` field — `filename` +
- *  `contentBase64`; the kind is always derived server-side, never
- *  client-supplied). */
-export type MaterialUpload = { filename: string; contentBase64: string };
-
 /** Dispatch a non-interactive roster agent standalone (R2-01-F3). Returns the
  *  runId whose events/cost land under `_logs/<runId>/` — poll via
  *  {@link getAgentRunStatus}.
  *
- *  `costCeilingUsd` and `materials` (R6-04 WI-2/WI-1) are optional,
- *  additive fields on the same route — the caller (RunPanel.tsx) is
- *  responsible for having already gated them client-side via
- *  `resolveCostCeilingForDispatch` / `validateMaterialsClientSide`
- *  (./run-panel-view.ts); this function does not re-derive either — the
- *  SERVER remains the authority and re-validates both regardless. */
+ *  `costCeilingUsd` (R6-04 WI-2) is optional — the caller (RunPanel.tsx) is
+ *  responsible for having already gated it client-side via
+ *  `resolveCostCeilingForDispatch` (./run-panel-view.ts); the SERVER remains
+ *  the authority and re-validates it regardless. */
 export async function dispatchAgentRun(
   slug: string,
   opts?: {
     project?: string;
     inputs?: Record<string, string>;
     costCeilingUsd?: number;
-    materials?: MaterialUpload[];
   },
 ): Promise<{ ok: boolean; error?: string; runId?: string }> {
   const r = await studioPost(`/api/agents/${encodeURIComponent(slug)}/run`, {
     ...(opts?.project ? { project: opts.project } : {}),
     ...(opts?.inputs ? { inputs: opts.inputs } : {}),
     ...(opts?.costCeilingUsd !== undefined ? { costCeilingUsd: opts.costCeilingUsd } : {}),
-    ...(opts?.materials && opts.materials.length > 0 ? { materials: opts.materials } : {}),
   });
   // W7-B4: a failed dispatch never hands back a runId to trust (see
   // dispatchKbDrain's identical guard).
@@ -1889,38 +1878,8 @@ export async function createKb(body: {
 }
 
 // ---------------------------------------------------------------------------
-// materials + instructions-draft (R2-09 D1/D8/D9)
+// instructions-draft (R2-09 D8/D9)
 // ---------------------------------------------------------------------------
-
-// The closed, frozen materials vocabulary (R2-09 D1-D4) — moved to
-// @forge/contracts (forge-ni3): studio may import only @forge/contracts, so
-// this is that ONE definition, re-exported here so this file's existing
-// consumers (agent-builder-view.ts et al.) need no change.
-export { MATERIAL_KINDS, type MaterialKind };
-
-/**
- * Parse a raw `materials` field (server AgentDefinition.materials shape,
- * packages/agents/studio/materials.ts) client-side. Mirrors the server parser's
- * D1/D2 semantics exactly: an array of strings — including `[]` — parses
- * as-is (D2: declared-empty is a real, meaningful value, distinct from
- * absence); `undefined`/`null` (the field genuinely absent) parses to
- * `undefined`; any other shape — a non-array, or an array containing a
- * non-string entry — is a parse FAILURE and also returns `undefined`.
- *
- * That last case is deliberately NOT the same `undefined` as "absent" from a
- * caller's perspective in one sense (both collapse to the same return value
- * here, matching `parseCapability`'s "malformed degrades to absent, never
- * throws" convention) but it must never be upgraded into a fabricated `[]` —
- * a prior finding in this campaign was exactly a client turning a malformed/
- * missing field into an invented default, destroying the guarantee D2 gives
- * "declared-empty" its meaning. Never coerces a partial list.
- */
-export function parseMaterials(raw: unknown): string[] | undefined {
-  if (raw === undefined || raw === null) return undefined;
-  if (!Array.isArray(raw)) return undefined;
-  if (!raw.every((v) => typeof v === 'string')) return undefined;
-  return raw as string[];
-}
 
 /** Self-describing manifest of what an instructions draft was composed from
  *  (packages/library/studio/instructions-draft.ts `InstructionsDraftDerivation`,
@@ -1962,8 +1921,7 @@ export type InstructionsDraftResult =
  * InstructionsDraftDerivation` — the SHAPE was never checked, so
  * `derivation: 42` or `{}` sailed through as a "valid" derivation. Fixed by
  * shape-validating: `derivation` must be a plain object carrying a `sources`
- * ARRAY. A malformed `derivation` is now a parse FAILURE, matching
- * `parseMaterials`'s "never fabricate a substitute value" convention — a
+ * ARRAY. A malformed `derivation` is now a parse FAILURE — a
  * prior defect in this campaign turned a missing/malformed declared field
  * into an invented default, destroying the exact guarantee the field's
  * presence was supposed to provide. This function does the same for

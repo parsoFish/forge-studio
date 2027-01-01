@@ -56,9 +56,7 @@
  * (`dryBridgeAgentTurnMarker` returns `{}` and emits nothing), whereas under
  * DRY_BRIDGE a genuine dispatch attempt is a REAL, checkable artifact: the response carries
  * `dryBridge:{skipped:['agent-turn']}` and a `dry-bridge.skip` event lands in
- * `_logs/_dry-bridge/events.jsonl` (mirrors the sibling
- * apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts's identical technique — reused
- * here, not imported, since the two files are independently owned). Every
+ * `_logs/_dry-bridge/events.jsonl`. Every
  * refusal test below snapshots the skip-count BEFORE and asserts it did NOT
  * grow; the first (accepted) test establishes the POSITIVE control the
  * negatives stand on.
@@ -278,9 +276,7 @@ function readDryBridgeSkipEvents(): Array<Record<string, unknown>> {
 
 /** Count of `dry-bridge.skip`/`agent-turn` events logged for THIS route — the
  *  mechanism-grounded proxy for "a dispatch attempt reached the spawn point"
- *  (see the file header; mirrors ui-bridge-agent-run-materials.test.ts's
- *  identical technique, reimplemented locally since the two files are
- *  independently owned). */
+ *  (see the file header). */
 function runRouteSkipCount(): number {
   return readDryBridgeSkipEvents().filter((e) => {
     const meta = e['metadata'] as Record<string, unknown> | undefined;

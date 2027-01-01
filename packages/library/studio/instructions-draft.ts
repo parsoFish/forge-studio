@@ -10,9 +10,8 @@
  * The one hard rule this module exists to enforce: it must NEVER invent. A
  * field that is absent or empty in `input` is reported as not-declared in
  * BOTH the rendered `draft` text and the `derivation.sources` list — never
- * fabricated, never silently dropped. This is the same "declared data must
- * not fail open" discipline as `materials.ts`, applied to composition instead
- * of a fixed vocabulary: a skill/guard/hook name never appears in the draft
+ * fabricated, never silently dropped. "Declared data must not fail open",
+ * applied to composition: a skill/guard/hook name never appears in the draft
  * unless it is genuinely present in `input.composition`.
  *
  * `derivation` "names itself": `sources` lists every field this module reads

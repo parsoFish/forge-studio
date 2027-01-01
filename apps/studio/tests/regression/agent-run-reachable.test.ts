@@ -27,7 +27,7 @@
  * above violate:
  *
  *   1. NO ancestor of the dispatch control, up to the panel root, is a scroll
- *      container. The form (project picker, inputs, ceiling, materials, the
+ *      container. The form (project picker, inputs, ceiling, the
  *      live run log) lives in a sibling scroll region; the control does not.
  *      => "the button was pushed down by content" is no longer expressible,
  *      because content growth cannot move it at all.
@@ -66,7 +66,6 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { RunPanel } from '@/components/studio/agent-builder/RunPanel';
-import { MATERIAL_KINDS } from '@/lib/studio-client';
 
 const UI_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const AGENT_PAGE = join(UI_ROOT, 'app', 'agents', '[id]', 'page.tsx');
@@ -307,7 +306,7 @@ function scrolls(element: Element): boolean {
 
 // ---------------------------------------------------------------------------
 // Render the WORST realistic panel: every optional block present, a long
-// project list, every declarable material kind. If the control survives this,
+// project list. If the control survives this,
 // content growth is not what moves it.
 // ---------------------------------------------------------------------------
 
@@ -320,7 +319,6 @@ function renderPanel(overrides: Partial<Props> = {}): string {
     canRun: true,
     blockedMessage: '',
     projects: Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, name: `Managed project number ${i}` })),
-    declaredMaterialKinds: [...MATERIAL_KINDS],
     defaultCostCeilingUsd: 12,
     costCeilingEnforceable: true,
     sessionEntryHref: null,
@@ -493,7 +491,7 @@ test('content growth does not change the control\'s ancestry — the worst panel
   // render, the dispatch control hangs off the same non-scrolling container.
   const worst = chainInsidePanel(dispatchControlOf(panelOf({ blockedMessage: 'gitpulse-mcp is not available' })));
   const barest = chainInsidePanel(dispatchControlOf(panelOf({
-    projects: [], declaredMaterialKinds: [], costCeilingEnforceable: false,
+    projects: [], costCeilingEnforceable: false,
   })));
   expect(worst.map((el) => el.tag)).toEqual(barest.map((el) => el.tag));
   expect(worst.length).toBeLessThanOrEqual(2); // panel root → actions row

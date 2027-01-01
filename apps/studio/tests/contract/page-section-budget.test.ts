@@ -54,7 +54,7 @@ const ROWS: Row[] = [
     groups: ['identity', 'materials', 'runtime', 'evidence', 'history'],
     wraps: {
       identity: ['<StarterPicker', 'data-field="agent-name"'],
-      materials: ['data-field="purpose"', '<InstructionsField', 'data-field="interactivity"', '<MaterialsPicker'],
+      materials: ['data-field="purpose"', '<InstructionsField', 'data-field="interactivity"'],
       runtime: ['data-section="advanced"', '<RuntimePicker', '<ReadOnlyFields'],
       evidence: ['<RunPanel', '<YamlPreview', '<ReadinessPanel', '<UsedInFlows'],
       history: ['<HistoryLedger'],

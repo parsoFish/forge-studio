@@ -22,10 +22,6 @@
  * wiring is today.
  *
  * REAL DATA SHAPES this file's fixtures are grounded in (nothing invented):
- *   - materials reference shape `{path, kind}` — `apps/forge/ui-bridge.ts`'s
- *     `agent-run.materials-staged` log event
- *     (`metadata.materials: [{path, kind}]`, ~line 1354) and
- *     `orchestrator/agent-dispatch.ts`'s `MaterialReference` type.
  *   - ceiling provenance `kickoff_ceiling_usd` — the `end` event's
  *     `metadata.kickoff_ceiling_usd` (`packages/agents/run-agent.ts` ~line 387),
  *     already pinned to survive into `GET /api/agents/runs/:runId`'s new
@@ -35,14 +31,12 @@
  * ASSUMED EXPORTS from `../components/studio/agent-builder/RunView.tsx`:
  *
  *   export type RunOutput = { id: string; title: string; artifact: string };
- *   export type RunMaterialRef = { path: string; kind: string };
  *   export type RunViewProps = {
  *     runId: string;
  *     found: boolean;        // false = no dispatch record exists for this runId
  *     state: string;         // passthrough of GET .../runs/:runId's `state`
  *     costUsd: number;       // passthrough of `costUsd`
  *     lines: RunLogLine[];
- *     materials: RunMaterialRef[];
  *     ceilingUsd?: number;   // undefined = no ceiling was ever set for this run
  *     outputs: RunOutput[];
  *   };
@@ -57,9 +51,6 @@
  *     [data-component="run-not-found"]
  *   found=true:
  *     [data-section="run-log"]                    wraps the shared RunLog
- *     [data-section="run-materials"][data-materials-count]
- *       [data-component="run-materials-empty"]    when materials is []
- *       [data-material-ref="<path>"][data-material-kind="<kind>"]   one per material
  *     [data-component="ceiling-provenance"][data-ceiling-set="true"|"false"]
  *       [data-ceiling-usd]                        when a ceiling was set
  *       [data-component="ceiling-not-recorded"]   when it was not
@@ -78,7 +69,7 @@ import { test, expect } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { RunView, type RunViewProps, type RunMaterialRef } from '@/components/studio/agent-builder/RunView';
+import { RunView, type RunViewProps } from '@/components/studio/agent-builder/RunView';
 import type { RunLogLine } from '../../lib/run-log-line.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -90,7 +81,6 @@ function baseProps(overrides: Partial<RunViewProps> = {}): RunViewProps {
     state: 'done',
     costUsd: 0.34,
     lines: [],
-    materials: [],
     ceilingUsd: undefined,
     outputRefs: [],
     ...overrides,
@@ -156,38 +146,6 @@ test('found + real data: composes the SHARED RunLog component (not a reimplement
 test('found + empty lines: the shared RunLog\'s own honest-empty state shows through (proves RunView does not swallow/replace RunLog\'s empty-state contract)', () => {
   const html = render({ found: true, lines: [] });
   expect(html).toContain('data-component="run-log-empty"');
-});
-
-// ---------------------------------------------------------------------------
-// Materials provenance (item 4) — REFERENCES ONLY, never contents
-// ---------------------------------------------------------------------------
-
-test('materials: zero materials -> an honest empty state, not silently absent — kills "section vanishes entirely when nothing was attached, instead of saying so"', () => {
-  const html = render({ found: true, materials: [] });
-  expect(html).toContain('data-section="run-materials"');
-  expect(html).toContain('data-materials-count="0"');
-  expect(html).toContain('data-component="run-materials-empty"');
-});
-
-test('materials: each reference\'s path + kind are shown read-only — kills "materials silently dropped from the view" and "kind ignored"', () => {
-  const materials: RunMaterialRef[] = [
-    { path: 'materials/triage-notes.md', kind: 'documents' },
-    { path: 'materials/screenshot.png', kind: 'images' },
-  ];
-  const html = render({ found: true, materials });
-  expect(html).toContain('data-materials-count="2"');
-  expect(html).toContain('data-material-ref="materials/triage-notes.md"');
-  expect(html).toContain('data-material-kind="documents"');
-  expect(html).toContain('data-material-ref="materials/screenshot.png"');
-  expect(html).toContain('data-material-kind="images"');
-});
-
-test('materials: a material\'s CONTENTS must never be rendered even if present on the data — kills "dumps the whole material object (JSON.stringify) instead of just path+kind", the exact "references, never contents" defect class this codebase\'s event-log rule exists to prevent', () => {
-  const dangerous = [
-    { path: 'materials/secret.txt', kind: 'documents', contents: 'SECRET_BYTES_MARKER_9911' },
-  ] as unknown as RunMaterialRef[];
-  const html = render({ found: true, materials: dangerous });
-  expect(html).not.toContain('SECRET_BYTES_MARKER_9911');
 });
 
 // ---------------------------------------------------------------------------
@@ -271,22 +229,19 @@ test('found=false: renders an explicit not-found state naming the ACTUAL request
 test('found=false: does not render ANY of the normal sections, even structurally — kills "renders empty-state sections underneath the not-found message anyway"', () => {
   const html = render({ found: false });
   expect(html).not.toContain('data-section="run-log"');
-  expect(html).not.toContain('data-section="run-materials"');
   expect(html).not.toContain('data-component="ceiling-provenance"');
   expect(html).not.toContain('data-section="run-outputs"');
 });
 
-test('found=false wins even if the caller ALSO supplied non-empty lines/materials/outputs/ceiling (defensive — an upstream bug must not leak fabricated content through the not-found path) — kills "found flag ignored, renders whatever data happens to be present regardless"', () => {
+test('found=false wins even if the caller ALSO supplied non-empty lines/outputs/ceiling (defensive — an upstream bug must not leak fabricated content through the not-found path) — kills "found flag ignored, renders whatever data happens to be present regardless"', () => {
   const html = render({
     found: false,
     lines: [{ kind: 'out', text: 'SHOULD-NOT-APPEAR-LOG', eventType: 'log' }],
-    materials: [{ path: 'materials/x.md', kind: 'documents' }],
     ceilingUsd: 9.99,
     outputRefs: ['SHOULD-NOT-APPEAR-REF'],
   });
   expect(html).not.toContain('SHOULD-NOT-APPEAR-LOG');
   expect(html).not.toContain('SHOULD-NOT-APPEAR-REF');
-  expect(html).not.toContain('materials/x.md');
   expect(html).not.toContain('9.99');
 });
 

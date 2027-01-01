@@ -70,7 +70,7 @@ vi.mock('next/link', () => ({
 }));
 
 // Partial: only the network reads are replaced. The module's real constants
-// (`MATERIAL_KINDS`, `KB_SEEDING_ANCHOR_PREFIX`, …) keep their real values, so
+// (`KB_SEEDING_ANCHOR_PREFIX`, …) keep their real values, so
 // this test cannot pass against a vocabulary the product does not ship.
 vi.mock('@/lib/studio-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/studio-client')>()),

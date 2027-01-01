@@ -48,8 +48,6 @@ export type AgentBuilderState = {
   process: string;
   interactivity: string;
   runtime: AgentRuntime;
-  /** R2-09 — the closed upload-kind vocabulary this agent accepts. */
-  materials: string[];
   // read-only (SKILL.md-authored)
   allowedTools: string[];
   disallowedTools: string[];
@@ -115,7 +113,6 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
       // R4-01-F2: loopStrategy is load-bearing declared dispatch (SPEC §1).
       loopStrategy: rt.loopStrategy,
     },
-    materials: raw.materials ?? [],
     allowedTools: ((raw as Record<string, unknown>).allowedTools as string[] | undefined) ?? [],
     disallowedTools: ((raw as Record<string, unknown>).disallowedTools as string[] | undefined) ?? [],
     phase: raw.phase ?? '',
@@ -145,8 +142,7 @@ export function parseAgentToState(raw: Agent): AgentBuilderState {
  *  disallowed-tools — the bridge's PUT merge (apps/forge/bridge-studio-writes.ts)
  *  has nothing in the body to fall back to `existing` FROM, because there is
  *  no `existing` for a brand-new slug. The bridge still decides
- *  explicit-body-value-wins vs inherit-when-omitted (same convention as
- *  `materials`); this function's job is only to make sure the value the
+ *  explicit-body-value-wins vs inherit-when-omitted; this function's job is only to make sure the value the
  *  builder loaded is actually offered. */
 export function buildAgentPutBody(state: AgentBuilderState, opts: { create: boolean }): Record<string, unknown> {
   return {
@@ -155,7 +151,6 @@ export function buildAgentPutBody(state: AgentBuilderState, opts: { create: bool
     purpose: state.purpose,
     process: state.process, // server maps process → body
     interactivity: state.interactivity,
-    materials: state.materials,
     allowedTools: state.allowedTools,
     disallowedTools: state.disallowedTools,
     composition: {
@@ -177,7 +172,7 @@ export function buildAgentPutBody(state: AgentBuilderState, opts: { create: bool
 /**
  * agents-15 — the Definition Preview's ONE data source. Spreads
  * `buildAgentPutBody`'s own return value (so every field that function
- * sends on save — today's composition/runtime/materials/allowedTools/
+ * sends on save — today's composition/runtime/allowedTools/
  * disallowedTools, and whatever future field a save-path change adds —
  * reaches the preview with no second hand-maintained list to keep in
  * sync), then attaches the read-only pass-through fields `buildAgentPutBody`
@@ -229,7 +224,6 @@ export const EMPTY_STATE: AgentBuilderState = {
   process: '',
   interactivity: '',
   runtime: { ...DEFAULT_AGENT_RUNTIME },
-  materials: [],
   allowedTools: [],
   disallowedTools: [],
   phase: '',

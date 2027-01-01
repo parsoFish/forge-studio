@@ -2,12 +2,10 @@
  * Shared mechanism for a REQUEST-PATH SCAN THAT MUST NOT OPEN EVERY ENTRY ON
  * DISK to answer one request — moved down from `packages/library` (M7-C U2,
  * forge-8vfn.5.16, T2 review of `95cb287f`) so every rank ≥ 1 package
- * imports ONE mechanism instead of each carrying its own copy, mirroring
- * `case-folding-probe.ts`'s own precedent (moved down from `agents`/
- * `library` for the identical reason). This module owns only the
- * mechanism — the domain-specific fold (which events count, what a "fire"
- * means) stays with its caller, e.g. `packages/library/studio/hook-fire-
- * summary.ts`.
+ * imports ONE mechanism instead of each carrying its own copy. This module
+ * owns only the mechanism — the domain-specific fold (which events count,
+ * what a "fire" means) stays with its caller, e.g.
+ * `packages/library/studio/hook-fire-summary.ts`.
  *
  * `packages/agents/bridge-agents-history-rows.ts` keeps its OWN independent
  * mtime-sort copy (`sortEntriesByMtimeDesc`) for now — it shipped in a

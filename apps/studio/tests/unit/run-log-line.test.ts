@@ -118,12 +118,12 @@ test('end with no metadata.status renders the ordinary clean-end line, unchanged
   expect(line.text).toContain('developer');
 });
 
-test('a materials-staged `log` event is NOT filtered out of the mapped stream — kills "the renderer special-cases materials elsewhere and drops this event_type from the scrolling log entirely"', () => {
+test('a bookkeeping `log` event is NOT filtered out of the mapped stream — kills "the renderer drops this event_type from the scrolling log entirely"', () => {
   const line = deriveLogLine(
     ev({
       event_type: 'log',
-      message: 'agent-run.materials-staged',
-      metadata: { materials: [{ path: 'materials/x.png', kind: 'images' }] },
+      message: 'agent-run.dispatched',
+      metadata: { agent_slug: 'issue-triage' },
     }),
   );
   expect(line.text.length).toBeGreaterThan(0);

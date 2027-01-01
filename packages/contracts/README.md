@@ -11,7 +11,7 @@ Rank 0: it imports no other forge package, and it is the ONE package
 `apps/studio` may import — anything a browser-bundled component needs has to
 be reachable from here or it cannot reach the browser at all.
 
-## API (50 values)
+## API (49 values)
 
 | flow trigger & kickoff vocabulary | `TRIGGER_MODES` · `FLOW_KICKOFF_KINDS` |
 | artifact-template vocabulary | `ARTIFACT_KINDS` |
@@ -35,10 +35,9 @@ be reachable from here or it cannot reach the browser at all.
 | spend ceilings | `DEFAULT_KICKOFF_COST_CEILING_USD` · `MAX_KICKOFF_COST_CEILING_USD` |
 | the fixed bridge port (D-12) | `DEFAULT_BRIDGE_PORT` |
 | KB drain round cap | `KB_DRAIN_MAX_ROUNDS` |
-| upload-materials vocabulary | `MATERIAL_KINDS` |
 | failure-signature prefixes failure-classifier.ts scans for | `COST_CEILING_MESSAGE_PREFIX` · `OPERATOR_STOP_MESSAGE_PREFIX` · `PM_SET_VALIDATION_UNREPAIRED_PREFIX` · `PM_REPAIR_NEEDS_REPLAN_PREFIX` · `ARCHITECT_DRAFT_MANIFEST_UNRESOLVED_PREFIX` |
 
-### Types (82)
+### Types (81)
 
 `AgentBudgets` · `AgentComposition` · `AgentDefinition` · `AgentFanout` ·
 `AgentRuntime` · `ArtifactKind` · `ArtifactTemplate` · `ArtifactTemplateSchema` ·
@@ -56,7 +55,7 @@ be reachable from here or it cannot reach the browser at all.
 `InstructionSeedKind` · `InstructionSeedScope` · `KbBinding` ·
 `KbBindingKind` · `KbDescriptor` · `KbProcessImpl` · `KbProcesses` ·
 `KbReaderRole` · `KbUsagePolicy` · `ManifestClass` ·
-`ManifestPhase` · `MaterialKind` · `ModelStrategy` · `PresentationOnlySkillId` ·
+`ManifestPhase` · `ModelStrategy` · `PresentationOnlySkillId` ·
 `ProjectDefinition` · `ProjectReadiness` · `ProjectReadinessInput` · `ProjectRef` ·
 `ReadinessCheck` · `ReadinessCheckId` · `ReadinessClause` · `ReleaseConfig` · `ReleaseStep` ·
 `ReleaseStepKind` · `ReleaseStepPhase` · `RouteExtraction` · `Run` ·
