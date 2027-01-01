@@ -34,11 +34,11 @@ npm run stories        # headless operator stories (video + DOM assertions + how
 Conventional commits, no exceptions:
 
 ```
-feat: add a webhook trigger kind behind the trigger seam
+feat: add a KB backend behind the knowledge seam
 fix: unifier exits non-zero when no WI branches found
 refactor: extract cycle helpers to cycle-helpers.ts
-docs: extend SPEC §2 with the trigger-kind contract
-test: add trigger-kind conformance suite
+docs: extend SPEC §2 with the gate contract
+test: add a KB backend conformance suite
 chore: update @anthropic-ai/claude-agent-sdk
 ```
 

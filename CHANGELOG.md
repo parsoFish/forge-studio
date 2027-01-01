@@ -414,7 +414,7 @@ user-visible capabilities (Added) → minor.
 
 - **Harness isolation (real-money hazard)** — `ui:journey` now refuses to seed
   while a forge daemon is alive or stray queue manifests exist
-  (`scripts/lib/journey-daemon-guard.mjs`), strips the grounding project's
+  (its daemon guard), strips the grounding project's
   `releaseProcess` for the run so the bridge's verdict-approve cannot start a
   real release-finalizer, sandboxes the seeded review worktree as a no-remote
   git repo, and restores/sweeps all seeded state (including corpus archives an

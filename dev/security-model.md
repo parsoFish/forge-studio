@@ -37,7 +37,7 @@ Three labels, applied strictly:
 
 **Verification status is not uniform, and the difference matters.** Rows are marked:
 
-- **`[exec]`** — an escape was **executed live** against the real HTTP route with byte-level filesystem assertions. Not reasoned about. These live in `packages/knowledge/tests/integration/bridge-studio-kbs-containment.test.ts`, `apps/forge/tests/contract/bridge-studio-sibling-containment.test.ts`, `apps/forge/tests/regression/bridge-studio-flow-trigger-oracle.test.ts`, `packages/knowledge/tests/integration/brain-paths-containment.test.ts`, and (from earlier initiatives) `apps/forge/tests/integration/bridge-studio-write.test.ts` / `apps/forge/tests/integration/bridge-studio-flows.test.ts`.
+- **`[exec]`** — an escape was **executed live** against the real HTTP route with byte-level filesystem assertions. Not reasoned about. These live in `packages/knowledge/tests/integration/bridge-studio-kbs-containment.test.ts`, `apps/forge/tests/contract/bridge-studio-sibling-containment.test.ts`, `packages/knowledge/tests/integration/brain-paths-containment.test.ts`, and (from earlier initiatives) `apps/forge/tests/integration/bridge-studio-write.test.ts` / `apps/forge/tests/integration/bridge-studio-flows.test.ts`.
 - **`[read]`** — classified by reading the code and its call chain. Structurally sound, but **no live repro was executed**. A `[read]` row is a lead, not a proven exploit.
 - **`[unver]`** — could not be definitively classified. **Never treated as safe.**
 
@@ -78,24 +78,22 @@ spread across rows where a reader would have to notice its absence.
 manifest with no `project_repo_path`) and every consumer that receives a built
 `CycleInput` are **not** individually guarded, by design. They are safe **iff every
 path by which a manifest reaches disk passes ingest validation** — `writeManifest`,
-whose three production callers, as of SEC-03, are `packages/flows/promote-manifests.ts`,
-`POST /api/initiatives`, and `packages/flows/mint-triggered-initiative.ts` (added by
-SEC-03 — previously bypassed the choke point entirely; see "Fixed in SEC-03" above).
+whose two production callers are `packages/flows/promote-manifests.ts` and
+`POST /api/initiatives`.
 
 This is written down rather than left as silence so nobody later reads the absence of
 a row as evidence of coverage. The condition is load-bearing: SEC-02 itself found
 THREE consumers (`runRequeue`, `applyReviewVerdict`, and the two sweeps) that read
 manifests which had **not** necessarily come through ingest, and each needed its own
 assertion; SEC-03 found a FOURTH writer that bypassed the choke point on the write
-side instead (`mint-triggered-initiative.ts`, now closed — moved into class 1 below).
+side instead (the trigger mint path, since deleted).
 Writers of manifest frontmatter fall into exactly three classes, and the third is
 real — the taxonomy is stated in full so it cannot be read as exhaustive when it is
 not:
 
-1. **Routes through `writeManifest`** — validated at ingest. Three production
-   ingest callers as of SEC-03: `packages/flows/promote-manifests.ts`,
-   `packages/flows/bridge-recovery.ts`'s `POST /api/initiatives`, and
-   `packages/flows/mint-triggered-initiative.ts`.
+1. **Routes through `writeManifest`** — validated at ingest. Two production
+   ingest callers: `packages/flows/promote-manifests.ts` and
+   `packages/flows/bridge-recovery.ts`'s `POST /api/initiatives`.
 2. **Carries its own assertion** — `runRequeue`, `applyReviewVerdict`,
    `finalize-merged.ts`, `drain-fix-loop.ts`. These read manifests that did not
    necessarily come through ingest, so each guards at its own boundary.
