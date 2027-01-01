@@ -2,7 +2,7 @@
  * W7-A2 — the DERIVED session lifecycle: what an interactive session is
  * doing RIGHT NOW, computed at read time from (a) the phase row's own
  * declared shape (`awaits:` / `step:` — studio/session-kinds.yaml, or the
- * two legacy tables in apps/forge/bridge-studio.ts for architect/project-brain) and
+ * two legacy tables in packages/sessions/session-phases.ts for architect) and
  * (b) on-disk liveness facts under `_logs/_<kind>-<sid>/` (stderr.log,
  * .heartbeat, events.jsonl, turn.pid) plus status.json's own mtime.
  *
@@ -166,7 +166,7 @@ export function deriveSessionLifecycle(i: SessionLifecycleInputs): SessionLifecy
 
 // ---------------------------------------------------------------------------
 // Phase-row shape → (awaits, working), from the descriptor's own table or the
-// legacy tables for the two kinds that carry none.
+// legacy tables for the one kind that carries none (architect).
 // ---------------------------------------------------------------------------
 
 export function phaseShapeFor(descriptor: SessionKindDescriptor, phase: string): { awaits: 'questions' | 'verdict' | null; working: boolean } {

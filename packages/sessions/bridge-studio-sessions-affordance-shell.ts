@@ -278,8 +278,8 @@ export function affordanceDryBridgeMarker(ctx: AffordanceRouteContext, sessionId
 // from the phase table, never a hand-kept per-kind map: the drafting phase
 // is the `step: agent` row whose own `next` lands on the verdict row this
 // affordance was derived from (instructions drafting→awaiting-verdict, demo
-// generating→awaiting-review, authoring analyzing→awaiting-review — all
-// three real tables have exactly one). No such row ⇒ 501, fail LOUD — a yaml row declaring `revise` with no
+// generating→awaiting-review, authoring analyzing→awaiting-review — each
+// of those three tables has exactly one). No such row ⇒ 501, fail LOUD — a yaml row declaring `revise` with no
 // agent producer to re-run is authored-data-with-no-consumer, never guessed
 // around.
 //
