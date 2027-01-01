@@ -176,7 +176,7 @@ test('312: a stop-condition read that throws is "not yet", never a run-ending cr
   // `readObserved` runs `page.evaluate`, which throws when the page navigates
   // under it. A repeat polls the condition between acts that submit and
   // re-render, so it WILL meet that race, and an unguarded throw aborts the
-  // whole run — dropping every later story's doc and gallery row. The read is
+  // whole run — dropping every later story's doc. The read is
   // guarded at the call site in `driveBeat`; this pins the contract the loop
   // relies on: a thrown condition must not escape, and must not be read as
   // "satisfied" either, which would end the loop on a page nobody could see.
