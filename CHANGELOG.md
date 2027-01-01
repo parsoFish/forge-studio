@@ -149,6 +149,31 @@ review of what GitWeave does, and an improve-and-simplify runway.
   closed with a named reason; the flake register emptied.
 - The 320-px filmstrip composite as a checkpoint's evidence: the native still is kept, the grid is a thumbnail
   (nk1y.30).
+- CLI verbs with a second door or no caller: `forge init` (`forge studio` scaffolds on launch), `forge create`,
+  `forge project migrate`, `forge community` and the per-kind verbs `forge architect`, `forge demo-builder` and
+  `forge project-brain` (every agent starts as `forge agent run <id>`); `npm run verify:cycle`.
+- Every trigger kind but `merged`: cron, webhooks (`POST /api/hooks/:id`), `flow-complete` and `agent-complete`,
+  the flow-run request queue and the builder's trigger editor, with the `croner` and
+  `@octokit/webhooks-methods` dependencies.
+- The runtime adapter registry, the gemini and aider adapters and the `runtime.sdk` field: agents run on the
+  Claude Agent SDK ([D-01](./DECISIONS.md)).
+- Definition keys that changed nothing at run time: an agent's `brainAccess` (the project manager's brain-read
+  check is now unconditional), `materials` and the attach-files run option, `executor` and the inert iteration
+  and gate fields; a flow's `budgets.wedgeKillMs` and a node's `resumable`; a session kind's `legacyRoutes` and
+  the structured turn style; `project.json`'s `repo`, `buildProcess`, `logging`, `metrics` and `sweep`.
+- Knowledge maintenance other than the drain: consolidate, the operator-started cleanup, guidance pinning, the
+  Ingest Activity tab, the starter packs and the retention tag.
+- Studio surfaces with a second door or no press: the gate bar beside the verdict page, the activity drawer and
+  the event tail, the project page's Start work bar, the roadmap canvas (now an ordered list), the project
+  showcase page, the redirects for retired URLs and the index search boxes.
+- Bridge routes nothing in the repository called, among them `GET /api/graph`, `GET /api/liveness`,
+  `POST /api/runs`, `POST /api/initiatives` and `GET /api/triggers`.
+- Desktop and webhook notifications (`notify` in `forge.config.json`), and the per-cycle `report.md`,
+  `recap.md` and `brain-lint.md`.
+- Six skills no spawn path loaded (`cruft-sweep`, `pre-impl-interview`, `handoff`, `demo`, `changelog-semver`,
+  `doc-updater`), and `brain-maintenance` with the cleanup it drafted.
+- Harness weight: the lane scripts of the tiered-orchestration skill, the verify-cycle family, the story
+  alignment gate and the story gallery. `demos/` is local output and no longer tracked (317 files).
 
 ## [0.9.0] - 2026-08-28
 
