@@ -185,6 +185,18 @@ const FIXTURE_SESSION_KINDS_YAML = `
     phases:
       - { phase: committing, step: finalize, finalizer: commitToCentralBrain, next: committed }
       - { phase: committed, step: terminal }
+- id: test-kind-turnid
+  agent: instructions-creator
+  title: Interactive Runner Test Kind (the generic turn reads the agent's whole SKILL.md)
+  stages: [analyzing]
+  defaultStage: analyzing
+  artifact: { kind: file-package, label: "Test artifact" }
+  turnSpec:
+    kindDir: _interactivetest-turnid
+    style: agent
+    phases:
+      - { phase: analyzing, step: agent, next: awaiting-review }
+      - { phase: awaiting-review, step: noop, awaits: verdict }
 `;
 // NOTE (Finding 1 fixtures): both "-ghost-next-*" rows above declare a
 // `next` naming a phase absent from their OWN `phases` list. This is
