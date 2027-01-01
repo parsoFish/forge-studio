@@ -18,12 +18,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/dry-bridge.ts",
-    "kind": "path",
-    "cited": "tests/contract/routes-table.test.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/manifest-fixtures.ts",
     "kind": "path",
     "cited": "studio/session-transcript.test.ts",
@@ -70,12 +64,6 @@
     "kind": "stem",
     "cited": "demo-agent-spawn-capture.test",
     "count": 1
-  },
-  {
-    "file": "apps/forge/tests/contract/dry-bridge-coverage.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 4
   },
   {
     "file": "apps/forge/tests/contract/sec04-architect-containment.test.ts",
@@ -252,12 +240,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/integration/dry-bridge.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/integration/roadmap-draft-integration.test.ts",
     "kind": "path",
     "cited": "packages/sessions/studio/session-transcript.test.ts",
@@ -302,20 +284,8 @@
   {
     "file": "apps/forge/tests/integration/ui-bridge-agent-run-ceiling.test.ts",
     "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-ceiling.test.ts",
-    "kind": "path",
     "cited": "orchestrator/cli.ts",
     "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
   },
   {
     "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
@@ -375,12 +345,6 @@
     "file": "apps/forge/tests/integration/ui-bridge-onboarding-start.test.ts",
     "kind": "stem",
     "cited": "bridge-studio-affordances",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-reflect.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -1592,19 +1556,7 @@
   {
     "file": "packages/agents/routes.ts",
     "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/routes.ts",
-    "kind": "path",
     "cited": "tests/contract/routes-table.test.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/run-agent.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -1746,12 +1698,6 @@
     "count": 1
   },
   {
-    "file": "packages/flows/bridge-hooks.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/flows/bridge-studio-runs-review.ts",
     "kind": "stem",
     "cited": "demo-fix-loop",
@@ -1785,12 +1731,6 @@
     "file": "packages/flows/fix-work-items.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/flow-artifacts.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -1980,12 +1920,6 @@
     "count": 1
   },
   {
-    "file": "packages/kernel/dry-bridge.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/kernel/event-cost.ts",
     "kind": "path",
     "cited": "docs/investigations/2026-07-holistic-review/cost-autopsy.md",
@@ -2001,12 +1935,6 @@
     "file": "packages/kernel/ids.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/kernel/index.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -2068,12 +1996,6 @@
     "kind": "path",
     "cited": "cli/studio-provenance.ts",
     "count": 1
-  },
-  {
-    "file": "packages/kernel/route-entry.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 3
   },
   {
     "file": "packages/kernel/studio-object.ts",
@@ -2185,18 +2107,6 @@
   },
   {
     "file": "packages/knowledge/bridge-studio-kb-routes-maintenance.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/bridge-studio-kb-routes-maintenance.ts",
-    "kind": "path",
-    "cited": "tests/contract/routes-table.test.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/bridge-studio-kb-routes-maintenance.ts",
     "kind": "stem",
     "cited": "studio-path-guard",
     "count": 1
@@ -2223,12 +2133,6 @@
     "file": "packages/knowledge/bridge-studio-kbs.ts",
     "kind": "stem",
     "cited": "studio-path-guard",
-    "count": 1
-  },
-  {
-    "file": "packages/knowledge/design.md",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
     "count": 1
   },
   {
@@ -2277,7 +2181,7 @@
     "file": "packages/knowledge/routes.ts",
     "kind": "path",
     "cited": "tests/contract/routes-table.test.ts",
-    "count": 2
+    "count": 1
   },
   {
     "file": "packages/knowledge/studio/kb-descriptor.ts",
@@ -2296,12 +2200,6 @@
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
     "count": 1
-  },
-  {
-    "file": "packages/knowledge/tests/contract/routes-table.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
   },
   {
     "file": "packages/knowledge/tests/integration/brain-paths-containment.test.ts",
@@ -2502,12 +2400,6 @@
     "count": 1
   },
   {
-    "file": "packages/library/routes.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 23
-  },
-  {
     "file": "packages/library/skill-path.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
@@ -2670,12 +2562,6 @@
     "count": 1
   },
   {
-    "file": "packages/library/tests/contract/route-table.test.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/library/tests/integration/community-index.test.ts",
     "kind": "stem",
     "cited": "skill-library",
@@ -2778,12 +2664,6 @@
     "count": 1
   },
   {
-    "file": "packages/projects/bridge-studio-project-reset.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
     "file": "packages/projects/contract-stages.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
@@ -2853,18 +2733,6 @@
     "file": "packages/projects/README.md",
     "kind": "stem",
     "cited": "preflight-fix-runner",
-    "count": 1
-  },
-  {
-    "file": "packages/projects/routes.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/projects/routes.ts",
-    "kind": "path",
-    "cited": "tests/contract/routes-table.test.ts",
     "count": 1
   },
   {
@@ -2954,12 +2822,6 @@
   {
     "file": "packages/sessions/bridge-studio-session-helpers.ts",
     "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/bridge-studio-session-helpers.ts",
-    "kind": "path",
     "cited": "cli/studio-path-guard.ts",
     "count": 1
   },
@@ -2971,21 +2833,9 @@
   },
   {
     "file": "packages/sessions/bridge-studio-session-index.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/sessions/bridge-studio-session-index.ts",
     "kind": "stem",
     "cited": "architect-runner",
     "count": 1
-  },
-  {
-    "file": "packages/sessions/bridge-studio-sessions-affordance-shell.ts",
-    "kind": "path",
-    "cited": "cli/dry-bridge.ts",
-    "count": 2
   },
   {
     "file": "packages/sessions/bridge-studio-sessions-affordances.ts",
