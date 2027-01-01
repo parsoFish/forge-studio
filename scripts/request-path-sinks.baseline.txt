@@ -7,10 +7,10 @@ apps/forge/brain-fix-turn.ts readFileSync 1
 apps/forge/bridge-agent-dispatch.ts mkdirSync 2
 apps/forge/bridge-agent-dispatch.ts openSync 2
 apps/forge/bridge-agent-dispatch.ts spawn 2
-apps/forge/bridge-cycle-scan.ts existsSync 4
+apps/forge/bridge-cycle-scan.ts existsSync 3
 apps/forge/bridge-cycle-scan.ts readdirSync 1
 apps/forge/bridge-cycle-scan.ts readFileSync 2
-apps/forge/bridge-cycle-scan.ts statSync 3
+apps/forge/bridge-cycle-scan.ts statSync 2
 apps/forge/bridge-halt.ts existsSync 1
 apps/forge/bridge-halt.ts readdirSync 1
 apps/forge/bridge-review-comments.ts existsSync 1
@@ -78,7 +78,7 @@ packages/agents/spawn-marker.ts statSync 1
 packages/factory/class-profiles.ts readFileSync 1
 packages/factory/demo-planner.ts readFileSync 1
 packages/flows/bridge-recovery.ts execFileSync 4
-packages/flows/bridge-recovery.ts existsSync 7
+packages/flows/bridge-recovery.ts existsSync 5
 packages/flows/bridge-recovery.ts mkdirSync 2
 packages/flows/bridge-recovery.ts readFileSync 3
 packages/flows/bridge-recovery.ts renameSync 2
@@ -86,11 +86,6 @@ packages/flows/bridge-recovery.ts rmSync 1
 packages/flows/bridge-recovery.ts writeFileSync 1
 packages/flows/bridge-studio-runs-review.ts existsSync 6
 packages/flows/bridge-studio-runs-review.ts readFileSync 2
-packages/flows/bridge-studio-runs.ts existsSync 4
-packages/flows/bridge-studio-runs.ts readFileSync 1
-packages/flows/bridge-studio-runs.ts renameSync 1
-packages/flows/bridge-studio-runs.ts rmSync 1
-packages/flows/bridge-studio-runs.ts writeFileSync 1
 packages/flows/ci-gate.ts execFileSync 1
 packages/flows/claim-validator.ts existsSync 1
 packages/flows/claim-validator.ts realpathSync 1
