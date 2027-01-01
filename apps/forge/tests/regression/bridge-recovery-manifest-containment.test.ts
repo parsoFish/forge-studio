@@ -10,7 +10,7 @@
  *
  * Two guards stand in front of it and both are exercised here. Ingest is
  * `writeManifest`, the one door a manifest enters `_queue/pending/` by (the
- * architect's promotion and a trigger's mint both call it). The requeue is
+ * architect's promotion is its one production caller). The requeue is
  * driven over real HTTP against a real bridge, on a manifest planted straight
  * on disk, as if some other writer had put it there.
  */
@@ -81,7 +81,7 @@ function pendingPath(id: string): string {
   return join(forgeRoot, '_queue', 'pending', `${id}.md`);
 }
 
-/** What the surviving ingest callers do with a manifest's text. */
+/** What the surviving ingest caller does with a manifest's text. */
 function ingestManifest(md: string): { ok: boolean; error: string } {
   try {
     writeManifest(parseManifest(md), { queueRoot: join(forgeRoot, '_queue'), projectsRoot: join(forgeRoot, 'projects') });

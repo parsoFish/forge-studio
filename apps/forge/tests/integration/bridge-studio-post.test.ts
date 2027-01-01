@@ -151,7 +151,7 @@ test('POST /api/verdict without CSRF header → 403', async () => {
 // ---------------------------------------------------------------------------
 // Two doors that are not there: a run starts from the roadmap card, a failed
 // one goes back through recovery, and a manifest enters the queue through the
-// architect or a trigger.
+// architect.
 // ---------------------------------------------------------------------------
 
 test('POST /api/runs and POST /api/initiatives are not routes: 404, and no manifest moves', async () => {

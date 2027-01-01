@@ -13,7 +13,7 @@
  * unresolved, D9), the flow definition (found in `lib/studio-client.ts`'s
  * `fetchStudioFlows()` list — W7-FIX-A3: never a per-id GET, so a retired
  * flow id fires no 404) and, once a run is actually found, its review findings
- * (`fetchReviewFindings`) — then derives the timeline
+ * (`fetchReviewFindingsChecked`) — then derives the timeline
  * (`lib/flow-run-timeline.ts`'s `deriveFlowRunTimeline`) and hands
  * everything to the pure, props-driven `FlowRunDetail`.
  *
