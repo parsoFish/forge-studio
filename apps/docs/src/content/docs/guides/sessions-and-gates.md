@@ -35,7 +35,7 @@ Every kickoff form has a **Model** card. When the agent allows a range, pick a t
 
 Open a row to reach the session page. Depending on the kind and phase, the page shows:
 
-- A briefing step. The agent does not run until you press **Start →** (or **Start the agent →**). Notes are optional.
+- A briefing step. The agent does not run until you press **Start →** (**Start analysis →** when seeding a knowledge base). Notes are optional.
 - Interview questions. Type your answer and press **Send answer**.
 
 A session whose state reads "Needs you" is waiting for an answer or a decision. To stop one, press **Cancel** on its row and confirm.
