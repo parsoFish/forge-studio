@@ -47,7 +47,7 @@ reflector; the dev-loop and reviewer take their intent solely from the planner's
 work items.
 
 > **High-level view (refreshed 2026-06-14 — M7/M8).** The diagram below reflects
-> the as-built Studio-as-one-product and three-seam architecture. The structural
+> the as-built Studio-as-one-product and two-seam architecture. The structural
 > reference is each package's `README.md` and [`DECISIONS.md`](./DECISIONS.md).
 
 ```mermaid
