@@ -3,8 +3,8 @@
  *
  * gitweave I3b (2026-10-12): parked at the Kickoff gate in `_queue/ready-for-review/` with
  * `flow_id: forge-architect` and `depends_on_initiatives: [I3a]` while I3a was in flight. The
- * roadmap card read `data-initiative-ready=true`, `data-blocked-by=""` and counted toward
- * "Start eligible", because `checkInitiativeDeps` read `pending/` only and returned [] for any
+ * roadmap card read `data-initiative-ready=true`, `data-blocked-by=""`, so it
+ * read as startable, because `checkInitiativeDeps` read `pending/` only and returned [] for any
  * flow_id but forge-develop. The dependency is about the BUILD, so readiness for kickoff is judged
  * on the manifest wherever it is parked, whatever flow it last ran (`unmetBuildDeps`, the roadmap
  * card's own reader). The scheduler's claim gate is

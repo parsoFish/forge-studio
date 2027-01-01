@@ -25,7 +25,7 @@ After the merge, the reflector runs. Its reflection appears under **Waiting on y
 | Gate | You decide | Controls |
 |---|---|---|
 | Plan | Whether the plan is the work you want built | **Approve**, **Send back**, **Reject** |
-| Kickoff | When a planned initiative starts building; its card reads KICKOFF and nothing is built until you press this | **Start development** on the card, or **Start eligible** |
+| Kickoff | When a planned initiative starts building; its card reads KICKOFF and nothing is built until you press this | **Start development** on the card |
 | Verdict | Whether the reviewed change merges | **approve and merge**, or **add work items** |
 | Reflection | What the cycle taught | **Submit reflection** |
 
@@ -42,7 +42,7 @@ The plan flow stops at 10 USD. A develop run stops at the **ceiling** shown on i
 To override it for one run:
 
 - For an idea, fill **Cost ceiling (USD, optional)** in the new-idea form before **Start architect**.
-- For development, set **ceiling ($)** on the project's Roadmap tab before pressing **Start development**. The field applies to one card at a time, not to **Start eligible**.
+- For development, set **ceiling ($)** on the project's Roadmap tab before pressing **Start development**. The field applies to one card at a time.
 
 ## Replace it
 

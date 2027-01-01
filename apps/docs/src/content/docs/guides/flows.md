@@ -43,8 +43,6 @@ Open the flow and read the **Launched from** badge in the builder; it shows how 
 - *Planned initiative.* Open the project, pick the initiative and start development from its roadmap.
 - *Trigger only.* The flow has no manual launch, so Studio cannot start it.
 
-You can also press **Run a flow** in a project.
-
 ## Troubleshooting
 
 - **Name your flow before saving.** A new flow needs a name; its id comes from the name.

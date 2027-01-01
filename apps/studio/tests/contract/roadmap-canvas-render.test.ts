@@ -572,3 +572,13 @@ test('forge-nk1y.38: a KICKOFF card blocked by an unmerged dependency names it, 
   expect(readyHtml).not.toContain('data-micro-badge="blocked-by"');
   expect(isStartEligible({ ...card, ready: true })).toBe(true);
 });
+
+test('forge-8vfn.7.6.18: a card whose claim the scheduler refused says so, and its drawer names the failing clauses', () => {
+  const card = { initiativeId: 'INIT-refused', status: 'pending' as const, dependsOnInitiatives: [], ready: false, blockedBy: [], blockedClauses: ['SKILLS', 'KB'] };
+  const html = render({ roadmap: oneInitiative(card), cycleGroups: [], initialSelectedId: card.initiativeId });
+  // The card is a fixed box, so it carries the verdict and the drawer the list.
+  expect(html).toMatch(/data-micro-badge="blocked-clauses"[^>]*>not contract-ready</);
+  expect(html).toContain('Not contract-ready: SKILLS, KB. Fix the project contract.');
+  // Control: nothing refused, nothing said.
+  expect(render({ roadmap: oneInitiative({ ...card, ready: true, blockedClauses: undefined }), cycleGroups: [], initialSelectedId: card.initiativeId })).not.toMatch(/not contract-ready/i);
+});

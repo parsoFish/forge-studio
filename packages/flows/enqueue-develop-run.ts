@@ -55,11 +55,10 @@ export type EnqueueDevelopResult = {
  * W8-A3 (`flows-37`), corrected after adversarial review round 1 (S1-1). The
  * first cut defaulted `confirmRepoint` to `true` here, reasoning that the
  * roadmap's "Start development" names both the initiative and the target. That
- * is false for the surface that actually drives this route:
- * `StartWorkActions.onDevelop` posts a BATCH of every eligible initiative id on
- * one click, and `RoadmapInitiative` carries no flow id at all — so the roadmap
- * cannot disclose the flow of origin even in principle, and an initiative
- * queued under an authored flow was taken by a button that never named it.
+ * was false for the surface that then drove this route, a button that posted
+ * every eligible initiative id at once: it could not disclose the flow of
+ * origin, and an initiative queued under an authored flow was taken by a button
+ * that never named it.
  * Byte-for-byte flows-37, one route over.
  *
  * `forge-architect → forge-develop` IS the designed lifecycle transition and is

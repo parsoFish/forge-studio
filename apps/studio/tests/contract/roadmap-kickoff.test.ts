@@ -4,7 +4,7 @@
  * Studio consumer reads those fields and never recomputes them:
  *   - the card reads KICKOFF with `data-initiative-status="awaiting-kickoff"`
  *     and its own tone;
- *   - project-level Start development and "Start eligible" count it;
+ *   - it is start-eligible; the card is the one place work starts from;
  *   - the canvas's "N merged" caption excludes it (no completedAt, no ✓);
  *   - the architect committed view headlines "awaiting kickoff".
  *
@@ -17,9 +17,7 @@ import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { RoadmapCanvas } from '@/components/studio/RoadmapCanvas';
-import { StartWorkActions } from '@/components/studio/StartWorkActions';
-import { deriveStartWorkState, isStartEligible } from '@/lib/start-work-view';
-import { deriveActionableNow } from '@/lib/roadmap-actionable';
+import { isStartEligible } from '@/lib/start-work-view';
 import { queueStatusToColor, queueStatusLabel, ROADMAP_TONE_COLOR } from '@/lib/roadmap-status-color';
 import { STATUS_COLOR } from '@/lib/status-colors';
 import { deriveInitiativeLinkage, describePostCommit } from '@/lib/architect-plan-view';
@@ -78,24 +76,16 @@ test('merged count: the kickoff card carries no completion date and no ✓; the 
   expect(html).not.toMatch(/2 merged/);
 });
 
-test('Start development: project-level start-work-develop is ENABLED for a kickoff', () => {
-  const s = deriveStartWorkState([KICKOFF], []);
-  expect(s.eligible.map((i) => i.initiativeId)).toEqual([KICKOFF.initiativeId]);
-  expect(s.startDisabledReason).toBeNull();
-  const html = renderToStaticMarkup(React.createElement(StartWorkActions, { projectId: 'p', roadmap: ROADMAP, flows: [], onChanged: () => {} }));
-  const button = html.slice(html.lastIndexOf('<button', html.indexOf('data-action="start-work-develop"')), html.indexOf('</button>', html.indexOf('data-action="start-work-develop"')));
-  expect(button).not.toMatch(/disabled=""/);
-});
-
-test('Start eligible + actionable list count it; a ready-for-review card does not', () => {
+test('a kickoff card is start-eligible; a ready-for-review card is not', () => {
   expect(isStartEligible(KICKOFF)).toBe(true);
   expect(isStartEligible({ ...KICKOFF, status: 'ready-for-review' })).toBe(false);
-  expect(deriveActionableNow([KICKOFF], [])).toEqual([{ kind: 'start', initiativeId: KICKOFF.initiativeId, title: KICKOFF.title }]);
 });
 
-test('RoadmapView: "Start eligible" reads isStartEligible and the develop ceiling field stays rendered', () => {
+test('the project page starts and plans work from the roadmap card only, and links to the architect', () => {
   const page = readFileSync(resolve(__dirname, '../../app/projects/[id]/page.tsx'), 'utf8');
-  expect(page).toMatch(/return isStartEligible\(i\) && dev !== 'starting'/);
+  expect(page.match(/startDevelopment\(/g)).toHaveLength(1);
+  expect(page.match(/planInitiative\(/g)).toHaveLength(1);
+  expect(page).toMatch(/data-action="start-work-architect" href=\{`\/architect\/new\?project=\$\{encodeURIComponent\(id\)\}`\}/);
   expect(page).toContain('data-field="develop-cost-ceiling-usd"');
 });
 

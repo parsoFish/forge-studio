@@ -1,6 +1,6 @@
 /**
  * W7-B6 WI-5 — roadmap/showcase/ledger loop-closure pins
- * (projects-18/-21/-22/-27/-33).
+ * (projects-21/-22/-27/-33).
  *
  * Killed implementations, one per section:
  *  - a ledger that renders "—" for every date because it only reads a
@@ -9,9 +9,6 @@
  *  - a showcase pinned to exactly one cycle with no way to browse or to
  *    leave (no run/artifact links), and a "TESTS 0" tile for a model that
  *    never captured test evidence;
- *  - a roadmap whose only path to an initiative's actions is a 52-node
- *    canvas click (no "what needs me now" list), and failed rows whose run
- *    link doesn't carry the cycleId;
  *  - a FAILED card wearing a green ✓ completion badge.
  *
  * RUN: npx vitest run lib/b6-loop-links.test.ts   (from forge-ui/)
@@ -23,7 +20,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { deriveProjectCycleLedgerRows, cycleIdEmbeddedIso } from '../../lib/project-cycle-ledger';
 import { listShowcaseCycleIds, deriveShowcaseStats } from '../../lib/project-showcase';
 import { loadShowcase } from '../../lib/showcase-load';
-import { deriveActionableNow } from '../../lib/roadmap-actionable';
 import { RoadmapCanvas } from '../../components/studio/RoadmapCanvas';
 import type { Cycle, DemoModel, ProjectRoadmap } from '../../lib/bridge-client';
 
@@ -96,32 +92,6 @@ test('deriveShowcaseStats: ABSENT testEvidence → null ("not captured"); presen
   const base: DemoModel = { title: 't', essence: 'e', project: 'p', diffStat: '', checkpoints: [] };
   expect(deriveShowcaseStats(base, null).testEvidenceCount).toBeNull();
   expect(deriveShowcaseStats({ ...base, testEvidence: [] } as DemoModel, null).testEvidenceCount).toBe(0);
-});
-
-// ---- actionable-now (projects-18) -------------------------------------------
-
-test('deriveActionableNow: failed first with the CYCLE-id run link, then plan, then start; nothing else leaks in', () => {
-  const rows = deriveActionableNow(
-    [
-      { initiativeId: 'INIT-start', title: 's', status: 'pending', dependsOnInitiatives: [], ready: true, blockedBy: [], workItems: [] },
-      { initiativeId: 'INIT-plan', title: 'p', status: 'pending', dependsOnInitiatives: [], ready: true, blockedBy: [] },
-      { initiativeId: 'INIT-failed', title: 'f', status: 'failed', dependsOnInitiatives: [], ready: false, blockedBy: [] },
-      { initiativeId: 'INIT-done', title: 'd', status: 'done', dependsOnInitiatives: [], ready: false, blockedBy: [] },
-      { initiativeId: 'INIT-blocked', title: 'b', status: 'pending', dependsOnInitiatives: [], ready: false, blockedBy: ['INIT-plan'] },
-    ],
-    [
-      { initiativeId: 'INIT-failed', status: 'failed', activeCycleId: '2026-08-03T00-00-00_INIT-failed', attemptCount: 1, priorCycleIds: [] },
-    ],
-  );
-  expect(rows.map((r) => `${r.kind}:${r.initiativeId}`)).toEqual([
-    'failed:INIT-failed',
-    'plan:INIT-plan',
-    'start:INIT-start',
-  ]);
-  const failed = rows[0];
-  expect(failed.kind === 'failed' && failed.runHref).toBe(
-    '/flows/forge-develop/run/2026-08-03T00-00-00_INIT-failed',
-  );
 });
 
 // ---- failed-card badge (projects-33) ----------------------------------------

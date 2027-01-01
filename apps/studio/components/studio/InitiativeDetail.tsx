@@ -59,6 +59,8 @@ export type InitiativeDetailProps = {
   dependsOnInitiatives: string[];
   blocked: boolean;
   blockedBy: string[];
+  /** The hard clauses the scheduler's refused claim named. */
+  blockedClauses?: string[];
   unplanned: boolean;
   wiLevels: TopoLevelResult<RoadmapWorkItem> | null;
   /**
@@ -115,6 +117,7 @@ export function InitiativeDetail({
   dependsOnInitiatives,
   blocked,
   blockedBy,
+  blockedClauses = [],
   unplanned,
   wiLevels,
   runCycleIds,
@@ -216,6 +219,12 @@ export function InitiativeDetail({
       {blocked && (
         <div data-section="initiative-blocked" style={{ fontSize: 11, color: 'var(--amber, #d29922)' }}>
           Blocked by: {blockedBy.join(', ')}
+        </div>
+      )}
+
+      {blockedClauses.length > 0 && (
+        <div style={{ fontSize: 11, color: 'var(--amber, #d29922)' }}>
+          {`Not contract-ready: ${blockedClauses.join(', ')}. Fix the project contract.`}
         </div>
       )}
 

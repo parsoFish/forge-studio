@@ -6,10 +6,10 @@ import { routeReady, type FetchState } from '@/lib/route-readiness';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  fetchStudioProjects, fetchStudioKbs, fetchStudioFlows, fetchStudioCatalog,
+  fetchStudioProjects, fetchStudioKbs, fetchStudioCatalog,
   saveProject, createProject, fetchPreflight,
   fetchProjectStarters, fetchStudioAgentsWithMeta,
-  type ProjectStarter, type Project, type DemoStep, type Kb, type Flow, type Catalog, type PreflightResult,
+  type ProjectStarter, type Project, type DemoStep, type Kb, type Catalog, type PreflightResult,
   type FailingClause,
 } from '@/lib/studio-client';
 import { resolveCeilingFieldValue } from '@/lib/run-panel-view';
@@ -21,8 +21,6 @@ import {
   type ProjectRoadmap, type PlanInitiativeResult, type Cycle,
 } from '@/lib/bridge-client';
 import { groupCyclesByInitiative, type InitiativeGroup } from '@/lib/cycle-grouping';
-import { deriveActionableNow } from '@/lib/roadmap-actionable';
-import { isStartEligible } from '@/lib/start-work-view';
 import { resolveDemoEntryHref } from '@/lib/demo-entry-view';
 import { showShowcaseEntry } from '@/lib/project-showcase';
 import { topoLevels } from '@/lib/dep-layout';
@@ -44,7 +42,6 @@ import { useDocumentTitle } from '@/lib/document-title';
 import { RoadmapCanvas, type DevelopCardState, type PlanCardState } from '@/components/studio/RoadmapCanvas';
 import { CreateFromTemplate } from '@/components/studio/CreateFromTemplate';
 import { developStateFromResult, planStateFromResult } from '@/lib/roadmap-card-state';
-import { RepointGate } from '@/components/studio/RepointGate';
 import { SaveStatus } from '@/components/SaveStatus';
 import { useSaveState } from '@/lib/useSaveState';
 import { NorthStar } from '@/components/studio/project-builder/NorthStar';
@@ -60,7 +57,6 @@ import { ContractPanelMount } from '@/components/studio/ContractPanelMount';
 import { ProjectCycleLedger } from '@/components/studio/project-builder/ProjectCycleLedger';
 import { KbBind } from '@/components/studio/project-builder/KbBind';
 import { buildProjectSavePayload } from '@/lib/project-save-payload'; import { declarationsFromForm, formFromDeclarations, shownDeclarations, type DeclarationsForm } from '@/lib/project-declarations';
-import { StartWorkActions } from '@/components/studio/StartWorkActions';
 import { planCycleCostFetch } from '@/lib/cycle-cost-cache';
 import { ProjectArchitectEntry } from '@/components/studio/ProjectArchitectEntry';
 import { ProjectTabs, type ProjectTab } from '@/components/studio/project-builder/ProjectTabs';
@@ -106,7 +102,6 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
   const [kbs, setKbs] = useState<Kb[]>([]);
-  const [flows, setFlows] = useState<Flow[]>([]);
   const [catalog, setCatalog] = useState<Catalog>({});
   const [demoSteps, setDemoSteps] = useState<DemoStep[]>([]);
   const [preflight, setPreflight] = useState<PreflightResult | null>(null);
@@ -191,13 +186,12 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
 
   const loadData = useCallback(async (signal: { cancelled: boolean }) => {
     try {
-      const [ps, ks, fs, cat] = await allNamedReads([
-        ['the project roster', fetchStudioProjects()], ['the knowledge bases', fetchStudioKbs()], ['the flows', fetchStudioFlows()], ['the catalog', fetchStudioCatalog()],
+      const [ps, ks, cat] = await allNamedReads([
+        ['the project roster', fetchStudioProjects()], ['the knowledge bases', fetchStudioKbs()], ['the catalog', fetchStudioCatalog()],
       ] as const, { onPending: (names) => { if (!signal.cancelled) setWaitingOn(names); }, onFailed: (read) => { if (!signal.cancelled) setFailedRead(read); } });
       if (signal.cancelled) return;
       setProjects(ps);
       setKbs(ks);
-      setFlows(fs);
       setCatalog(cat);
       const p = ps.find((x) => x.id === id) ?? null;
       if (p) {
@@ -217,7 +211,7 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
       }
       setLoadError(null); setFailedRead(null);
     } catch (err) {
-      // W7-FIX-A1 (A1-02): the roster/kbs/flows/catalog read threw — an
+      // W7-FIX-A1 (A1-02): the roster/kbs/catalog read threw — an
       // ERROR state; `project` stays whatever it was, so NotFound (gated on
       // `!loadError` below) cannot fire off this failure.
       if (signal.cancelled) return;
@@ -283,7 +277,7 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
   }, [id, setPanelError]);
 
   // plan-everything-before-kickoff: RoadmapView refetches after kickoff so
-  // status/ready/blockedBy (and the eligible count) reflect queue reality.
+  // status/ready/blockedBy reflect queue reality.
   // R4-11-T3: also refreshes cycleGroups so a requeue/abandon's new status +
   // attempt count show up on the next render.
   const refreshRoadmap = useCallback(async () => {
@@ -503,6 +497,7 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
           />
         </div>
 
+        <Link className="btn" data-action="start-work-architect" href={`/architect/new?project=${encodeURIComponent(id)}`} style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}>Architect →</Link>
         <SaveStatus saving={saving} error={saveError} {...saveFb} />
         <button className="btn btn-primary" data-action="save-project" onClick={() => void handleSave()} {...disabledAttrs(saveControl.disabledReason)}>
           {saveControl.label}
@@ -513,12 +508,6 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
       <SaveRepoState prUrl={repo?.prUrl} prState={repo?.prState} prDetail={repo?.prDetail} recovery={recovery} busy={saving} onRecover={() => { recoverNextSave.current = true; void handleSave(); }} />
       {/* Editor | Roadmap tab bar */}
       <ProjectTabs tab={tab} onSelect={setTab} />
-
-      {/* W7-B6 (operator note 11 / orch-02): the PRIMARY action group, above
-          the fold on BOTH tabs — Plan · Start development · Run a flow ·
-          Architect. Real controls (queue writes / flow-run POST), never an
-          inert select. */}
-      <StartWorkActions projectId={id} roadmap={roadmap} flows={flows} onChanged={refreshRoadmap} />
 
       {/* W7-FIX-A1 (A1-02): a side-panel read (preflight / roadmap) failed while
           the project itself loaded — shown inline, never silently absent. */}
@@ -902,10 +891,8 @@ function ProjectOnboardForm() {
 // RoadmapView — read-only per-project roadmap (S6 DEC-3)
 // ---------------------------------------------------------------------------
 
-// plan-everything-before-kickoff: per-card develop state, lifted to RoadmapView
-// so the batch "start eligible" button and individual card buttons share one
-// source of truth (both funnel through the same startDevelopment() call).
-// W8-A3: `DevelopCardState`/`PlanCardState` are imported from RoadmapCanvas
+// Per-card develop state is lifted to RoadmapView, which owns the one start
+// call and the one plan call. W8-A3: `DevelopCardState`/`PlanCardState` are imported from RoadmapCanvas
 // rather than re-declared here — two hand-kept copies of one shape is the drift
 // this lane is about, and adding `needs-confirm` to only one of them is exactly
 // how it bites.
@@ -953,7 +940,6 @@ function RoadmapView({
   const { status: serveStatus } = useServeStatus(); // M7-E row 205
   const [developByInitiative, setDevelopByInitiative] = useState<Record<string, DevelopCardState>>({});
   const [planByInitiative, setPlanByInitiative] = useState<Record<string, PlanCardState>>({});
-  const [batchStarting, setBatchStarting] = useState(false);
 
   // forge-shc WI-1: the operator per-run cost-ceiling lever for a
   // single-initiative "Start development". `defaultCeilingUsd` arrives
@@ -961,8 +947,8 @@ function RoadmapView({
   // until the operator types something, so the resolved field value tracks
   // the fetched default until then (same race the agent-run kickoff field
   // already fixed — see `resolveCeilingFieldValue`'s doc comment). T1
-  // ruling: this lever is single-id ONLY — the batch "Start eligible"
-  // button never sends it (a scalar ceiling can't map onto N manifests).
+  // ruling: this lever is single-id ONLY (a scalar ceiling can't map onto N
+  // manifests).
   const [defaultCeilingUsd, setDefaultCeilingUsd] = useState(0);
   const [manualCeilingUsd, setManualCeilingUsd] = useState<number | undefined>(undefined);
   // shc review finding 1: an EXPLICIT operator opt-in, set true the instant
@@ -987,26 +973,6 @@ function RoadmapView({
   }, []);
 
   const initiatives = useMemo(() => roadmap?.initiatives ?? [], [roadmap]);
-
-  // W7-B6 (projects-18): the "what needs me now" list rendered beside the
-  // canvas — same source data, one pure deriver (lib/roadmap-actionable.ts).
-  const actionable = useMemo(() => deriveActionableNow(initiatives, cycleGroups), [initiatives, cycleGroups]);
-
-  // plan-everything-before-kickoff: the whole roadmap can be decomposed up
-  // front (the flow_id-aware gate), so any number of initiatives may already
-  // be pending AND ready at once. "Start eligible" kicks all of them off in a
-  // single batched POST rather than one click per card. Ids already starting/
-  // started this session are excluded so the button can't re-fire them before
-  // the refetched roadmap catches up. `isStartEligible` (R4-11-F2, forge-mfv5.1.25):
-  // a WI-less initiative is never eligible; a served KICKOFF one is.
-  const eligible = useMemo(
-    () =>
-      initiatives.filter((i) => {
-        const dev = developByInitiative[i.initiativeId]?.status ?? 'idle';
-        return isStartEligible(i) && dev !== 'starting' && dev !== 'started';
-      }),
-    [initiatives, developByInitiative],
-  );
 
   const startOne = useCallback(async (initiativeId: string, confirmRepointFrom?: string): Promise<void> => {
     setDevelopByInitiative((prev) => ({ ...prev, [initiativeId]: { status: 'starting', error: null } }));
@@ -1048,39 +1014,6 @@ function RoadmapView({
       setDevelopByInitiative((prev) => ({ ...prev, [initiativeId]: { status: 'idle', error: null } }));
     }
   }, []);
-
-  // W8-A3 (round 3, S3-9): ids the batch refused because they belong to another
-  // flow — named on screen rather than left to be discovered in the drawer.
-  const [batchRepointRefusals, setBatchRepointRefusals] = useState<string[]>([]);
-
-  const startEligible = useCallback(async (): Promise<void> => {
-    const ids = eligible.map((i) => i.initiativeId);
-    if (ids.length === 0) return;
-    setBatchStarting(true);
-    setDevelopByInitiative((prev) => {
-      const next = { ...prev };
-      for (const id of ids) next[id] = { status: 'starting', error: null };
-      return next;
-    });
-    const r = await startDevelopment(ids);
-    setDevelopByInitiative((prev) => {
-      const next = { ...prev };
-      for (const id of ids) {
-        next[id] = developStateFromResult(r.results?.find((x) => x.initiativeId === id), r.error);
-      }
-      return next;
-    });
-    setBatchStarting(false);
-    // W8-A3 review round 3, S3-9: this button used to refuse in TOTAL silence —
-    // the per-card state was set but nothing on screen said so, and the operator
-    // is not in the drawer. It deliberately sends no confirmation (a batch cannot
-    // show N moves), so it names the refused ids and points at the control that
-    // CAN ask, which is each card's own.
-    const refusedIds = ids.filter((id) => r.results?.find((x) => x.initiativeId === id)?.status === 'repoint-requires-confirm');
-    setBatchRepointRefusals(refusedIds);
-    // Refetch (success or partial) so eligibility + statuses reflect reality.
-    await onRefresh();
-  }, [eligible, onRefresh]);
 
   if (!roadmap) {
     return (
@@ -1124,103 +1057,6 @@ function RoadmapView({
       {serveStatus && serveStatus.state !== 'running' && <ServeStatusNotice status={serveStatus} variant="strip" />}
       <NotClaimableNotice projectId={projectId} runnableGate={runnableGate} />
 
-      {/* W7-B6 (projects-18): "what needs me now" — the actionable buckets as
-          a LIST beside the canvas, with the same actions the per-node drawer
-          offers. The canvas stays the map; this is the queue. */}
-      {actionable.length > 0 && (
-        <div
-          data-section="roadmap-actionable"
-          data-actionable-count={actionable.length}
-          style={{ background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: '12px 16px' }}
-        >
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--faint)', marginBottom: 8 }}>
-            Actionable now
-          </div>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {actionable.map((row) => {
-              const devState = developByInitiative[row.initiativeId];
-              const planState = planByInitiative[row.initiativeId];
-              const dev = devState?.status ?? 'idle';
-              const plan = planState?.status ?? 'idle';
-              // W8-A3 review round 3, S1-2: this list is a FIFTH repointing
-              // surface, and it was in none of the branch's claims. Its two
-              // buttons reach the same routes as the roadmap card's, and before
-              // this they rendered no confirmation and no error at all — the
-              // click did nothing, said nothing, and could be repeated forever.
-              const repoint =
-                row.kind === 'plan' && plan === 'needs-confirm' && planState?.currentFlowId
-                  ? { currentFlowId: planState.currentFlowId, targetFlowId: 'forge-architect' }
-                  : row.kind === 'start' && dev === 'needs-confirm' && devState?.currentFlowId
-                    ? { currentFlowId: devState.currentFlowId, targetFlowId: 'forge-develop' }
-                    : null;
-              const rowError = row.kind === 'plan' ? planState?.error : row.kind === 'start' ? devState?.error : null;
-              return (
-                <li
-                  key={row.initiativeId}
-                  data-actionable-row={row.kind}
-                  data-initiative-id={row.initiativeId}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5, flexWrap: 'wrap' }}
-                >
-                  <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--dim)' }}>{row.initiativeId}</span>
-                  <span style={{ color: 'var(--faint)', flex: 1, minWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.title}</span>
-                  {row.kind === 'plan' && (
-                    <RepointGate
-                      initiativeId={row.initiativeId}
-                      pending={repoint}
-                      verb="Plan"
-                      onConfirm={(fromFlowId) => void planOne(row.initiativeId, fromFlowId)}
-                      onCancel={() => dismissRepoint('plan', row.initiativeId)}
-                    >
-                      <button
-                        className="btn btn-sm"
-                        data-action="actionable-plan"
-                        disabled={plan === 'planning' || plan === 'started'}
-                        onClick={() => void planOne(row.initiativeId)}
-                      >
-                        {plan === 'planning' ? 'Planning…' : plan === 'started' ? 'Plan enqueued' : 'Plan →'}
-                      </button>
-                    </RepointGate>
-                  )}
-                  {row.kind === 'start' && (
-                    <RepointGate
-                      initiativeId={row.initiativeId}
-                      pending={repoint}
-                      verb="Start development"
-                      onConfirm={(fromFlowId) => void startOne(row.initiativeId, fromFlowId)}
-                      onCancel={() => dismissRepoint('develop', row.initiativeId)}
-                    >
-                      <button
-                        className="btn btn-sm btn-primary"
-                        data-action="actionable-start"
-                        {...disabledAttrs(dev === 'starting' ? 'Starting…' : dev === 'started' ? 'Already started — open the run to follow it' : null)}
-                        onClick={() => void startOne(row.initiativeId)}
-                      >
-                        {dev === 'starting' ? 'Starting…' : dev === 'started' ? 'Started' : 'Start development →'}
-                      </button>
-                    </RepointGate>
-                  )}
-                  {rowError && (
-                    <span data-component="actionable-error" style={{ color: 'var(--red, #f87171)', fontSize: 11.5 }}>{rowError}</span>
-                  )}
-                  {row.kind === 'failed' && (
-                    <>
-                      <span style={{ color: 'var(--red, #f87171)', fontWeight: 600 }}>failed</span>
-                      {row.runHref ? (
-                        <Link data-action="actionable-view-run" href={row.runHref} style={{ color: 'var(--dim)', fontSize: 12 }}>
-                          view run →
-                        </Link>
-                      ) : (
-                        <span style={{ color: 'var(--faint)', fontSize: 11.5 }}>no recorded cycle</span>
-                      )}
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
       {/* W6-RV-2: the roadmap is a completion-time canvas — done initiatives
           placed on a real day-by-day time axis in completion order, pending
           work banded right of the now-line by dependency-feasibility (no
@@ -1236,12 +1072,9 @@ function RoadmapView({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <ProjectArchitectEntry projectId={projectId} />
             {/* forge-shc WI-1: per-initiative cost-ceiling override — applies
-                ONLY to a single card's "Start development" click (startOne).
-                "Start eligible" is a batch trigger and deliberately never
-                reads this field (T1 ruling: a scalar ceiling can't map onto
-                N manifests unambiguously). */}
+                to the next card's "Start development" click (startOne). */}
             <label
-              title="Cost ceiling (USD) for the next single-initiative 'Start development' click. Does not apply to 'Start eligible' (batch)."
+              title="Cost ceiling (USD) for the next single-initiative 'Start development' click."
               style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: 'var(--faint)' }}
             >
               ceiling ($)
@@ -1266,40 +1099,7 @@ function RoadmapView({
                 }}
               />
             </label>
-            <button
-              data-action="kickoff-eligible"
-              data-eligible-count={eligible.length}
-              disabled={eligible.length === 0 || batchStarting}
-              onClick={() => void startEligible()}
-              style={{
-                // W7-C3 review (A-M8): --faint is a TEXT token; painting it as
-                // a background under #fff was 3.24:1 (and got WORSE, from
-                // 5.74:1, when the AA fix lightened --faint). The disabled
-                // state is the standard recessive pairing instead — --faint
-                // text on --panel-2, the 4.92:1 the token test already pins.
-                fontSize: 11, fontWeight: 600,
-                color: eligible.length === 0 ? 'var(--faint)' : '#fff',
-                background: eligible.length === 0 ? 'var(--panel-2)' : '#238636',
-                border: '1px solid var(--line)', borderRadius: 6, padding: '4px 12px',
-            cursor: eligible.length === 0 || batchStarting ? 'default' : 'pointer',
-                opacity: batchStarting ? 0.6 : 1,
-              }}
-            >
-              {batchStarting ? 'starting…' : `Start eligible (${eligible.length}) →`}
-            </button>
           </div>
-          {batchRepointRefusals.length > 0 && (
-            <div
-              data-component="batch-repoint-refusal"
-              data-refused-count={batchRepointRefusals.length}
-              style={{ fontSize: 11.5, color: 'var(--ember, #9e6a03)', marginTop: 6 }}
-            >
-              {batchRepointRefusals.join(', ')} {batchRepointRefusals.length === 1 ? 'is' : 'are'} queued
-              under another flow. A batch cannot confirm a move it cannot show — open{' '}
-              {batchRepointRefusals.length === 1 ? 'it' : 'them'} below and use that card&apos;s own
-              Start development, which names the flow being moved from and asks first.
-            </div>
-          )}
         </div>
         <RoadmapCanvas
           roadmap={roadmap}

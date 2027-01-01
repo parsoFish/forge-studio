@@ -407,8 +407,8 @@ export function FlowHeader({
           Advanced — project, knowledge base &amp; triggers
         </summary>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', paddingTop: 12 }}>
-        {/* B2: a flow is generic — it binds to a project at run-launch (from the
-            project tab's "Run a flow"), not here. The project picker was removed. */}
+        {/* B2: a flow is generic — it binds to a project at run-launch,
+            not here. The project picker was removed. */}
         {/* KB */}
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' as const, color: 'var(--faint)', marginLeft: 8 }}>Knowledge Base</span>
         <select

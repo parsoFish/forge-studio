@@ -163,7 +163,7 @@ export function AgentPalette({ onPlace }: AgentPaletteProps = {}): JSX.Element {
   const [agents, setAgents] = useState<Agent[]>([]);
 
   // B2: projects are NOT part of the build tab — a flow binds to a project at
-  // run-launch (from the project tab's "Run a flow"), not on the canvas.
+  // run-launch, not on the canvas.
   const load = useCallback(async (signal: { cancelled: boolean }) => {
     const ags = await fetchStudioAgents();
     if (!signal.cancelled) setAgents(ags);

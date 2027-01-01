@@ -5,17 +5,16 @@
  *
  * The live capstone opened `/projects/gitweave` and, ten seconds on, read an
  * empty name, five ○ readiness rows (`data-ready-count="0"`,
- * `data-flow-ready="false"`, `data-preflight-status="pending"`) and "Run a flow"
- * disabled with "no runnable flow is installed" — while the bridge served a full
- * contract and preflight was MET. That DOM is byte-for-byte what the page
+ * `data-flow-ready="false"`, `data-preflight-status="pending"`) — while the bridge
+ * served a full contract and preflight was MET. That DOM is byte-for-byte what the page
  * renders before its first read settles: the editor rendered unconditionally
  * while `ready` was false, from `useState('')` / `[]` defaults. Any read that
  * did not settle (a slow or stalled bridge, or a page whose client bundle never
- * ran) therefore showed as an unready project with no flows.
+ * ran) therefore showed as an unready project.
  *
  * The rule: until the page's own reads settle it says it is LOADING and names
  * what it is waiting on; a failed read names which read failed. Neither
- * renders a readiness verdict, a name, or a run-a-flow reason.
+ * renders a readiness verdict or a name.
  *
  * The bridge is mocked at `fetch`, so the real studio-client parsers run.
  */
@@ -60,7 +59,6 @@ function healthyRoutes(): Record<string, Reply> {
   return {
     '/api/studio/projects': json({ projects: [GITWEAVE] }),
     '/api/studio/kbs': json({ kbs: [{ id: 'gitweave', name: 'gitweave', binding: { kind: 'project', ref: 'gitweave' } }] }),
-    '/api/studio/flows': json({ flows: [{ id: 'develop', name: 'develop', kickoff: { kind: 'roadmap' } }] }),
     '/api/studio/catalog': json({ catalog: { skills: [{ id: 'demo-design', name: 'demo-design' }] } }),
     '/api/studio/projects/gitweave/preflight': json({
       clauses: [{ id: 'C1', title: 'config', hard: true, pass: true, detail: '' }],
@@ -112,7 +110,6 @@ function expectNoVerdicts(): void {
   expect(q('[data-field="project-name"]')).toBeNull();
   expect(q('[data-flow-ready]')).toBeNull();
   expect(q('[data-ready-count]')).toBeNull();
-  expect(container.textContent).not.toContain('no runnable flow is installed');
 }
 
 test('full contract, every read OK: the page fills and the verdict is ready', async () => {
@@ -123,18 +120,17 @@ test('full contract, every read OK: the page fills and the verdict is ready', as
   expect(readiness.getAttribute('data-ready-count')).toBe('5');
   expect(readiness.getAttribute('data-preflight-status')).toBe('ok');
   expect(readiness.getAttribute('data-flow-ready')).toBe('true');
-  expect(container.textContent).not.toContain('no runnable flow is installed');
 });
 
-test('the flows read never settles: the page says it is loading and names that read — no verdicts', async () => {
-  routes['/api/studio/flows'] = 'hang';
+test('the catalog read never settles: the page says it is loading and names that read — no verdicts', async () => {
+  routes['/api/studio/catalog'] = 'hang';
   await mount();
   expectNoVerdicts();
   const main = q('main[data-page="projects"]')!;
   expect(main.getAttribute('data-page-ready')).toBe('false');
   expect(main.getAttribute('data-fetch-status')).toBe('loading');
-  expect(main.getAttribute('data-waiting-on')).toBe('the flows');
-  expect(q('[data-component="page-loading"]')?.textContent).toContain('the flows');
+  expect(main.getAttribute('data-waiting-on')).toBe('the catalog');
+  expect(q('[data-component="page-loading"]')?.textContent).toContain('the catalog');
 });
 
 test('the project roster is still loading: a named loading state, not an empty editor', async () => {
@@ -146,14 +142,14 @@ test('the project roster is still loading: a named loading state, not an empty e
   expect(q('[data-component="page-loading"]')?.textContent).toContain('the project roster');
 });
 
-test('the flows read FAILS: the page-level error names the flows read — no verdicts', async () => {
-  routes['/api/studio/flows'] = json({ error: 'flows exploded' }, 500);
+test('the catalog read FAILS: the page-level error names the catalog read — no verdicts', async () => {
+  routes['/api/studio/catalog'] = json({ error: 'catalog exploded' }, 500);
   await mount();
   const main = q('main[data-page="projects"]')!;
   expect(main.getAttribute('data-page-ready')).toBe('true');
   expect(main.getAttribute('data-fetch-status')).toBe('error');
-  expect(q('[data-component="page-load-error"]')?.textContent).toContain('the flows');
-  expect(q('[data-component="page-load-error"]')?.textContent).toContain('flows exploded');
+  expect(q('[data-component="page-load-error"]')?.textContent).toContain('the catalog');
+  expect(q('[data-component="page-load-error"]')?.textContent).toContain('catalog exploded');
   expectNoVerdicts();
 });
 
@@ -175,12 +171,12 @@ test('a contract row that fails stays a "false" verdict while preflight is pendi
   expect(readiness.getAttribute('data-flow-ready')).toBe('false');
 });
 
-test('the flows read STALLS past the bridge read deadline: the page-level error names the flows read as timed out, with Retry', async () => {
+test('the catalog read STALLS past the bridge read deadline: the page-level error names the catalog read as timed out, with Retry', async () => {
   const { BRIDGE_READ_TIMEOUT_MS } = await import('@/lib/bridge-client-core');
   // A real fetch honours its abort signal; the planted one never answers otherwise.
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input), 'http://localhost').pathname;
-    if (path === '/api/studio/flows') {
+    if (path === '/api/studio/catalog') {
       return new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason)));
     }
     const reply = routes[path] ?? json({ error: `no route ${path}` }, 404);
@@ -193,13 +189,13 @@ test('the flows read STALLS past the bridge read deadline: the page-level error 
       root.render(React.createElement(ProjectBuilderPage, { params: { id: 'gitweave' } }));
     });
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    expect(q('[data-component="page-loading"]')?.textContent).toContain('the flows');
+    expect(q('[data-component="page-loading"]')?.textContent).toContain('the catalog');
     await act(async () => { await vi.advanceTimersByTimeAsync(BRIDGE_READ_TIMEOUT_MS); });
     const main = q('main[data-page="projects"]')!;
     expect(main.getAttribute('data-page-ready')).toBe('true');
     expect(main.getAttribute('data-fetch-status')).toBe('error');
     const error = q('[data-component="page-load-error"]')!;
-    expect(error.textContent).toContain('the flows');
+    expect(error.textContent).toContain('the catalog');
     expect(error.textContent).toContain(`timed out after ${BRIDGE_READ_TIMEOUT_MS / 1000} s`);
     expect(error.querySelector('[data-fetch-timed-out="true"]')).not.toBeNull();
     expect(error.textContent).not.toContain('Could not reach');

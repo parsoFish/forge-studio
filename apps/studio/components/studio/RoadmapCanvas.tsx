@@ -621,7 +621,7 @@ function RoadmapCanvasNode({
         </span>
         {blockedBy.length > 0 && ( /* forge-nk1y.38: the build's unmet dependency, named — a Start would only queue behind it. */
           <span data-micro-badge="blocked-by" data-badge-value={blockedBy.join(',')} title={`blocked by ${blockedBy.join(', ')}`} style={{ ...microBadgeStyle, color: 'var(--amber)' }}>
-            blocked by {blockedBy[0]!.replace(/^INIT-\d{4}-\d{2}-\d{2}-/, '')}{blockedBy.length > 1 ? ` +${blockedBy.length - 1}` : ''}</span>)}
+            blocked by {blockedBy[0]!.replace(/^INIT-\d{4}-\d{2}-\d{2}-/, '')}{blockedBy.length > 1 ? ` +${blockedBy.length - 1}` : ''}</span>)}{(blockedClauses ?? []).length > 0 && <span data-micro-badge="blocked-clauses" style={{ ...microBadgeStyle, color: 'var(--amber)' }}>not contract-ready</span>}
         <span
           data-micro-badge="wi-progress"
           data-badge-value={`${wiDone}/${wiTotal}`}
@@ -746,7 +746,7 @@ function RoadmapDrawer({
           status={status}
           dependsOnInitiatives={dependsOnInitiatives}
           blocked={blocked}
-          blockedBy={blockedBy}
+          blockedBy={blockedBy} blockedClauses={initiative.blockedClauses}
           unplanned={unplanned}
           wiLevels={wiLevels}
           runCycleIds={runCycleIds}
