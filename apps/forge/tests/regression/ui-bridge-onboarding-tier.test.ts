@@ -1,8 +1,8 @@
 /**
  * PR #533 — the onboarding kickoff route dropped the tier the form collected, rendering a fixed picker instead of a range.
  *
- * M6-A exit row 1 (rulings 417-419) — model and effort are set per session
- * (1.0.md §3, row S9) at the onboarding kickoff's own door.
+ * M6-A exit row 1 (rulings 417-419) — "SDK / model / effort are set per
+ * session" (1.0.md §3, row S9) at the onboarding kickoff's own door.
  *
  * S9 beat 11 asserts that kickoff renders `data-model-tier-picker="range"`; it
  * rendered `fixed`, because `skills/onboarding-agent/SKILL.md` declared
