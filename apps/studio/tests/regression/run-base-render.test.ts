@@ -56,7 +56,7 @@ function roadmap(runBase?: string): ProjectRoadmap {
 }
 
 const canvas = (rm: ProjectRoadmap): string =>
-  renderToStaticMarkup(React.createElement(RoadmapCanvas as never, { roadmap: rm, cycleGroups: [], nowMs: Date.parse('2026-10-14T00:00:00Z') } as never));
+  renderToStaticMarkup(React.createElement(RoadmapCanvas as never, { roadmap: rm, cycleGroups: [] } as never));
 
 test('roadmap card: carries data-run-base when the bridge serves one, omits it otherwise', () => {
   expect(canvas(roadmap(BASE_SHA))).toContain(`data-run-base="${BASE_SHA}"`);

@@ -104,10 +104,9 @@ export type RoadmapInitiative = {
   /**
    * W6-RV-2: the real cycle-completion instant (ISO), sourced from
    * `Run.completedAt` (packages/flows/run-model.ts) via `buildProjectRoadmap`
-   * (apps/forge/bridge-studio.ts). Drives the roadmap canvas's completion-time X
-   * axis — absent (never fabricated) for a still-open initiative, or one
-   * whose cycle log carries no derivable completion; such a card lands in
-   * the canvas's projected zone with an honest "no date" marker instead.
+   * (apps/forge/bridge-studio.ts). Dates and orders the finished cards of the
+   * roadmap list — absent (never fabricated) for a still-open initiative, or
+   * one whose cycle log carries no derivable completion.
    */
   completedAt?: string;
   /** D-49: a FAILED initiative's recorded project-manager validation errors — Requeue repairs the set on them. */

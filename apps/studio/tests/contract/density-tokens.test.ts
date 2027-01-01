@@ -46,7 +46,6 @@ const OFF_SCALE: readonly string[] = [
   'components/studio/FlowTopology.tsx|minHeight|260',
   'components/studio/HistoryLedger.tsx|maxHeight|220',
   'components/studio/PhaseDrawer.tsx|maxHeight|220',
-  'components/studio/RoadmapCanvas.tsx|VIEWPORT_HEIGHT|560',
   // a 160×160 verdict badge, not a contained pane: a pane token would misname it
   'components/studio/artifact/VerdictRenderer.tsx|height|160',
   'components/studio/knowledge/KbDrainPanel.tsx|maxHeight|260',

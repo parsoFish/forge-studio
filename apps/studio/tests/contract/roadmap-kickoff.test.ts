@@ -5,7 +5,7 @@
  *   - the card reads KICKOFF with `data-initiative-status="awaiting-kickoff"`
  *     and its own tone;
  *   - it is start-eligible; the card is the one place work starts from;
- *   - the canvas's "N merged" caption excludes it (no completedAt, no ✓);
+ *   - its card shows no completion (no completedAt, no ✓);
  *   - the architect committed view headlines "awaiting kickoff".
  *
  * RUN (from apps/studio): npx vitest run on this file.
@@ -45,7 +45,7 @@ const ROADMAP: ProjectRoadmap = { projectId: 'p', initiatives: [SHIPPED, KICKOFF
 function renderCanvas(): string {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return renderToStaticMarkup(React.createElement(RoadmapCanvas as any, {
-    roadmap: ROADMAP, cycleGroups: [], nowMs: Date.parse('2026-10-10T00:00:00.000Z'),
+    roadmap: ROADMAP, cycleGroups: [],
     developByInitiative: {}, planByInitiative: {}, onStartDevelopment: () => {}, onPlan: () => {},
   }));
 }
@@ -67,13 +67,10 @@ test('card: KICKOFF label, data-initiative-status="awaiting-kickoff", its own to
   expect(card).toContain(ROADMAP_TONE_COLOR.kickoff);
 });
 
-test('merged count: the kickoff card carries no completion date and no ✓; the caption counts only the shipped one', () => {
-  const html = renderCanvas();
-  const card = cardOf(html, KICKOFF.initiativeId);
+test('the kickoff card carries no completion date and no ✓', () => {
+  const card = cardOf(renderCanvas(), KICKOFF.initiativeId);
   expect(card).not.toContain('data-completed-at');
   expect(card).not.toContain('✓');
-  expect(html).toMatch(/1 merged/);
-  expect(html).not.toMatch(/2 merged/);
 });
 
 test('a kickoff card is start-eligible; a ready-for-review card is not', () => {

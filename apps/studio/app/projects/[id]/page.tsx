@@ -1035,9 +1035,7 @@ function RoadmapView({
     );
   }
 
-  // Dependency depth is surfaced on the section (data-dep-count) for tooling
-  // and feeds <RoadmapCanvas>'s pending-band secondary sort (W6-RV-2) — the
-  // canvas's PRIMARY axis is real completion time, not dependency depth.
+  // Dependency depth is surfaced on the section (data-dep-count) for tooling.
   const initLevels = topoLevels(
     initiatives,
     (i) => i.initiativeId,
@@ -1050,23 +1048,19 @@ function RoadmapView({
       data-project-id={projectId}
       data-dep-count={String(initLevels.maxLevel)}
       data-unparseable-count={String(roadmap.unparseable?.length ?? 0)}
-      style={{ flex: 1, overflowY: 'auto', padding: '24px 28px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}
+      style={{ flex: 1, padding: '24px 28px 96px', display: 'flex', flexDirection: 'column', gap: 28 }}
     >
       <UnparseableNotice items={roadmap.unparseable} />
       {/* W7-A3/M7-E row 205: every Plan/Start-development control below is a queue write — the shared notice, when needed. */}
       {serveStatus && serveStatus.state !== 'running' && <ServeStatusNotice status={serveStatus} variant="strip" />}
       <NotClaimableNotice projectId={projectId} runnableGate={runnableGate} />
 
-      {/* W6-RV-2: the roadmap is a completion-time canvas — done initiatives
-          placed on a real day-by-day time axis in completion order, pending
-          work banded right of the now-line by dependency-feasibility (no
-          invented dates). One edge per prerequisite → dependent pair. */}
       <div style={{ background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: '12px 16px 16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--faint)' }}>
             Roadmap
             <span style={{ marginLeft: 10, fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--faint)', fontSize: 10.5 }}>
-              real completion time · pending work projected right of the now-line
+              open work first · then finished work, newest first
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

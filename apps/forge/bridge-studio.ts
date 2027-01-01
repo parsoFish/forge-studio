@@ -653,15 +653,15 @@ export type RoadmapInitiative = {
    */
   workItems?: RoadmapWorkItem[];
   /**
-   * W6-RV-2: the real cycle-completion instant (ISO), for the roadmap
-   * canvas's completion-time X axis — `Run.completedAt`
+   * W6-RV-2: the real cycle-completion instant (ISO), to date and
+   * order the roadmap list's finished cards — `Run.completedAt`
    * (packages/flows/run-model.ts) threaded straight through via the SAME
    * memoized derivation `GET /api/runs` already uses (`cachedListRuns`,
    * packages/flows/run-list-cache.ts) rather than a second events.jsonl parser. Absent
    * (never fabricated) whenever the run carries no derivable completion —
    * still-open initiatives, and the rare cycle dir with neither a cycle-end
-   * event nor ANY non-reflection event at all. An absent completedAt places
-   * the card in the canvas's projected zone with an honest "no date" marker.
+   * event nor ANY non-reflection event at all. A finished card
+   * with no completedAt lists last, undated.
    */
   completedAt?: string;
   /**
