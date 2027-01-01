@@ -111,8 +111,8 @@
  *     outside the declared surface). `id` joined for bead 5.36 with the fresh
  *     numbers G10 requires: re-derived on `5ddd7ecc`, after 5.32 took
  *     `test-fixtures/` out of the sweep, it surfaces exactly FOUR sites in
- *     three packages — one fixed at the source (`mint-triggered-initiative.ts`,
- *     via `guardedFile`), three audited as residuals in
+ *     three packages — one fixed at the source (the trigger mint path,
+ *     via `guardedFile`; since deleted), three audited as residuals in
  *     check-raw-fs-guarded.allowlist.mjs. Before 5.32 it was eight, four of
  *     them in one fixture file. So in tier 2 a request
  *     value laundered through one of the FOUR EXCLUDED bare ids (`cycleId`,
