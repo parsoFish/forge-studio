@@ -34,11 +34,11 @@
  * only; a real-browser journey beat (a later work item) is what proves
  * clicking Run actually calls `dispatchAgentRun` with the chosen values.
  *
- * W6-B7 adds the shared `ActivityLog` bottom drawer, mounted once `runId` is
+ * The run's live `LiveLog` is mounted once `runId` is
  * set. `runId` doubles as the run's cycle id (`apps/forge/ui-bridge.ts` mints it
  * `_agent-<slug>-<stamp>` and logs straight into `_logs/<runId>/` — see the
  * `useCycleEvents` call site's own comment below), so no extra id derivation
- * is needed to wire the drawer's live event subscription.
+ * is needed to wire the log's live event subscription.
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -54,7 +54,8 @@ import {
   resolveCostCeilingForDispatch,
   resolveCeilingFieldValue,
 } from '@/lib/run-panel-view';
-import { ActivityLog } from '@/components/studio/ActivityLog';
+import { LiveLog } from '@/components/studio/LiveLog';
+import { activityEvents, deriveLogLine } from '@/lib/run-log-line';
 import { useCycleEvents } from '@/lib/use-cycle-events';
 import { disabledAttrs } from '@/lib/disabled-reason';
 import { deriveRunGating, runStateOf } from '@/lib/run-panel-gating';
@@ -326,7 +327,7 @@ export function RunPanel({
   // W6-B7: `runId` (minted `_agent-<slug>-<stamp>` — `apps/forge/ui-bridge.ts`'s
   // `POST /api/agents/:slug/run`) IS the run's cycle id — `createLogger`
   // there writes straight to `_logs/<runId>/events.jsonl`, the exact path
-  // `GET /api/events/<cycleId>` reads. So the shared live drawer just
+  // `GET /api/events/<cycleId>` reads. So the live log just
   // subscribes to `runId` directly, no separate derivation needed. Called
   // unconditionally (hooks rule) with `''` before a run is dispatched — the
   // empty-cycleId fetch 404s and is caught silently (`use-cycle-events.ts`),
@@ -570,16 +571,10 @@ export function RunPanel({
           </div>
         )}
 
-        {/* W6-B7: the shared live thinking/working drawer — mounted only once
-            a run actually exists (no cycle id to subscribe to before then). */}
+        {/* The live log — mounted only once a run actually exists (no cycle id
+            to subscribe to before then). */}
         {runId && (
-          <ActivityLog
-            label={`agent run · ${slug}`}
-            events={events}
-            phaseLabel={runState}
-            phaseActive={runState === 'running'}
-            costUsd={status?.costUsd}
-          />
+          <LiveLog label={`agent run · ${slug}`} lines={activityEvents(events).map(deriveLogLine)} costUsd={status?.costUsd} />
         )}
       </div>
 

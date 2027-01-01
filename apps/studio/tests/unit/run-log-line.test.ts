@@ -1,9 +1,7 @@
 /**
  * Acceptance tests for the shared log-line renderer's PURE mapping half
  * (R6-04 WI-4 item 2) — turning one real orchestrator event (the
- * `EventLogEntry` shape mirrored client-side in `./bridge-client.ts`, the
- * SAME type `EventTail.tsx` already imports — see that file's own
- * `import type { EventLogEntry } from '@/lib/bridge-client';`) into a typed,
+ * `EventLogEntry` shape mirrored client-side in `./bridge-client.ts`) into a typed,
  * renderable `RunLogLine`. `./run-log-line.ts` does not exist yet — it is a
  * NEW pure file this test pins into existence; every import below is a
  * legitimate RED (module not found) until the implementer creates it with
@@ -42,7 +40,7 @@
 
 import { test, expect } from 'vitest';
 import type { EventLogEntry } from '../../lib/bridge-client.ts';
-import { deriveLogLine } from '../../lib/run-log-line.ts';
+import { activityEvents, deriveLogLine } from '../../lib/run-log-line.ts';
 
 function ev(overrides: Partial<EventLogEntry> & { event_type: string }): EventLogEntry {
   return {
@@ -138,4 +136,72 @@ test('row 207: a cycle.end with metadata.status "stopped" renders STOPPED with i
   expect(line.text).toContain('STOPPED');
   expect(line.text).toContain('OperatorStopError: operator-stop:');
   expect(line.text).not.toContain('FAILED');
+});
+
+// ---------------------------------------------------------------------------
+// What the live logs need from the one mapper: the tool's input, the agent's
+// thinking, and which events a live log shows at all.
+// ---------------------------------------------------------------------------
+
+test('tool_use names the tool and its input summary', () => {
+  const line = deriveLogLine(ev({
+    event_type: 'tool_use', message: 'tool.Read', metadata: { tool: 'Read', input_summary: 'src/index.ts', seq: 1 },
+  }));
+  expect(line.kind).toBe('tool');
+  expect(line.text).toBe('tool.Read · src/index.ts');
+});
+
+test('a coalesced tool row says how many calls it stands for, and omits a zero count', () => {
+  const both = deriveLogLine(ev({
+    event_type: 'tool_use', message: 'tool.coalesced', metadata: { coalesced: true, coalesced_count: 12, sampled_out_count: 3 },
+  }));
+  expect(both.text).toBe('tool.coalesced · 12 coalesced · 3 sampled out');
+  const one = deriveLogLine(ev({
+    event_type: 'tool_use', message: 'tool.coalesced', metadata: { coalesced: true, coalesced_count: 4, sampled_out_count: 0 },
+  }));
+  expect(one.text).toBe('tool.coalesced · 4 coalesced');
+});
+
+test.each(['thinking', 'reasoning'])('a log event of kind "%s" is the agent thinking, its text verbatim', (kind) => {
+  const line = deriveLogLine(ev({ event_type: 'log', message: 'The plan misses the CLI flag.', metadata: { kind } }));
+  expect(line.kind).toBe('think');
+  expect(line.text).toBe('The plan misses the CLI flag.');
+});
+
+test('redacted and capped thinking keep their literal marker', () => {
+  const redacted = deriveLogLine(ev({ event_type: 'log', message: '[thinking redacted]', metadata: { kind: 'thinking' } }));
+  expect(redacted).toMatchObject({ kind: 'think', text: '[thinking redacted]' });
+  const capped = deriveLogLine(ev({ event_type: 'log', message: '[thinking capped after 300 rows]', metadata: { kind: 'thinking', capped: true } }));
+  expect(capped).toMatchObject({ kind: 'think', text: '[thinking capped after 300 rows]' });
+});
+
+test('a classified failure shows its reason and the runner error beside its message', () => {
+  const line = deriveLogLine(ev({
+    event_type: 'error', message: 'failure_classification', metadata: { reason: 'transient', runner_error: 'socket hang up' },
+  }));
+  expect(line.text).toBe('error: failure_classification — transient — socket hang up');
+});
+
+test('a line carries the time of its event', () => {
+  expect(deriveLogLine(ev({ event_type: 'log', message: 'x', started_at: '2026-08-06T12:00:01.000Z' })).at).toBe('2026-08-06T12:00:01.000Z');
+});
+
+test('activityEvents keeps tool calls and log rows of kind thinking, reasoning or progress, in order', () => {
+  const kept = activityEvents([
+    ev({ event_type: 'start', message: 'start' }),
+    ev({ event_type: 'tool_use', message: 'tool.Read' }),
+    ev({ event_type: 'log', message: 'plain operator line' }),
+    ev({ event_type: 'log', message: 'thinking', metadata: { kind: 'thinking' } }),
+    ev({ event_type: 'log', message: 'reasoning', metadata: { kind: 'reasoning' } }),
+    ev({ event_type: 'log', message: 'kb-drain.round-start (round 1)', metadata: { kind: 'progress' } }),
+    ev({ event_type: 'agent_heartbeat', message: 'agent.heartbeat' }),
+  ]);
+  expect(kept.map((e) => e.message)).toEqual(['tool.Read', 'thinking', 'reasoning', 'kb-drain.round-start (round 1)']);
+});
+
+test('activityEvents keeps only the newest 150 rows', () => {
+  const kept = activityEvents(Array.from({ length: 160 }, (_, i) => ev({ event_type: 'tool_use', message: `tool.${i}` })));
+  expect(kept).toHaveLength(150);
+  expect(kept[0].message).toBe('tool.10');
+  expect(kept[149].message).toBe('tool.159');
 });

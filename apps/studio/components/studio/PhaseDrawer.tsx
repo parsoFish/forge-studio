@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import type { Run, Flow, PhaseLogLine } from '@/lib/studio-client';
+import type { Run, Flow } from '@/lib/studio-client';
 import { drawerHeaderMeta } from '@/lib/phase-drawer-meta';
+import { RunLog } from '@/components/studio/RunLog';
 import { usePhaseLog } from '@/lib/use-phase-log';
 import { derivePhaseLogPanelState } from '@/lib/phase-log-panel-view';
 import { useCycleEvents } from '@/lib/use-cycle-events';
@@ -14,7 +15,7 @@ import { deriveBrainReadSummary } from '@/lib/brain-read-view';
 //
 // Sections (each rendered only when data present):
 //   Liveness · Progress (iter pips) · Delivered · Gate sub-checks
-//   Artifacts · Phase log (with stderr toggle)
+//   Artifacts · Phase log
 //   Disabled Resume/Start buttons (M3 placeholder)
 // ---------------------------------------------------------------------------
 
@@ -267,7 +268,7 @@ function DrawerBody({
   // forge-7wc: the log panel's own fetch lifecycle (identity fetch + live
   // refresh, including the fix for Effect 1's swallowed rejections) lives in
   // `usePhaseLog` — see that hook's header for the full defect writeup.
-  const { logLines, logLoading, logError, stderrOnly, setStderrOnly } = usePhaseLog({
+  const { logLines, logLoading, logError } = usePhaseLog({
     run, nodeId, cycleId, isWi, wiId, pendingNode,
   });
 
@@ -473,42 +474,12 @@ function DrawerBody({
       {/* ---- PHASE LOG ---- (precedes gate sub-checks so it is always reachable
           without scrolling past a potentially long gate-check list) */}
       <DrawerSection title="Phase log" flex>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: 11.5,
-            color: 'var(--dim)',
-            marginBottom: 6,
-          }}
-        >
-          <label style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={stderrOnly}
-              onChange={(e) => setStderrOnly(e.target.checked)}
-            />
-            stderr only
-          </label>
-          {logLoading && (
-            <span style={{ fontSize: 10, color: 'var(--faint)' }}>loading…</span>
-          )}
-        </div>
-        <div
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            fontFamily: 'var(--font-mono)',
-            fontSize: 11.5,
-            lineHeight: 1.65,
-          }}
-        >
+        <div style={{ flex: 1, overflowY: 'auto' }}>
           {(() => {
             // forge-7wc: error is a state DISTINCT from empty (never merged
             // into it — see phase-log-panel-view.ts's header for why).
             const panelState = derivePhaseLogPanelState({ loading: logLoading, error: logError, lineCount: logLines.length });
-            if (panelState.kind === 'loading') return null; // the "loading…" indicator above already says so
+            if (panelState.kind === 'loading') return <span style={{ fontSize: 10, color: 'var(--faint)' }}>loading…</span>;
             if (panelState.kind === 'error') {
               return (
                 <div data-component="phase-log-error" style={{ padding: '16px 0', color: 'var(--red)', fontSize: 12 }}>
@@ -523,7 +494,7 @@ function DrawerBody({
                 </div>
               );
             }
-            return logLines.slice(0, 200).map((line, i) => <LogRow key={i} line={line} />);
+            return <RunLog lines={logLines} />;
           })()}
         </div>
       </DrawerSection>
@@ -712,97 +683,6 @@ function ArtifactChip({ type, cycleId }: { type: string; cycleId: string }) {
     >
       {type}
     </Link>
-  );
-}
-
-function LogRow({ line }: { line: PhaseLogLine }) {
-  const colorMap: Record<string, string> = {
-    info:      'var(--dim)',
-    tool:      'var(--steel)',
-    cost:      'var(--amber)',
-    stderr:    'var(--red)',
-    retry:     'var(--amber)',
-    reasoning: 'var(--dim)',
-  };
-
-  const ts = new Date(line.at).toTimeString().slice(0, 8);
-  const isReasoning = line.kind === 'reasoning';
-  // M3: rows with detail (reasoning text, tool inputs, raw metadata) expand so
-  // the operator can dig into what the agent actually did.
-  const [open, setOpen] = useState(false);
-  const hasDetail = Boolean(line.detail && line.detail.trim());
-
-  return (
-    <div data-log-kind={line.kind} {...(hasDetail ? { 'data-has-detail': 'true' } : {})}>
-    <div
-      style={{ display: 'flex', gap: 10, minHeight: '1.65em', cursor: hasDetail ? 'pointer' : 'default' }}
-      onClick={hasDetail ? () => setOpen((o) => !o) : undefined}
-      data-action={hasDetail ? 'toggle-log-detail' : undefined}
-    >
-      <span style={{ color: 'var(--faint)', flexShrink: 0, minWidth: 60 }}>
-        {hasDetail ? (open ? '▾ ' : '▸ ') : ''}{ts}
-      </span>
-      <span
-        style={{
-          flex: 1,
-          color: colorMap[line.kind] ?? 'var(--dim)',
-          ...(isReasoning ? { fontStyle: 'italic' } : {}),
-          ...(line.kind === 'stderr'
-            ? { background: 'rgba(248,113,113,0.07)', padding: '0 4px', borderRadius: 3 }
-            : {}),
-        }}
-      >
-        {isReasoning && (
-          <span
-            style={{
-              display: 'inline-block',
-              marginRight: 6,
-              padding: '0 5px',
-              borderRadius: 3,
-              background: 'rgba(129,140,248,0.15)',
-              border: '1px solid rgba(129,140,248,0.4)',
-              fontSize: 9.5,
-              letterSpacing: '0.06em',
-              verticalAlign: 'middle',
-              fontStyle: 'normal',
-            }}
-          >
-            THINKING
-          </span>
-        )}
-        {line.text}
-        {line.kind === 'retry' && (
-          <span
-            style={{
-              display: 'inline-block',
-              marginLeft: 6,
-              padding: '0 5px',
-              borderRadius: 3,
-              background: 'rgba(251,191,36,0.15)',
-              border: '1px solid rgba(251,191,36,0.4)',
-              fontSize: 9.5,
-              letterSpacing: '0.06em',
-              verticalAlign: 'middle',
-            }}
-          >
-            TRANSIENT
-          </span>
-        )}
-      </span>
-    </div>
-    {hasDetail && open && (
-      <pre
-        data-log-detail=""
-        style={{
-          margin: '2px 0 6px 70px', padding: '8px 10px', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-          background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 5,
-          fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--dim)', maxHeight: 'var(--pane-lg)', overflow: 'auto',
-        }}
-      >
-        {line.detail}
-      </pre>
-    )}
-    </div>
   );
 }
 

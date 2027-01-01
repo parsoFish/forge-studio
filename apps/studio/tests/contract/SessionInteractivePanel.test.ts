@@ -41,7 +41,7 @@ function render(props: {
       // mirrors `phase`) so this file's pre-existing tests need no mechanical
       // per-call-site update. `terminal: false` matches the SPEC §5
       // reading of an affordance-bearing/working session; individual tests
-      // below override it to exercise the ActivityLog gate itself.
+      // below override it to exercise the live-log gate itself.
       events: [],
       terminal: false,
       ...props,
@@ -237,13 +237,13 @@ test('staged-review and next-turn affordances render NOTHING — no section, no 
 });
 
 // ---------------------------------------------------------------------------
-// ActivityLog (W6-B10) — shown exactly when every derived affordance is a
+// The live log (W6-B10) — shown exactly when every derived affordance is a
 // disabled "not yet wired" one (a working phase with nothing actionable),
 // generic over `kind` — mirrors the retired DemoBuilderPanel's own
 // generating/locking coverage without a kind==='demo' compare.
 // ---------------------------------------------------------------------------
 
-test('ActivityLog renders when every affordance is not-yet-wired (a working phase, e.g. demo generating: writes+next)', () => {
+test('the live log renders when every affordance is not-yet-wired (a working phase, e.g. demo generating: writes+next)', () => {
   const html = render({
     kind: 'demo',
     phase: 'generating',
@@ -253,33 +253,33 @@ test('ActivityLog renders when every affordance is not-yet-wired (a working phas
     ],
     events: [],
   });
-  expect(html).toContain('data-component="activity-drawer"');
+  expect(html).toContain('data-component="run-log"');
 });
 
-test('ActivityLog does NOT render when a verdict affordance is present (something actionable)', () => {
+test('the live log does NOT render when a verdict affordance is present (something actionable)', () => {
   const html = render({
     kind: 'demo',
     phase: 'awaiting-review',
     affordances: [{ id: 'awaiting-review-verdict', kind: 'verdict', phase: 'awaiting-review', meta: { verdicts: ['approve', 'reject'] } }],
   });
-  expect(html).not.toContain('data-component="activity-drawer"');
+  expect(html).not.toContain('data-component="run-log"');
 });
 
-test('ActivityLog does NOT render on zero affordances at a genuinely TERMINAL phase (demo "locked")', () => {
+test('the live log does NOT render on zero affordances at a genuinely TERMINAL phase (demo "locked")', () => {
   // Merge-reconciled (W6-B8 x W6-B10): the zero-affordances branch renders
-  // `!terminal && <ActivityLog/>` (B8) — 'locked' is demo's real terminal
+  // the live log while `!terminal` (B8) — 'locked' is demo's real terminal
   // phase, so this must pass `terminal: true` explicitly (the wire's own
   // honest value for this phase) to keep asserting what it always meant to:
-  // a SETTLED session shows no drawer. The companion case this test used to
+  // a SETTLED session shows no log. The companion case this test used to
   // conflate — a NON-terminal, zero-affordance phase (onboarding's
   // 'running') — is covered separately below ("terminal:false renders the
-  // ActivityLog drawer"), which is the real gap B8 closed: W6-B10's own
-  // `affordances.length > 0` guard would have hidden the drawer there too.
+  // live log"), which is the real gap B8 closed: W6-B10's own
+  // `affordances.length > 0` guard would have hidden the log there too.
   const html = render({ kind: 'demo', phase: 'locked', affordances: [], terminal: true });
-  expect(html).not.toContain('data-component="activity-drawer"');
+  expect(html).not.toContain('data-component="run-log"');
 });
 
-test('ActivityLog does NOT render when affordances mix an actionable kind with a not-yet-wired one', () => {
+test('the live log does NOT render when affordances mix an actionable kind with a not-yet-wired one', () => {
   const html = render({
     kind: 'instructions',
     phase: 'awaiting-answers',
@@ -288,7 +288,7 @@ test('ActivityLog does NOT render when affordances mix an actionable kind with a
       { id: 'awaiting-answers-next-turn', kind: 'next-turn', phase: 'awaiting-answers', meta: { next: 'interviewing' } },
     ],
   });
-  expect(html).not.toContain('data-component="activity-drawer"');
+  expect(html).not.toContain('data-component="run-log"');
 });
 
 // ---------------------------------------------------------------------------
@@ -412,7 +412,7 @@ test('a NON-file-package artifact (cleanup-plan) never renders the package-id fi
 });
 
 // ---------------------------------------------------------------------------
-// W6-B8 — the ActivityLog drawer, gated on `!terminal`. Wired generically
+// W6-B8 — the live log, gated on `!terminal`. Wired generically
 // (every GENERIC_PANEL_KINDS kind gets it, driven by the `terminal` prop —
 // never a per-kind compare).
 // ---------------------------------------------------------------------------
@@ -427,7 +427,7 @@ const FIXTURE_EVENT: EventLogEntry = {
   message: 'working…',
 };
 
-test('terminal:false renders the ActivityLog drawer', () => {
+test('terminal:false renders the live log', () => {
   const html = render({
     kind: 'authoring',
     phase: 'analyzing',
@@ -435,16 +435,12 @@ test('terminal:false renders the ActivityLog drawer', () => {
     events: [FIXTURE_EVENT],
     terminal: false,
   });
-  expect(html).toContain('data-component="activity-drawer"');
-  // W8-F6 adversarial-review finding 4: without this, a regression to a
-  // hardcoded `phaseActive={false}` would leave every test in this file green
-  // while killing the live "agent is working" indicator app-wide — the F6
-  // legacy test asserts "false", which is the SAME value the wrong
-  // implementation produces.
-  expect(html).toContain('data-phase-active="true"');
+  expect(html).toContain('data-component="run-log"');
+  // The panel itself says the agent is working; the log does not repeat it.
+  expect(html).toContain('data-no-affordance-reason="working"');
 });
 
-test('terminal:true hides the ActivityLog drawer — a settled session is not "working"', () => {
+test('terminal:true hides the live log — a settled session is not "working"', () => {
   const html = render({
     kind: 'kb-cleanup',
     phase: 'applied',
@@ -452,7 +448,7 @@ test('terminal:true hides the ActivityLog drawer — a settled session is not "w
     events: [FIXTURE_EVENT],
     terminal: true,
   });
-  expect(html).not.toContain('data-component="activity-drawer"');
+  expect(html).not.toContain('data-component="run-log"');
 });
 
 // ---------------------------------------------------------------------------
@@ -460,13 +456,11 @@ test('terminal:true hides the ActivityLog drawer — a settled session is not "w
 // only surviving record is the central log dir, no project-side status.json)
 // is always `terminal: true` (there is no session dir left for a runner to
 // advance), but the event log IS the only surviving record of what happened,
-// so the drawer must still render — with `phaseActive={false}`, since
-// nothing is actually running. Today the drawer is gated on `!terminal`
-// alone (see the two tests immediately above), so this is RED until the
-// component learns to read a `legacy` prop.
+// so the log must still render, which `!terminal` alone (the two tests
+// immediately above) would hide.
 // ---------------------------------------------------------------------------
 
-test('F6: terminal:true AND legacy:true still renders the ActivityLog drawer (with phaseActive false) — the event log is the ONLY surviving record for a legacy session', () => {
+test('F6: terminal:true AND legacy:true still renders the live log — the event log is the ONLY surviving record for a legacy session', () => {
   const html = render({
     kind: 'architect',
     phase: 'awaiting-verdict',
@@ -475,8 +469,8 @@ test('F6: terminal:true AND legacy:true still renders the ActivityLog drawer (wi
     terminal: true,
     legacy: true,
   } as never);
-  expect(html).toContain('data-component="activity-drawer"');
-  expect(html).toContain('data-phase-active="false"');
+  expect(html).toContain('data-component="run-log"');
+  expect(html).toContain('data-no-affordance-reason="terminal"');
 });
 
 // ===========================================================================

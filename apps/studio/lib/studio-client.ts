@@ -17,7 +17,8 @@
  * walkthrough found behind every pillar's false zero-state.
  */
 
-import { bridgeFetch } from './bridge-client';
+import { bridgeFetch, type EventLogEntry } from './bridge-client';
+import { deriveLogLine, type RunLogLine } from './run-log-line';
 import { readBridgeJsonWithin } from './bridge-read-deadline';
 import { finiteNumberOr, normalizePhaseMeta } from './run-cost-guards';
 import {
@@ -494,14 +495,6 @@ export type Catalog = {
   models?: CatalogItem[];
 };
 
-export type PhaseLogLine = {
-  at: string;
-  kind: 'info' | 'tool' | 'cost' | 'stderr' | 'retry' | 'reasoning';
-  text: string;
-  /** Expandable detail (M3): reasoning text, tool inputs, error reason, raw metadata. */
-  detail?: string;
-};
-
 // ---------------------------------------------------------------------------
 // Fetch helpers
 // ---------------------------------------------------------------------------
@@ -611,19 +604,15 @@ export async function fetchRun(id: string): Promise<Run | null> {
 export async function fetchPhaseLog(
   runId: string,
   nodeId: string,
-  stderr?: boolean,
   wiId?: string,
-): Promise<PhaseLogLine[]> {
-  const params = new URLSearchParams();
-  if (stderr) params.set('stderr', '1');
-  if (wiId) params.set('wiId', wiId); // per-WI scoping (#11)
-  const qs = params.toString() ? `?${params.toString()}` : '';
+): Promise<RunLogLine[]> {
+  const qs = wiId ? `?wiId=${encodeURIComponent(wiId)}` : ''; // per-WI scoping (#11)
   // 404 = "no events.jsonl for run" (a planned run that hasn't started) — an
   // honest empty log; every other failure throws.
-  const body = await studioReadOr404<{ lines?: PhaseLogLine[] }>(
+  const body = await studioReadOr404<{ lines?: EventLogEntry[] }>(
     `/api/runs/${encodeURIComponent(runId)}/phases/${encodeURIComponent(nodeId)}/log${qs}`,
   );
-  return body?.lines ?? [];
+  return (body?.lines ?? []).map(deriveLogLine);
 }
 
 /**

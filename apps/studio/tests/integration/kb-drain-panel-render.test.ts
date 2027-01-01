@@ -384,10 +384,10 @@ test('the state chip + counts summary render only once a real status exists (has
   expect(render({ displayState: 'running' })).toContain('data-component="drain-state-chip"');
 });
 
-test('the ActivityLog drawer mounts once a runId exists, and stays absent before any run', () => {
-  expect(render({ runId: null })).not.toContain('data-component="activity-drawer"');
+test('the live log mounts once a runId exists, and stays absent before any run', () => {
+  expect(render({ runId: null })).not.toContain('data-component="run-log"');
   const html = render({ displayState: 'running', runId: 'forge-dev-drain-abc123' });
-  expect(html).toContain('data-component="activity-drawer"');
+  expect(html).toContain('data-component="run-log"');
 });
 
 test('W7-FIX-A1 review: a failed status read (readError) renders [data-component="drain-read-error"] + root data-drain-read-error while the poll keeps watching — never a bare "running" the panel never observed; absent when reads are healthy', () => {

@@ -1,7 +1,7 @@
 /**
  * Client-side fetch + pure derivation for a run-detail TIMELINE ROW's
- * click-through node log (R6-01 WI-3 / F5) — reads the new `raw=1` mode on
- * the existing `GET /api/runs/<id>/phases/<node>/log` route
+ * click-through node log (R6-01 WI-3 / F5) — reads the
+ * `GET /api/runs/<id>/phases/<node>/log` route
  * (`apps/forge/tests/integration/bridge-studio-phase-log-raw.test.ts`, `apps/forge/bridge-studio.ts`) and
  * maps the node's own raw event records through the SHARED, unmodified
  * `deriveLogLine` (`./run-log-line.ts`) — the same think|tool|out mapper
@@ -29,7 +29,7 @@ import type { EventLogEntry } from './bridge-client';
 import { deriveLogLine, type RunLogLine } from './run-log-line';
 
 /** Coerce one raw parsed JSONL record (the bridge sends the node's own
- *  `EventLogEntry` records verbatim under `raw=1`, but the client treats the
+ *  `EventLogEntry` records verbatim, but the client treats the
  *  wire body as untyped/unvalidated) into the client `EventLogEntry` shape —
  *  missing fields default to an honest empty string/undefined rather than
  *  being fabricated. Mirrors `./run-view-client.ts`'s own `toEventLogEntry`. */
@@ -52,7 +52,7 @@ function toEventLogEntry(raw: Record<string, unknown>): EventLogEntry {
 
 /**
  * Pure: turn one resolved fetch response (`status` + parsed JSON `body`)
- * from `GET .../phases/<node>/log?raw=1` into `RunLogLine[]`, in the SAME
+ * from `GET .../phases/<node>/log` into `RunLogLine[]`, in the SAME
  * order the node's own events arrived. Any non-2xx status, or a malformed/
  * missing `lines` array, degrades to `[]` — never a throw, never invented
  * filler.
@@ -67,7 +67,7 @@ export function resolveNodeLogFromResponse(status: number, body: unknown): RunLo
 /** Fetch + derive one flow node's own raw log lines for a given run. */
 export async function fetchNodeLog(runId: string, nodeId: string): Promise<RunLogLine[]> {
   try {
-    const res = await bridgeFetch(`/api/runs/${encodeURIComponent(runId)}/phases/${encodeURIComponent(nodeId)}/log?raw=1`);
+    const res = await bridgeFetch(`/api/runs/${encodeURIComponent(runId)}/phases/${encodeURIComponent(nodeId)}/log`);
     const body = await res.json().catch(() => null);
     return resolveNodeLogFromResponse(res.status, body);
   } catch {

@@ -2,20 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { fetchPhaseLog } from './studio-client';
-import type { Run, PhaseLogLine } from './studio-client';
+import type { Run } from './studio-client';
+import type { RunLogLine } from './run-log-line';
 import { phaseLogRefreshSignal } from './phase-log-refresh';
 import { phaseLogErrorMessage } from './phase-log-panel-view';
 
 export type UsePhaseLogResult = {
-  logLines: PhaseLogLine[];
+  logLines: RunLogLine[];
   logLoading: boolean;
   /** `null` = no failure recorded (loading, settled-empty, or settled-with-
    *  lines). See `./phase-log-panel-view.ts`'s `derivePhaseLogPanelState`
    *  for how a caller turns this + `logLoading` + `logLines.length` into
    *  one render state. */
   logError: string | null;
-  stderrOnly: boolean;
-  setStderrOnly: (value: boolean) => void;
 };
 
 /**
@@ -54,12 +53,11 @@ export function usePhaseLog(args: {
 }): UsePhaseLogResult {
   const { run, nodeId, cycleId, isWi, wiId, pendingNode } = args;
 
-  const [logLines, setLogLines] = useState<PhaseLogLine[]>([]);
-  const [stderrOnly, setStderrOnly] = useState(false);
+  const [logLines, setLogLines] = useState<RunLogLine[]>([]);
   const [logLoading, setLogLoading] = useState(false);
   const [logError, setLogError] = useState<string | null>(null);
 
-  // Effect 1 — identity: clear + fetch on identity change (new node / filter toggle)
+  // Effect 1 — identity: clear + fetch on identity change (new node)
   useEffect(() => {
     const signal = { cancelled: false };
     if (pendingNode) {
@@ -73,7 +71,7 @@ export function usePhaseLog(args: {
     setLogError(null);
     void (async () => {
       try {
-        const lines = await fetchPhaseLog(cycleId, nodeId, stderrOnly, isWi ? wiId : undefined);
+        const lines = await fetchPhaseLog(cycleId, nodeId, isWi ? wiId : undefined);
         if (!signal.cancelled) setLogLines(lines);
       } catch (err) {
         // forge-7wc: the fix. Was try/FINALLY with no catch — see this
@@ -84,7 +82,7 @@ export function usePhaseLog(args: {
       }
     })();
     return () => { signal.cancelled = true; };
-  }, [cycleId, nodeId, stderrOnly, isWi, wiId, pendingNode]);
+  }, [cycleId, nodeId, isWi, wiId, pendingNode]);
 
   // R6-01 WI-1 F1: the log-refresh effect keys off lastEventAt (via this
   // signal), not lastProgressAt — lastProgressAt only advances on
@@ -118,7 +116,7 @@ export function usePhaseLog(args: {
   // its next event, which is exactly what the Effect 1 fix above covers for
   // an idle/terminal node that never gets one.
   useEffect(() => {
-    const identity = JSON.stringify([cycleId, nodeId, stderrOnly, isWi, wiId ?? null]);
+    const identity = JSON.stringify([cycleId, nodeId, isWi, wiId ?? null]);
     const prev = lastFetchedRef.current;
     lastFetchedRef.current = { identity, signal: logRefreshSignal };
     // First run for this identity. Effect 1's deps ARE this identity, so it
@@ -131,13 +129,13 @@ export function usePhaseLog(args: {
     const signal = { cancelled: false };
     void (async () => {
       try {
-        const lines = await fetchPhaseLog(cycleId, nodeId, stderrOnly, isWi ? wiId : undefined);
+        const lines = await fetchPhaseLog(cycleId, nodeId, isWi ? wiId : undefined);
         // Replace lines in place — do NOT setLogLines([]) first to avoid flicker.
         if (!signal.cancelled) { setLogLines(lines); setLogError(null); }
       } catch { /* best-effort — a live node self-heals on its next event */ }
     })();
     return () => { signal.cancelled = true; };
-  }, [logRefreshSignal, cycleId, nodeId, stderrOnly, isWi, wiId]);
+  }, [logRefreshSignal, cycleId, nodeId, isWi, wiId]);
 
-  return { logLines, logLoading, logError, stderrOnly, setStderrOnly };
+  return { logLines, logLoading, logError };
 }

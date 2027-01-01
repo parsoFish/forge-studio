@@ -180,9 +180,9 @@ export function createKbRunsHandler(deps: { sessionIsReadable: SessionReadabilit
  * this package) supply neither and must keep working unchanged. Without
  * this, a live drain's `events.jsonl` is written correctly (`emitProgress`
  * already tags every transition `metadata.kind:'progress'`, including
- * `turn-start` — pinned in `activity-log-view.test.ts`) but the bridge never
+ * `turn-start` — pinned in `apps/studio/tests/unit/run-log-line.test.ts`) but the bridge never
  * arms a WS tail for its cycle, so `useCycleEvents`' one-shot snapshot fetch
- * on mount never updates again: the activity drawer freezes at whatever
+ * on mount never updates again: the live log freezes at whatever
  * existed the instant the panel opened (knowledge-01), which in practice
  * means turn-start rows the drain DOES emit correctly never reach an
  * already-open panel (knowledge-34 — a symptom of this SAME missing

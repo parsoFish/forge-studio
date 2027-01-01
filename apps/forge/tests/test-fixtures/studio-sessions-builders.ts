@@ -495,7 +495,7 @@ export type SessionShellBody = {
   // phase table (turnSpec.phases, or panel.phases for a legacy kind) marks
   // this phase `step: 'terminal'` — the SAME derivation `isTerminalPhase`
   // already used server-side to gate event-tailing, now also threaded onto
-  // the wire so the generic panel can gate its ActivityLog drawer without a
+  // the wire so the generic panel can gate its live log without a
   // second, client-side terminal-phase table.
   terminal: boolean;
 };

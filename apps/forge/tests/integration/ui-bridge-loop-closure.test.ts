@@ -424,20 +424,15 @@ test('GET /api/runs/<initiativeId>/phases/<node>/log resolves the CLAIMED run\'s
     JSON.stringify({ event_id: 'EV_a3_3', cycle_id: cycleId, initiative_id: INIT_B, phase: 'architect', skill: 'architect', event_type: 'end', started_at: '2026-08-19T00:00:02.000Z', cost_usd: 0.1, input_refs: [], output_refs: [] }),
   ].join('\n') + '\n');
 
-  const byCycle = await fetch(`${url}/api/runs/${encodeURIComponent(cycleId)}/phases/architect/log?raw=1`);
+  const byCycle = await fetch(`${url}/api/runs/${encodeURIComponent(cycleId)}/phases/architect/log`);
   assert.equal(byCycle.status, 200);
   const cycleLines = ((await byCycle.json()) as { lines: Array<{ event_id: string }> }).lines;
-  assert.equal(cycleLines.length, 2, 'the architect node has two raw events by cycle id');
+  assert.equal(cycleLines.length, 2, 'the architect node has two events by cycle id');
 
-  const byInit = await fetch(`${url}/api/runs/${encodeURIComponent(INIT_B)}/phases/architect/log?raw=1`);
+  const byInit = await fetch(`${url}/api/runs/${encodeURIComponent(INIT_B)}/phases/architect/log`);
   assert.equal(byInit.status, 200, 'the initiative id resolves the same events.jsonl through findRun');
   const initLines = ((await byInit.json()) as { lines: Array<{ event_id: string }> }).lines;
   assert.deepEqual(initLines.map((l) => l.event_id), cycleLines.map((l) => l.event_id), 'identical lines via either handle');
-
-  // The classified (non-raw) path resolves the same way.
-  const classified = await fetch(`${url}/api/runs/${encodeURIComponent(INIT_B)}/phases/architect/log`);
-  assert.equal(classified.status, 200);
-  assert.equal(((await classified.json()) as { lines: unknown[] }).lines.length, 2);
 
   // A PLANNED run (its id IS the initiative id, no log dir yet) is still an
   // honest 404 — resolution never fabricates a log for a run that has none.
@@ -479,13 +474,13 @@ test('GET /api/runs/<id>/phases/<node>/log: an id with its OWN log dir is served
   mkdirSync(join(forgeRoot, '_logs', INIT_LIT), { recursive: true });
   writeFileSync(join(forgeRoot, '_logs', INIT_LIT, 'events.jsonl'), ev('EV_literal', 'FROM-THE-LITERAL-DIR') + '\n');
 
-  const literal = await fetch(`${url}/api/runs/${encodeURIComponent(INIT_LIT)}/phases/architect/log?raw=1`);
+  const literal = await fetch(`${url}/api/runs/${encodeURIComponent(INIT_LIT)}/phases/architect/log`);
   assert.equal(literal.status, 200);
   const lines = ((await literal.json()) as { lines: Array<{ event_id: string }> }).lines;
   assert.deepEqual(lines.map((l) => l.event_id), ['EV_literal'], 'served from the id\'s own log dir — no queue walk needed');
 
   // And the cycle id (the id PhaseDrawer actually passes) is a literal hit too.
-  const byCycle = await fetch(`${url}/api/runs/${encodeURIComponent(cycleId)}/phases/architect/log?raw=1`);
+  const byCycle = await fetch(`${url}/api/runs/${encodeURIComponent(cycleId)}/phases/architect/log`);
   assert.equal(byCycle.status, 200);
   assert.deepEqual(
     ((await byCycle.json()) as { lines: Array<{ event_id: string }> }).lines.map((l) => l.event_id),
@@ -509,7 +504,7 @@ test('GET /api/runs/<id>/phases/<node>/log: an id with NO log dir of its own sti
   }) + '\n');
   assert.equal(existsSync(join(forgeRoot, '_logs', INIT_FB)), false, 'precondition: no literal log dir for the initiative id');
 
-  const res = await fetch(`${url}/api/runs/${encodeURIComponent(INIT_FB)}/phases/architect/log?raw=1`);
+  const res = await fetch(`${url}/api/runs/${encodeURIComponent(INIT_FB)}/phases/architect/log`);
   assert.equal(res.status, 200, 'the initiative id resolves through findRun');
   assert.deepEqual(((await res.json()) as { lines: Array<{ event_id: string }> }).lines.map((l) => l.event_id), ['EV_fb']);
 });

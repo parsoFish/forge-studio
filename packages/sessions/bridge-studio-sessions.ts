@@ -28,7 +28,7 @@
  *   - `terminal` (W6-B8) — `isTerminalPhase(descriptor, phase)`, the SAME
  *     derivation this route already used internally to gate `ensureSessionTail`,
  *     now also threaded onto the wire so the generic `SessionInteractivePanel`
- *     can gate its ActivityLog drawer without a second, hand-kept
+ *     can gate its live log without a second, hand-kept
  *     terminal-phase table client-side. ALWAYS present (never omitted).
  *
  * Mirrors bridge-studio-templates.ts's contract exactly: a single
@@ -620,7 +620,7 @@ export async function handleStudioSessionsRoutes(
         // used internally to gate `ensureSessionTail` (this file's header),
         // now also threaded onto the wire (ALWAYS present, never omitted —
         // mirrors `affordances`' own unconditional presence) so the generic
-        // `SessionInteractivePanel` can gate its ActivityLog drawer without a
+        // `SessionInteractivePanel` can gate its live log without a
         // second, hand-kept terminal-phase table client-side.
         terminal,
         // W8-F6 (bead forge-6gv.27) — ALWAYS present, mirroring `terminal`:

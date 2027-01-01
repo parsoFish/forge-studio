@@ -425,42 +425,16 @@ test('GET /api/runs/<id>/phases/architect/log returns lines array', async () => 
     `${bridgeUrl}/api/runs/${encodeURIComponent(CYCLE_ID)}/phases/architect/log`,
   );
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ at: string; kind: string; text: string }> };
+  const body = (await res.json()) as { lines: Array<{ started_at: string; event_type: string; phase: string }> };
   assert.ok(Array.isArray(body.lines), 'lines must be an array');
   // Should have at least start + tool_use + error + end events for architect
   assert.ok(body.lines.length >= 1, 'should have at least one line');
-  // Every line must have at/kind/text
+  // Every line is one of the node's own events
   for (const line of body.lines) {
-    assert.ok(typeof line.at === 'string', 'at must be string');
-    assert.ok(['info', 'tool', 'cost', 'stderr', 'retry'].includes(line.kind), `unexpected kind: ${line.kind}`);
-    assert.ok(typeof line.text === 'string', 'text must be string');
+    assert.ok(typeof line.started_at === 'string', 'started_at must be string');
+    assert.ok(typeof line.event_type === 'string', 'event_type must be string');
+    assert.equal(line.phase, 'architect');
   }
-});
-
-test('GET /api/runs/<id>/phases/architect/log classifies tool_use as "tool" kind', async () => {
-  const res = await fetch(
-    `${bridgeUrl}/api/runs/${encodeURIComponent(CYCLE_ID)}/phases/architect/log`,
-  );
-  assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string; text: string }> };
-  const toolLine = body.lines.find((l) => l.kind === 'tool');
-  assert.ok(toolLine, 'should have at least one tool line');
-  assert.match(toolLine!.text, /Read/, 'tool text should include tool name');
-});
-
-test('GET /api/runs/<id>/phases/architect/log?stderr=1 filters to stderr lines only', async () => {
-  const res = await fetch(
-    `${bridgeUrl}/api/runs/${encodeURIComponent(CYCLE_ID)}/phases/architect/log?stderr=1`,
-  );
-  assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string }> };
-  assert.ok(Array.isArray(body.lines));
-  // After filtering, every remaining line must be stderr
-  for (const line of body.lines) {
-    assert.equal(line.kind, 'stderr', `expected stderr, got ${line.kind}`);
-  }
-  // Fixture has 1 error event for architect — should have exactly 1 stderr line
-  assert.equal(body.lines.length, 1, 'should have exactly 1 stderr line from the error event');
 });
 
 test('GET /api/runs/<bad-id>/phases/architect/log returns 404', async () => {
@@ -722,69 +696,6 @@ test('path traversal in run id returns 400 and does not read outside logsRoot', 
 });
 
 // ---------------------------------------------------------------------------
-// Fix 2: classifyEvent ordering — failure_classification with recoverable=true
-// ---------------------------------------------------------------------------
-
-test('classifyEvent: failure_classification + recoverable=true → retry (not stderr)', async () => {
-  // Seed an events.jsonl that has a failure_classification event with event_type=error + recoverable=true
-  const retryInitId = 'INIT-RETRY-001';
-  const retryCycleId = `2026-05-30T22-45-07_${retryInitId}`;
-
-  mkdirSync(join(forgeRoot, '_queue', 'done'), { recursive: true });
-  writeFileSync(
-    join(forgeRoot, '_queue', 'done', `${retryInitId}.md`),
-    makeManifest({ initId: retryInitId }),
-  );
-  mkdirSync(join(forgeRoot, '_logs', retryCycleId), { recursive: true });
-  const retryEvent = JSON.stringify({
-    cycle_id: retryCycleId,
-    initiative_id: retryInitId,
-    event_id: 'EV_RET_001',
-    phase: 'architect',
-    skill: 'architect',
-    event_type: 'error',
-    started_at: '2026-05-30T22:45:20.000Z',
-    message: 'failure_classification',
-    metadata: { recoverable: true, reason: 'transient' },
-    input_refs: [],
-    output_refs: [],
-  });
-  const nonRecoverableEvent = JSON.stringify({
-    cycle_id: retryCycleId,
-    initiative_id: retryInitId,
-    event_id: 'EV_RET_002',
-    phase: 'architect',
-    skill: 'architect',
-    event_type: 'error',
-    started_at: '2026-05-30T22:45:21.000Z',
-    message: 'failure_classification',
-    metadata: { recoverable: false },
-    input_refs: [],
-    output_refs: [],
-  });
-  writeFileSync(
-    join(forgeRoot, '_logs', retryCycleId, 'events.jsonl'),
-    retryEvent + '\n' + nonRecoverableEvent + '\n',
-  );
-
-  const res = await fetch(
-    `${bridgeUrl}/api/runs/${encodeURIComponent(retryCycleId)}/phases/architect/log`,
-  );
-  assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string; text: string }> };
-  assert.ok(Array.isArray(body.lines));
-  assert.equal(body.lines.length, 2, 'should have 2 lines (one for each event)');
-
-  const retryLine = body.lines.find((l) => l.text.includes('failure_classification') && l.text.includes('transient'));
-  assert.ok(retryLine, 'recoverable failure_classification must produce a line');
-  assert.equal(retryLine!.kind, 'retry', 'recoverable=true must classify as "retry", not "stderr"');
-
-  const stderrLine = body.lines.find((l) => !l.text.includes('transient'));
-  assert.ok(stderrLine, 'non-recoverable failure_classification must produce a line');
-  assert.equal(stderrLine!.kind, 'stderr', 'recoverable=false must classify as "stderr"');
-});
-
-// ---------------------------------------------------------------------------
 // R2-01 final-review fix (c): generic-agent node log-tail resolution
 //
 // A generic-agent node (run via packages/agents/run-agent.ts's execAgent) always
@@ -842,11 +753,11 @@ test('GET /api/runs/<id>/phases/<node>/log resolves a generic-agent node\'s phas
     `${bridgeUrl}/api/runs/${encodeURIComponent(genericCycleId)}/phases/generic/log`,
   );
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string; text: string }> };
+  const body = (await res.json()) as { lines: Array<{ message: string }> };
   assert.ok(Array.isArray(body.lines));
   assert.equal(body.lines.length, 1, 'only the agent_slug-carrying event resolves to the generic node');
   assert.ok(
-    body.lines[0].text.includes('generic agent turn'),
+    body.lines[0].message.includes('generic agent turn'),
     'the generic-agent node tail must include its own event',
   );
 });

@@ -1,7 +1,7 @@
 /**
  * ACCEPTANCE TESTS (T3, R6-01 WI-3 / F5) — the pure client-side derivation
  * from a flow node's RAW per-node event response (`cli/bridge-studio-phase-
- * log-raw.test.ts`'s new `GET /api/runs/<id>/phases/<node>/log?raw=1`
+ * log-raw.test.ts`'s `GET /api/runs/<id>/phases/<node>/log`
  * contract) to `RunLogLine[]`, the shared vocabulary `RunLog.tsx` already
  * renders.
  *
@@ -24,7 +24,7 @@
  * `resolveNodeLogFromResponse` degrades honestly on any non-2xx status or
  * malformed body (empty array, never a throw) — mirroring
  * `resolveRunDetailFromResponse`'s own convention — then maps `body.lines`
- * (the RAW per-node event records the new `?raw=1` mode serves) through the
+ * (the node's own event records the route serves) through the
  * EXISTING, unmodified `deriveLogLine` (`./run-log-line.ts`) — the shared
  * think|tool|out mapper. This file does NOT reimplement that classification;
  * a test asserting `kind` values here is really asserting that

@@ -108,7 +108,7 @@ vi.mock('@/lib/agent-dispatch', () => ({
 }));
 
 // Returns `EventLogEntry[]` directly (use-cycle-events.ts:19), not a wrapper —
-// the ActivityLog the panel mounts once a runId exists iterates it.
+// the log the panel mounts once a runId exists iterates it.
 vi.mock('@/lib/use-cycle-events', () => ({
   useCycleEvents: () => [],
 }));
@@ -117,13 +117,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  // jsdom implements no layout, so `Element.scrollIntoView` does not exist —
-  // the ActivityLog the panel mounts once a runId is set calls it to follow
-  // the tail. A jsdom gap, not a product fact, so it is stubbed rather than
-  // designed around.
-  if (typeof Element.prototype.scrollIntoView !== 'function') {
-    Element.prototype.scrollIntoView = () => {};
-  }
   lastPollUpdate = null;
   dispatchAgentRun.mockClear();
   dispatchAgentRun.mockImplementation(async () => ({ ok: true, runId: RUN_ID }));
