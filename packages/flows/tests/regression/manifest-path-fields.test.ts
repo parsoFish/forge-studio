@@ -779,20 +779,17 @@ test('R4-17 pin 7, item 4b (SEC-02/SEC-03 preservation — no existing test in t
   );
 });
 
-test("R4-17 pin 7, item 4c (SEC-02/SEC-03 preservation — scripts/verify-cycle.mjs's exact shape): join(FORGE_ROOT, 'projects', PROJECT) (the real-capability harness's projectRepoPath(), scripts/verify-cycle.mjs:150) is ACCEPTED, both without and with a passed projectsRoot — a false rejection here breaks forge's real-capability regression harness", () => {
+test("R4-17 pin 7, item 4c (SEC-02/SEC-03 preservation): join(FORGE_ROOT, 'projects', PROJECT) is ACCEPTED, both without and with a passed projectsRoot", () => {
   const projectsRoot = join(forgeRoot, 'projects');
-  // verify-cycle.mjs's --project flag defaults to 'mdtoc', but the harness
-  // must ALWAYS be run with --project gitpulse (CLAUDE.md: mdtoc is
-  // committed inside forge's own repo and must never be the harness ground)
-  // — pinning the real operative value, not a placeholder.
+  // The real ground's name, not a placeholder (D-08).
   const PROJECT = 'gitpulse';
-  const harnessRepoPath = join(forgeRoot, 'projects', PROJECT); // scripts/verify-cycle.mjs:150's exact `join(FORGE_ROOT, 'projects', PROJECT)` shape
+  const harnessRepoPath = join(forgeRoot, 'projects', PROJECT);
   mkdirSync(harnessRepoPath, { recursive: true });
 
   assert.equal(
     isContainedProjectRepoPath(harnessRepoPath, { forgeRoot }),
     true,
-    `verify-cycle.mjs's projectRepoPath() shape must be ACCEPTED — got false for "${harnessRepoPath}"`,
+    `a contained ground path must be ACCEPTED — got false for "${harnessRepoPath}"`,
   );
 
   const opts: ContainmentOptsWithRoot = { forgeRoot, projectsRoot };

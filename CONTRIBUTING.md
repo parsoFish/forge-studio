@@ -27,7 +27,7 @@ Run the story suite if you touch `apps/studio/` or any Studio surface:
 npm run stories        # headless operator stories (video + DOM assertions + how-to docs)
 ```
 
-`npm run verify:cycle` is the real-money regression harness (D-08). It runs a live cycle against a managed project. This is operator-gated — do not run it in automated CI.
+Story S10 is the real-money regression run (D-08): a live cycle on gitpulse, from idea to merged pull request. It starts only with `--approve-spend`, which is the operator's to pass — never run it in automated CI.
 
 ## Commits
 

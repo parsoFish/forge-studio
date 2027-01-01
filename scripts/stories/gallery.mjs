@@ -320,8 +320,7 @@ function readStoryJson(file) {
 
 /** A story id / frame segment that is safe to fold into a path. Charset
  *  allowlist, length cap, and an explicit refusal of stringified nullish — the
- *  guard shape `scripts/lib/journey-assertions.mjs` uses for session ids, and
- *  the repo's rule for ANY value that becomes part of a filesystem path.
+ *  repo's rule for ANY value that becomes part of a filesystem path.
  *
  *  Today's ids come from `readdirSync`, which cannot return a name containing
  *  `/`. That is an argument about the CALLER, and this function is exported:

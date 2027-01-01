@@ -1,9 +1,9 @@
 /**
  * bridge.mjs — which bridge a story run is allowed to drive.
  *
- * The defect this closes, verbatim from 1.0.md §3.1: "today `verify-cycle.mjs`
- * reuses any healthy bridge and the journey harness force-takes-over — both
- * would test the wrong tree."
+ * The defect this closes (1.0.md §3.1): the two harnesses the stories replaced
+ * reused any healthy bridge or took it over by force — both tested the wrong
+ * tree.
  *
  * A gate driving a bridge that serves a different worktree returns a green
  * verdict about code it never loaded. So the runner boots its own bridge from
@@ -41,8 +41,7 @@ const GH_TOKEN_ENV = 'GH_TOKEN';
  * (`scripts/stories/spend.mjs`'s `effectiveCeiling`) only ever halted at a
  * BEAT BOUNDARY: a long beat's real dev-loop wait was unbounded INSIDE
  * itself. Setting this on the bridge's own env lets a cycle the bridge starts
- * halt inside the beat, the same way `scripts/verify-cycle-ceiling.mjs`
- * already threads `FORGE_COST_CEILING_USD` for the verify-cycle harness.
+ * halt inside the beat.
  *
  * Never placed into a spawned AGENT's env — that seam is
  * `AGENT_ENV_ALLOWLIST` (`packages/kernel/spawn-env.ts`), which this module

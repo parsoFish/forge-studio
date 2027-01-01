@@ -3,7 +3,7 @@
  *
  * Tests for the D-20 fix-loop drain — selection + re-claim logic. The cycle
  * run is injected (`runDrainCycle`) so these stay git/SDK-free; the real spine
- * is exercised end-to-end by a live cycle (verify:cycle).
+ * is exercised end-to-end by a live cycle (story S10).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

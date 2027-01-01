@@ -597,7 +597,7 @@ surface**. (Reconciles the stray 0.1.1 self-release back into a clean lockstep b
 
 - **Spine as the runtime.** The `forge-architect → [plan gate] → forge-develop →
   [verdict gate] → merge → forge-reflect` spine now runs end-to-end on real cycles
-  (proven on the gitpulse verify ground). `scripts/verify-cycle.mjs` drives the spine
+  (proven on the gitpulse verify ground). `scripts/verify-cycle.mjs` (historical: since deleted) drives the spine
   via the bridge API as three gated runs threading one cycle_id (DEC-2), and now WAITS
   for `reflector.end` so reflect-writes-central-brain is asserted.
 - **Per-flow spine observability (Model B).** Each flow's monitor renders its OWN slice;

@@ -35,8 +35,7 @@
  *
  * `resolveCurrentManifestPath` is `function`, not `export function`, as of
  * this writing — the implementer is expected to export it. Resolved via a
- * dynamic `import()` (same technique used for defects B/C in
- * `scripts/verify-outcomes.test.ts`) so a not-yet-exported binding fails as
+ * dynamic `import()` so a not-yet-exported binding fails as
  * its own red "is not a function" assertion, not a whole-file `SyntaxError`
  * that would hide every other case in this file.
  */

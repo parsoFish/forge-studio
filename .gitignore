@@ -16,8 +16,8 @@ apps/studio/tsconfig.tsbuildinfo
 apps/studio/next-env.d.ts
 # demos/verify PNG frame galleries + index.html + summary.json are version-tracked.
 # The big full-run VIDEOS are NOT — regenerable + too large for git (a verify
-# cycle.webm hit 110MB, past GitHub's 100MB cap). Regenerate locally via
-# `npm run verify:cycle`. Story clips are ignored too, under their own rule and
+# cycle.webm hit 110MB, past GitHub's 100MB cap). The harness that wrote them is
+# deleted. Story clips are ignored too, under their own rule and
 # their own reasoning, near the bottom of this file.
 demos/verify/**/*.webm
 

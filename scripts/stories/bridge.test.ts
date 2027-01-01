@@ -1,9 +1,9 @@
 /**
  * bridge.test.ts — port identity, the ported lesson the old harness got wrong.
  *
- * 1.0.md §3.1 states the defect it closes directly: "today `verify-cycle.mjs`
- * reuses any healthy bridge and the journey harness force-takes-over — **both
- * would test the wrong tree**." A story run that drives a bridge serving a
+ * 1.0.md §3.1 states the defect it closes: the two harnesses the stories
+ * replaced reused any healthy bridge or took it over by force — **both tested
+ * the wrong tree**. A story run that drives a bridge serving a
  * different worktree produces a green verdict about code it never loaded.
  * That is the worst failure a gate can have: not a red that should be green,
  * but a green that means nothing.

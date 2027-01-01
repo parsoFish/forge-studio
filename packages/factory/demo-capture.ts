@@ -43,7 +43,7 @@ export class DemoRecordError extends Error {
 
 // ── Path-segment guard (label/side) ─────────────────────────────────────────
 //
-// Same shape as `sessionIdSegment` (scripts/lib/journey-assertions.mjs): a
+// The repo's rule for a value that becomes a path segment: a
 // charset allow-list PLUS an explicit stringified-nullish denylist, because
 // the charset alone passes `null`/`undefined`/`NaN` — they are well-formed
 // path segments, just not ones anything meant to write. Throws rather than

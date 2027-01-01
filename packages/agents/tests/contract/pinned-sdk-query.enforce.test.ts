@@ -363,12 +363,11 @@ test('sanity: the wrapper file itself trips the detector (proves it is not vacuo
 });
 
 // ---------------------------------------------------------------------------
-// FIX 2 — the two SCRIPT-launched paths (verify-cycle.mjs, e2e-journey.mjs).
-// These are 2 of the 5 spawn launch paths; unlike daemon/bridge/direct-CLI
-// they live in scripts/*.mjs (excluded from SCANNED_DIRS + SOURCE_FILE_RE), so
-// the lock above never covered them. They route through the seam BY
-// CONSTRUCTION — both spawn the `forge` CLI as a fresh OS subprocess and never
-// import the SDK — but that was only a one-time manual grep. Codify it: any
+// FIX 2 — the SCRIPT-launched paths. Unlike daemon/bridge/direct-CLI they live
+// in scripts/*.mjs (excluded from SCANNED_DIRS + SOURCE_FILE_RE), so the lock
+// above never covered them. They route through the seam BY CONSTRUCTION — a
+// script spawns the `forge` CLI as a fresh OS subprocess and never imports the
+// SDK — but that was only a one-time manual grep. Codify it: any
 // direct SDK reference added to ANY scripts/ file (which would spawn agents
 // bypassing buildChildEnv) reds this test.
 // ---------------------------------------------------------------------------
@@ -376,7 +375,7 @@ test('sanity: the wrapper file itself trips the detector (proves it is not vacuo
 const SCRIPTS_DIR = 'scripts';
 const SCRIPT_FILE_RE = /\.(mjs|cjs|js)$/;
 
-test('FIX 2: no scripts/ file references the SDK directly (verify-cycle + e2e-journey spawn the forge CLI, never the SDK)', () => {
+test('FIX 2: no scripts/ file references the SDK directly (they spawn the forge CLI, never the SDK)', () => {
   const absDir = join(ROOT, SCRIPTS_DIR);
   const entries = readdirSync(absDir, { withFileTypes: true, recursive: true });
   const offenders: string[] = [];

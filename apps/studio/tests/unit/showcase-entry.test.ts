@@ -32,7 +32,7 @@
  * shipped shape (`apps/studio/lib/bridge-client.ts:15` —
  * cycleId/initiativeId/project/status/startedAt/endedAt); no invented
  * fields. `project` ids are REAL managed/reference projects from this
- * repo's own operating ground (`gitpulse` — the verify-cycle routine ground,
+ * repo's own operating ground (`gitpulse` — the ground of the funded S10 run,
  * CLAUDE.md; `mdtoc` — the local reference project under `projects/mdtoc/`).
  * `cycleId` follows the shipped `<ISO-ish-timestamp>_<initiativeId>` format
  * (`./cycle-grouping.ts`'s documented convention).

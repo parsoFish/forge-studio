@@ -295,11 +295,9 @@ export function validateClaimable(
   //    projects) — best-effort; validateClaimable must never block a
   //    legitimate claim because the test fixture isn't a real project.
   //
-  //    Opt-out: FORGE_SKIP_CONTRACT_CHECK=1 bypasses this block for the
-  //    controlled real-capability harness (scripts/verify-cycle.mjs routine
-  //    tier) where the corpus repo is reset to a frozen SHA that deliberately
-  //    fails C2 scratch-hygiene. The harness tests ENGINE EXECUTION, not
-  //    project onboarding readiness — the contract gate is orthogonal there.
+  //    Opt-out: FORGE_SKIP_CONTRACT_CHECK=1 bypasses this block. Only tests
+  //    set it: they claim against a repo that is not contract-ready on purpose,
+  //    to exercise ENGINE EXECUTION, not project onboarding readiness.
   //    The flow-validity (check 1) and zero-gate (check 1 via validateFlow)
   //    structural checks above are NEVER skipped — only this preflight block.
   // -------------------------------------------------------------------

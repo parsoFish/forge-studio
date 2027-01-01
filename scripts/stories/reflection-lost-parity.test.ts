@@ -26,7 +26,6 @@ import { channelParityVerdict } from './agent-parity.mjs';
 import { readRunEvents } from './run-observe.mjs';
 import { loadRegisteredSessionKindIds } from './session-kind-registry.mjs';
 import { makeReflectionDoor, REFLECTION_TERMINAL_STATE } from './beats-reflection-terminal.mjs';
-import { classifyReflectorProgress } from '../lib/verify-outcomes.mjs';
 
 const FORGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const INIT = 'INIT-2026-10-02-exclude-author-flag-complete';
@@ -62,7 +61,6 @@ test('R6j end to end: a budget-exhausted reflection ends its start once, failed 
     const dir = join(logsRoot, cycleId);
     const kinds = loadRegisteredSessionKindIds(FORGE_ROOT);
     const lostOnly = readRunEvents(dir);
-    const lines = lostOnly.map((r: object) => JSON.stringify(r));
 
     // Parity: the lost reflection's start has exactly one end.
     const verdict = channelParityVerdict(dir, lostOnly, { registeredSessionKindIds: kinds });
@@ -70,7 +68,6 @@ test('R6j end to end: a budget-exhausted reflection ends its start once, failed 
     assert.deepEqual(verdict.violations, [], JSON.stringify(verdict.violations));
 
     // No judge reads the failed end as a completed reflection.
-    assert.equal(classifyReflectorProgress(lines).state, 'lost');
     const door = makeReflectionDoor(root, INIT)!(null, Date.parse(cycleStart.started_at), REFLECTION_TERMINAL_STATE)!;
     assert.equal(door.state, 'lost', door.detail);
     assert.equal(findReflectionLoss(lostOnly, { queueComplete: true, isStale: false })?.cause, 'budget-exhausted');
@@ -86,7 +83,6 @@ test('R6j end to end: a budget-exhausted reflection ends its start once, failed 
     const rerunVerdict = channelParityVerdict(dir, withRerun, { registeredSessionKindIds: kinds });
     assert.deepEqual(rerunVerdict.violations, [], JSON.stringify(rerunVerdict.violations));
     assert.equal(findReflectionLoss(withRerun, { queueComplete: true, isStale: false }), undefined, 'the closed rerun recovers the loss');
-    assert.equal(classifyReflectorProgress(withRerun.map((r: object) => JSON.stringify(r))).state, 'ended');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

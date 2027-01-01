@@ -172,8 +172,8 @@ export type InitiativeManifest = {
    */
   review_rounds?: number;
   /**
-   * cascade-v4 #7: a throwaway / verification cycle (e.g. `verify-cycle.mjs`
-   * frozen-SHA routine runs) should NOT pollute the durable brain. When
+   * cascade-v4 #7: a throwaway / verification cycle should NOT pollute the
+   * durable brain. When
    * `disposable: true`, the reflector skips its theme + cycle-archive writes
    * (it still runs closure/merge); the durable brain accretes only from real
    * initiatives. Absent / false ⇒ normal reflection.

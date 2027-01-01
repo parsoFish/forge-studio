@@ -277,7 +277,7 @@ test('renderDemoMarkdown: renders a harness metric table when present', () => {
 });
 
 test('renderDemoMarkdown: a metric with an omitted (undefined) or null deltaPct renders "—" and does not crash', () => {
-  // Regression (verify:cycle gitpulse-coupling, 2026-08-03): only `parity` is
+  // Regression (a live gitpulse run, 2026-08-03): only `parity` is
   // validated on an authored metric row, so an omitted delta reaches the
   // renderer as `undefined` (not `null`) — a `=== null` guard fell through to
   // `undefined.toFixed()` and crashed the whole post-dev demo render.
