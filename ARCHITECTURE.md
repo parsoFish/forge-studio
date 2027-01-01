@@ -65,7 +65,7 @@ flowchart TB
     subgraph ENGINE["Flow engine (SPEC §2) — node-executor registry, no switch"]
         direction LR
         PM["2 · project-manager<br/>node kind: agent · wi-contract band hook (SPEC §1)"]
-        DV["3 · developer-loop<br/>node kind: agent · loopStrategy:'ralph' · Ralph × N worktrees<br/>runtime: createClaudeAgent"]
+        DV["3 · developer-loop<br/>node kind: agent · loopStrategy:'ralph' · one Ralph loop and worktree per work item<br/>runtime: createClaudeAgent"]
         UN["4 · integrate + adversarial-review<br/>node kind: agent · integrate-band + review-band hooks (SPEC §1)<br/>orchestrator/phases/demo-agent.ts, packages/stations/phases/adversarial-review.ts"]
         RFL["reflector<br/>node kind: agent · reflection-close band hook (SPEC §1)"]
     end
@@ -200,7 +200,7 @@ Work items follow a **spec-driven format** designed for the agentic developer lo
 - Given-When-Then acceptance criteria.
 - Explicit success signals the developer loop can verify.
 - Designed for *iteration*, not one-shotting.
-- Inter-item dependencies declared so parallel work is safe.
+- Inter-item dependencies declared: they set the order the items are built in.
 
 The PM uses the brain first; researches more broadly only when the brain is insufficient. It is fully automated and emits structured logs that the reflector reads.
 
@@ -218,7 +218,7 @@ loop:
 
 Key properties:
 - **One runtime (D-01)** — agents are created by `createClaudeAgent` (`packages/agents/ralph/claude-agent.ts`), which wraps the pinned SDK query. There is no runtime registry and an agent definition names no SDK.
-- **Parallel work** = N git worktrees × N Ralph instances, coordinated by the orchestrator's scheduler.
+- **One work item at a time.** Each work item runs its own Ralph loop in its own git worktree, in dependency order, and merges back before the next starts (`dispatchInOrder`). Initiatives run in parallel, up to `scheduler.maxConcurrentInitiatives`.
 - **The developer loop is *complete* for an initiative** when all work items have landed in the initiative branch with all checks passing.
 - **Merge conflict handling** is part of the loop, not the orchestrator.
 
