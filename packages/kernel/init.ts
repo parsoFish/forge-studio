@@ -48,7 +48,6 @@ export function defaultConfigJson(): string {
       {
         projectsDir: './projects',
         scheduler: { maxConcurrentInitiatives: 2 },
-        notify: { desktop: true, webhook_url: null },
       },
       null,
       2,

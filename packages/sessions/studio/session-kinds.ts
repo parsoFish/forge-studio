@@ -1,8 +1,8 @@
 /**
  * The typed session-kind registry (R2-10, PR1: the session-shell backend
  * contract). A "session kind" is one interactive session surface (architect,
- * instructions, project-brain, …) — which agent drives it, which legacy
- * Studio routes it replaces, which of the six SESSION_STAGES it can occupy,
+ * instructions, project-brain, …) — which agent drives it, which of the six
+ * SESSION_STAGES it can occupy,
  * and which artifact renderer displays its output.
  *
  * SESSION_STAGES and SESSION_ARTIFACT_KINDS are frozen, rows-as-data
@@ -37,7 +37,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
 
-import { reqString, reqObject, stringArray, optString, optNumber } from '@forge/kernel';
+import { reqString, reqObject, stringArray, optString } from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
 // Closed vocabularies (frozen — rows-as-data, mirrors TRIGGER_KINDS)
@@ -105,11 +105,8 @@ export function sessionArtifactKindState(id: string): 'live' | undefined {
 export type TurnStyleRow = { readonly id: string };
 export type TurnStepRow = { readonly id: string };
 export type FinalizerIdRow = { readonly id: string };
-export type SchemaIdRow = { readonly id: string };
 
-/** `structured` drives runStructuredTurn, `agent` drives runAgentTurn
- *  (SPEC §5) — exactly the two styles it names, nothing
- *  speculative added.
+/** `agent` drives runAgentTurn (SPEC §5) — the one style any row names.
  *
  *  Typed `readonly TurnStyleRow[]`, exactly as SESSION_ARTIFACT_KINDS above:
  *  the compile-time annotation matches the runtime deep-freeze instead of
@@ -118,7 +115,6 @@ export type SchemaIdRow = { readonly id: string };
  *  the readonly Object.freeze hands back and loosens production typing to
  *  fit a test fixture; type the local `readonly` instead. */
 export const TURN_STYLES: readonly TurnStyleRow[] = Object.freeze([
-  Object.freeze({ id: 'structured' }),
   Object.freeze({ id: 'agent' }),
 ]);
 export type TurnStyle = (typeof TURN_STYLES)[number]['id'];
@@ -180,16 +176,6 @@ export const FINALIZER_IDS: readonly FinalizerIdRow[] = Object.freeze([
 export type FinalizerId = (typeof FINALIZER_IDS)[number]['id'];
 
 
-/** bead 8vfn.6.6 item 1 — seeded with the first real schema id: the exact
- *  `INTERVIEW_SCHEMA` `kinds/instructions.ts` already relies on for a real
- *  interview turn (reused, not duplicated — see that file's export). No
- *  `turnSpec` row names it yet (instructions itself never gains one — barred
- *  permanently, SPEC §5); this proves the resolver
- *  against real content instead of an invented placeholder. Typed
- *  `readonly`, as TURN_STYLES. */
-export const SCHEMA_IDS: readonly SchemaIdRow[] = Object.freeze([Object.freeze({ id: 'interview-qa' })]);
-export type SchemaId = (typeof SCHEMA_IDS)[number]['id'];
-
 export type AwaitsKindRow = { readonly id: string };
 
 /**
@@ -224,9 +210,6 @@ export function turnStepState(id: string): string | undefined {
 }
 export function finalizerIdState(id: string): string | undefined {
   return FINALIZER_IDS.find((s) => s.id === id)?.id;
-}
-export function schemaIdState(id: string): string | undefined {
-  return SCHEMA_IDS.find((s) => s.id === id)?.id;
 }
 export function awaitsKindState(id: string): string | undefined {
   return AWAITS_KINDS.find((s) => s.id === id)?.id;
@@ -283,8 +266,7 @@ export type SessionKindArtifactRef = {
  *  semantically REQUIRED on every `step: noop` row (validateSessionKinds
  *  enforces this — a noop row omitting it is an error, not a silent gap).
  *
- *  EXPIRY CONDITION (deliberately unvalidated for R4-22 WI-1, matching the
- *  discipline SCHEMA_IDS sets above): `writes` names the staging area(s) an
+ *  EXPIRY CONDITION (deliberately unvalidated for R4-22 WI-1): `writes` names the staging area(s) an
  *  `agent`-step phase is expected to populate, but no ADR-ratified vocabulary
  *  for its values exists yet, and no consumer reads it back to enforce
  *  anything — inventing a closed set here would be speculative surface, not
@@ -332,11 +314,6 @@ export type TurnSpecPhase = {
    *  no `requires` needs nothing beyond `verdict` itself, so the write
    *  route's generic check simply has nothing to enforce. */
   readonly requires?: readonly string[];
-  /** doneField names a structured-turn output key; true (or status.round >= ceiling) advances to nextOnDone
-   *  instead of next, same-turn. Co-required + validated (validateSessionKinds), turnSpec-only. */
-  readonly doneField?: string;
-  readonly nextOnDone?: string;
-  readonly ceiling?: number;
   /** forge-7m2 — the staging dirname a `step: finalize` phase's finalizer
    *  reads FROM (the read-side twin of `writes:`, which names the dir an
    *  `agent`-step phase writes INTO): AUTHORED data, like `writes:`/
@@ -362,18 +339,15 @@ export type TurnSpecPhase = {
  *  descriptor (SPEC §5) — the "missing half" that turns a read-only
  *  session shell into one that can actually run a turn. Structural only at
  *  load time (AT-R422-6 mirrors AT-16's split for the pre-existing fields):
- *  `style`, each phase's `step`/`finalizer`/`awaits`, and `schema` are
+ *  `style` and each phase's `step`/`finalizer`/`awaits` are
  *  validated ONLY by validateSessionKinds, against TURN_STYLES/TURN_STEPS/
- *  (the DISPATCHABLE subset of) FINALIZER_IDS/SCHEMA_IDS/AWAITS_KINDS
+ *  (the DISPATCHABLE subset of) FINALIZER_IDS/AWAITS_KINDS
  *  respectively — loadSessionKinds carries the values through unmodified,
  *  however bogus. */
 export type TurnSpec = {
   /** The one containment segment (SEC-04 guard root) — e.g. `_authoring`. */
   readonly kindDir: string;
   readonly style: string;
-  /** Top-level, not per-phase (a structured-style session carries one
-   *  schema) — SCHEMA_IDS ships empty for R4-22 WI-1, see its own doc. */
-  readonly schema?: string;
   /** W7-FIX-A2 (W7A2-03) — Bash policy on a fenced `agent` step (see
    *  BASH_FENCE_MODES). Absent ⇒ `deny`. Validated ONLY by
    *  validateSessionKinds; the loader carries any value through. */
@@ -384,7 +358,7 @@ export type TurnSpec = {
 /** The read-half twin of `turnSpec` for a legacy kind (SPEC §5 2026-08-15
  *  amendment §2) — `phases` rows use the SAME `TurnSpecPhase` shape and the
  *  SAME frozen vocabulary (TURN_STEPS/FINALIZER_IDS) as `turnSpec.phases`,
- *  but carry no `kindDir`/`style`/`schema`: `panel` is consumed ONLY by
+ *  but carry no `kindDir`/`style`: `panel` is consumed ONLY by
  *  `deriveSessionAffordances` (the read half) and is INVISIBLE to dispatch —
  *  `cmdAgentRun`'s turnSpec-fork condition (apps/forge/agent-run.ts) never looks at
  *  it, so a kind carrying `panel` still dispatches through `SESSION_KIND_RUNNERS`
@@ -400,7 +374,6 @@ export type SessionKindDescriptor = {
    *  library-only Studio roster (see header). */
   readonly agent: string;
   readonly title: string;
-  readonly legacyRoutes: readonly string[];
   /** Structural only — NOT validated against SESSION_STAGES at load time
    *  (AT-16); validateSessionKinds enforces the closed vocabulary. */
   readonly stages: readonly string[];
@@ -469,9 +442,6 @@ function parseTurnSpecPhase(raw: unknown, file: string, descIndex: number, phase
   const awaits = optString(p, 'awaits');
   const verdicts = p.verdicts !== undefined ? stringArray(p, 'verdicts', file) : undefined;
   const requires = p.requires !== undefined ? stringArray(p, 'requires', file) : undefined;
-  const doneField = optString(p, 'doneField');
-  const nextOnDone = optString(p, 'nextOnDone');
-  const ceiling = optNumber(p, 'ceiling');
   // forge-7m2 — same omit-don't-default discipline as every other optional
   // field above.
   const stagingDirName = optString(p, 'stagingDirName');
@@ -484,23 +454,19 @@ function parseTurnSpecPhase(raw: unknown, file: string, descIndex: number, phase
     ...(awaits !== undefined ? { awaits } : {}),
     ...(verdicts !== undefined ? { verdicts } : {}),
     ...(requires !== undefined ? { requires } : {}),
-    ...(doneField !== undefined ? { doneField } : {}),
-    ...(nextOnDone !== undefined ? { nextOnDone } : {}),
-    ...(ceiling !== undefined ? { ceiling } : {}),
     ...(stagingDirName !== undefined ? { stagingDirName } : {}),
   };
 }
 
 /** Structural-only parse of a descriptor's `turnSpec` (AT-R422-6, mirrors
  *  the AT-16 split): throws only on missing-file-shape problems (not a
- *  mapping, `phases` not an array, missing required scalars) — `style`,
- *  each phase's `step`/`finalizer`/`awaits`, and `schema` are NOT checked
+ *  mapping, `phases` not an array, missing required scalars) — `style` and
+ *  each phase's `step`/`finalizer`/`awaits` are NOT checked
  *  against their closed vocabularies here; that is validateSessionKinds's
  *  job. */
 function parseTurnSpec(raw: Record<string, unknown>, file: string, descIndex: number): TurnSpec {
   const kindDir = reqString(raw, 'kindDir', file);
   const style = reqString(raw, 'style', file);
-  const schema = optString(raw, 'schema');
   const bashFence = optString(raw, 'bashFence');
   const phasesRaw = raw.phases;
   if (!Array.isArray(phasesRaw)) {
@@ -510,7 +476,6 @@ function parseTurnSpec(raw: Record<string, unknown>, file: string, descIndex: nu
   return {
     kindDir,
     style,
-    ...(schema !== undefined ? { schema } : {}),
     ...(bashFence !== undefined ? { bashFence } : {}),
     phases,
   };
@@ -538,7 +503,6 @@ function parseSessionKindDescriptor(raw: unknown, index: number, file: string): 
   const id = reqString(d, 'id', file);
   const agent = reqString(d, 'agent', file);
   const title = reqString(d, 'title', file);
-  const legacyRoutes = stringArray(d, 'legacyRoutes', file);
   const stages = stringArray(d, 'stages', file);
   const defaultStage = reqString(d, 'defaultStage', file);
   const artifactRaw = reqObject(d, 'artifact', file);
@@ -558,7 +522,6 @@ function parseSessionKindDescriptor(raw: unknown, index: number, file: string): 
     id,
     agent,
     title,
-    legacyRoutes,
     stages,
     defaultStage,
     artifact,

@@ -14,16 +14,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { flowPathForId, resolveNodeKind } from '@forge/flows';
-import { runFlowT, type TestDeps, type TestDepsPartial, type EnqueueFlowRun, type NodeExecutor, type FlowRunnerDeps } from '../test-fixtures/flow-runner-port.ts';
-import { stageFlowRunRequest, listFlowRunRequests, drainFlowRunRequests } from '@forge/flows';
+import { runFlowT, type TestDeps, type TestDepsPartial, type NodeExecutor, type FlowRunnerDeps } from '../test-fixtures/flow-runner-port.ts';
 import { writeWorkItem, readWorkItemsFromDir, type WorkItem } from '@forge/flows';
 import { parseManifest } from '@forge/flows';
-import { WedgeKillError, CostCeilingError } from '@forge/flows';
+import { CostCeilingError } from '@forge/flows';
 import { loadFlowDefinition } from '@forge/flows';
 import type { FlowDefinition } from '@forge/contracts';
 import type { CycleInput } from '@forge/flows';
-import { discoverProjects, type EventLogger } from '@forge/kernel';
-import type { AgentBudgets, AgentDefinition } from '@forge/contracts';
+import { type EventLogger } from '@forge/kernel';
+import type { AgentDefinition } from '@forge/contracts';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -114,7 +113,6 @@ function makeMockDeps(tracker: { calls: string[] }): TestDeps {
     assertNonEmptyDelivery: (_outcome, _id, _wt, _logger) => { /* no-op */ },
     enforceFinalCiGate: (_input, _logger) => { /* no-op */ },
     rebaseForResume: (_input, _logger) => { tracker.calls.push('rebaseForResume'); },
-    enqueueFlowRun: (_flowId, _opts) => { /* no-op */ },
   };
 }
 
@@ -457,8 +455,8 @@ describe('flow-runner with real forge-develop.yaml (R4-10-F1 successor topology)
       'forge-develop must have a dev node (developer-ralph)',
     );
     assert.ok(
-      flow.nodes.some((n) => n.agent === 'demo-agent' && n.resumable === true),
-      'forge-develop must have a resumable integrate node (the unifier successor — R4-10-F1)',
+      flow.nodes.some((n) => n.agent === 'demo-agent'),
+      'forge-develop must have an integrate node (the unifier successor — R4-10-F1)',
     );
     assert.ok(
       flow.nodes.some((n) => n.agent === 'adversarial-review'),
@@ -640,11 +638,7 @@ describe('flow-runner with real forge-develop.yaml (R4-10-F1 successor topology)
   });
 });
 
-// ---------------------------------------------------------------------------
-// Test 6: Wedge-kill race — raceWithWedge integration
-// ---------------------------------------------------------------------------
-
-/** Minimal flow with just pm node — keeps wedge-kill tests focused. */
+/** Minimal flow with just pm node. */
 function makePmOnlyFlow(): FlowDefinition {
   return {
     id: 'pm-only',
@@ -663,488 +657,6 @@ function makePmOnlyFlow(): FlowDefinition {
     path: '/fake/pm-only.yaml',
   };
 }
-
-describe('flow-runner wedge-kill race', () => {
-  it('rejects with WedgeKillError when executor hangs and wedge timer fires', async () => {
-    const flow = makePmOnlyFlow();
-    const input = makeInput();
-    const logger = makeLogger();
-
-    let capturedSignal: AbortSignal | undefined;
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async (_inp, nodeLogger, _def, sig) => {
-        capturedSignal = sig;
-        // Emit a heartbeat to seed the WedgeDetector (starts the progress clock).
-        nodeLogger.emit({
-          initiative_id: input.initiativeId,
-          phase: 'project-manager',
-          skill: 'project-manager',
-          event_type: 'agent_heartbeat',
-          input_refs: [],
-          output_refs: [],
-        });
-        // Hang until the signal fires (best-effort cancel via raceWithWedge).
-        // Using signal-aware hang so the Node.js process can exit after the race.
-        return new Promise<void>((resolve) => {
-          if (sig?.aborted) { resolve(); return; }
-          sig?.addEventListener('abort', () => resolve(), { once: true });
-        });
-      },
-      // No-ops for the close-contract helpers (pm-only flow doesn't need them)
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-    };
-
-    // wedgeKillMs: 50ms — poll fires at 100ms, by which time 100ms > 50ms → kill fires.
-    const nodeBudgets = new Map<string, AgentBudgets>([
-      ['pm', { wedgeKillMs: 50 }],
-    ]);
-
-    await assert.rejects(
-      () => runFlowT({ flow, input, logger, deps, nodeBudgets }),
-      (err: unknown) => {
-        assert.ok(err instanceof WedgeKillError, `expected WedgeKillError, got ${String(err)}`);
-        assert.strictEqual(err.nodeId, 'pm');
-        return true;
-      },
-    );
-
-    // The abort signal must have been fired (best-effort SDK cancel).
-    assert.ok(capturedSignal !== undefined, 'signal must be passed to executor');
-    assert.ok(capturedSignal!.aborted, 'signal must be aborted after wedge kill');
-
-    // phase.wedge-killed event must appear in the logger.
-    const events = (logger as ReturnType<typeof makeLogger>).events as Array<{ message?: string }>;
-    assert.ok(
-      events.some((e) => e.message === 'phase.wedge-killed'),
-      'logger must contain a phase.wedge-killed event',
-    );
-  });
-
-  it('completes normally when executor makes tool progress within the window', async () => {
-    const flow = makePmOnlyFlow();
-    const input = makeInput();
-    const logger = makeLogger();
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async (_inp, nodeLogger, _def, _sig) => {
-        // Heartbeat → tool progress → resolve after short delay.
-        nodeLogger.emit({
-          initiative_id: input.initiativeId,
-          phase: 'project-manager',
-          skill: 'project-manager',
-          event_type: 'agent_heartbeat',
-          input_refs: [],
-          output_refs: [],
-        });
-        nodeLogger.emit({
-          initiative_id: input.initiativeId,
-          phase: 'project-manager',
-          skill: 'project-manager',
-          event_type: 'tool_use',
-          input_refs: [],
-          output_refs: [],
-        });
-        // Resolve within the 50ms window — tool progress reset the clock.
-        await new Promise<void>((r) => setTimeout(r, 20));
-      },
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-    };
-
-    const nodeBudgets = new Map<string, AgentBudgets>([
-      ['pm', { wedgeKillMs: 50 }],
-    ]);
-
-    // Must NOT throw — tool progress reset the clock so wedge never fires.
-    await assert.doesNotReject(
-      () => runFlowT({ flow, input, logger, deps, nodeBudgets }),
-    );
-  });
-
-  it('passes undefined signal to executor when wedgeKillMs is not set', async () => {
-    const flow = makePmOnlyFlow();
-    const input = makeInput();
-    const logger = makeLogger();
-
-    let capturedSignal: AbortSignal | undefined | 'not-called' = 'not-called';
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async (_inp, _logger, _def, sig) => {
-        capturedSignal = sig;
-      },
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-    };
-
-    // No nodeBudgets → wedgeDetector.active === false → no race, signal is undefined.
-    await runFlowT({ flow, input, logger, deps });
-
-    assert.strictEqual(capturedSignal, undefined, 'signal must be undefined when wedgeKillMs is not set');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Test 6: Trigger firing (M3-5)
-// ---------------------------------------------------------------------------
-
-describe('flow-runner trigger firing', () => {
-  /**
-   * Build a minimal single-node flow that carries a trigger.
-   * The node is an agent-only node (no gate), so the flow must be
-   * disposable:true (zero-gate rule). The trigger fires `on: flow-complete`
-   * → enqueues the target flow.
-   */
-  function makeTriggerFlow(triggers: Array<{ on: string; target: { kind: 'flow' | 'agent'; ref: string } }>): FlowDefinition {
-    return {
-      id: 'trigger-test',
-      name: 'Trigger Test',
-      version: 1,
-      goal: 'Test trigger firing.',
-      project: null,
-      kb: null,
-      costCeilingUsd: 0,
-      origin: 'seed',
-      accepts: ['code'],
-      disposable: true,
-      nodes: [{ id: 'pm', agent: 'project-manager' }],
-      edges: [],
-      triggers,
-      path: '/fake/trigger-test.yaml',
-    };
-  }
-
-  it('forge-cycle (triggers:[]) → enqueueFlowRun NOT called on terminal success', async () => {
-    const flow = makeForgeCycleFlow(); // triggers: []
-    const tracker = makeCallTracker();
-    const deps = makeMockDeps(tracker);
-    const enqueueCalls: string[] = [];
-    deps.enqueueFlowRun = (flowId, _opts) => { enqueueCalls.push(flowId); };
-
-    const input = makeInput();
-    const logger = makeLogger();
-
-    await runFlowT({ flow, input, logger, deps });
-
-    assert.deepEqual(enqueueCalls, [], 'enqueueFlowRun must NOT be called when triggers is empty');
-  });
-
-  it('flow with trigger {on:flow-complete, target:retro-flow} → enqueueFlowRun called on terminal success', async () => {
-    const flow = makeTriggerFlow([{ on: 'flow-complete', target: { kind: 'flow', ref: 'retro-flow' } }]);
-    const enqueueCalls: Array<{ flowId: string; opts: { origin: string; triggeredBy: string } }> = [];
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async () => { /* no-op */ },
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-      enqueueFlowRun: (flowId, opts) => { enqueueCalls.push({ flowId, opts }); },
-    };
-
-    const input = makeInput();
-    const logger = makeLogger();
-
-    await runFlowT({ flow, input, logger, deps });
-
-    assert.equal(enqueueCalls.length, 1, 'enqueueFlowRun must be called exactly once');
-    assert.equal(enqueueCalls[0].flowId, 'retro-flow');
-    assert.equal(enqueueCalls[0].opts.origin, 'trigger');
-    assert.equal(enqueueCalls[0].opts.triggeredBy, 'trigger-test');
-  });
-
-  it('flow with trigger → enqueueFlowRun NOT called on executor failure (triggers fire only on terminal success)', async () => {
-    const flow = makeTriggerFlow([{ on: 'flow-complete', target: { kind: 'flow', ref: 'retro-flow' } }]);
-    const enqueueCalls: string[] = [];
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async () => { throw new Error('pm-failed'); },
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-      enqueueFlowRun: (flowId, _opts) => { enqueueCalls.push(flowId); },
-    };
-
-    const input = makeInput();
-    const logger = makeLogger();
-
-    await assert.rejects(
-      () => runFlowT({ flow, input, logger, deps }),
-      /pm-failed/,
-    );
-
-    assert.deepEqual(enqueueCalls, [], 'enqueueFlowRun must NOT be called when the run fails');
-  });
-
-  it('flow with multiple triggers → enqueueFlowRun called for each flow-complete trigger', async () => {
-    const flow = makeTriggerFlow([
-      { on: 'flow-complete', target: { kind: 'flow', ref: 'retro-flow' } },
-      { on: 'flow-complete', target: { kind: 'flow', ref: 'other-flow' } },
-    ]);
-    const enqueueCalls: string[] = [];
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async () => { /* no-op */ },
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-      enqueueFlowRun: (flowId, _opts) => { enqueueCalls.push(flowId); },
-    };
-
-    const input = makeInput();
-    const logger = makeLogger();
-
-    await runFlowT({ flow, input, logger, deps });
-
-    assert.deepEqual(enqueueCalls.sort(), ['retro-flow', 'other-flow'].sort());
-  });
-
-  // -------------------------------------------------------------------------
-  // ACCEPTANCE TESTS (T3, R2-08-F1, round-4 correction) — the REAL
-  // produce→stage→drain path for the flow-complete firing site.
-  //
-  // T1 round-4 ruled TWO fixes on the round-3 version of this test:
-  //
-  //  BUG 2 (test-authoring): the injected `deps.enqueueFlowRun` double
-  //  enumerated `{origin, triggeredBy, sourceInitiativeId}` by name — a
-  //  second call site restating the real one's field list, which silently
-  //  drops any field the double forgot (exactly the defect class this WI
-  //  exists to catch, reproduced in the test harness itself). Fixed by
-  //  spreading `opts` structurally (`{ ...rest, target }`, `targetKind`
-  //  destructured out since it isn't part of `FlowRunRequest` — it only
-  //  builds `target`) instead of naming fields. This can never silently drop
-  //  a field again, because it doesn't select fields at all. Driving the
-  //  REAL, unexported `defaultEnqueueFlowRun` directly is genuinely
-  //  infeasible: it hardcodes NO `queueRoot` (resolves relative to
-  //  `flow-run-requests.ts`'s own `import.meta.url`, with no env override
-  //  anywhere in that resolution), so invoking it for real would write into
-  //  THIS WORKTREE's actual `_queue/flow-runs/` — unlike every other test in
-  //  this 3800+-test suite, which uses a temp dir. Flagged to T1 in the
-  //  accompanying report as the fallback this ruling's escape hatch names.
-  //
-  //  BUG 3 (design correction, not a typo): the round-3 test asserted that a
-  //  `projects: []` trigger stages NOTHING at fire time — which is exactly
-  //  what the (then-current) implementation did, filtering in the dispatch
-  //  closure. T1 ruled that filtering at the fire site makes the drain's
-  //  `skipped-out-of-scope` status UNREACHABLE for this kind and turns an
-  //  out-of-scope event into a silent drop (no staged file, no notify, no
-  //  result row) — forbidden by rule 3. RULED: firing sites CARRY
-  //  `projects`/`eventProject` onto the staged request UNCONDITIONALLY; only
-  //  `drainFlowRunRequests` enforces scope. This test now asserts THAT
-  //  contract: every trigger stages (including `projects: []`), and the
-  //  drain is what returns `skipped-out-of-scope` for the out-of-scope one
-  //  while dispatching its in-scope twin — the observable outcome, not an
-  //  absence.
-  // -------------------------------------------------------------------------
-
-  /** The BUG-2 fix: forwards the WHOLE opts object structurally (minus
-   *  `targetKind`, which builds `target` rather than riding along itself) —
-   *  never enumerates field names, so it cannot silently drop a future one. */
-  function makeQueueRootEnqueueFlowRun(queueRoot: string): EnqueueFlowRun {
-    return (flowId, opts) => {
-      const { targetKind, ...rest } = opts;
-      stageFlowRunRequest(
-        { ...rest, target: { kind: targetKind ?? 'flow', ref: flowId } },
-        { queueRoot },
-      );
-    };
-  }
-
-  it('(RED) [round-4] a REAL flow-complete run stages EVERY trigger unconditionally (including projects: []) — drainFlowRunRequests is the ONLY enforcement point, returning skipped-out-of-scope for the out-of-scope one and dispatching its in-scope twin', async () => {
-    const flow: FlowDefinition = {
-      id: 'trigger-test',
-      name: 'Trigger Test',
-      version: 1,
-      goal: 'Test trigger firing.',
-      project: null,
-      kb: null,
-      costCeilingUsd: 0,
-      origin: 'seed',
-      accepts: ['code'],
-      disposable: true,
-      nodes: [{ id: 'pm', agent: 'project-manager' }],
-      edges: [],
-      triggers: [
-        // Declared "fires for nothing" (rule 1) — must STAGE carrying
-        // projects: [] and be enforced at DRAIN, never filtered at fire time.
-        { on: 'flow-complete', target: { kind: 'flow', ref: 'should-be-skipped' }, projects: [] },
-        // Genuinely unscoped control — always dispatches, unaffected.
-        { on: 'flow-complete', target: { kind: 'flow', ref: 'should-always-fire' } },
-        // Scoped to the running initiative's OWN project ("gitpulse", below)
-        // — in scope: stages AND dispatches.
-        { on: 'flow-complete', target: { kind: 'flow', ref: 'should-fire-in-scope' }, projects: ['gitpulse'] },
-      ] as unknown as FlowDefinition['triggers'],
-      path: '/fake/trigger-test.yaml',
-    };
-
-    const queueRoot = mkdtempSync(join(tmpdir(), 'flow-runner-real-path-queue-'));
-    try {
-      const deps: TestDepsPartial = {
-        runProjectManager: async () => { /* no-op */ },
-        commitDevLoopBoundary: () => { /* no-op */ },
-        enforceDevLoopCloseInvariant: () => { /* no-op */ },
-        assertNonEmptyDelivery: () => { /* no-op */ },
-        enforceFinalCiGate: () => { /* no-op */ },
-        rebaseForResume: () => { /* no-op */ },
-        enqueueFlowRun: makeQueueRootEnqueueFlowRun(queueRoot),
-      };
-
-      const input = makeInput({ projectRepoPath: '/tmp/test/gitpulse' });
-      const logger = makeLogger();
-
-      await runFlowT({ flow, input, logger, deps });
-
-      // Stage-time: ALL THREE must land in the queue — no filtering at the
-      // fire site. This is the assertion that must currently FAIL: today the
-      // dispatch closure `return`s early for the out-of-scope trigger, so
-      // "should-be-skipped" never reaches the queue at all.
-      const staged = listFlowRunRequests({ queueRoot });
-      const refs = staged.map((s) => s.req.target.ref).sort();
-      assert.deepEqual(
-        refs,
-        ['should-always-fire', 'should-be-skipped', 'should-fire-in-scope'].sort(),
-        `expected ALL THREE triggers to stage unconditionally (scoping is a DRAIN-time concern only, rule 2) — got ${JSON.stringify(refs)}. A missing "should-be-skipped" means the fire site is still filtering, turning an out-of-scope event into a silent drop (rule 3).`,
-      );
-
-      const skipped = staged.find((s) => s.req.target.ref === 'should-be-skipped')!.req as unknown as Record<string, unknown>;
-      assert.deepEqual(skipped['projects'], [], 'expected the staged request to carry the trigger\'s own projects: [] verbatim');
-      assert.equal(skipped['eventProject'], 'gitpulse', 'expected eventProject to still be resolved even though the trigger is out of scope');
-
-      const inScope = staged.find((s) => s.req.target.ref === 'should-fire-in-scope')!.req as unknown as Record<string, unknown>;
-      assert.deepEqual(inScope['projects'], ['gitpulse']);
-      assert.equal(inScope['eventProject'], 'gitpulse');
-
-      // Drain-time: the ONLY enforcement point. Mandatory pairing — in-scope
-      // dispatches AND out-of-scope does not — in the SAME test, plus the
-      // out-of-scope outcome must be the typed status, not a bare absence.
-      const dispatched: string[] = [];
-      const drainResults = drainFlowRunRequests({
-        queueRoot,
-        startFlowRun: (r) => { dispatched.push(r.target.ref); },
-      });
-      assert.ok(dispatched.includes('should-fire-in-scope'), `expected the in-scope trigger to dispatch — dispatched: ${JSON.stringify(dispatched)}`);
-      assert.ok(dispatched.includes('should-always-fire'), `expected the unscoped control to dispatch — dispatched: ${JSON.stringify(dispatched)}`);
-      assert.ok(!dispatched.includes('should-be-skipped'), `expected the out-of-scope trigger NOT to dispatch — dispatched: ${JSON.stringify(dispatched)}`);
-      const skippedResult = drainResults.find((r) => r.target?.ref === 'should-be-skipped');
-      assert.equal(
-        skippedResult?.status,
-        'skipped-out-of-scope',
-        `expected a typed skipped-out-of-scope result (never a silent drop, rule 3) — got ${JSON.stringify(skippedResult)}`,
-      );
-    } finally {
-      rmSync(queueRoot, { recursive: true, force: true });
-    }
-  });
-
-  // -------------------------------------------------------------------------
-  // ACCEPTANCE TEST (T3, R2-08-F1, round-4 N1) — lint and dispatch must read
-  // the SAME normalized project id (rule 2: "the SAME evidence"). T1's
-  // finding: `discoverProjects` (studio/registry.ts) normalizes a directory
-  // name into an id (`toLowerCase`, non-`[a-z0-9-]` → `-`) — lint validates
-  // `projects:` against THOSE normalized ids — but the flow-complete dispatch
-  // closure resolves `eventProject` as the RAW `basename(input.projectRepoPath)`,
-  // never normalized. A project directory whose name needs normalization
-  // (e.g. `My_Project` → id `my-project`) would lint-validate fine but never
-  // dispatch-match, silently and permanently out of scope.
-  //
-  // This test computes the expected id via the REAL `discoverProjects` (not
-  // a re-typed regex, which would just be a second normalizer to drift from
-  // the first) and asserts the REAL dispatch resolves eventProject to that
-  // SAME value for a directory requiring normalization.
-  // -------------------------------------------------------------------------
-
-  it('(RED) [round-4 N1] eventProject resolution normalizes a project directory name the SAME way discoverProjects does, so lint and dispatch read identical evidence', async () => {
-    const projectsRoot = mkdtempSync(join(tmpdir(), 'flow-runner-n1-projects-'));
-    const queueRoot = mkdtempSync(join(tmpdir(), 'flow-runner-n1-queue-'));
-    try {
-      const rawDirName = 'My_Project';
-      mkdirSync(join(projectsRoot, rawDirName), { recursive: true });
-
-      // The REAL normalization lint validates `projects:` against — not a
-      // hand-rolled regex in this test.
-      const [discovered] = discoverProjects(projectsRoot, projectsRoot);
-      assert.ok(discovered, 'expected discoverProjects to find the fixture directory');
-      // W7-A4: the id IS the directory name (case-preserving, exact) — the
-      // invariant under test is AGREEMENT between discovery and dispatch, which
-      // for a rule-shaped name is identity on both sides.
-      assert.equal(discovered!.id, rawDirName, 'sanity: under the W7-A4 id rule a rule-shaped dir name is its own id');
-
-      const flow: FlowDefinition = {
-        id: 'trigger-test-n1',
-        name: 'Trigger Test N1',
-        version: 1,
-        goal: 'Test eventProject normalization.',
-        project: null,
-        kb: null,
-        costCeilingUsd: 0,
-        origin: 'seed',
-        accepts: ['code'],
-        disposable: true,
-        nodes: [{ id: 'pm', agent: 'project-manager' }],
-        edges: [],
-        // Declared with the NORMALIZED id — exactly what a real operator
-        // would write, since that's the only id `forge studio lint` accepts.
-        triggers: [
-          { on: 'flow-complete', target: { kind: 'flow', ref: 'downstream' }, projects: [discovered!.id] },
-        ] as unknown as FlowDefinition['triggers'],
-        path: '/fake/trigger-test-n1.yaml',
-      };
-
-      const deps: TestDepsPartial = {
-        runProjectManager: async () => { /* no-op */ },
-        commitDevLoopBoundary: () => { /* no-op */ },
-        enforceDevLoopCloseInvariant: () => { /* no-op */ },
-        assertNonEmptyDelivery: () => { /* no-op */ },
-        enforceFinalCiGate: () => { /* no-op */ },
-        rebaseForResume: () => { /* no-op */ },
-        enqueueFlowRun: makeQueueRootEnqueueFlowRun(queueRoot),
-      };
-
-      // The running initiative's project_repo_path is the RAW (unnormalized)
-      // directory — exactly what a real manifest carries (mint/writeManifest
-      // never normalize the on-disk directory name).
-      const input = makeInput({ projectRepoPath: join(projectsRoot, rawDirName) });
-      const logger = makeLogger();
-
-      await runFlowT({ flow, input, logger, deps });
-
-      const staged = listFlowRunRequests({ queueRoot });
-      assert.equal(staged.length, 1, 'expected the single trigger to stage');
-      const raw = staged[0].req as unknown as Record<string, unknown>;
-      assert.equal(
-        raw['eventProject'],
-        discovered!.id,
-        `expected eventProject to be normalized to discoverProjects' own id ("${discovered!.id}") — got ${JSON.stringify(raw['eventProject'])}. A raw, unnormalized basename means lint (which validates against normalized ids) and dispatch read DIFFERENT evidence — the exact violation rule 2 forbids.`,
-      );
-
-      // Mandatory pairing: the declared (normalized) scope actually dispatches.
-      const dispatched: string[] = [];
-      drainFlowRunRequests({ queueRoot, startFlowRun: (r) => { dispatched.push(r.target.ref); } });
-      assert.ok(
-        dispatched.includes('downstream'),
-        `expected the normalized-id scope to dispatch once eventProject is normalized to match — dispatched: ${JSON.stringify(dispatched)}`,
-      );
-    } finally {
-      rmSync(projectsRoot, { recursive: true, force: true });
-      rmSync(queueRoot, { recursive: true, force: true });
-    }
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Test 7: a flow that names an agent the roster does not hold stops before any
@@ -1166,42 +678,38 @@ describe('a flow whose node resolves to no executor', () => {
       disposable: true,
       nodes,
       edges: nodes.slice(1).map((n, i) => ({ from: nodes[i].id, to: n.id, artifact: 'result' })),
-      triggers: [{ on: 'flow-complete', target: { kind: 'flow', ref: 'forge-develop' } }],
+      triggers: [],
       path: '/fake/unresolvable-flow.yaml',
     };
   }
 
-  async function runExpectingThrow(flow: FlowDefinition): Promise<{ message: string; ran: string[]; enqueued: string[] }> {
+  async function runExpectingThrow(flow: FlowDefinition): Promise<{ message: string; ran: string[] }> {
     const ran: string[] = [];
-    const enqueued: string[] = [];
     let message = '';
     await assert.rejects(
       () => runFlowT({
         flow,
         input: makeInput(),
         logger: makeLogger(),
-        deps: { enqueueFlowRun: (flowId) => { enqueued.push(flowId); } },
         nodeExecutors: { agent: async (ctx) => { ran.push(ctx.nodeId); } },
       }),
       (err: unknown) => { message = (err as Error).message; return err instanceof Error; },
     );
-    return { message, ran, enqueued };
+    return { message, ran };
   }
 
-  it('an agent the roster does not hold: runFlow throws, naming the node and the agent, before an earlier node runs and without firing flow-complete', async () => {
+  it('an agent the roster does not hold: runFlow throws, naming the node and the agent, before an earlier node runs', async () => {
     const got = await runExpectingThrow(flowOf([
       { id: 'first', agent: 'brain-ingest' },
       { id: 'ingest', agent: 'totally-fake-nonexistent-agent' },
     ]));
     assert.match(got.message, /"unresolvable-flow".*node "ingest".*agent "totally-fake-nonexistent-agent"/);
     assert.deepEqual(got.ran, [], 'no node may run in a flow that cannot finish');
-    assert.deepEqual(got.enqueued, [], 'a flow that did not complete fires no flow-complete trigger');
   });
 
   it('a gate with no executor and no agent: runFlow throws, naming the node and the gate', async () => {
     const got = await runExpectingThrow(flowOf([{ id: 'sign-off', gate: 'not-a-real-gate' }]));
     assert.match(got.message, /node "sign-off".*gate "not-a-real-gate"/);
-    assert.deepEqual(got.enqueued, []);
   });
 });
 
@@ -1240,7 +748,6 @@ describe('single-node flow with a generic (non-legacy, no-executor) agent — ex
     const logger = makeLogger();
 
     const deps: TestDepsPartial = {
-      enqueueFlowRun: () => { /* no-op */ },
       commitDevLoopBoundary: () => { /* no-op */ },
       enforceDevLoopCloseInvariant: () => { /* no-op */ },
       assertNonEmptyDelivery: () => { /* no-op */ },
@@ -1302,8 +809,7 @@ function makeAgentDef(overrides: Partial<AgentDefinition> = {}): AgentDefinition
     description: 'An agent.',
     purpose: 'Do things.',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -1327,7 +833,7 @@ describe('flow-runner node-executor registry seam (SPEC §2)', () => {
       })],
       ['developer-ralph', makeAgentDef({
         slug: 'developer-ralph',
-        runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
+        runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'ralph' },
       })],
     ]);
 
@@ -1407,7 +913,7 @@ describe('flow-runner fan-out enforcement (G6)', () => {
       // fanOut:'work-items' declaration can never be satisfied.
       nodes: [
         { id: 'dev', agent: 'developer-ralph', fanOut: 'work-items' },
-        { id: 'unifier', agent: 'developer-unifier', resumable: true },
+        { id: 'unifier', agent: 'developer-unifier' },
       ],
       edges: [{ from: 'dev', to: 'unifier', artifact: 'wi-branches' }],
     };

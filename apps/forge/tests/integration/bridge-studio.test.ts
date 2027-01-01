@@ -148,7 +148,6 @@ function makeSkillMd(): string {
     'description: A test agent for unit tests.',
     'phase: architect',
     'purpose: Testing purposes only.',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills: []',
@@ -156,7 +155,6 @@ function makeSkillMd(): string {
     '  mcps: []',
     '  guards: []',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools: []',
@@ -229,14 +227,9 @@ function makeGenericFlowYaml(): string {
 /** Minimal catalog.yaml */
 function makeCatalogYaml(): string {
   return [
-    'sdks:',
-    '  - id: claude-code',
-    '    name: Claude Code',
-    '    available: true',
     'models:',
     '  - id: claude-sonnet-4-5',
     '    name: Claude Sonnet 4.5',
-    '    sdk: claude-code',
     '    tier: standard',
     'tools: []',
     'mcps: []',
@@ -432,42 +425,16 @@ test('GET /api/runs/<id>/phases/architect/log returns lines array', async () => 
     `${bridgeUrl}/api/runs/${encodeURIComponent(CYCLE_ID)}/phases/architect/log`,
   );
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ at: string; kind: string; text: string }> };
+  const body = (await res.json()) as { lines: Array<{ started_at: string; event_type: string; phase: string }> };
   assert.ok(Array.isArray(body.lines), 'lines must be an array');
   // Should have at least start + tool_use + error + end events for architect
   assert.ok(body.lines.length >= 1, 'should have at least one line');
-  // Every line must have at/kind/text
+  // Every line is one of the node's own events
   for (const line of body.lines) {
-    assert.ok(typeof line.at === 'string', 'at must be string');
-    assert.ok(['info', 'tool', 'cost', 'stderr', 'retry'].includes(line.kind), `unexpected kind: ${line.kind}`);
-    assert.ok(typeof line.text === 'string', 'text must be string');
+    assert.ok(typeof line.started_at === 'string', 'started_at must be string');
+    assert.ok(typeof line.event_type === 'string', 'event_type must be string');
+    assert.equal(line.phase, 'architect');
   }
-});
-
-test('GET /api/runs/<id>/phases/architect/log classifies tool_use as "tool" kind', async () => {
-  const res = await fetch(
-    `${bridgeUrl}/api/runs/${encodeURIComponent(CYCLE_ID)}/phases/architect/log`,
-  );
-  assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string; text: string }> };
-  const toolLine = body.lines.find((l) => l.kind === 'tool');
-  assert.ok(toolLine, 'should have at least one tool line');
-  assert.match(toolLine!.text, /Read/, 'tool text should include tool name');
-});
-
-test('GET /api/runs/<id>/phases/architect/log?stderr=1 filters to stderr lines only', async () => {
-  const res = await fetch(
-    `${bridgeUrl}/api/runs/${encodeURIComponent(CYCLE_ID)}/phases/architect/log?stderr=1`,
-  );
-  assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string }> };
-  assert.ok(Array.isArray(body.lines));
-  // After filtering, every remaining line must be stderr
-  for (const line of body.lines) {
-    assert.equal(line.kind, 'stderr', `expected stderr, got ${line.kind}`);
-  }
-  // Fixture has 1 error event for architect — should have exactly 1 stderr line
-  assert.equal(body.lines.length, 1, 'should have exactly 1 stderr line from the error event');
 });
 
 test('GET /api/runs/<bad-id>/phases/architect/log returns 404', async () => {
@@ -485,7 +452,7 @@ test('GET /api/studio/agents returns agents array', async () => {
   const res = await fetch(`${bridgeUrl}/api/studio/agents`);
   assert.equal(res.status, 200);
   const body = (await res.json()) as {
-    agents: Array<{ slug: string; name: string; capability?: { interactive: boolean; runtimeSdks: string[] } }>;
+    agents: Array<{ slug: string; name: string; capability?: { interactive: boolean; fanoutCapable: boolean } }>;
   };
   assert.ok(Array.isArray(body.agents), 'agents must be array');
   assert.ok(body.agents.length >= 1, 'at least 1 agent from fixture');
@@ -496,7 +463,7 @@ test('GET /api/studio/agents returns agents array', async () => {
   // no capability fact may exist only in UI code.
   assert.ok(agent!.capability, 'capability descriptor must be present');
   assert.equal(agent!.capability!.interactive, false, 'fixture has no surface field → unattended → interactive:false');
-  assert.deepEqual(agent!.capability!.runtimeSdks, ['claude-code'], 'runtimeSdks mirrors fixture runtime.sdk');
+  assert.equal(agent!.capability!.fanoutCapable, false, 'fixture declares no fanout block');
 });
 
 // ---------------------------------------------------------------------------
@@ -600,69 +567,16 @@ test('GET /api/studio/kbs returns kbs array with counts', async () => {
 // /api/studio/catalog
 // ---------------------------------------------------------------------------
 
-test('GET /api/studio/catalog returns catalog object with sdks + models', async () => {
+test('GET /api/studio/catalog returns catalog object with models', async () => {
   const res = await fetch(`${bridgeUrl}/api/studio/catalog`);
   assert.equal(res.status, 200);
   const body = (await res.json()) as {
-    catalog: { sdks: Array<{ id: string }>; models: Array<{ id: string }> };
+    catalog: { models: Array<{ id: string }> };
   };
   assert.ok(body.catalog, 'catalog key must be present');
-  assert.ok(Array.isArray(body.catalog.sdks), 'sdks must be array');
   assert.ok(Array.isArray(body.catalog.models), 'models must be array');
-  const sdk = body.catalog.sdks.find((s) => s.id === 'claude-code');
-  assert.ok(sdk, 'claude-code sdk must appear');
-});
-
-// ---------------------------------------------------------------------------
-// /api/studio/catalog — registry-driven availability (M6-4)
-// ---------------------------------------------------------------------------
-
-test('GET /api/studio/catalog reconciles sdk availability with the adapter registry', async () => {
-  // Spin up a second bridge against a fresh tmp root whose catalog lists
-  // the registered SDK (claude) and two ids nothing is registered under (codex, gemini).
-  const registryRoot = mkdtempSync(join(tmpdir(), 'bridge-catalog-registry-'));
-  try {
-    mkdirSync(join(registryRoot, 'studio'), { recursive: true });
-    writeFileSync(join(registryRoot, 'studio', 'catalog.yaml'), [
-      'sdks:',
-      // claude: yaml says available:true — registry should keep it true (registered + available)
-      '  - { id: claude, name: Claude Agent SDK, available: true }',
-      // codex: yaml says available:false — registry must keep it false (not registered)
-      '  - { id: codex, name: OpenAI Codex, available: false }',
-      // gemini: yaml says available:false — registry must keep it false (not registered)
-      '  - { id: gemini, name: Gemini, available: false }',
-      'models: []',
-      'tools: []',
-      'mcps: []',
-      'guards: []',
-    ].join('\n'));
-
-    const bridgeResult = await startBridge({ forgeRoot: registryRoot, port: 0 });
-    try {
-      const res = await fetch(`${bridgeResult.url}/api/studio/catalog`);
-      assert.equal(res.status, 200);
-      const body = (await res.json()) as {
-        catalog: { sdks: Array<{ id: string; available: boolean }> };
-      };
-      const sdks = body.catalog.sdks;
-
-      const claudeSdk = sdks.find((s) => s.id === 'claude');
-      assert.ok(claudeSdk, 'claude sdk must appear');
-      assert.equal(claudeSdk!.available, true, 'claude must be available (registered + available in registry)');
-
-      const codexSdk = sdks.find((s) => s.id === 'codex');
-      assert.ok(codexSdk, 'codex sdk must appear');
-      assert.equal(codexSdk!.available, false, 'codex must be unavailable (not registered)');
-
-      const geminiSdk = sdks.find((s) => s.id === 'gemini');
-      assert.ok(geminiSdk, 'gemini sdk must appear');
-      assert.equal(geminiSdk!.available, false, 'gemini must be unavailable (not registered)');
-    } finally {
-      await bridgeResult.close();
-    }
-  } finally {
-    rmSync(registryRoot, { recursive: true, force: true });
-  }
+  assert.ok(body.catalog.models.find((m) => m.id === 'claude-sonnet-4-5'), 'the fixture model must appear');
+  assert.equal('sdks' in body.catalog, false, 'the catalog lists no runtimes: there is one');
 });
 
 // ---------------------------------------------------------------------------
@@ -674,7 +588,6 @@ test('GET /api/studio/catalog unions a filesystem plain skill (no runtime block)
   try {
     mkdirSync(join(skillsRoot, 'studio'), { recursive: true });
     writeFileSync(join(skillsRoot, 'studio', 'catalog.yaml'), [
-      'sdks: []',
       'models: []',
       'tools: []',
       'mcps: []',
@@ -783,69 +696,6 @@ test('path traversal in run id returns 400 and does not read outside logsRoot', 
 });
 
 // ---------------------------------------------------------------------------
-// Fix 2: classifyEvent ordering — failure_classification with recoverable=true
-// ---------------------------------------------------------------------------
-
-test('classifyEvent: failure_classification + recoverable=true → retry (not stderr)', async () => {
-  // Seed an events.jsonl that has a failure_classification event with event_type=error + recoverable=true
-  const retryInitId = 'INIT-RETRY-001';
-  const retryCycleId = `2026-05-30T22-45-07_${retryInitId}`;
-
-  mkdirSync(join(forgeRoot, '_queue', 'done'), { recursive: true });
-  writeFileSync(
-    join(forgeRoot, '_queue', 'done', `${retryInitId}.md`),
-    makeManifest({ initId: retryInitId }),
-  );
-  mkdirSync(join(forgeRoot, '_logs', retryCycleId), { recursive: true });
-  const retryEvent = JSON.stringify({
-    cycle_id: retryCycleId,
-    initiative_id: retryInitId,
-    event_id: 'EV_RET_001',
-    phase: 'architect',
-    skill: 'architect',
-    event_type: 'error',
-    started_at: '2026-05-30T22:45:20.000Z',
-    message: 'failure_classification',
-    metadata: { recoverable: true, reason: 'transient' },
-    input_refs: [],
-    output_refs: [],
-  });
-  const nonRecoverableEvent = JSON.stringify({
-    cycle_id: retryCycleId,
-    initiative_id: retryInitId,
-    event_id: 'EV_RET_002',
-    phase: 'architect',
-    skill: 'architect',
-    event_type: 'error',
-    started_at: '2026-05-30T22:45:21.000Z',
-    message: 'failure_classification',
-    metadata: { recoverable: false },
-    input_refs: [],
-    output_refs: [],
-  });
-  writeFileSync(
-    join(forgeRoot, '_logs', retryCycleId, 'events.jsonl'),
-    retryEvent + '\n' + nonRecoverableEvent + '\n',
-  );
-
-  const res = await fetch(
-    `${bridgeUrl}/api/runs/${encodeURIComponent(retryCycleId)}/phases/architect/log`,
-  );
-  assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string; text: string }> };
-  assert.ok(Array.isArray(body.lines));
-  assert.equal(body.lines.length, 2, 'should have 2 lines (one for each event)');
-
-  const retryLine = body.lines.find((l) => l.text.includes('failure_classification') && l.text.includes('transient'));
-  assert.ok(retryLine, 'recoverable failure_classification must produce a line');
-  assert.equal(retryLine!.kind, 'retry', 'recoverable=true must classify as "retry", not "stderr"');
-
-  const stderrLine = body.lines.find((l) => !l.text.includes('transient'));
-  assert.ok(stderrLine, 'non-recoverable failure_classification must produce a line');
-  assert.equal(stderrLine!.kind, 'stderr', 'recoverable=false must classify as "stderr"');
-});
-
-// ---------------------------------------------------------------------------
 // R2-01 final-review fix (c): generic-agent node log-tail resolution
 //
 // A generic-agent node (run via packages/agents/run-agent.ts's execAgent) always
@@ -903,11 +753,11 @@ test('GET /api/runs/<id>/phases/<node>/log resolves a generic-agent node\'s phas
     `${bridgeUrl}/api/runs/${encodeURIComponent(genericCycleId)}/phases/generic/log`,
   );
   assert.equal(res.status, 200);
-  const body = (await res.json()) as { lines: Array<{ kind: string; text: string }> };
+  const body = (await res.json()) as { lines: Array<{ message: string }> };
   assert.ok(Array.isArray(body.lines));
   assert.equal(body.lines.length, 1, 'only the agent_slug-carrying event resolves to the generic node');
   assert.ok(
-    body.lines[0].text.includes('generic agent turn'),
+    body.lines[0].message.includes('generic agent turn'),
     'the generic-agent node tail must include its own event',
   );
 });

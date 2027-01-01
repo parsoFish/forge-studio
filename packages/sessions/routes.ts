@@ -77,10 +77,10 @@ export type SessionsRouteDeps = {
 const pathOf = pathOnly;
 
 /**
- * Route literals live here (ruling 59 §6) so `dry-bridge-coverage`'s pairing
- * keeps working, and the matchers are the regexes of the arms they replace —
- * copied, not re-derived, because re-specifying a hand-written matcher during a
- * move is how a carve changes behaviour while every test stays green.
+ * Route literals live here (ruling 59 §6), and the matchers are the regexes of
+ * the arms they replace — copied, not re-derived, because re-specifying a
+ * hand-written matcher during a move is how a carve changes behaviour while
+ * every test stays green.
  */
 const SESSION_READ_RE = /^\/api\/studio\/sessions\/([^/]+)\/([^/]+)$/;
 const SESSION_CANCEL_RE = /^\/api\/studio\/sessions\/([^/]+)\/([^/]+)\/cancel$/;
@@ -137,9 +137,8 @@ function familyContext(ctx: RouteContext, deps: SessionsRouteDeps) {
   };
 }
 
-/** `/api/architect/*` — five routes, one entry each so `dry-bridge-coverage`
- *  keeps a classification per URL; all five delegate into the carved family
- *  module, which holds the arms verbatim. */
+/** `/api/architect/*` — five routes, one entry each; all five delegate into the
+ *  carved family module, which holds the arms verbatim. */
 const ARCHITECT_FILE_RE = /^\/api\/architect\/file\//;
 const PB_THEMES_RE = /^\/api\/project-brain\/themes\/([^/]+)\/([^/]+)$/;
 const ONBOARDING_ACTIVE_RE = /^\/api\/studio\/projects\/([^/]+)\/onboarding\/active$/;
@@ -162,49 +161,42 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'GET',
       path: '/api/architect/sessions',
       matches: (url) => pathOf(url) === '/api/architect/sessions',
-      dryClassification: 'exempt-local',
       handler: arch,
     },
     {
       method: 'GET',
       path: '/api/architect/file/:project/:sessionId/*name',
       matches: (url) => ARCHITECT_FILE_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
       handler: arch,
     },
     {
       method: 'POST',
       path: '/api/architect/start',
       matches: (url) => pathOf(url) === '/api/architect/start',
-      dryClassification: 'stub-actions',
       handler: arch,
     },
     {
       method: 'POST',
       path: '/api/architect/answer',
       matches: (url) => pathOf(url) === '/api/architect/answer',
-      dryClassification: 'stub-actions',
       handler: arch,
     },
     {
       method: 'POST',
       path: '/api/architect/rerun',
       matches: (url) => pathOf(url) === '/api/architect/rerun',
-      dryClassification: 'stub-actions',
       handler: arch,
     },
     {
       method: 'GET',
       path: '/api/instructions/sessions',
       matches: (url) => pathOf(url) === '/api/instructions/sessions',
-      dryClassification: 'exempt-local',
       handler: instr,
     },
     {
       method: 'POST',
       path: '/api/instructions/start',
       matches: (url) => pathOf(url) === '/api/instructions/start',
-      dryClassification: 'exempt-local',
       handler: instr,
     },
     // Row 206 (forge-8vfn.8.5.56) — the generic question-form/verdict
@@ -215,39 +207,31 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'GET',
       path: '/api/project-brain/sessions',
       matches: (url) => pathOf(url) === '/api/project-brain/sessions',
-      dryClassification: 'exempt-local',
       handler: pbrain,
     },
     {
       method: 'GET',
       path: '/api/project-brain/themes/:project/:sessionId',
       matches: (url) => PB_THEMES_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
       handler: pbrain,
     },
     {
       method: 'POST',
       path: '/api/project-brain/start',
       matches: (url) => pathOf(url) === '/api/project-brain/start',
-      dryClassification: 'exempt-local',
       handler: pbrain,
     },
     {
       method: 'POST',
       path: '/api/project-brain/brief',
       matches: (url) => pathOf(url) === '/api/project-brain/brief',
-      dryClassification: 'stub-actions',
       handler: pbrain,
     },
     {
-      // approve and abandon SHARE one host arm and therefore one handler, but
-      // they get their own entries: approve spawns (stub-actions), abandon does
-      // not (exempt-local). One entry would have to claim a single
-      // classification and lie about the other.
+      // approve and abandon SHARE one handler: approve spawns, abandon does not.
       method: 'POST',
       path: '/api/project-brain/approve',
       matches: (url) => pathOf(url) === '/api/project-brain/approve',
-      dryClassification: 'stub-actions',
       handler: pbrain,
     },
     {
@@ -255,14 +239,12 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'POST',
       path: '/api/project-brain/revise',
       matches: (url) => pathOf(url) === '/api/project-brain/revise',
-      dryClassification: 'stub-actions',
       handler: pbrain,
     },
     {
       method: 'POST',
       path: '/api/project-brain/abandon',
       matches: (url) => pathOf(url) === '/api/project-brain/abandon',
-      dryClassification: 'exempt-local',
       handler: pbrain,
     },
     {
@@ -271,14 +253,12 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       matches: (url) => pathOf(url) === '/api/studio/onboarding/start',
       // Row 202: mints a `briefing` session and spawns nothing — the dispatch
       // (and its dry-bridge marker) is the brief's question-form write.
-      dryClassification: 'exempt-local',
       handler: kick,
     },
     {
       method: 'GET',
       path: '/api/studio/projects/:project/onboarding/active',
       matches: (url) => ONBOARDING_ACTIVE_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
       handler: kick,
     },
     {
@@ -287,28 +267,24 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'POST',
       path: '/api/studio/authoring/start',
       matches: (url) => pathOf(url) === '/api/studio/authoring/start',
-      dryClassification: 'stub-actions',
       handler: kick,
     },
     {
       method: 'GET',
       path: '/api/demo-builder/sessions',
       matches: (url) => pathOf(url) === '/api/demo-builder/sessions',
-      dryClassification: 'exempt-local',
       handler: demo,
     },
     {
       method: 'GET',
       path: '/api/demo-builder/generation/:project/:sessionId/:n/:file',
       matches: (url) => DEMO_GENERATION_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
       handler: demo,
     },
     {
       method: 'POST',
       path: '/api/demo-builder/start',
       matches: (url) => pathOf(url) === '/api/demo-builder/start',
-      dryClassification: 'exempt-local',
       handler: demo,
     },
     // Row 206 (forge-8vfn.8.5.56) — the generic question-form/verdict
@@ -321,7 +297,6 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'GET',
       path: '/api/studio/sessions',
       matches: (url) => pathOf(url) === '/api/studio/sessions',
-      dryClassification: 'exempt-local',
       handler: (req, res, ctx, url, method) =>
         handleStudioSessionsIndex(req, res, { forgeRoot: ctx.forgeRoot, logsRoot: ctx.logsRoot, projectsRoot: deps.projectsRoot }, url, method),
     },
@@ -329,7 +304,6 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'GET',
       path: '/api/studio/sessions/:kind/:sessionId',
       matches: (url) => SESSION_READ_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
       handler: (req, res, ctx, url, method) =>
         handleStudioSessionsRoutes(
           req,
@@ -351,7 +325,6 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'POST',
       path: '/api/studio/sessions/:kind/:sessionId/cancel',
       matches: (url) => SESSION_CANCEL_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
       handler: (req, res, ctx, url, method) =>
         handleSessionCancelRoute(
           req,
@@ -373,11 +346,7 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       matches: (url) => SESSION_AFFORDANCE_RE.test(pathOf(url)),
       // The arms spawn the next agent turn; under the dry bridge the spawn is
       // skipped and the 200 carries the `dryBridge:{skipped:['agent-turn']}`
-      // disclosure, which is `stub-actions`, not `exempt-local`. This is the
-      // route's FIRST classification anywhere: it was invisible to
-      // `dry-bridge-coverage`'s cli scan (its matcher is a named const, not an
-      // inline literal), which is exactly what exit duty #12 is about.
-      dryClassification: 'stub-actions',
+      // disclosure.
       handler: (req, res, ctx, url, method) =>
         handleStudioAffordanceRoutes(req, res, { ...familyContext(ctx, deps) }, url, method),
     },
@@ -385,7 +354,6 @@ export function sessionsRoutes(deps: SessionsRouteDeps): RouteTable<RouteContext
       method: 'GET',
       path: '/api/studio/agents/:slug/capability',
       matches: (url) => AGENT_CAPABILITY_RE.test(pathOf(url)),
-      dryClassification: 'exempt-local',
       handler: (req, res, ctx, url, method) =>
         handleStudioAgentCapabilityRoute(req, res, { forgeRoot: ctx.forgeRoot, logsRoot: ctx.logsRoot }, url, method),
     },

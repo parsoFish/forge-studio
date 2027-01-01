@@ -1,6 +1,5 @@
 'use client';
 
-import { DRAWER_HEIGHT_VAR } from '../../../lib/drawer-reservation';
 import { postSessionAffordance, type SessionAffordance } from '@/lib/session-client';
 import { ArchitectQuestionForm } from '@/components/ArchitectQuestionForm';
 import { disabledAttrs } from '@/lib/disabled-reason';
@@ -99,8 +98,7 @@ export function SessionQuestionFormAffordance({
         data-action="submit-answers"
         {...disabledAttrs(busy ? 'Submitting…' : null)}
         onClick={() => void submit(affordance, { answers: [{ question: isBriefing ? 'Briefing note' : 'Operator response', answer: answerText.trim() }] })}
-        // `forge-8vfn.7.6.6` — clear the fixed activity drawer's band.
-        style={{ opacity: busy ? 0.5 : 1, scrollMarginBottom: `var(${DRAWER_HEIGHT_VAR}, 0px)` }}
+        style={{ opacity: busy ? 0.5 : 1 }}
       >
         {busy ? 'Sending…' : isBriefing ? 'Start →' : 'Send answer'}
       </button>

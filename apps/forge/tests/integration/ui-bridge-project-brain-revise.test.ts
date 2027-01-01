@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { startBridge } from '../../ui-bridge.ts';
-import { DRY_BRIDGE_LOG_BUCKET } from '../../dry-bridge.ts';
+import { DRY_BRIDGE_LOG_BUCKET } from '@forge/kernel';
 
 const PROJECT = 'demoproj';
 let forgeRoot: string;

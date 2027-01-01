@@ -9,28 +9,6 @@
  * this initiative.
  */
 
-import { MATERIAL_KINDS } from './studio-client';
-
-// ---------------------------------------------------------------------------
-// Materials — MATERIAL_KINDS-ordered toggle (C4)
-// ---------------------------------------------------------------------------
-
-/**
- * Toggle `kind` in `list`, returning a NEW array ordered by MATERIAL_KINDS'
- * canonical order — never click order — so the YAML preview and the saved
- * file are stable regardless of which toggle the operator clicked first.
- *
- * Fail-closed (mirrors packages/agents/studio/materials.ts's gate): a `kind`
- * outside the closed vocabulary is a no-op, never an append — there is no
- * "unknown kind ⇒ append anyway" arm.
- */
-export function toggleMaterial(list: readonly string[], kind: string): string[] {
-  const vocabulary: readonly string[] = MATERIAL_KINDS;
-  if (!vocabulary.includes(kind)) return [...list];
-  const next = list.includes(kind) ? list.filter((k) => k !== kind) : [...list, kind];
-  return vocabulary.filter((k) => next.includes(k));
-}
-
 // ---------------------------------------------------------------------------
 // Instructions draft lifecycle (C3, D9: never auto-saved)
 // ---------------------------------------------------------------------------

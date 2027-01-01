@@ -28,7 +28,7 @@
  *   - `terminal` (W6-B8) — `isTerminalPhase(descriptor, phase)`, the SAME
  *     derivation this route already used internally to gate `ensureSessionTail`,
  *     now also threaded onto the wire so the generic `SessionInteractivePanel`
- *     can gate its ActivityLog drawer without a second, hand-kept
+ *     can gate its live log without a second, hand-kept
  *     terminal-phase table client-side. ALWAYS present (never omitted).
  *
  * Mirrors bridge-studio-templates.ts's contract exactly: a single
@@ -123,10 +123,6 @@ import { defaultConfigPath, loadConfig, resolveProjectsDir } from '@forge/kernel
 import { loadSessionKinds, type SessionKindDescriptor } from './studio/session-kinds.ts';
 import { deriveSessionAffordances } from './studio/session-kinds-affordances.ts';
 import { readSessionCostUsd } from './session-readability.ts';
-// Deep path, not the door (bead forge-8vfn.5.31, same cycle as
-// packages/sessions/kinds/architect-session.ts's own module doc).
-import { deriveAgentSpec } from '@forge/agents/studio/derive.ts';
-import { skillPathRelative } from '@forge/library';
 import { deriveSessionTranscript, deriveSessionArtifact, safeReadFileInSession, type ParseManifestPort } from './studio/session-transcript.ts';
 import { tryGetKbBackend } from '@forge/knowledge';
 import { deriveContractStages } from '@forge/projects';
@@ -620,13 +616,11 @@ export async function handleStudioSessionsRoutes(
         // forge-nk1y.5 — off `statusParsed`; ALWAYS present like `costUsd`
         // (`null` = none recorded, rendered "not recorded", never "uncapped").
         ceiling: deriveCeiling(statusParsed),
-        // Stated, not chosen (418): read live off the agent's SKILL.md, never stored.
-        sdk: deriveAgentSpec(skillPathRelative(descriptor.agent)).sdk,
         // W6-B8 — the SAME `isTerminalPhase` derivation this route already
         // used internally to gate `ensureSessionTail` (this file's header),
         // now also threaded onto the wire (ALWAYS present, never omitted —
         // mirrors `affordances`' own unconditional presence) so the generic
-        // `SessionInteractivePanel` can gate its ActivityLog drawer without a
+        // `SessionInteractivePanel` can gate its live log without a
         // second, hand-kept terminal-phase table client-side.
         terminal,
         // W8-F6 (bead forge-6gv.27) — ALWAYS present, mirroring `terminal`:

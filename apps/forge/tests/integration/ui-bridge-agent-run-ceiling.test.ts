@@ -53,13 +53,10 @@
  * immutable-gates forbids ("assert the suppression/no-spawn record rather
  * than trusting absence"). This suite runs under `FORGE_DRY_BRIDGE=1` (not
  * `FORGE_ARCHITECT_NO_SPAWN`), because NO_SPAWN-only suppression is silent
- * (`dryBridgeAgentTurnMarker` returns `{}` and emits nothing —
- * cli/dry-bridge.ts), whereas under DRY_BRIDGE a genuine dispatch attempt is
- * a REAL, checkable artifact: the response carries
+ * (`dryBridgeAgentTurnMarker` returns `{}` and emits nothing), whereas under
+ * DRY_BRIDGE a genuine dispatch attempt is a REAL, checkable artifact: the response carries
  * `dryBridge:{skipped:['agent-turn']}` and a `dry-bridge.skip` event lands in
- * `_logs/_dry-bridge/events.jsonl` (mirrors the sibling
- * apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts's identical technique — reused
- * here, not imported, since the two files are independently owned). Every
+ * `_logs/_dry-bridge/events.jsonl`. Every
  * refusal test below snapshots the skip-count BEFORE and asserts it did NOT
  * grow; the first (accepted) test establishes the POSITIVE control the
  * negatives stand on.
@@ -185,7 +182,7 @@ import { tmpdir } from 'node:os';
 import { startBridge } from '../../ui-bridge.ts';
 import { buildAgentDispatchArgs } from '../../bridge-agent-dispatch.ts';
 import { cmdAgentDispatch, parseAgentDispatchArgs } from '../../agent-dispatch-cmd.ts';
-import { DRY_BRIDGE_LOG_BUCKET } from '../../dry-bridge.ts';
+import { DRY_BRIDGE_LOG_BUCKET } from '@forge/kernel';
 import { runAgent } from '@forge/agents';
 import { MAX_KICKOFF_COST_CEILING_USD, DEFAULT_KICKOFF_COST_CEILING_USD } from '@forge/kernel';
 import { listAgentDefinitions } from '@forge/agents';
@@ -200,7 +197,6 @@ function studioAgent(slug: string, surface: string, loopStrategy?: string): stri
 name: ${slug}
 description: fixture agent for the kickoff cost-ceiling test
 purpose: exercise the /run route's ceiling validation
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: ${surface}
 composition:
@@ -209,7 +205,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 ${loopStrategy !== undefined ? `  loopStrategy: ${loopStrategy}\n` : ''}allowed-tools: [Read]
@@ -281,9 +276,7 @@ function readDryBridgeSkipEvents(): Array<Record<string, unknown>> {
 
 /** Count of `dry-bridge.skip`/`agent-turn` events logged for THIS route — the
  *  mechanism-grounded proxy for "a dispatch attempt reached the spawn point"
- *  (see the file header; mirrors ui-bridge-agent-run-materials.test.ts's
- *  identical technique, reimplemented locally since the two files are
- *  independently owned). */
+ *  (see the file header). */
 function runRouteSkipCount(): number {
   return readDryBridgeSkipEvents().filter((e) => {
     const meta = e['metadata'] as Record<string, unknown> | undefined;

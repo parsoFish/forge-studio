@@ -5,7 +5,7 @@
  *
  * Features:
  *   - Custom `flowNode` node type: hex clip-path shape, agent-ref label,
- *     in-handle (left) + out-handle (right), read-only badge for gate/fanOut/resumable
+ *     in-handle (left) + out-handle (right), read-only badge for gate/fanOut
  *   - Palette drag → onDrop creates a node at cursor (screenToFlowPosition)
  *   - Port→port (onConnect) creates an edge → opens ArtifactPicker → sets artifact label
  *   - Node click → NodeMiniPanel (agent name/purpose/open/remove)
@@ -159,7 +159,6 @@ function flowNodesToRF(
         agentName: agent?.name ?? fn.agent ?? fn.id,
         gate: fn.gate,
         fanOut: fn.fanOut,
-        resumable: fn.resumable,
         selected: false,
       },
       width: 96,
@@ -208,7 +207,6 @@ export function rfNodesToFlow(rfNodes: Node<FlowNodeData>[]): FlowNode[] {
     agent: n.data.agentRef,
     ...(n.data.gate      ? { gate: n.data.gate }           : {}),
     ...(n.data.fanOut    ? { fanOut: n.data.fanOut }       : {}),
-    ...(n.data.resumable ? { resumable: n.data.resumable } : {}),
     // Persist the canvas position so a hand-arranged layout survives reload (J3).
     x: Math.round(n.position.x),
     y: Math.round(n.position.y),

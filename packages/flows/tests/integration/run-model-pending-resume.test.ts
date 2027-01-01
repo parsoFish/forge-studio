@@ -117,12 +117,11 @@ test('aggregateRun: triggered pending manifest (mint-time cycle_id, no log) is s
   try {
     const initId = 'INIT-2026-01-01-triggered-not-yet-claimed';
     const cycleId = '2026-01-01T00-00-00_INIT-2026-01-01-triggered-not-yet-claimed';
-    // D-20 (`mint-triggered-initiative.ts`'s `mintAndPersistManifestCycleId`)
-    // anchors a triggered initiative's cycle_id at MINT time, before the
-    // scheduler ever claims it — no `_logs/<cycleId>/` exists yet. This must
-    // stay indistinguishable, at the wire, from any other never-run planned
-    // initiative: `cycle_id` presence alone is NOT the signal for "has this
-    // actually run" (bridge-studio-triggers.test.ts pins the real HTTP shape).
+    // `mintAndPersistManifestCycleId` can anchor an initiative's cycle_id
+    // before the scheduler ever claims it — no `_logs/<cycleId>/` exists yet.
+    // This must stay indistinguishable, at the wire, from any other never-run
+    // planned initiative: `cycle_id` presence alone is NOT the signal for
+    // "has this actually run".
     const manifestPath = writeManifest(root, 'pending', initId, { cycle_id: cycleId, origin: 'triggered' });
 
     const run = aggregateRun({ root, queueState: 'pending', manifestPath, nowMs: Date.now() });

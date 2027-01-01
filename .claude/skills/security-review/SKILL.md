@@ -70,7 +70,7 @@ that is validated and then dropped is worse than one never validated: the author
 believes it is working (`7.6.82`).
 
 **Path segments.** Any value that becomes part of a filesystem path needs the
-session-id guard shape from `scripts/lib/journey-assertions.mjs`: a charset
+guard shape `packages/factory/demo-capture.ts` uses for its segments: a charset
 allowlist, a length cap, and an explicit refusal of stringified nullish
 (`'null'`, `'undefined'`, `'NaN'`). Check traversal (`..`), absolute paths, and
 URL-encoded forms of both.

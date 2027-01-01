@@ -376,7 +376,7 @@ function SessionKickoffPageInner({ params }: { params: { kind: string } }): JSX.
       dataPage="session-kickoff"
       ready={ready}
       title={sessionKindTitle(kind)}
-      mainData={kickoffMainData(kind, mintedSessionId, capability?.runtimeSdks?.[0] ?? '')}
+      mainData={kickoffMainData(kind, mintedSessionId)}
     >
       {/* W7-B1 (sessions-kinds-05): plain-English orientation first, the
           on-disk provenance demoted to one line, and a way back out —

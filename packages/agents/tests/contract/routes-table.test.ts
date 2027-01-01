@@ -108,12 +108,6 @@ test('contract: the roster list and the per-slug writes do not collide', () => {
     'there is no GET on a single agent — the roster serves the list and nothing claims the per-slug GET');
 });
 
-test('contract: every entry carries a dry classification — a carved route that lost one would SPAWN under FORGE_DRY_BRIDGE=1', () => {
-  for (const e of table) {
-    assert.ok(e.dryClassification, `${e.method} ${e.path} carries no dryClassification`);
-  }
-});
-
 /**
  * T1's condition on this carve, and the reason it is a test rather than a
  * comment: the `x-forge-csrf` gate lives ONCE in `handleHttp`, and the carved

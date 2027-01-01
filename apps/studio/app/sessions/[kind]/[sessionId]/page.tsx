@@ -305,10 +305,10 @@ export default function SessionShellPage({
     // endpoints, which read the very `status.json` a legacy session no longer
     // has — `summary` is null here by construction, so without this arm
     // `kindPanel` fell through to `null` and the operator got a blank left
-    // column and no activity drawer at all: the page loaded, and showed
+    // column and no activity log at all: the page loaded, and showed
     // nothing. The generic panel is exactly right for this shape — a legacy
     // session has zero live affordances by definition, and the panel's
-    // zero-affordance branch is what carries the honest copy + the drawer.
+    // zero-affordance branch is what carries the honest copy + the log.
     : viewState.legacy ? (
         <SessionInteractivePanel
           kind={kind}
@@ -331,7 +331,7 @@ export default function SessionShellPage({
       )
     : summary && summary.kind === 'project-brain' ? (
         // W8-B3 (sessions-kinds-R02) — project-brain was the ONLY kind with no
-        // activity drawer and no provenance strip, while `GET /api/events/
+        // activity log and no provenance strip, while `GET /api/events/
         // _project-brain-<sid>` served its events all along. It now gets the
         // same two the other seven kinds have, from the events/tier the shell
         // already has in hand.
@@ -442,7 +442,7 @@ export default function SessionShellPage({
           {/* W6-B9 — a GENERIC "back to project" link for every kind, rendered
               from the shell itself (never a per-panel one-off): whenever a
               session has settled (`viewState.terminal`, the SAME server-derived
-              fact SessionInteractivePanel already gates its ActivityLog drawer
+              fact SessionInteractivePanel already gates its live log
               on) AND `project` resolves to a REAL destination (`backTo`,
               above — never rendered for a pseudo-project anchor with no
               recognised kind, W6-B9 reviewer fix), there is nothing left for

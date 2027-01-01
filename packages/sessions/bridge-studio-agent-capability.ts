@@ -36,9 +36,6 @@
  * POST .../instructions-draft routes: `slug` is SLUG_RE-gated before any fs
  * call, and the SKILL.md path is resolved via `realpathSync` at the shared
  * guard rather than a lexical prefix check.
- *
- * Read-only GET route: covered by `dry-bridge.ts`'s blanket
- * `{ method: 'GET', route: '*' }` classification — no new table row needed.
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';

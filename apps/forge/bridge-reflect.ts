@@ -179,11 +179,11 @@ export async function handleReflect(
   }
 
   if (method === 'POST' && url.startsWith('/api/reflect/') && url.endsWith('/answer')) {
-    // R5-01-F1 (task A-finalfix FIX 1): reflect-answer is `stub-actions`, not
-    // `refuse` — it does two things, writing user-feedback.md (bookkeeping)
-    // and detached-firing rerunReflector (the real agent turn). Only the
-    // latter is dry-bridge-gated below; the write always proceeds so the
-    // route's normal 200 stays truthful ("feedback captured").
+    // R5-01-F1 (task A-finalfix FIX 1): reflect-answer does two things:
+    // writing user-feedback.md (bookkeeping) and detached-firing
+    // rerunReflector (the real agent turn). Only the latter is
+    // dry-bridge-gated below; the write always proceeds so the route's normal
+    // 200 stays truthful ("feedback captured").
     const requestedCycleId = decodeUrlPart(url.slice('/api/reflect/'.length, url.length - '/answer'.length));
     try {
       const body = (await readJson(req)) as { answers?: { question: string; answer: string | string[] }[]; freeform?: string; close?: boolean };

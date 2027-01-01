@@ -10,8 +10,8 @@ a prompt is skill content, not re-baked TS).
 
 The original plan was that every bespoke runner would become **data** — a `turnSpec` phase
 table the generic `runInteractiveTurn` walks. Measured against the code (M4 sessions PARK 2, recorded
-in the 2026-09-03 amendment) that is not reachable inside M4: `style: structured` is a stub
-behind an empty `SCHEMA_IDS`, the dispatchable finalizer set is `copyStagingToLibrary` alone,
+in the 2026-09-03 amendment) that is not reachable inside M4: `style: structured` was a stub
+behind an empty schema vocabulary (both since deleted), the dispatchable finalizer set was `copyStagingToLibrary` alone,
 `runFinalizeStep` slug-gates a `packageId` that instructions sessions never carry, and
 `FinalizerContext` cannot reach `status`. **M4 ruling 60** took the other half of the spec's own
 architect carve-out instead: a runner that cannot become data becomes a **registered step-handler

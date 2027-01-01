@@ -11,11 +11,9 @@ composition:
   mcps: []
   guards: [event-log, onboard-preflight]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-haiku-4-5-20251001
   loopStrategy: one-shot
-brainAccess: advisory
 interactivity: Never runs — the orchestrator-band executor (execOnboardPreflight) intercepts the flow node before runAgent and performs the gate directly, and a direct dispatch is refused, as for any band-guard def.
 allowed-tools: []
 disallowed-tools: [Bash, Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch, Task, Agent]

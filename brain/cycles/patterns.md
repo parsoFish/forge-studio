@@ -31,7 +31,6 @@
 - [`unattended-scheduler`](./themes/unattended-scheduler.md) — `forge serve` + `_queue/` + bounded worktree pool.
 - [`file-based-state-machine`](./themes/file-based-state-machine.md) — `_queue/{pending,in-flight,...}/` with atomic `mv` transitions.
 - [`crash-recovery-heartbeat`](./themes/crash-recovery-heartbeat.md) — Two file-system passes recover orphaned in-flight initiatives.
-- [`pluggable-notifications`](./themes/pluggable-notifications.md) — `notify(event)` interface with desktop + webhook providers.
 - [`gh-cli-and-worktrees`](./themes/gh-cli-and-worktrees.md) — `gh` CLI + `git worktree` + GitHub Actions instead of hand-rolled.
 - [`layered-merge-order`](./themes/layered-merge-order.md) — Stacked PRs merge in Layer 0 → 1 → 2 order with health checks between layers.
 

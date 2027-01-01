@@ -42,11 +42,6 @@
  *     regex against `…?x=1`, declines, and the request 404s with nothing red
  *     (measured on the knowledge lane's carve). `everyEntryMatchesWithAQuery`
  *     pins it for all 34 at once.
- *  4. A ROUTE LOSES ITS DRY CLASSIFICATION. `cli/dry-bridge.ts` classifies
- *     every mutating route so `FORGE_DRY_BRIDGE=1` can refuse or stub it. A
- *     carved route whose `dryClassification` is dropped becomes a route that
- *     acts for real under a dry bridge.
- *     `everyEntryCarriesADryClassification` pins that.
  *
  * This file is added to `_1.0/gate-manifests/M4-library.txt` while it is RED,
  * never after it goes green.
@@ -60,7 +55,7 @@ import { fixtureFlowSource } from '../test-fixtures/flow-fixture.ts';
 
 // The table's SHAPE is what this file pins, and no entry's shape depends on
 // what the deps carry — one built table serves every case here.
-const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-root'), isSdkAvailable: () => false, flowSource: fixtureFlowSource });
+const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-root'), flowSource: fixtureFlowSource });
 
 /**
  * The 29 surviving routes of those the seven dispatchers matched at `c323dc04`, in the order
@@ -84,10 +79,8 @@ const TABLE = libraryRoutes({ agentFacts: fixtureAgentFacts('/nonexistent-forge-
  */
 const PINNED: ReadonlyArray<readonly [string, string]> = [
   // ---- bridge-studio-catalog.ts (1) ----
-  // The LAST library route to leave the bridge (M4 6d, ruling 49). It stayed
-  // behind because it reconciles catalog SDKs against the live adapter
-  // registry, and `isSdkAvailable` is `@forge/agents`' — a real rank
-  // violation until the table became a factory that can take it injected.
+  // The LAST library route to leave the bridge (M4 6d, ruling 49): it needs
+  // the agent facts, which the table takes injected.
   ['GET', '/api/studio/catalog'],
   // ---- bridge-studio-skills.ts (6) ----
   ['GET', '/api/studio/skills'],
@@ -200,10 +193,8 @@ test('everyEntryMatchesWithAQuery: a handler receives the RAW url and normalises
   assert.deepEqual(unnormalised, [], `entries that stop matching once a query string is present:\n${unnormalised.join('\n')}`);
 });
 
-test('everyEntryCarriesADryClassification and a callable handler', () => {
-  const allowed = new Set(['refuse', 'stub-actions', 'exempt-local', 'read-only']);
+test('every entry has a callable handler', () => {
   for (const e of TABLE) {
-    assert.ok(allowed.has(e.dryClassification), `${key(e.method, e.path)} carries an unknown dryClassification ${String(e.dryClassification)}`);
     // Callable WITHOUT booting a server (COMMON §5): the handler is a plain
     // function of the five-argument route signature, not a bridge entry point.
     assert.equal(typeof e.handler, 'function', `${key(e.method, e.path)} has no handler function`);

@@ -21,31 +21,10 @@
  * dispatches a different handler and still returns 200 — no status assertion
  * catches it — so each package's route-table contract test pins its own
  * colliding pairs by asserting WHICH entry claims a colliding URL.
- *
- * `dryClassification` IS NOT DECORATION. `cli/dry-bridge.ts` classifies every
- * route so `FORGE_DRY_BRIDGE=1` can refuse or stub the ones that spawn, and
- * `apps/forge/tests/contract/dry-bridge-coverage.test.ts` counts them. An entry that loses its
- * classification in the carve is a route that SPAWNS under a dry bridge. The
- * field is non-optional for exactly that reason: the type will not let a lane
- * forget it.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { StudioContext } from './http-envelope.ts';
-
-/**
- * How `cli/dry-bridge.ts` treats this route when `FORGE_DRY_BRIDGE=1`.
- *
- * The vocabulary is the dry bridge's own, carried here unchanged so a carved
- * entry and its dry-table row cannot drift into two different words for the
- * same decision:
- *   · `refuse`       — the route spawns an agent; a dry bridge must not run it.
- *   · `stub-actions` — the route spawns via a helper; the dry bridge answers
- *                      with a stubbed action set instead of spawning.
- *   · `exempt-local` — local filesystem work only, no spawn and no remote
- *                      call; safe to run for real under a dry bridge.
- */
-export type DryClassification = 'refuse' | 'stub-actions' | 'exempt-local';
 
 /** The HTTP methods the bridge dispatches. */
 export type RouteMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -97,9 +76,8 @@ export type RouteEntry<Ctx = unknown> = {
   readonly method: RouteMethod;
   /**
    * The route's pattern in `:param` form — `/api/studio/kbs/:id/drain`.
-   * This string is the entry's identity: it is what a contract test pins,
-   * what a PR body cites, and what must also appear in `cli/dry-bridge.ts`'s
-   * table so the two stay in step.
+   * This string is the entry's identity: it is what a contract test pins and
+   * what a PR body cites.
    */
   readonly path: string;
   /**
@@ -110,7 +88,6 @@ export type RouteEntry<Ctx = unknown> = {
    * exactly; deriving a matcher from `path` would quietly re-specify them.
    */
   readonly matches: (url: string) => boolean;
-  readonly dryClassification: DryClassification;
   readonly handler: (
     req: IncomingMessage,
     res: ServerResponse,

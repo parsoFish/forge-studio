@@ -44,7 +44,7 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (cleanup-plan)', () => {
   // a row whose turnSpec drifts from the SPEC §5-shaped table (e.g. a `next`
   // added to awaiting-approval, which would silently defeat the approval
   // gate item #11 below pins); a wrong kindDir/agent/artifact.
-  it('R4-19-F2 AT-1: loadSessionKinds(REPO_ROOT) returns a "kb-cleanup" descriptor with the exact agent/title/legacyRoutes/stages/defaultStage/artifact/turnSpec', () => {
+  it('R4-19-F2 AT-1: loadSessionKinds(REPO_ROOT) returns a "kb-cleanup" descriptor with the exact agent/title/stages/defaultStage/artifact/turnSpec', () => {
     const descs = loadSessionKinds(REPO_ROOT);
     const kbCleanup = descs.find((d) => d.id === 'kb-cleanup');
     assert.ok(
@@ -53,7 +53,6 @@ describe('R4-19-F2 — the "kb-cleanup" session kind (cleanup-plan)', () => {
     );
     assert.equal(kbCleanup!.agent, 'brain-fix');
     assert.equal(kbCleanup!.title, 'KB cleanup session');
-    assert.deepEqual(kbCleanup!.legacyRoutes, []);
     assert.deepEqual(kbCleanup!.stages, ['brain']);
     assert.equal(kbCleanup!.defaultStage, 'brain');
     assert.deepEqual(kbCleanup!.artifact, { kind: 'cleanup-plan', label: 'Cleanup plan' });
@@ -162,10 +161,9 @@ function wellFormedPanel(): Record<string, unknown> {
 }
 
 /** A descriptor fixture carrying `panel`, otherwise identical to
- *  baseDescriptor() — legacyRoutes forced to [] for the same reason
- *  turnSpecDescriptor does (a fresh tmp root has no apps/studio/app/ dir). */
+ *  baseDescriptor(). */
 function panelDescriptor(panel: Record<string, unknown>): FixtureDescriptor & { panel: Record<string, unknown> } {
-  return { ...baseDescriptor({ legacyRoutes: [] }), panel };
+  return { ...baseDescriptor(), panel };
 }
 
 /** Findings scoped to panel-* checks, isolated the same way turnspecFindings
@@ -439,7 +437,7 @@ describe('validateSessionKinds — turnSpec ⊕ panel mutual exclusion (W6-B3, S
     const root = makeForgeRoot();
     writeAgentSkill(root, 'fixture-agent');
     writeSessionKindsYaml(root, [
-      { ...baseDescriptor({ legacyRoutes: [] }), turnSpec: wellFormedTurnSpec(), panel: wellFormedPanel() },
+      { ...baseDescriptor(), turnSpec: wellFormedTurnSpec(), panel: wellFormedPanel() },
     ]);
 
     const findings = validateSessionKinds(root).filter((f) => f.object === 'session-kind:fixture-kind');

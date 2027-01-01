@@ -415,10 +415,8 @@ test('POST /api/architect/start with an out-of-envelope modelTier ("opus") 400s 
 // persists it verbatim — the field every downstream architect/runner call
 // (git ops, file writes under the "repo") trusts. Fix shape (binding): reuse
 // `isContainedProjectRepoPath` (packages/flows/manifest-path-guard.ts, SEC-02) at this
-// route too, per the brief's measurement that no legitimate caller
-// (scripts/verify-cycle.mjs's driveArchitect sends
-// join(FORGE_ROOT,'projects',PROJECT), which the guard accepts) is broken by
-// doing so.
+// route too: a contained path such as join(FORGE_ROOT,'projects',PROJECT) is
+// still accepted, so no legitimate caller is broken by doing so.
 // ===========================================================================
 
 async function postArchitectStart(body: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
@@ -477,14 +475,14 @@ test('R4-16 PIN 4, AT-A3: POST /api/architect/start with a RELATIVE projectRepoP
   assert.deepEqual(listArchitectSessionIds(), before_, 'a rejected /start must create NO new session dir under _architect/');
 });
 
-test('R4-16 PIN 4, AT-A4 (positive controls, green today): projectRepoPath ABSENT still defaults to join(projectsRoot, project); a genuinely-contained projectRepoPath is still accepted and persisted verbatim — this is the EXACT shape scripts/verify-cycle.mjs sends', async () => {
+test('R4-16 PIN 4, AT-A4 (positive controls, green today): projectRepoPath ABSENT still defaults to join(projectsRoot, project); a genuinely-contained projectRepoPath is still accepted and persisted verbatim', async () => {
   const started1 = await postArchitectStart({ project: 'demo', idea: 'Absent projectRepoPath.' });
   assert.equal(started1.status, 200, `absent projectRepoPath must still succeed, got ${started1.status}: ${JSON.stringify(started1.json)}`);
   const sid1 = started1.json.sessionId as string;
   const status1 = JSON.parse(readFileSync(join(sessionDir(sid1), 'status.json'), 'utf8'));
   assert.equal(status1.project_repo_path, join(forgeRoot, 'projects', 'demo'), 'absent projectRepoPath must default to join(projectsRoot, project)');
 
-  const containedPath = join(forgeRoot, 'projects', 'demo'); // the real shape scripts/verify-cycle.mjs's driveArchitect sends
+  const containedPath = join(forgeRoot, 'projects', 'demo');
   const started2 = await postArchitectStart({ project: 'demo', idea: 'Contained projectRepoPath.', projectRepoPath: containedPath });
   assert.equal(started2.status, 200, `a genuinely-contained projectRepoPath must still succeed, got ${started2.status}: ${JSON.stringify(started2.json)}`);
   const sid2 = started2.json.sessionId as string;
@@ -559,7 +557,7 @@ test('POST /api/plan-verdict concurrent double-approve → exactly one 200 (stat
 // ---------------------------------------------------------------------------
 // R5-01-F1: FORGE_DRY_BRIDGE alone (without FORGE_ARCHITECT_NO_SPAWN) must
 // suppress the already-NO_SPAWN-guarded spawn helper — but never silently:
-// the spawn routes are classified stub-actions, so the 200 body carries an
+// the spawn routes stub the spawn, so the 200 body carries an
 // explicit `dryBridge: { skipped: ['agent-turn'] }` marker. This module sets
 // FORGE_ARCHITECT_NO_SPAWN=1 at load time (top of file) for every other test
 // here; this one test deliberately unsets it to prove the dry-bridge seam is
@@ -597,7 +595,7 @@ test('R5-01-F1: FORGE_DRY_BRIDGE=1 alone suppresses the architect spawn (local s
     const sid5 = '2026-05-29T16-00-00';
     const dir5 = seedVerdictSession(sid5);
     const res = await postApprove(sid5);
-    // The route is stub-actions (never a 409) — approve still succeeds and
+    // The route never answers a 409 — approve still succeeds and
     // local state still advances; only the spawn underneath is suppressed,
     // and the response says so.
     assert.equal(res.status, 200);

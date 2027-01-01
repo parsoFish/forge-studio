@@ -33,7 +33,7 @@ import { requireClassProfiles, type ClassProfilePort } from '../class-profile-po
 import { buildWiQualityGate, deriveWiGateCmd } from './wi-quality-gate.ts';
 import { restoreDevWorkItemsAtResume } from './dev-work-items-restore.ts';
 import { type QueryFn, type ClaudeAgentOptions } from '@forge/agents';
-import { getAdapter, resolveSdkId } from '@forge/agents';
+import { createClaudeAgent } from '@forge/agents';
 import type { AgentInvocation } from '@forge/agents';
 import { makeToolEventSink } from '@forge/agents';
 import { makeProjectSkillsLoadedSink } from '@forge/agents';
@@ -159,8 +159,8 @@ export function resolveGitIdentity(sinkCtx: { phase: 'developer-loop' | 'unifier
  *
  * Both the per-WI dev-loop and the unifier follow the identical pattern:
  *   1. build a `makeToolEventSink` for live telemetry
- *   2. build the agent via the runtime adapter (`getAdapter(sdkId).createAgent`)
- *      with `onToolUse` + `onHeartbeat` wired in
+ *   2. build the agent (`createClaudeAgent`) with `onToolUse` + `onHeartbeat`
+ *      wired in
  *
  * This helper collapses that duplication. The caller supplies the logger +
  * context (phase/skill/workItemId) for the sink and the agent-specific
@@ -183,11 +183,6 @@ export function makeAgentWithTelemetry(
     workItemId?: string;
   },
   agentOpts: Omit<ClaudeAgentOptions, 'onToolUse' | 'onHeartbeat' | 'onUsageDelta' | 'onReasoning' | 'onProjectSkillsLoaded'>,
-  // Runtime selection (SPEC §1). Now threaded from the SKILL.md runtime.sdk via
-  // the phase agent spec (devAgentSpec/unifierAgentSpec), resolved through
-  // resolveSdkId at the caller, where an unknown id throws. The conformance
-  // suite is the admission gate for any non-claude adapter.
-  sdkId = 'claude',
   // Studio observability sub-gap #2 — when provided, fired for each non-empty
   // assistant text block. Only wired for dev-loop per-WI agents (not unifier).
   onReasoning?: (text: string) => void,
@@ -200,7 +195,7 @@ export function makeAgentWithTelemetry(
     workItemId: sinkCtx.workItemId,
   });
 
-  const agent = getAdapter(sdkId).createAgent({
+  const agent = createClaudeAgent({
     ...agentOpts,
     gitIdentity: resolveGitIdentity(sinkCtx),
     onToolUse: toolSink.onToolUse,
@@ -245,10 +240,6 @@ export async function runDeveloperLoop(
   logger: EventLogger,
   // Seam F4: the executing node's own agent def. REQUIRED — no fallback.
   agentDef: AgentDefinition,
-  // R2-03-F4: the flow node's wedge-kill signal, now CHAINED into each per-WI
-  // Ralph iteration (claude-agent.ts `externalSignal`) so a wedge-kill cancels
-  // the in-flight per-item CLI subprocesses, not just the outer phase promise.
-  signal?: AbortSignal,
   // The one port (operator ruling, items 81/83): optional, because this station must
   // build with no factory installed; refuses by name below the moment it needs a profile.
   classProfiles?: ClassProfilePort,
@@ -319,10 +310,6 @@ export async function runDeveloperLoop(
   const forgeRoot = resolve(import.meta.dirname, '..', '..', '..');
   const systemPrompt = buildDevSystemPrompt(forgeRoot, agentDef);
   const sdkQueryFn = sdkQuery as unknown as QueryFn;
-
-  // SPEC §1: resolve the dev agent's runtime sdk ONCE (seam F4: THIS def's
-  // own declared `runtime.sdk`). An unknown id throws here, by name.
-  const DEV_SDK_ID = resolveSdkId(agentDef.runtime.sdk);
 
   // Live-acc env guard (2026-06-06): when the project declares an
   // `acceptance_gate` with `requires_env`, a WI whose gate targets the acc
@@ -574,11 +561,7 @@ export async function runDeveloperLoop(
         })(),
         maxTurnsPerIteration: DEV_LIVE_MAX_TURNS_PER_ITERATION,
         queryFn: tallyingQueryFn,
-        // R2-03-F4: chain the node wedge-kill into this WI's Ralph iterations.
-        ...(signal ? { externalSignal: signal } : {}),
       },
-      // SPEC §1: spawn on the resolved runtime sdk (default 'claude').
-      DEV_SDK_ID,
       // Studio observability sub-gap #2: emit each assistant reasoning block
       // as a log event so the operator UI can show live "thinking" per WI hex.
       (text) => {
@@ -610,7 +593,7 @@ export async function runDeveloperLoop(
     // F-44: bounded retry on transient agent-subprocess crash only; forge-mfv5.1.60: never under an operator stop.
     const { runnerError, stoppedByOperator } = await runWithCrashRetry({
       logger, initiativeId: input.initiativeId, parentEventId: wiStart.event_id, skill: agentDef.slug, workItemId: wi.work_item_id, specPath,
-      signal, operatorStopRequested: input.operatorStopRequested, maxRetries: DEV_AGENT_CRASH_MAX_RETRIES, backoffMs: DEV_AGENT_CRASH_BACKOFF_MS, sleep,
+      operatorStopRequested: input.operatorStopRequested, maxRetries: DEV_AGENT_CRASH_MAX_RETRIES, backoffMs: DEV_AGENT_CRASH_BACKOFF_MS, sleep,
       attempt: async () => {
         // re-review #1: captured by the gate's onRun each run; read by the
         // runner's gateErrored predicate to stop early on a broken gate.

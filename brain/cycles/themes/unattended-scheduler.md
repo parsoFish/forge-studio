@@ -18,7 +18,6 @@ related_themes:
   - file-based-state-machine
   - crash-recovery-heartbeat
   - gh-cli-and-worktrees
-  - pluggable-notifications
 ---
 
 # Unattended scheduler with file-based queue + worktree pool
@@ -44,4 +43,3 @@ CLI surface: `forge serve`, `forge serve --once`, `forge enqueue`, `forge status
 - [[file-based-state-machine]] — the queue mechanism.
 - [[crash-recovery-heartbeat]] — what makes it survive restarts.
 - [[gh-cli-and-worktrees]] — what worktrees come from.
-- [[pluggable-notifications]] — pluggable notifications on review-ready.

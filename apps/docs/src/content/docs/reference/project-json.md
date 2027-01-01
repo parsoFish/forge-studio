@@ -31,7 +31,6 @@ A project's forge configuration, stored at `.forge/project.json`.
 | --- | --- | --- | --- | --- |
 | `testProcess` | object | yes | - | The test commands forge runs: a fast `local` gate on each work item, an optional full `ci` gate before a pull request opens, and an optional `acceptance` tier for live systems. |
 | `standing_work_item_acs` | array of string | no | - | Acceptance criteria that forge appends to every work item it plans, under a "Standing acceptance criteria" heading. |
-| `repo` | string | no | - | The project's GitHub name as `owner/name`. Webhook events for that repository resolve to this project. A project that omits it matches no event. |
 | `northStar` | string | no | - | One-line mission statement for the project, at most 140 characters. |
 | `instructions` | string | no | - | Standing instructions added to every planning prompt. When the project root has an `AGENTS.md` (or else `CLAUDE.md`) file, its content replaces this value. |
 | `demoProcess` | array of object | no | - | Ordered demo steps for the demo agent. |
@@ -143,7 +142,6 @@ A project's forge configuration, stored at `.forge/project.json`.
 - `testProcess.acceptance.match` is not blank.
 - Each entry of `testProcess.acceptance.requiresEnv` is not blank.
 - `testProcess.acceptance.timeoutMs` must be greater than 0.
-- `repo` matches `^[\w.-]+/[\w.-]+$`.
 - `northStar` is at most 140 characters.
 - `demoProcess[]` requires `kind`, `text`.
 - `demoProcess[].kind` is one of `capture`, `verify`, `present`.

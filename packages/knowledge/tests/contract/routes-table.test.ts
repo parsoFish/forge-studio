@@ -7,7 +7,7 @@
  * host dispatches before its own switch.
  *
  * WHICH WRONG IMPLEMENTATION EACH TEST KILLS — an if-chain rewritten as a
- * table has exactly three ways to go quietly wrong, and every assertion here
+ * table has two ways to go quietly wrong, and every assertion here
  * exists for one of them:
  *
  *  1. A ROUTE IS DROPPED. The if-chain's arms are only visible by reading
@@ -22,11 +22,6 @@
  *     dispatches the wrong handler and STILL RETURNS 200 — the worst shape
  *     there is. `orderSensitivePairs` pins each collision by dispatching the
  *     colliding URL and asserting WHICH entry claims it.
- *  3. A ROUTE LOSES ITS DRY CLASSIFICATION. `cli/dry-bridge.ts` classifies
- *     every mutating route so `FORGE_DRY_BRIDGE=1` can refuse or stub it;
- *     `dry-bridge-coverage.test.ts` counts the tabled routes. A carved route
- *     whose `dryClassification` is dropped becomes a route that SPAWNS under
- *     a dry bridge. `everyEntryCarriesADryClassification` pins that.
  *
  * This file is added to `_1.0/gate-manifests/M4-knowledge.txt` while it is
  * RED, never after it goes green.
@@ -34,7 +29,6 @@
 import { refusingSessionStatusIo } from '../test-fixtures/session-status-io.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 import { knowledgeRoutes } from '../../routes.ts';
 
@@ -128,52 +122,19 @@ test('routes-table: no two entries share a method+path — a duplicate silently 
   assert.deepEqual(dupes, [], `duplicate table entries: ${dupes.join(', ')}`);
 });
 
-test('routes-table: every entry carries a dryClassification — a carved route that loses it is a route that SPAWNS under FORGE_DRY_BRIDGE=1', () => {
-  const missing = routes.filter((r) => !r.dryClassification).map((r) => key(r.method, r.path));
-  assert.deepEqual(missing, [], `entries with no dryClassification: ${missing.join(', ')}`);
-});
-
 /**
- * The ONE classification in this table that is a judgement rather than a copy.
- *
- * `POST …/maintenance` carries two ops behind one URL, discriminated by a
- * BODY field. T1 ruling 29 scoped the two-row split to MATCHER-VISIBLE
- * discriminators (path · method · query) and left this route ONE row, valued
- * `stub-actions` — the manifest's own word (`cli/dry-bridge.ts:44`) for a
- * route that proceeds with its local bookkeeping and skips the real-acting
- * steps.
- *
- * Asserting the string alone would be worth nothing: it is a claim ABOUT the
- * handler, and a claim about a handler that the handler cannot falsify is the
- * declared-data-fails-open shape this campaign exists to kill. The claim's
- * POSITIVE CONTROL lives in `packages/knowledge/tests/integration/routes-dispatch.test.ts`
- * ('dry-bridge positive control'), which drives the real handler under
- * `FORGE_DRY_BRIDGE=1` and proves BOTH directions: `op=fix-agent` refused 409,
- * `op=index` not refused. This assertion pins the string; that one pins the
- * behaviour the string describes. Neither is sufficient alone.
+ * `POST …/maintenance` carries two ops behind one URL, discriminated by a BODY
+ * field. T1 ruling 29 scoped a two-row split to MATCHER-VISIBLE discriminators
+ * (path · method · query) and left this route ONE row. What its handler does
+ * per op under `FORGE_DRY_BRIDGE=1` is pinned in
+ * `packages/knowledge/tests/integration/routes-dispatch.test.ts`.
  */
-test('routes-table: the maintenance route is ONE row valued stub-actions — two ops behind one URL, discriminated by a body field a url matcher cannot read (ruling 29)', () => {
+test('routes-table: the maintenance route is ONE row — two ops behind one URL, discriminated by a body field a url matcher cannot read (ruling 29)', () => {
   const rows = routes.filter((r) => r.path === '/api/studio/kbs/:id/maintenance');
   assert.equal(rows.length, 1,
     `the maintenance route must be ONE table entry, not one per op: \`RouteEntry.matches\` is ` +
     `(url) => boolean and \`op\` arrives in the request body, which is a consumable stream. ` +
     `Got ${rows.length} rows: ${rows.map((r) => key(r.method, r.path)).join(', ')}`);
-  assert.equal(rows[0].dryClassification, 'stub-actions',
-    `the maintenance row must be classified stub-actions, not refuse: under FORGE_DRY_BRIDGE=1 the ` +
-    `handler refuses only \`op=fix-agent\` (the one op that spawns) and lets \`op=index\` proceed. ` +
-    `\`refuse\` would cost harness runs the index op; \`exempt-local\` would mis-describe the spawn case.`);
-});
-
-test('routes-table: cli/dry-bridge.ts KEEPS its two op-scoped maintenance rows — it classifies, it does not dispatch, so the finer grain is not the table\'s to flatten', () => {
-  const manifest = readFileSync(new URL('../../../../apps/forge/dry-bridge.ts', import.meta.url), 'utf8');
-  for (const row of ['/api/studio/kbs/:id/maintenance (op=fix-agent)',
-                     '/api/studio/kbs/:id/maintenance (op=index)']) {
-    assert.ok(manifest.includes(row),
-      `cli/dry-bridge.ts lost its \`${row}\` row. Ruling 29 (ii): the ONE table row and the TWO ` +
-      `manifest rows are not in tension — the manifest classifies per op, the table dispatches per ` +
-      `URL, and \`dry-bridge-coverage.test.ts\` pairs the one to both. Flattening the manifest to ` +
-      `match the table would throw away the finer classification for nothing.`);
-  }
 });
 
 test('routes-table: every entry has a callable handler — a table of metadata with a missing handler 500s at request time, not at load time', () => {

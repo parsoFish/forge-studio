@@ -104,7 +104,7 @@ export { communitySkillsFromRegistry } from './studio/community-registry.ts';
 export { lintCommunityIndex } from './studio/community-index.ts';
 
 // --- the HTTP surface: this package's routes, assembled by apps/forge --------
-export { libraryRoutes, type LibraryRouteDeps } from './routes.ts';
+export { libraryRoutes } from './routes.ts';
 
 // --- authoring: land a staged package into the library -----------------------
 export { runFinalize } from './bridge-studio-authoring.ts';

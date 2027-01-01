@@ -22,7 +22,7 @@ both directions, and is required to FAIL against an empty index.
 
 | area | exports |
 |---|---|
-| config | `loadProjectConfig` · `readAgentInstructionsFile` · `resolveProjectIdForRepo` · `PROJECT_CONFIG_REL_PATH` · `writeProjectConfigPatch` · `validateDemoDeclaration` · `WI_GATE_PACKAGE_PLACEHOLDER` |
+| config | `loadProjectConfig` · `readAgentInstructionsFile` · `PROJECT_CONFIG_REL_PATH` · `writeProjectConfigPatch` · `validateDemoDeclaration` · `WI_GATE_PACKAGE_PLACEHOLDER` |
 | preflight | `runPreflight` · `formatPreflightReport` · `buildVerdictEvent` · `SCRATCH_PATHS` · `TRACKED_CONFIG_PATHS` · `SCAFFOLD_BUILD_OUTPUT_IGNORES` · `runContractComplianceLoop` · `formatComplianceReport` · `clauseTarget` · `loadDeclaredSkills` |
 | contract stages | `deriveContractStages` · `resolveContainedProjectDir` |
 | demo means | `parseDemoMeans` · `isOwnServerPath` · `DEMO_EVIDENCE_FORMS` · `allowedDemoMeans` · `validateDemoPlan` · `checkBrowserSteps` · `NARRATIVE_MAX_WORDS` |
@@ -35,11 +35,11 @@ both directions, and is required to FAIL against an empty index.
 | studio validation | `validateDiscoveredProjects` |
 | HTTP routes | `projectsRoutes` |
 
-### Types (17)
+### Types (15)
 
 `ProjectConfig` · `AcceptanceGateConfig` · `ClauseId` · `ContractStageRow` ·
 `DeriveContractStagesResult` · `ScaffoldResult` · `ConstraintBlock` ·
-`ConstraintMatchContext` · `DeclaredSkill` · `ProjectsRouteDeps` · `DemoMeans` · `DemoEvidenceForm` ·
+`ConstraintMatchContext` · `DeclaredSkill` · `DemoMeans` · `DemoEvidenceForm` ·
 `AllowedDemoMeans` · `DemoPlan` · `DemoPlanCheckpoint` · `DemoPlanResult`
 
 ### The one test-only subpath
@@ -60,12 +60,8 @@ external caller uses a *different* symbol from the same file —
 `project-config.ts`'s `validateProjectConfig` sits next to the
 evidenced `loadProjectConfig`; `project-repo-tx.ts`'s `isGitRepo`, `defaultBranch`,
 `saveProjectRepo` and `hasPendingStudioChanges`/`STUDIO_BRANCH` sit next to the
-four evidenced write-path functions. `routes.ts`'s `ProjectsRouteDeps` type moved
-onto the door in the same bead that added `dirtyPaths`/`PROJECT_CONFIG_REL_PATH`:
-`apps/forge/dry-bridge.ts` (a route-classification probe distinct from
-`apps/forge/routes.ts`'s own inline-object-literal caller) needs the type once its
-deep import repoints. None of these are hidden — `design.md` names every one and
-why.
+four evidenced write-path functions. None of these are hidden — `design.md`
+names every one and why.
 
 ## Declared skills reach the agent, not just preflight
 

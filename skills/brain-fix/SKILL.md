@@ -14,10 +14,8 @@ composition:
   mcps: []
   guards: [event-log]
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-haiku-4-5-20251001
-brainAccess: advisory
 interactivity: Fully autonomous; never blocks on the operator.
 allowed-tools: [Read, Edit]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Bash, Write, Grep, Glob, Task, Agent]

@@ -40,7 +40,7 @@
  *       `loadCatalog`'s output with the DERIVED facts (kind, installable,
  *       usedBy, usedByDerivation) — it does not re-parse the YAML itself.
  *       This is why every fixture below writes a full `catalog.yaml`
- *       (sdks/models/tools/mcps/guards, mirroring `validCatalogYaml()` in
+ *       (models/tools/mcps/guards, mirroring `validCatalogYaml()` in
  *       apps/forge/tests/unit/studio-lint.test.ts) rather than a bespoke connections-only file.
  *  D-C. `kind` (D2 of the spec): `tools:` section entries get kind:'tool',
  *       `mcps:` section entries get kind:'mcp' — structural, from WHICH
@@ -161,13 +161,12 @@ function mcpEntry(f: RawMcpFixture): Record<string, unknown> {
   };
 }
 
-/** Write a full, structurally-valid studio/catalog.yaml (sdks/models/guards
+/** Write a full, structurally-valid studio/catalog.yaml (models/guards
  *  included so loadCatalog's other sections don't throw) with the given
  *  connections-extended tools:/mcps: entries. */
 function writeConnectionsCatalog(root: string, opts: { tools?: RawToolFixture[]; mcps?: RawMcpFixture[] } = {}): void {
   const doc = {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: (opts.tools ?? []).map(toolEntry),
     mcps: (opts.mcps ?? []).map(mcpEntry),
     guards: [{ id: 'event-log', name: 'Event Log', desc: 'x' }],

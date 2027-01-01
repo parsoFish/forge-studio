@@ -55,7 +55,6 @@ function studioAgent(slug: string, opts: { loopStrategy?: string } = {}): string
 name: ${slug}
 description: fixture agent for the W7-B5 run-lifecycle tests
 purpose: exercise the agent-run routes
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:
@@ -64,7 +63,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 ${opts.loopStrategy ? `  loopStrategy: ${opts.loopStrategy}\n` : ''}allowed-tools: [Read]
@@ -180,7 +178,7 @@ before(async () => {
   writeFileSync(join(forgeRoot, 'studio', 'session-kinds.yaml'), readFileSync(new URL('../../../../studio/session-kinds.yaml', import.meta.url), 'utf8'));
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   mkdirSync(join(forgeRoot, 'skills', 'w7b5-oneshot'), { recursive: true });
   writeFileSync(join(forgeRoot, 'skills', 'w7b5-oneshot', 'SKILL.md'), studioAgent('w7b5-oneshot', { loopStrategy: 'one-shot' }));

@@ -804,11 +804,10 @@ export type SessionShellPayload = {
   /** S9 beat 8 — this session's spend via the kernel's ONE event-cost rule.
    *  REQUIRED like `modelTier`; `null` is honest and the page omits it. */
   costUsd: number | null;
-  /** M6-A row 1 / 418 — the SDK this session runs under, stated not chosen. */ sdk: string;
   /**
    * W6-B8 — mirrors the server's own `isTerminalPhase` derivation
    * (`packages/sessions/bridge-studio-sessions.ts`), threaded onto the wire so the generic
-   * `SessionInteractivePanel` can gate its ActivityLog drawer without a
+   * `SessionInteractivePanel` can gate its live log without a
    * second, hand-kept terminal-phase table client-side. REQUIRED and
    * hard-parsed like every sibling field above — never omitted, never
    * defaulted to `false`.
@@ -987,7 +986,6 @@ export function parseSessionShellPayload(raw: unknown): SessionShellPayload {
     affordances,
     modelTier,
     costUsd,
-    sdk: requireString(raw, 'sdk'),
     terminal,
     legacy,
     transcriptSources,

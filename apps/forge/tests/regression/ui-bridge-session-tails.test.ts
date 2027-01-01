@@ -61,8 +61,7 @@ function writeSkillAgent(root: string, slug: string): void {
     description: `Fixture agent ${slug}.`,
     purpose: 'Fixture purpose.',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fixture.',
     'allowed-tools': [],
     'disallowed-tools': [],
@@ -86,7 +85,6 @@ function writeSessionKindsYaml(root: string): void {
         id: 'kb-cleanup',
         agent: 'brain-fix',
         title: 'KB cleanup session',
-        legacyRoutes: [],
         stages: ['brain'],
         defaultStage: 'brain',
         artifact: { kind: 'cleanup-plan', label: 'Cleanup plan' },
@@ -104,7 +102,6 @@ function writeSessionKindsYaml(root: string): void {
         id: 'authoring',
         agent: 'creation-agent',
         title: 'Authoring session',
-        legacyRoutes: [],
         stages: ['authoring'],
         defaultStage: 'authoring',
         artifact: { kind: 'file-package', label: 'Package' },
@@ -219,7 +216,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio', 'flows'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   writeSessionKindsYaml(forgeRoot);
   writeSkillAgent(forgeRoot, 'brain-fix');

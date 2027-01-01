@@ -8,8 +8,8 @@
  * WHAT IS GENERIC AND WHAT IS NOT. Reading a frontmatter document is generic
  * and lives in `@forge/kernel`; deciding what a valid one
  * MEANS is this kind's, so every field name below stays here —
- * `runtime`, `library`, `provenance`, `quarantined`, `brainAccess`,
- * `composition`, `budgets`, `fanout`, `materials`. Kernel names none of them,
+ * `runtime`, `library`, `provenance`, `quarantined`,
+ * `composition`, `budgets`, `fanout`. Kernel names none of them,
  * and its own test asserts that against its source.
  */
 import { join, dirname, basename, resolve } from 'node:path';
@@ -17,7 +17,6 @@ import { join, dirname, basename, resolve } from 'node:path';
 import { readFrontmatter, loadStudioObject, type FrontmatterDoc } from '@forge/kernel';
 import { reqString, optString, optNumber, optBool, stringArray, reqObject, oneOf } from '@forge/kernel';
 import { listSkillMdDirs } from '../skill-path.ts';
-import { parseMaterials } from './materials.ts';
 import type {
   AgentBudgets,
   AgentComposition,
@@ -27,11 +26,10 @@ import type {
 } from '@forge/contracts';
 
 
-const BRAIN_ACCESS = ['mandatory', 'advisory', 'none'] as const;
 const MODEL_STRATEGIES = ['fixed', 'range'] as const;
 // R2-01-F5: the ONLY four `surface` values seen across the real roster
 // (verified 2026-07-18). Checked at LINT time (validateAgent), not load time —
-// unlike BRAIN_ACCESS/MODEL_STRATEGIES above, a bad value here should report
+// unlike MODEL_STRATEGIES above, a bad value here should report
 // with full lint context (agent:<slug>) instead of crashing the loader,
 // mirroring the kb.backend / flow.kickoff.kind precedent. Exported so
 // validate.ts (the enum check) and derive.ts (the execution-path mapping)
@@ -108,7 +106,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
   const phase = optString(d, 'phase');
   const surface = optString(d, 'surface');
   const purpose = reqString(d, 'purpose', skillMdPath);
-  const brainAccess = oneOf(reqString(d, 'brainAccess', skillMdPath), BRAIN_ACCESS, skillMdPath, 'brainAccess');
   const interactivity = reqString(d, 'interactivity', skillMdPath);
 
   const rawComposition = d['composition'];
@@ -134,7 +131,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
 
   const rawRuntime = reqObject(d, 'runtime', skillMdPath);
   const runtime: AgentRuntime = {
-    sdk: reqString(rawRuntime, 'sdk', skillMdPath),
     strategy: oneOf(reqString(rawRuntime, 'strategy', skillMdPath), MODEL_STRATEGIES, skillMdPath, 'strategy'),
     model: optString(rawRuntime, 'model'),
     range: rawRuntime['range'] !== undefined ? stringArray(rawRuntime, 'range', skillMdPath) : undefined,
@@ -147,7 +143,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
       ? (rawBudgets as Record<string, unknown>)
       : {};
   const budgets: AgentBudgets = {
-    wedgeKillMs: optNumber(budgetsRaw, 'wedgeKillMs'),
     maxTurns: optNumber(budgetsRaw, 'maxTurns'),
     maxBudgetUsd: optNumber(budgetsRaw, 'maxBudgetUsd'),
     maxBudgetUsdShare: optNumber(budgetsRaw, 'maxBudgetUsdShare'),
@@ -169,17 +164,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
   const toolFenceExempt = optBool(d, 'tool-fence-exempt');
   const library = optBool(d, 'library');
 
-  // R2-09 D1 — lenient on VALUES (an unknown material string survives; lint's
-  // job, not the loader's), strict on SHAPE (parseMaterials throws on a
-  // non-array/non-string entry). Rethrown with the file path so this loader's
-  // error messages stay consistent with every other field in this function.
-  let materials: string[] | undefined;
-  try {
-    materials = parseMaterials(d['materials']);
-  } catch (err) {
-    throw new Error(`${skillMdPath}: ${(err as Error).message}`);
-  }
-
   const slug = basename(dirname(skillMdPath));
 
   return {
@@ -193,8 +177,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
     composition,
     runtime,
     ...(fanout ? { fanout } : {}),
-    ...(materials !== undefined ? { materials } : {}),
-    brainAccess,
     interactivity,
     budgets,
     allowedTools,

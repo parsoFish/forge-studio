@@ -42,7 +42,6 @@ apps/forge/reflection-pending.ts readdirSync 1
 apps/forge/ui-bridge.ts existsSync 1
 apps/forge/ui-bridge.ts openSync 1
 apps/forge/ui-bridge.ts statSync 1
-packages/agents/agent-dispatch.ts readdirSync 1
 packages/agents/agents-md-compose.ts existsSync 2
 packages/agents/agents-md-compose.ts readFileSync 1
 packages/agents/agents-md-compose.ts writeFileSync 1
@@ -51,14 +50,11 @@ packages/agents/bridge-agents-history-rows.ts readdirSync 2
 packages/agents/bridge-agents-history-rows.ts readFileSync 1
 packages/agents/bridge-agents-history-rows.ts statSync 1
 packages/agents/bridge-agents-run-state.ts statSync 1
-packages/agents/bridge-agents-slug.ts mkdirSync 1
 packages/agents/bridge-agents-studio.ts existsSync 4
 packages/agents/bridge-agents-studio.ts mkdirSync 1
 packages/agents/bridge-agents-studio.ts readFileSync 2
 packages/agents/bridge-agents-studio.ts rmSync 2
 packages/agents/bridge-agents-studio.ts writeFileSync 2
-packages/agents/materials-staging.ts mkdirSync 1
-packages/agents/materials-staging.ts writeFileSync 1
 packages/agents/phases/agent-scope-guard.ts execFileSync 1
 packages/agents/phases/agent-scope-guard.ts readdirSync 1
 packages/agents/phases/agent-scope-guard.ts statSync 1
@@ -148,13 +144,6 @@ packages/flows/flow-artifacts.ts existsSync 3
 packages/flows/flow-artifacts.ts mkdirSync 1
 packages/flows/flow-artifacts.ts readdirSync 1
 packages/flows/flow-artifacts.ts writeFileSync 1
-packages/flows/flow-run-requests.ts existsSync 2
-packages/flows/flow-run-requests.ts mkdirSync 1
-packages/flows/flow-run-requests.ts readdirSync 2
-packages/flows/flow-run-requests.ts readFileSync 2
-packages/flows/flow-run-requests.ts rmSync 5
-packages/flows/flow-run-requests.ts writeFileSync 1
-packages/flows/flow-runner.ts readFileSync 1
 packages/flows/forge-requeue.ts execFileSync 4
 packages/flows/forge-requeue.ts existsSync 7
 packages/flows/forge-requeue.ts readFileSync 1
@@ -168,10 +157,6 @@ packages/flows/manifest.ts existsSync 6
 packages/flows/manifest.ts mkdirSync 1
 packages/flows/manifest.ts readFileSync 10
 packages/flows/manifest.ts writeFileSync 7
-packages/flows/mint-triggered-initiative.ts existsSync 1
-packages/flows/mint-triggered-initiative.ts mkdirSync 1
-packages/flows/mint-triggered-initiative.ts writeFileSync 1
-packages/flows/notify.ts execSync 3
 packages/flows/operator-stop.ts appendFileSync 1
 packages/flows/operator-stop.ts existsSync 2
 packages/flows/operator-stop.ts mkdirSync 1
@@ -264,9 +249,6 @@ packages/flows/worktree.ts execFileSync 10
 packages/flows/worktree.ts existsSync 5
 packages/flows/worktree.ts mkdirSync 1
 packages/flows/worktree.ts rmSync 1
-packages/kernel/case-folding-probe.ts statSync 2
-packages/kernel/case-folding-probe.ts unlinkSync 1
-packages/kernel/case-folding-probe.ts writeFileSync 1
 packages/kernel/checkpoint-command.ts existsSync 3
 packages/kernel/checkpoint-command.ts readFileSync 1
 packages/kernel/checkpoint-command.ts realpathSync 4
@@ -573,10 +555,9 @@ packages/sessions/interactive-agent-step.ts readdirSync 1
 packages/sessions/interactive-agent-step.ts readFileSync 2
 packages/sessions/interactive-agent-step.ts rmSync 1
 packages/sessions/interactive-finalizers.ts lstatSync 1
-packages/sessions/interactive-finalizers.ts mkdirSync 2
+packages/sessions/interactive-finalizers.ts mkdirSync 1
 packages/sessions/interactive-finalizers.ts openSync 2
 packages/sessions/interactive-finalizers.ts readdirSync 1
-packages/sessions/interactive-finalizers.ts readFileSync 1
 packages/sessions/interactive-finalizers.ts realpathSync 1
 packages/sessions/interactive-session.ts existsSync 2
 packages/sessions/interactive-session.ts mkdirSync 1
@@ -627,7 +608,6 @@ packages/sessions/session-status-io.ts writeFileSync 2
 packages/sessions/session-write-fence.ts realpathSync 3
 packages/sessions/studio/session-artifact-derivers.ts readdirSync 2
 packages/sessions/studio/session-artifact-derivers.ts realpathSync 4
-packages/sessions/studio/session-kinds-validate.ts existsSync 1
 packages/sessions/studio/session-kinds-validate.ts readFileSync 1
 packages/sessions/studio/session-kinds.ts readFileSync 1
 packages/sessions/turn-budget.ts readdirSync 1
@@ -674,8 +654,7 @@ packages/stations/phases/developer-loop.ts existsSync 1
 packages/stations/phases/developer-loop.ts unlinkSync 1
 packages/stations/phases/executor-deps.ts readFileSync 1
 packages/stations/phases/executor-table.ts execFileSync 1
-packages/stations/phases/executor-table.ts existsSync 1
-packages/stations/phases/executor-table.ts readFileSync 3
+packages/stations/phases/executor-table.ts readFileSync 1
 packages/stations/phases/gate-feedback.ts execFileSync 1
 packages/stations/phases/gate-feedback.ts existsSync 3
 packages/stations/phases/gate-feedback.ts mkdirSync 2

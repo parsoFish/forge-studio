@@ -22,10 +22,8 @@
  * WHO READS IT, AND HOW OFTEN. The flow runner, at the SAME two boundaries
  * `CostTracker` already checks (`flow-runner.ts`'s node-boundary check,
  * `CycleInput.shouldStopBeforeWorkItem`'s WI-boundary check) — non-destructive,
- * existence-only reads. `executor-table.ts`'s `runWithWedge` ALSO polls it from
- * the SAME 100ms interval `raceWithWedge` already runs for wedge detection
- * (never a second poller thread), so a run with a wedge budget configured
- * aborts its live turn via the SAME AbortController the wedge-kill uses.
+ * existence-only reads. Nothing polls it during a turn: a live turn runs to
+ * its own end and the stop lands at the next boundary (D-11).
  *
  * WHO DELETES IT (M7 row 150 round 4). The queue primitives themselves,
  * unconditionally, so a stale flag can never outlive the halt it belongs to
@@ -106,34 +104,6 @@ export class OperatorStopError extends Error {
     );
     this.name = 'OperatorStopError';
   }
-}
-
-/**
- * `raceWithWedge` (executor-deps.ts) aborts its ONE shared AbortController for
- * either cause and passes the winning error as `abort(reason)`'s reason, so a
- * caller holding only the resulting `signal` can still tell which one fired.
- * `developer-loop.ts`'s two abort-message sites (between-attempt and
- * mid-attempt) both read `signal.reason` through this instead of hardcoding
- * the wedge-kill text unconditionally — an operator stop must classify as
- * `operator-stop:`, not `wedge-kill:` (failure-classifier.ts keys on the
- * prefix), even though both share the same AbortSignal plumbing.
- */
-export function describeNodeAbort(signal: AbortSignal | undefined, fallback: string): string {
-  return signal?.reason instanceof OperatorStopError ? signal.reason.message : fallback;
-}
-
-/**
- * `developer-loop.ts`'s two abort sites (between-attempt and mid-attempt)
- * both build the identical `{ kind: 'aborted', message }` shape from
- * `describeNodeAbort` — kept as one function, beside it, so the two call
- * sites cannot drift and so the row-150 fix costs the file zero net lines
- * over its pre-existing `{ kind: 'aborted', message: '<literal>' }` shape.
- */
-export function wedgeKillRunnerError(
-  signal: AbortSignal | undefined,
-  fallback: string,
-): { kind: 'aborted'; message: string } {
-  return { kind: 'aborted', message: describeNodeAbort(signal, fallback) };
 }
 
 /**

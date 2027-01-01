@@ -50,9 +50,7 @@ const ROSTER: ProjectRoster = {
   projects: [{ id: 'story-s2', name: 'story-s2' }],
   capability: {
     interactive: false,
-    runtimeSdks: ['claude'],
     fanoutCapable: false,
-    materials: [],
     costCeilingEnforceable: true,
   },
   state: 'ok',

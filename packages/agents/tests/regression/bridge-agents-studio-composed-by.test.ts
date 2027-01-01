@@ -38,7 +38,7 @@ import { handleStudioAgentWrite, type AgentStudioRouteDeps } from '../../bridge-
 
 /** A well-formed studio agent, mirroring `agent-usage.test.ts`'s own
  *  `plantAgent` fixture shape (same frontmatter fields `loadAgentDefinition`
- *  requires: `purpose`, `brainAccess`, `interactivity`, `runtime`). */
+ *  requires: `purpose`, `interactivity`, `runtime`). */
 function plantAgent(forgeRoot: string, slug: string, composedSkills: string[] = []): void {
   const dir = join(forgeRoot, 'skills', slug);
   mkdirSync(dir, { recursive: true });
@@ -48,10 +48,8 @@ function plantAgent(forgeRoot: string, slug: string, composedSkills: string[] = 
 name: ${slug}
 description: Agent ${slug}.
 purpose: composed-by fixture.
-brainAccess: none
 interactivity: Fully autonomous.
 runtime:
-  sdk: claude
   strategy: fixed
 composition:
   skills: [${composedSkills.join(', ')}]

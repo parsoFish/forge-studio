@@ -19,7 +19,6 @@ import { FORGE_ROOT } from '@forge/kernel';
 import type { AgentDefinition } from '@forge/contracts';
 import type { ProjectGate } from '@forge/kernel';
 import { type ClosureResult, type CycleInput, type ReviewerOutcome } from '@forge/flows';
-import { WedgeDetector, WedgeKillError, OperatorStopError } from '@forge/flows';
 import { runProjectManager as realRunProjectManager } from './project-manager.ts';
 import { requireCycleId } from './cycle-id.ts';
 import type { DemoPlannerPort } from '../demo-planner-port.ts';
@@ -41,23 +40,21 @@ import { openPrInline, assertNonEmptyDelivery, commitDevLoopBoundary, enforceDev
  */
 export type FlowRunnerDeps = {
   /** `def` (seam F4): the executing node's own def, never a hardcoded canonical slug. */
-  runProjectManager: (input: CycleInput, logger: EventLogger, def: AgentDefinition, signal?: AbortSignal) => Promise<void>;
+  runProjectManager: (input: CycleInput, logger: EventLogger, def: AgentDefinition) => Promise<void>;
 
   /** `def` — see `runProjectManager`'s doc; here for the ralph dev-loop. */
   runDeveloperLoop: (
     input: CycleInput,
     logger: EventLogger,
     def: AgentDefinition,
-    signal?: AbortSignal,
   ) => Promise<void>;
 
   /**
    * The integrate band (spec §5 item 4): derive the demo bundle and the PR body
    * from the acceptance criteria, the gate evidence and the diff, render, and
    * capture where the class says so. Wrapped by execIntegrate, which runs the
-   * close-contract gates before it and hands it their evidence. Synchronous and
-   * signal-free by construction — it waits on no model, so there is nothing for
-   * a wedge timer to abort.
+   * close-contract gates before it and hands it their evidence. Synchronous by
+   * construction — it waits on no model.
    */
   runIntegrate: (
     input: CycleInput,
@@ -76,7 +73,6 @@ export type FlowRunnerDeps = {
     input: CycleInput,
     logger: EventLogger,
     def: AgentDefinition,
-    signal?: AbortSignal,
   ) => Promise<AdversarialReviewResult>;
 
   /**
@@ -192,12 +188,12 @@ export const DEFAULT_LOGS_ROOT = join(FORGE_ROOT, '_logs');
  */
 export function buildDefaultDeps(classProfiles?: ClassProfilePort, demoPlanner?: DemoPlannerPort): FlowRunnerDeps {
   return {
-    // Thread the optional wedge-abort signal + the executing node's own
-    // agent def (seam F4) into real phase functions.
-    runProjectManager: (input, logger, def, signal?) =>
-      realRunProjectManager(input, logger, { signal, classProfiles, agentDef: def }),
-    runDeveloperLoop: (input, logger, def, signal?) =>
-      realRunDeveloperLoop(input, logger, def, signal, classProfiles),
+    // Thread the executing node's own agent def (seam F4) into real phase
+    // functions.
+    runProjectManager: (input, logger, def) =>
+      realRunProjectManager(input, logger, { classProfiles, agentDef: def }),
+    runDeveloperLoop: (input, logger, def) =>
+      realRunDeveloperLoop(input, logger, def, classProfiles),
     runIntegrate: (input, logger, gateEvidence, def) =>
       runIntegrateBand(
         {
@@ -212,7 +208,7 @@ export function buildDefaultDeps(classProfiles?: ClassProfilePort, demoPlanner?:
         gateEvidence,
         classProfiles,
       ),
-    runAdversarialReview: (input, logger, def, signal?) =>
+    runAdversarialReview: (input, logger, def) =>
       realRunAdversarialReview(
         {
           initiativeId: input.initiativeId,
@@ -229,7 +225,7 @@ export function buildDefaultDeps(classProfiles?: ClassProfilePort, demoPlanner?:
           flowReview: input.flowReview,
         },
         logger,
-        { signal, classProfiles, agentDef: def },
+        { classProfiles, agentDef: def },
       ),
     computeDeliveryStats: (input, logger) => {
       const s = emitDeliverySummary(input, logger);
@@ -257,66 +253,6 @@ export function buildDefaultDeps(classProfiles?: ClassProfilePort, demoPlanner?:
     enforceFinalCiGate,
     rebaseForResume,
   };
-}
-
-/**
- * Race an executor promise against a concurrent wedge-kill timer, AND (SPEC §2
- * amendment, ruling 1774) an operator-stop flag — the SAME timer, the SAME
- * AbortController, so a live turn (PM / dev-loop Ralph, the two callers that
- * thread this signal on as `externalSignal`) is cancelled the identical way a
- * wedge-kill cancels it, never a second poller thread. Returns the executor
- * result when it wins. Throws WedgeKillError / OperatorStopError when the
- * timer wins instead (even if the executor never resolves — this is the
- * gap-closing path).
- *
- * The wedgeAbort signal is passed to the executor for best-effort SDK cancel,
- * with the winning error as `AbortController.abort(reason)`'s reason so a
- * caller reading `signal.reason` can tell wedge-kill and operator-stop apart
- * (`developer-loop.ts`'s two abort-message sites do exactly this).
- *
- * The poll interval is 100ms — accurate enough for minute-scale wedge windows
- * and an operator's own reaction time, imperceptible overhead.
- *
- * Only called when wedgeDetector.active is true (wedgeKillMs is set) — see
- * `runWithWedge`'s own doc for why an operator stop still halts a node with no
- * wedge budget configured, via the boundary checks alone (flow-runner.ts).
- * Cleans up the poll timer on BOTH outcomes.
- */
-export async function raceWithWedge<T>(
-  executorFn: (signal: AbortSignal) => Promise<T>,
-  wedgeDetector: WedgeDetector,
-  onKill: (err: WedgeKillError) => void,
-  checkOperatorStop: () => boolean,
-  onOperatorStop: (err: OperatorStopError) => void,
-): Promise<T> {
-  const wedgeAbort = new AbortController();
-  let pollHandle: ReturnType<typeof setInterval> | undefined;
-
-  const wedgePromise = new Promise<never>((_, reject) => {
-    pollHandle = setInterval(() => {
-      if (wedgeDetector.check(Date.now())) {
-        const killErr = wedgeDetector.buildKillError(Date.now());
-        onKill(killErr);
-        // Reject BEFORE abort so the race rejects with WedgeKillError even
-        // if the executor's abort listener resolves its promise synchronously.
-        reject(killErr);
-        wedgeAbort.abort(killErr);
-        return;
-      }
-      if (checkOperatorStop()) {
-        const stopErr = new OperatorStopError();
-        onOperatorStop(stopErr);
-        reject(stopErr);
-        wedgeAbort.abort(stopErr);
-      }
-    }, 100);
-  });
-
-  try {
-    return await Promise.race([executorFn(wedgeAbort.signal), wedgePromise]);
-  } finally {
-    if (pollHandle !== undefined) clearInterval(pollHandle);
-  }
 }
 
 /**

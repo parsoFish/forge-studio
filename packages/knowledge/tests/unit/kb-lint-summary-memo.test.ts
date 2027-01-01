@@ -282,7 +282,7 @@ describe('statWalkFingerprint — pure stat-walk fingerprint (unit)', () => {
       writeFileSync(join(forgeRoot, 'apps', 'studio', '.next', 'server', 'chunk.js'), '//');
       const after = statWalkFingerprint(forgeRoot);
       assert.deepEqual(after, before, 'harness/campaign/build dirs must never be walked — no check reads them and they dwarf the repo');
-      // and the git-tracked demos/ dir STAYS walked (a theme may cite it)
+      // and the demos/ dir STAYS walked (a theme may cite it)
       mkdirSync(join(forgeRoot, 'demos', 'x'), { recursive: true });
       writeFileSync(join(forgeRoot, 'demos', 'x', 'a.html'), '<p>');
       assert.notDeepEqual(statWalkFingerprint(forgeRoot), before, 'demos/ is citeable and must stay in the fingerprint');

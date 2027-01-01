@@ -106,7 +106,7 @@ test('rule 1b — a package may never import the ASSEMBLY (ruling 116)', () => {
   // violations fixed when nothing had been fixed. A package reaching up into
   // the assembly is the same inverted direction as reaching into `cli/`.
   assert.equal(classify('packages/kernel/index.ts', 'apps/forge/routes.ts'), 'package-to-assembly');
-  assert.equal(classify('packages/flows/bridge-hooks.ts', 'apps/forge/ui-bridge.ts'), 'package-to-assembly');
+  assert.equal(classify('packages/flows/bridge-recovery.ts', 'apps/forge/ui-bridge.ts'), 'package-to-assembly');
 });
 
 test('rule 1b — the assembly may import every package, because that is what an assembly IS', () => {
@@ -115,7 +115,7 @@ test('rule 1b — the assembly may import every package, because that is what an
   // (`makeRouteTable(deps)`, ruling 59) is the DESIGN, not debt. If this ever
   // returned a rule name, the carve would have traded 153 real closures for 153
   // new violations and the assembly could not do its job.
-  assert.equal(classify('apps/forge/routes.ts', 'packages/flows/bridge-hooks.ts'), null);
+  assert.equal(classify('apps/forge/routes.ts', 'packages/flows/bridge-recovery.ts'), null);
   assert.equal(classify('apps/forge/ui-bridge.ts', 'packages/sessions/routes.ts'), null);
   assert.equal(classify('apps/forge/cli.ts', 'packages/contracts/studio/types.ts'), null);
 });
@@ -186,7 +186,7 @@ test('it inspects a real dependency graph, not an empty one', () => {
  * reasoning that no carve could strand it.
  *
  * Chapter two, and the reason that reasoning expired: M6 is emptying the legacy
- * tree ON PURPOSE. The shared spawn-capture and flow-run-request fixtures left
+ * tree ON PURPOSE. The shared spawn-capture and flow-run request fixtures left
  * for `packages/kernel/tests/` and `packages/flows/tests/`, and with them the
  * last non-test module under `orchestrator/` — so the derivation asserted its
  * way to red on a tree that was doing exactly what the milestone asked.
@@ -340,7 +340,7 @@ test('normalizeTarget maps a workspace specifier — this is how packages will i
 });
 
 test('a bare npm specifier is not a path and is left alone; an unresolvable PATH is a violation', () => {
-  assert.equal(normalizeTarget('orchestrator/x.ts', '@octokit/webhooks-methods', true), '@octokit/webhooks-methods');
+  assert.equal(normalizeTarget('orchestrator/x.ts', '@anthropic-ai/claude-agent-sdk', true), '@anthropic-ai/claude-agent-sdk');
   assert.equal(normalizeTarget('orchestrator/x.ts', 'gray-matter', true), 'gray-matter');
   assert.equal(normalizeTarget('orchestrator/x.ts', './does-not-exist.ts', true), null, 'a path this lint cannot resolve is not silence');
   assert.equal(normalizeTarget('apps/studio/lib/x.ts', '@/nope', true), 'apps/studio/nope');

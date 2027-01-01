@@ -414,7 +414,7 @@ user-visible capabilities (Added) → minor.
 
 - **Harness isolation (real-money hazard)** — `ui:journey` now refuses to seed
   while a forge daemon is alive or stray queue manifests exist
-  (`scripts/lib/journey-daemon-guard.mjs`), strips the grounding project's
+  (its daemon guard), strips the grounding project's
   `releaseProcess` for the run so the bridge's verdict-approve cannot start a
   real release-finalizer, sandboxes the seeded review worktree as a no-remote
   git repo, and restores/sweeps all seeded state (including corpus archives an
@@ -597,7 +597,7 @@ surface**. (Reconciles the stray 0.1.1 self-release back into a clean lockstep b
 
 - **Spine as the runtime.** The `forge-architect → [plan gate] → forge-develop →
   [verdict gate] → merge → forge-reflect` spine now runs end-to-end on real cycles
-  (proven on the gitpulse verify ground). `scripts/verify-cycle.mjs` drives the spine
+  (proven on the gitpulse verify ground). `scripts/verify-cycle.mjs` (historical: since deleted) drives the spine
   via the bridge API as three gated runs threading one cycle_id (DEC-2), and now WAITS
   for `reflector.end` so reflect-writes-central-brain is asserted.
 - **Per-flow spine observability (Model B).** Each flow's monitor renders its OWN slice;
@@ -711,7 +711,7 @@ real data-table dispatch and a second, gated implementation behind it).
   (`available: false` until provisioned):
   - **Gemini** `RuntimeAdapter` — `loops/_adapters/gemini` (needs `@google/genai` + `GEMINI_API_KEY`).
   - **Aider** dev-loop `RuntimeAdapter` — `loops/_adapters/aider` (needs the Aider CLI + a model key).
-  - Adapters are wired in `loops/_adapters/registry.ts` and surfaced in `studio/catalog.yaml`.
+  - Adapters are wired in the adapter registry and surfaced in `studio/catalog.yaml`.
 
 #### M7 — Studio consolidation (Forge Studio is the one product)
 

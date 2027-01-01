@@ -19,9 +19,8 @@
  *   - the shared telemetry: `createLogger` / `makeToolEventSink` /
  *     `flushIteration(1)` / a heartbeat writer / a reasoning sink;
  *   - the phase-table dispatch loop: read `status.phase` -> find its row in
- *     `turnSpec.phases` -> run the row's `step` (`agent` via the `style`
- *     primitive — `runAgentTurn` for `style: agent`, `runStructuredTurn` for
- *     `style: structured`; `noop`; `finalize` via the named finalizer;
+ *     `turnSpec.phases` -> run the row's `step` (`agent` via
+ *     `runAgentTurn`; `noop`; `finalize` via the named finalizer;
  *     `terminal`) -> advance to `next`.
  *
  * Modeled on `packages/sessions/instructions-runner.ts` (the closest analogue); reuses its
@@ -235,7 +234,7 @@ export async function runInteractiveTurn(
       result = { phase: status.phase, wrote: [], artifacts: {} };
       break;
 
-    case 'agent': { // factored so a same-turn fall-through hop (below) reuses the primary call's turn-cost/unpriced emitters.
+    case 'agent': {
       const runAgentPhase = (row: TurnSpecPhase, st: InteractiveTurnStatus) => runAgentStyleStep({
         descriptor, turnSpec, phaseRow: row, ctx, logsRoot, forgeRoot, sessionDir, dirSegments, status: st,
         queryFn: ctx.queryFn, logger, onToolUse: sink.onToolUse, onHeartbeat, onText, onThinking,
@@ -257,14 +256,6 @@ export async function runInteractiveTurn(
         }, info),
       });
       result = await runAgentPhase(phaseRow, status);
-      // Same-turn fall-through: landed on its own nextOnDone; run that phase's step too, in THIS call (one hop).
-      if (phaseRow.nextOnDone !== undefined && result.phase === phaseRow.nextOnDone) {
-        const hopRow = turnSpec.phases.find((p) => p.phase === result.phase);
-        if (hopRow?.step === 'agent') {
-          const hop = await runAgentPhase(hopRow, { ...status, phase: result.phase });
-          result = { phase: hop.phase, wrote: [...result.wrote, ...hop.wrote], artifacts: hop.artifacts };
-        }
-      }
       break;
     }
 

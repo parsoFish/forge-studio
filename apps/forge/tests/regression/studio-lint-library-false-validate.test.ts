@@ -6,7 +6,7 @@
  * `isStudioAgent()` (the flow-composable ROSTER gate, `library !== false`),
  * so every `library: false` agent that DOES declare a `runtime:` block
  * (brain-fix, creation-agent, instructions-creator, onboarding-agent shape)
- * got NO check beyond `validateLibraryFlag` — `surface`/`materials`/
+ * got NO check beyond `validateLibraryFlag` — `surface`/
  * `runtime.loopStrategy`/etc were never validated for it. The fix widens the
  * "is this a loadable agent def" gate to `isUnfilteredStudioAgent()` (no
  * roster filter) while keeping `agentMap` (flow-composability) on the
@@ -52,7 +52,6 @@ name: ${slug}
 description: A test agent.
 library: true
 purpose: Does things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -60,7 +59,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -91,10 +89,8 @@ triggers: []
 }
 
 function validCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards: []
@@ -142,7 +138,6 @@ name: ${internalSlug}
 description: An internal/system agent, dispatched directly, never composed into a flow.
 library: false
 purpose: Does internal things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -150,7 +145,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}

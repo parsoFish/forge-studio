@@ -55,7 +55,6 @@ function architectDescriptor(overrides: Partial<SessionKindDescriptor> = {}): Se
     id: 'architect',
     agent: 'architect',
     title: 'Architect',
-    legacyRoutes: ['/architect/[sessionId]', '/architect/[sessionId]/interview'],
     stages: ['roadmap'],
     defaultStage: 'roadmap',
     artifact: { kind: 'roadmap-draft', label: 'Roadmap draft' },

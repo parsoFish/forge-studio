@@ -34,7 +34,8 @@ import {
   pendingDraftSessions,
   KB_DRAIN_MAX_ROUNDS_DISPLAY, KB_DRAIN_OUTCOME_GLYPH, type KbDrainDisplayState,
 } from '@/lib/kb-drain-view';
-import { ActivityLog } from '@/components/studio/ActivityLog';
+import { LiveLog } from '@/components/studio/LiveLog';
+import { activityEvents, deriveLogLine } from '@/lib/run-log-line';
 import { useCycleEvents } from '@/lib/use-cycle-events';
 import type { EventLogEntry } from '@/lib/bridge-client';
 import Link from 'next/link';
@@ -550,13 +551,7 @@ export function KbDrainPanelView({
       )}
 
       {runId && (
-        <ActivityLog
-          label="kb drain"
-          events={events}
-          phaseLabel={displayState}
-          phaseActive={displayState === 'running'}
-          costUsd={hasStatus ? costUsd : undefined}
-        />
+        <LiveLog label="kb drain" lines={activityEvents(events).map(deriveLogLine)} costUsd={hasStatus ? costUsd : undefined} />
       )}
     </div>
   );

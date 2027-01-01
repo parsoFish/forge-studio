@@ -91,7 +91,7 @@ before(() => {
   mkdirSync(join(forgeRoot, 'studio', 'hooks'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   // The REAL, checked-in session-kinds.yaml: the verdicts the route accepts
   // for a kb-cleanup session are the ones that row declares.

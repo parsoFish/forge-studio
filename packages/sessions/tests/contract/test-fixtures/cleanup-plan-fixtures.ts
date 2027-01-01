@@ -17,7 +17,6 @@ export function kbCleanupDescriptor(overrides: Partial<SessionKindDescriptor> = 
     id: 'kb-cleanup',
     agent: 'brain-fix',
     title: 'KB cleanup session',
-    legacyRoutes: [],
     stages: ['brain'],
     defaultStage: 'brain',
     artifact: { kind: 'cleanup-plan', label: 'Cleanup plan' },

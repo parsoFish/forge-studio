@@ -76,7 +76,6 @@ describe('loadSessionKinds — structural parse (fixture-driven)', () => {
     const alpha = byId(descs, 'alpha');
     assert.equal(alpha.agent, 'alpha-agent');
     assert.equal(alpha.title, 'Fixture Kind');
-    assert.deepEqual(alpha.legacyRoutes, ['/fixture/[sessionId]']);
     assert.deepEqual(alpha.stages, ['roadmap']);
     assert.equal(alpha.defaultStage, 'roadmap');
     assert.deepEqual(alpha.artifact, { kind: 'roadmap-draft', label: 'Fixture draft' });

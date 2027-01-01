@@ -28,7 +28,6 @@
 import { bridgeFetch } from './bridge-client';
 import type { EventLogEntry } from './bridge-client';
 import { deriveLogLine, type RunLogLine } from './run-log-line';
-import type { RunMaterialRef } from '@/components/studio/agent-builder/RunView';
 
 export type RunDetailResolution = 'found' | 'not-found' | 'unresolved';
 
@@ -39,7 +38,6 @@ export type RunDetail = {
   state: string;
   costUsd: number;
   lines: RunLogLine[];
-  materials: RunMaterialRef[];
   ceilingUsd?: number;
   /** W7-B5 (agents-06): the run's real output references (end event
    *  `output_refs`), served on the wire — `[]` until the run produces any. */
@@ -70,7 +68,6 @@ function emptyDetail(resolution: RunDetailResolution): RunDetail {
     state: 'unknown',
     costUsd: 0,
     lines: [],
-    materials: [],
     ceilingUsd: undefined,
     outputRefs: [],
   };
@@ -95,21 +92,6 @@ function toEventLogEntry(raw: Record<string, unknown>): EventLogEntry {
     tokens_in: typeof raw['tokens_in'] === 'number' ? (raw['tokens_in'] as number) : undefined,
     tokens_out: typeof raw['tokens_out'] === 'number' ? (raw['tokens_out'] as number) : undefined,
   };
-}
-
-/** Materials REFERENCES only (`{path, kind}`) — never contents, even if the
- *  wire payload happened to carry more (this reads only path/kind off the
- *  metadata array). The LAST `agent-run.materials-staged` line wins if a
- *  run somehow staged more than once. */
-export function materialsFromEvents(events: EventLogEntry[]): RunMaterialRef[] {
-  const staged = events.filter((e) => e.message === 'agent-run.materials-staged');
-  const last = staged[staged.length - 1];
-  const raw = last?.metadata?.['materials'];
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((m): m is { path: unknown; kind: unknown } => m !== null && typeof m === 'object')
-    .filter((m) => typeof m.path === 'string' && typeof m.kind === 'string')
-    .map((m) => ({ path: m.path as string, kind: m.kind as string }));
 }
 
 /** The cost ceiling actually in force for this run — W7-B5 (agents-31): read
@@ -177,7 +159,6 @@ export function resolveRunDetailFromResponse(status: number, body: unknown): Run
     state: typeof data.state === 'string' ? data.state : 'unknown',
     costUsd: typeof data.costUsd === 'number' ? data.costUsd : 0,
     lines: events.map(deriveLogLine),
-    materials: materialsFromEvents(events),
     ceilingUsd: serverCeiling ?? ceilingFromEvents(events),
     outputRefs,
     ...(typeof data.errorText === 'string' && data.errorText.length > 0 ? { errorText: data.errorText } : {}),

@@ -103,11 +103,6 @@
       "items": { "type": "string" },
       "description": "Acceptance criteria that forge appends to every work item it plans, under a \"Standing acceptance criteria\" heading."
     },
-    "repo": {
-      "type": "string",
-      "pattern": "^[\\w.-]+/[\\w.-]+$",
-      "description": "The project's GitHub name as `owner/name`. Webhook events for that repository resolve to this project. A project that omits it matches no event."
-    },
     "northStar": {
       "type": "string",
       "maxLength": 140,

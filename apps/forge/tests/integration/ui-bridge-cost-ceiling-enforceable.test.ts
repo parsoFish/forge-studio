@@ -2,8 +2,8 @@
  * Acceptance tests for WI-3 (R6-04): `GET /api/studio/agents` must serve the
  * new `costCeilingEnforceable` capability fact (packages/agents/studio/derive.ts
  * `agentCapabilityDescriptor`) on each agent's `capability` object — the SAME
- * wire shape the route already uses for `interactive`/`runtimeSdks`/
- * `fanoutCapable`/`materials` (apps/forge/bridge-studio.ts:
+ * wire shape the route already uses for `interactive`/
+ * `fanoutCapable` (apps/forge/bridge-studio.ts:
  * `agents.map((a) => ({ ...a, capability: agentCapabilityDescriptor(a) }))`).
  *
  * This is a BRIDGE-LAYER test (independent of
@@ -41,7 +41,6 @@ function studioAgentFixture(slug: string, loopStrategy?: string): string {
 name: ${slug}
 description: fixture agent for the costCeilingEnforceable wire test
 purpose: exercise GET /api/studio/agents' capability.costCeilingEnforceable
-brainAccess: advisory
 interactivity: Autonomous once launched; asks no questions.
 surface: unattended
 composition:
@@ -50,7 +49,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
 ${loopStrategy !== undefined ? `  loopStrategy: ${loopStrategy}\n` : ''}allowed-tools: [Read]
@@ -76,7 +74,7 @@ function scaffoldForgeRoot(): string {
   return root;
 }
 
-type WireAgent = { slug: string; capability?: { costCeilingEnforceable?: boolean; interactive?: boolean; runtimeSdks?: string[]; fanoutCapable?: boolean; materials?: string[] } };
+type WireAgent = { slug: string; capability?: { costCeilingEnforceable?: boolean; interactive?: boolean; fanoutCapable?: boolean } };
 
 async function fetchAgents(url: string): Promise<{ status: number; agents: WireAgent[] }> {
   const res = await fetch(`${url}/api/studio/agents`);
@@ -132,9 +130,9 @@ test('GET /api/studio/agents: an agent declaring loopStrategy "ralph" carries co
 
 // The existing capability keys must survive byte-identically alongside the
 // new one — kills an implementation that replaces the descriptor spread with
-// a hand-picked subset of keys (dropping e.g. `materials` while adding the
+// a hand-picked subset of keys (dropping e.g. `fanoutCapable` while adding the
 // new field).
-test('GET /api/studio/agents: costCeilingEnforceable coexists with the existing capability keys (interactive, runtimeSdks, fanoutCapable, materials) — none dropped', async () => {
+test('GET /api/studio/agents: costCeilingEnforceable coexists with the existing capability keys (interactive, fanoutCapable) — none dropped', async () => {
   const root = scaffoldForgeRoot();
   const bridge = await startBridge({ forgeRoot: root, port: 0 });
   try {
@@ -143,9 +141,7 @@ test('GET /api/studio/agents: costCeilingEnforceable coexists with the existing 
     assert.ok(agent?.capability, 'expected a capability object');
     const cap = agent!.capability!;
     assert.equal(typeof cap.interactive, 'boolean', 'interactive must still be present');
-    assert.ok(Array.isArray(cap.runtimeSdks), 'runtimeSdks must still be present');
     assert.equal(typeof cap.fanoutCapable, 'boolean', 'fanoutCapable must still be present');
-    assert.ok(Array.isArray(cap.materials), 'materials must still be present');
     assert.equal(typeof cap.costCeilingEnforceable, 'boolean', 'costCeilingEnforceable must be present');
   } finally {
     await bridge.close();

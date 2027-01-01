@@ -29,7 +29,6 @@ import { libraryRoutes } from '@forge/library';
 import { libraryAgentFacts } from './library-agent-facts.ts';
 import { libraryFlowSource } from './library-flow-source.ts';
 import { authoringSessionPort } from './library-authoring-session.ts';
-import { isSdkAvailable } from '@forge/agents';
 // M4 §4 step 2 (projects routes carve, assembly pass). `projectsRoutes`'s
 // `ProjectsRouteDeps` (packages/projects/routes.ts) declares every one of
 // these nine dependencies STRUCTURALLY rather than importing their real
@@ -176,7 +175,7 @@ export function makeRouteTable(deps: RouteTableDeps): AssembledRouteTable {
       // HIGH-1 (row 206 follow-up) — spawnBrainFix's dispatch claim.
       isTurnAlive,
     }),
-    ...libraryRoutes({ agentFacts: libraryAgentFacts, isSdkAvailable, flowSource: libraryFlowSource }),
+    ...libraryRoutes({ agentFacts: libraryAgentFacts, flowSource: libraryFlowSource }),
     ...projectsRoutes({
       seedBrain: seedProjectBrain,
       checkBrainSeedContainment: checkProjectBrainSeedContainment,

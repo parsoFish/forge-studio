@@ -2,7 +2,7 @@
  * run-story-spend-field.test.ts — findings row 56 (second half), THE
  * CONNECTION.
  *
- * `artifactSpend` (`gallery.mjs`, pinned directly by `artifact-spend.test.ts`)
+ * `artifactSpend` (`story-json.mjs`, pinned directly by `artifact-spend.test.ts`)
  * narrows a spend reading to exactly `{measured, usd, label}` — the shape PR
  * #890's `spendFieldFor` reads — but that narrowing reaches nothing unless the
  * `result` object `writeStoryJson` serialises actually calls it.
@@ -29,7 +29,7 @@ test('the result object writeStoryJson serialises carries spend: artifactSpend(s
 
   assert.match(
     runner.source,
-    /import \{[^}]*artifactSpend[^}]*\} from '\.\/gallery\.mjs'/s,
+    /import \{[^}]*artifactSpend[^}]*\} from '\.\/story-json\.mjs'/s,
     'the narrowing helper must be imported, not re-derived inline',
   );
 

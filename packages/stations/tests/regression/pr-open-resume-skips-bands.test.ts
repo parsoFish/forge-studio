@@ -24,7 +24,6 @@ import { join } from 'node:path';
 import { loadAgentDefinition } from '@forge/agents';
 import { createLogger, FORGE_ROOT, type EventLogEntry } from '@forge/kernel';
 import type { CycleInput, NodeExecContext, NodeRunState } from '@forge/flows';
-import { WedgeDetector } from '@forge/flows';
 import type { AgentDefinition } from '@forge/contracts';
 
 import { createPhaseExecutor } from '../../phases/executor-table.ts';
@@ -53,9 +52,6 @@ function makeCtx(
     projectGate: { runPreflight: () => { throw new Error('unexpected preflight call in this fixture'); } },
     input,
     nodeLogger,
-    costLogger: nodeLogger,
-    wedgeDetector: new WedgeDetector({ wedgeKillMs: undefined, nodeId: node.id }),
-    nodeBudget: undefined,
     state,
     agents,
     inboundArtifacts: [],

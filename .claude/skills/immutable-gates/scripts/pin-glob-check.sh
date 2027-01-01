@@ -17,10 +17,8 @@
 # waits the milestone's P1 bead exists to fix, and was editable without the pin noticing.
 #
 # It only ever REFUSES. Adopting the file is a human decision, recorded in an amendment — which is
-# exactly why this is NOT `pin-reconcile.sh`'s job: that script never re-globs and never adds a
-# path, on purpose, because a re-glob that ADOPTS silently is how a pin grows to cover whatever
-# appeared since it was taken. The two are complementary: reconcile rehashes what is listed; this
-# one says what should be listed and is not.
+# why this never adds a path: a re-glob that ADOPTS silently is how a pin grows to cover whatever
+# appeared since it was taken. It says what should be listed and is not.
 #
 # Exit codes are distinct on purpose — "nothing was checked" and "everything checked out" must
 # never share one (§15.92, and the very trap above):

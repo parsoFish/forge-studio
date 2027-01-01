@@ -49,7 +49,7 @@ import { sweepCycleArtefacts } from './sweep-cycle-artefacts.mjs';
 import { captureAndClearBornLogDirs, describeBornLogDirsClear } from './sweep-post-stop-logs.mjs';
 import { provisionFixtureGrounds, teardownFixtureGround } from './fixture-ground.mjs';
 import { captureAndSweepAgentLogs } from './sweep-agent-logs.mjs';
-import { restoreSweptCommitted, stopStudioThenScheduler, teardownExitCode } from './sweep-teardown.mjs';
+import { stopStudioThenScheduler, teardownExitCode } from './sweep-teardown.mjs';
 import { preexistingSchedulerVerdict } from './scheduler-preflight.mjs';
 import { clearRunHalt, preexistingHaltVerdict } from './halt-record.mjs';
 import {
@@ -466,9 +466,6 @@ async function main() {
 
   // `bridgeProc` is declared ahead of the SIGINT/SIGTERM listener, above.
   let exitCode = 0;
-  // What the leading sweep removed, so the teardown can put back anything the
-  // run never regenerated (T1 ruling 594, half 2).
-  const sweptPaths = [];
   // The grounds `provisionFixtureGrounds` provisioned in THIS call.
   // `runStory` tears down its own ground on every path it reaches, but a
   // bridge refusal or throw before a later story's turn — or a throw inside
@@ -483,16 +480,6 @@ async function main() {
   // `runStory` is awaited (see the loop below) so there is no gap between
   // "marked started" and "actually starting" a crash could hide inside.
   const startedStoryIds = new Set();
-  // The ids every story in THIS INVOCATION has written so far —
-  // `forge-8vfn.8.5.17` (row 181, measured twice). ONE array for the whole
-  // batch: `runStory` mutates it (push, never replace) as each story writes
-  // its own `story.json`, so the NEXT story's own gallery regen
-  // (`regenerateGalleryForRun`, gallery.mjs) recognises every earlier
-  // story's still-untracked artefacts as something THIS RUN produced,
-  // rather than reading them as a foreign leftover and refusing — the shape
-  // that used to throw out of `runStory` and abort every story still queued
-  // in the loop below.
-  const writtenThisRun = [];
   // Row 207 (C2) — every cycle channel a story deferred because its final
   // attempt was still open under this run's own live serve; judged below,
   // after the batch teardown's serve stop, with that stop as the evidence.
@@ -501,7 +488,6 @@ async function main() {
     // 4. Leading sweep, before the bridge, so a run cannot inherit dead state.
     for (const s of stories) {
       const { removed, failed } = sweepStoryResidue(s.id, ROOT);
-      sweptPaths.push(...removed);
       for (const p of removed) console.log(`[stories] leading sweep removed ${p}`);
       for (const f of failed) console.warn(`[stories] leading sweep could not remove ${f.path}: ${f.error}`);
       // `forge-8vfn.7.6.24` — the agent log dirs a PREVIOUS run of this story
@@ -636,7 +622,7 @@ async function main() {
         // `runStory` actually starting, so a crash inside it can never leave
         // a gap where the story still reads as unstarted.
         startedStoryIds.add(story.id);
-        exitCode = (await runStory(story, uiUrl, startedMs, args.ceilingUsd, writtenThisRun, deferredCycleParity)) || exitCode;
+        exitCode = (await runStory(story, uiUrl, startedMs, args.ceilingUsd, deferredCycleParity)) || exitCode;
         // `runStory` already cleared its OWN minted sessions on every path it
         // reached (every return, every throw past its own try/finally) — so
         // by the time control returns here, `onStopSignal` must stop treating
@@ -702,10 +688,6 @@ async function main() {
     const haltClear = clearRunHalt(ROOT);
     for (const line of haltClear.lines) console.log(line);
     if (!haltClear.ok) exitCode = exitCode || 1;
-
-    const put = restoreSweptCommitted(ROOT, sweptPaths);
-    for (const p of put.restored) console.log(`[stories] restored ${p} — swept before the run and never regenerated`);
-    for (const f of put.failed) console.warn(`[stories] could not restore ${f.path}: ${f.error}`);
 
     // The abort backstop. `runStory` reaps into each story's own verdict
     // record; this catches the paths that never reach one — a throw, a

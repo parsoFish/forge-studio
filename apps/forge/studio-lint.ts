@@ -219,7 +219,7 @@ export function runStudioLint(root: string): StudioLintResult {
       // gate) decides whether this is a real, loadable agent def at all.
       // Skipping validateAgent on the roster gate meant every library:false
       // agent (brain-fix, creation-agent, instructions-creator,
-      // onboarding-agent) got NO surface/materials/loopStrategy/etc check —
+      // onboarding-agent) got NO surface/loopStrategy/etc check —
       // only validateLibraryFlag ran for them.
       let isStudio: boolean;
       let isUnfiltered: boolean;
@@ -258,11 +258,9 @@ export function runStudioLint(root: string): StudioLintResult {
 
   const flowsDir = join(root, 'studio', 'flows');
   const flowIds = new Set<string>();
-  // webhook.id → declaring flow dirs (R2-04 trigger-webhook-unique).
-  const webhookIdsByFlow = new Map<string, string[]>();
 
   // Projects (auto-discovered from disk — B1) computed HERE, ahead of flow
-  // validation below, so the `trigger-projects` check (R2-08-F1) can see the
+  // validation below, so the `trigger-projects` check can see the
   // SAME project enumeration the runtime dispatcher resolves against (rule 2:
   // "lint reads the same evidence the dispatcher reads"). The findings push
   // for discovered-project shape stays down in section 4, in its original
@@ -325,17 +323,6 @@ export function runStudioLint(root: string): StudioLintResult {
     }
     allFlowIds.forEach((d) => flowIds.add(d));
 
-    // Resolve a flow's project on demand (R2-04): the external-trigger project
-    // requirement is checked on the TARGET flow the mint uses, not the
-    // declaring flow. Lazy load — only cron/webhook targets consult it.
-    const flowProjectOf = (id: string): string | null | undefined => {
-      try {
-        return loadFlowDefinition(flowPathForId(id, root)).project;
-      } catch {
-        return undefined;
-      }
-    };
-
     for (const dir of allFlowIds) {
       const flowPath = flowPathForId(dir, root);
       try {
@@ -348,23 +335,8 @@ export function runStudioLint(root: string): StudioLintResult {
             message: `flow id "${flow.id}" must match its directory name "${dir}"`,
           });
         }
-        findings.push(...validateFlow(flow, agentMap, { flowIds, flowProjectOf, projectIds }));
+        findings.push(...validateFlow(flow, agentMap, { flowIds, projectIds }));
         findings.push(...validateArtifactRef(flow, artifactTemplateIds));
-        for (const trigger of flow.triggers) {
-          // R2-08-F3: `pr-merged` / `issue-raised` reuse the SAME `webhook:`
-          // id namespace (POST /api/hooks/:hookId serves all three kinds) —
-          // a hook id collision across kinds is exactly as unresolvable as
-          // one within `on: webhook` alone (findWebhookTrigger returns only
-          // the first flow it scans), so it must be caught here too.
-          if (
-            (trigger.on === 'webhook' || trigger.on === 'pr-merged' || trigger.on === 'issue-raised') &&
-            trigger.webhook
-          ) {
-            const claimants = webhookIdsByFlow.get(trigger.webhook.id) ?? [];
-            claimants.push(dir);
-            webhookIdsByFlow.set(trigger.webhook.id, claimants);
-          }
-        }
       } catch (err) {
         findings.push({
           level: 'error',
@@ -375,19 +347,6 @@ export function runStudioLint(root: string): StudioLintResult {
       }
     }
 
-    // Cross-flow webhook-id uniqueness (R2-04) — validateFlow only sees one
-    // flow at a time; this loop has the full roster, so the duplicate check
-    // lives here instead.
-    for (const [webhookId, claimants] of webhookIdsByFlow) {
-      if (claimants.length > 1) {
-        findings.push({
-          level: 'error',
-          object: 'studio:flows',
-          check: 'trigger-webhook-unique',
-          message: `webhook id "${webhookId}" is declared by more than one flow (${claimants.join(', ')}) — webhook ids must be unique across all flows`,
-        });
-      }
-    }
   }
 
   // ------------------------------------------------------------------

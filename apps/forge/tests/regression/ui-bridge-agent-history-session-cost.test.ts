@@ -43,8 +43,6 @@ before(async () => {
   writeFileSync(join(forgeRoot, 'studio', 'session-kinds.yaml'), `- id: architect
   agent: architect
   title: Planning session
-  legacyRoutes:
-    - /architect/[sessionId]
   stages: [roadmap]
   defaultStage: roadmap
   artifact:

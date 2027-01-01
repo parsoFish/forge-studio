@@ -38,6 +38,8 @@ export type SessionKindMeta = {
    *  kickoff surface. Architect keeps its bespoke native entry
    *  (`/architect/new`, SPEC §5 — never the generic form). */
   kickoffHref: string | null;
+  /** For a kind no operator starts: the page its sessions are opened from. */
+  openedFrom?: string;
 };
 
 export const SESSION_KIND_META: readonly SessionKindMeta[] = [
@@ -51,8 +53,8 @@ export const SESSION_KIND_META: readonly SessionKindMeta[] = [
   // left /sessions/onboarding/new a dead end).
   { id: 'onboarding', title: 'Onboarding session', agent: 'onboarding-agent', kickoffHref: '/sessions/onboarding/new' },
   { id: 'authoring', title: 'Authoring session', agent: 'creation-agent', kickoffHref: '/sessions/authoring/new' },
-  // Minted by the KB drain only: no kickoff.
-  { id: 'kb-cleanup', title: 'KB cleanup session', agent: 'brain-fix', kickoffHref: null },
+  // Minted by the KB drain only: no kickoff. Its door leads to Knowledge, where the drain runs.
+  { id: 'kb-cleanup', title: 'KB cleanup session', agent: 'brain-fix', kickoffHref: null, openedFrom: '/knowledge' },
   // W8-B5b WI-3: the 'community-refresh' row (agent: 'community-refresh',
   // kickoffHref: '/sessions/community-refresh/new') was removed here — that
   // whole session kind is retired.
@@ -95,16 +97,17 @@ export function sessionKindHasKickoff(kind: string): boolean {
 export type KickoffEntry = { kind: string; label: string; href: string };
 
 /**
- * The ONE kickoff list (home-sessions-19 / crosscut-13): every kind an
- * operator can start directly — the generic `/sessions/<kind>/new`
- * kinds plus architect's bespoke entry.
+ * The ONE kickoff list (home-sessions-19 / crosscut-13): a door for every
+ * kind — the generic `/sessions/<kind>/new` kinds, architect's bespoke
+ * entry, and, for a kind no operator starts, the page that opens its sessions.
  * Rendered by `/sessions` in BOTH states (populated AND empty — the CTA row
  * must never vanish just because work is in flight). Labels are the
  * descriptors' own titles, never a second hand-written string.
  */
-export const KICKOFF_ENTRIES: readonly KickoffEntry[] = SESSION_KIND_META
-  .filter((m): m is SessionKindMeta & { kickoffHref: string } => m.kickoffHref !== null)
-  .map((m) => ({ kind: m.id, label: m.title, href: m.kickoffHref }));
+export const KICKOFF_ENTRIES: readonly KickoffEntry[] = SESSION_KIND_META.flatMap((m) => {
+  const href = m.kickoffHref ?? m.openedFrom;
+  return href === undefined ? [] : [{ kind: m.id, label: m.title, href }];
+});
 
 /**
  * Per-kind form spec for the generic kickoff page

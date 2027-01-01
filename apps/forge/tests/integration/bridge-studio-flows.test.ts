@@ -89,7 +89,6 @@ function makeAgentSkillMd(): string {
     'description: Minimal agent for flow tests.',
     'phase: architect',
     'purpose: Run tests.',
-    'brainAccess: none',
     'interactivity: none',
     'composition:',
     '  skills: [tdd-workflow]',
@@ -97,7 +96,6 @@ function makeAgentSkillMd(): string {
     '  mcps: []',
     '  guards: [event-log]',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools: []',
@@ -125,7 +123,6 @@ function bandSkillMd(slug: string, band: string): string {
     `description: A test ${band} agent.`,
     'library: true',
     `purpose: Does ${band} things.`,
-    'brainAccess: none',
     'interactivity: none',
     'composition:',
     '  skills: []',
@@ -133,7 +130,6 @@ function bandSkillMd(slug: string, band: string): string {
     '  mcps: []',
     `  guards: [${band}]`,
     'runtime:',
-    '  sdk: claude-agent-sdk',
     '  strategy: fixed',
     '  model: claude-sonnet-4-6',
     'budgets: {}',
@@ -861,13 +857,13 @@ test('(RED) GET /api/studio/flows: a flow with NO band-guard nodes carries bands
 
 test('[security] flows have no exec-command fields — no command injection surface', () => {
   // FlowDefinition fields: id, name, version, goal, project, kb, costCeilingUsd,
-  // origin, disposable, nodes (id/agent/gate/fanOut/resumable), edges (from/to/artifact),
+  // origin, disposable, nodes (id/agent/gate/fanOut), edges (from/to/artifact),
   // triggers (on/flow). None accept arbitrary shell commands.
   // This test is a documentation-level guard: enumerate the field names and assert
   // that none of the command-like keys exist.
   const commandLikeKeys = ['cmd', 'command', 'exec', 'shell', 'run', 'script'];
   const flowTopLevelKeys = ['id', 'name', 'version', 'goal', 'project', 'kb', 'costCeilingUsd', 'origin', 'accepts', 'disposable', 'nodes', 'edges', 'triggers', 'path'];
-  const nodeKeys = ['id', 'agent', 'gate', 'fanOut', 'resumable'];
+  const nodeKeys = ['id', 'agent', 'gate', 'fanOut'];
   const edgeKeys = ['from', 'to', 'artifact'];
   const triggerKeys = ['on', 'flow'];
 
@@ -947,14 +943,14 @@ test('[security] version is always positive integer after write (monotonic)', as
 // ---------------------------------------------------------------------------
 
 /** A minimal valid flow.yaml body for PUT-creating a fresh flow, with one
- *  `on: flow-complete` trigger whose `projects:` this test controls. */
+ *  `on: merged` trigger whose `projects:` this test controls. */
 function makeScopedTriggerBody(projects: unknown): Record<string, unknown> {
   return {
     goal: 'Round-3 addendum: PUT-route projects: shape/membership validation.',
     nodes: [{ id: 'architect', agent: 'test-agent' }, { id: 'review', gate: 'human' }],
     edges: [{ from: 'architect', to: 'review', artifact: 'PLAN.md' }],
     triggers: [
-      { on: 'flow-complete', target: { kind: 'agent', ref: 'test-agent' }, projects },
+      { on: 'merged', target: { kind: 'flow', ref: 'forge-develop' }, projects },
     ],
   };
 }

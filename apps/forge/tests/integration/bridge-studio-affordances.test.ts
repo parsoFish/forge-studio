@@ -70,7 +70,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'projects'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
   // The REAL, checked-in session-kinds.yaml — byte-for-byte, mirrors
   // bridge-studio-authoring.test.ts's own "design call #1".

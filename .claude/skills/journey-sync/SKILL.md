@@ -11,17 +11,18 @@ is now the story beat. The directory keeps its name because `CLAUDE.md` invokes
 the skill by it; renaming is a follow-up for whoever edits that line.
 
 The story suite (`npm run stories`) is one artifact with **three** jobs — one
-more than the journeys had. The operator-facing demo (narrated clips + stills,
-gathered at `demos/stories/index.html`), the DOM-as-metrics regression gate
-(per-beat verdicts in `demos/stories/<id>/story.json`), and a how-to document
-emitted from the same run. Every story is a user story; every beat is
+more than the journeys had. The operator-facing demo (a narrated clip + stills
+in `demos/stories/<id>/`), the DOM-as-metrics regression gate (per-beat
+verdicts in that directory's `story.json`), and a how-to document emitted from
+the same run. `demos/` is local output: git ignores it, and CI uploads it as
+the `stories` artifact. Every story is a user story; every beat is
 simultaneously a demo scene, a named test case, and a documented step.
 
 **The sync contract:** any change to a forge-ui surface a story drives must
 land with the matching story update in the same PR — beats/checks for the
 regression side, narration/captions/clips for the demo side, and the doc
 fragment follows from the beats rather than being written separately. The
-gallery's text is the spec an agent diffs the video/stills against; if the text
+story's text is the spec an agent diffs the video/stills against; if the text
 no longer describes the surface, update BOTH.
 
 ## Where things live
@@ -32,8 +33,8 @@ no longer describes the surface, update BOTH.
   schema, `expect.data` nested resolution, `expect.among` rules, route binding.
 - `scripts/stories/run.mjs` — the runner. `--list` prints the shape without
   booting; `--story <id>`, `--costless-only`, `--ceiling`, `--approve-spend`.
-- `scripts/stories/gallery.mjs` — `storyRowFrom` / `renderGalleryIndex` /
-  `regenerateGallery`, and the committed-state readers the index door uses.
+- `scripts/stories/story-json.mjs` — `writeStoryJson`, the run record, and
+  `storyRowFrom`, the beat score.
 - `scripts/stories/docs-fragment.mjs` — `renderDocFragment`, `docPathFor`,
   `writeHowTo` (the page plus the frames it shows).
 
@@ -90,10 +91,6 @@ title>.md`, so the name moves when the title does.
    in the story file — read them before running anything, never a list of ids
    kept elsewhere. A story with a non-zero budget needs an explicit funding
    ruling; `--costless-only` is the safe default when you just want the shape.
-9. **Milestone exit:** at every milestone exit run
-   `node scripts/stories/alignment.mjs --intake <milestone-start-sha>` — it
-   names any ADR or brain theme added since the milestone started that no
-   story yet cites in `aligns` (report-only; it does not gate the exit).
 
 ## Checklist for a UI change
 
@@ -103,12 +100,7 @@ title>.md`, so the name moves when the title does.
    change itself, then re-run `node scripts/dev-gen.mjs`).
 3. Update the narration + captions so the text still describes what's shown;
    re-record the clip if the visible arc changed (entry → progression → payoff).
-4. Mark 1-2 `key: true` frames per beat for the gallery.
-5. Re-run the affected story (costless ones are free: `npm run stories --
+4. Re-run the affected story (costless ones are free: `npm run stories --
    --story proof`), then the post-run isolation checks (rule 6). Commit the
-   story, the UI change and the regenerated artifacts together.
-6. **If the run regenerates `demos/stories/index.html`, commit it.** The index
-   is derived from every `story.json` and is pinned by no manifest, so nothing
-   else will notice it drifting — `gallery-index-agrees.test.ts` reds when the
-   committed index stops matching the committed inputs, which is how S9 was
-   caught claiming `red 4/14` against its own artifact's `green 16/16`.
+   story, the UI change and the regenerated how-to page with its frames
+   together.

@@ -13,7 +13,7 @@
  * a green baseline reaches the PR. One executor (the develop agent), one shared
  * round/total cap with review-fix + demo-fix (`resolveReviewLoopCaps` /
  * `fixWorkItemCount` over every origin). Cap exhaustion is reject-then-park,
- * loudly (marker + notify), identical to the other two fix origins.
+ * loudly (marker + event), identical to the other two fix origins.
  *
  * The failure detail flows to the fix agent through `.forge/last-gate-failure.md`
  * (the D-15 results-flow seam, written by the gate itself) — this module
@@ -24,8 +24,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { parseManifest, persistManifestSendBack, persistManifestSpecs } from './manifest.ts';
-import { loadConfig, resolveReviewLoopCaps } from '@forge/kernel';
-import { notify } from './notify.ts';
+import { resolveReviewLoopCaps } from '@forge/kernel';
 import {
   compileFixWorkItems,
   fixWorkItemCount,
@@ -56,17 +55,6 @@ export type EnqueueGateFixInput = {
 /** Mirror of the `.forge/last-gate-failure.md` path the gate writes (cycle-helpers.ts). */
 function lastGateFailurePath(worktreePath: string): string {
   return join(worktreePath, '.forge', 'last-gate-failure.md');
-}
-
-/** Fire the operator notification for a gate-fix cap park (best-effort; never throws). */
-function notifyCapPark(initiativeId: string, detail: string): void {
-  try {
-    const uc = loadConfig();
-    void notify(
-      { type: 'failed', title: `${initiativeId} — merge-gate fix cap exhausted`, body: detail },
-      { desktop: uc.notify?.desktop ?? true, webhook_url: uc.notify?.webhook_url ?? null },
-    ).catch(() => { /* best-effort */ });
-  } catch { /* best-effort */ }
 }
 
 /**
@@ -127,7 +115,6 @@ export function enqueueGateFixWorkItems(input: EnqueueGateFixInput): GateFixEnqu
   const existingFixCount = fixWorkItemCount(worktreePath);
   const park = (detail: string): GateFixEnqueueResult => {
     writeReviewCapExhaustedMarker(worktreePath, detail);
-    notifyCapPark(initiativeId, detail);
     return { status: 'cap-parked', detail };
   };
   if (currentRound > caps.maxSendBackRounds) {

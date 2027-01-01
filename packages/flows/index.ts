@@ -51,7 +51,6 @@ export { recordedPmValidationErrors } from './requeue-resume.ts';
 export { isContainedProjectRepoPath, isSafeProjectName, isSafeCycleId } from './manifest-path-guard.ts';
 export { promoteManifests } from './promote-manifests.ts';
 export { manifestBlockedClauses } from './planned-initiatives.ts';
-export { mintTriggeredInitiative } from './mint-triggered-initiative.ts';
 
 // ---- Work items and their worktrees ----------------------------------------
 export { type AcceptanceCheck, acLabel } from './acceptance-check.ts';
@@ -68,10 +67,7 @@ export {
   type KickoffWorkItemFields,
 } from './kickoff-add-work-item.ts';
 
-// ---- Triggers and staged flow runs -----------------------------------------
-export { TRIGGER_KIND_IDS, fireAgentCompleteTriggers } from './flow-trigger.ts';
-export { type CronTriggerPayload, REPO_RE, type TriggerPayload, type WebhookPushPayload } from './trigger-payload.ts';
-export { type FlowRunRequest, drainFlowRunRequests, listFlowRunRequests, stageFlowRunRequest } from './flow-run-requests.ts';
+// ---- Operator-started flow runs --------------------------------------------
 export { enqueueDevelopRun } from './enqueue-develop-run.ts';
 export { enqueueFlowRun } from './enqueue-flow-run.ts';
 export { PLAN_FLOW_ID, enqueuePlanRun } from './enqueue-plan-run.ts';
@@ -97,21 +93,18 @@ export { finalizeMergedReadyForReview } from './finalize-merged.ts';
 // ---- Artifacts, demo paths and budgets -------------------------------------
 export { type NotReviewedPath, type PartialChunk, type ReviewFinding, type ReviewFindingsRecord, type ReviewFindingsExpectation, type ReviewOutcomeRecord, reviewFindingsJsonPath, reviewOutcomeJsonPath, validateReviewFindings, writeReleaseJson, writeReviewFindingsJson, writeReviewOutcomeJson } from './flow-artifacts.ts';
 export { DEMO_JSON_BASENAME, DEMO_MD_BASENAME, worktreeDemoDir, worktreeDemoJsonPath, worktreeDemoRelDir } from './demo-paths.ts';
-export { CostCeilingError, WedgeDetector, WedgeKillError } from './flow-budgets.ts';
+export { CostCeilingError } from './flow-budgets.ts';
 export {
   OPERATOR_STOP_REASON,
   OperatorStopError,
   appendOperatorStopEvents,
-  describeNodeAbort,
   operatorStopFilename,
   operatorStopPath,
   readOperatorStopRequest,
-  wedgeKillRunnerError,
   type OperatorStopRequest,
 } from './operator-stop.ts';
 
 // ---- Route factories the assembly plugs in (ruling 59) ---------------------
-export { handleHookRoutes } from './bridge-hooks.ts';
 export { handleRecoveryRoutes } from './bridge-recovery.ts';
 export { type ReleaseFinalizeHookInput, type StudioPostContext, applyPlanVerdict, applyReviewVerdict, handleStudioPostRoutes } from './bridge-studio-runs.ts';
 

@@ -344,8 +344,7 @@ export function classifyCycleFailure(events: readonly EventLogEntry[]): FailureC
   // was at a clean, resumable phase boundary).
   let costCeilingHit = false, costCeilingMessage = '';
   // M7 row 150 / ruling 1774: an OperatorStopError (operator-stop.ts) firing
-  // at a clean node/WI boundary, or through the wedge-kill's shared
-  // AbortController — the SAME "flow's own halt firing" shape as
+  // at a clean node/WI boundary — the SAME "flow's own halt firing" shape as
   // costCeilingHit above, never a defect in the work.
   let operatorStopHit = false, operatorStopMessage = '';
   // D-49: the PM's own rejection summary, prefixed by the writer

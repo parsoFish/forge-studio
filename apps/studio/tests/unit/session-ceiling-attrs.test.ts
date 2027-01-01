@@ -24,7 +24,7 @@ const PAYLOAD: SessionShellPayload = {
   affordances: [],
   finalized: null,
   transcriptError: null,
-  modelTier: 'opus', costUsd: null, sdk: 'claude',
+  modelTier: 'opus', costUsd: null,
   ceiling: null,
   terminal: false,
   transcriptSources: [],

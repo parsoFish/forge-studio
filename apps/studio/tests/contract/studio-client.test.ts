@@ -4,11 +4,6 @@
  * GET /api/studio/starters. AC3 requires the descriptor be carried through
  * verbatim, never re-derived client-side; this locks the parse boundary
  * (well-formed → passed through, absent/malformed → undefined, no throw).
- *
- * Also covers `buildTriggerDeclaration` + `isValidCronSchedule` (R2-04-F4) —
- * the pure, DOM-free trigger-authoring logic FlowHeader's kind selector
- * delegates to, extracted so it's unit-testable without mounting the
- * component.
  */
 import { test, expect, vi, afterEach } from 'vitest';
 
@@ -23,10 +18,7 @@ import {
   // at the wire boundary, alongside parseCapability's own precedent above —
   // both are "carry-through-or-reject-whole-object" parsers.
   parseKbLintSummary,
-  buildTriggerDeclaration,
-  isValidCronSchedule,
   parseRunInputs,
-  parseMaterials,
   parseInstructionsDraftResponse,
   parseRun,
   // AT-F1-1 (R4-12-F1): does NOT exist yet — the RED trigger for the new
@@ -41,11 +33,6 @@ import {
   // "not-yet-exported resolves to undefined" RED convention as
   // fetchContractStages/AT-F1-1 above.
   fetchStudioSessions,
-  // zyc review finding 1/2: same "not yet exported" RED convention as
-  // AT-F1-1 above — pre-fix, both resolve to `undefined`, so calling either
-  // throws a genuine "is not a function" RED rather than silently no-op-ing.
-  WEBHOOK_FAMILY_TRIGGER_KINDS,
-  isSameTriggerIdentity,
   // R1-06 WI-2 group A: same "not yet exported" RED convention as
   // AT-F1-1 above — does NOT exist on ./studio-client yet.
   // `/knowledge/new`'s `[data-field="kb-binding-band"]` select (forge-ui/
@@ -56,7 +43,7 @@ import {
   // see apps/forge/tests/integration/bridge-studio-flows.test.ts's companion route pin). Colocated
   // here, not as a new lib file, matching this module's existing convention
   // of exporting small pure derivation helpers alongside the `Flow` type
-  // they read (parseCapability/parseFanout/buildTriggerDeclaration/etc.).
+  // they read (parseCapability/parseFanout/etc.).
   deriveKbBandOptions,
   // W6-B13: the KB drain-to-green client (packages/knowledge/bridge-studio-kb-drain.ts's
   // routes) — dispatch + the two read routes (specific-run poll and
@@ -72,25 +59,13 @@ import {
 // it fails if the symbol comes back under any value at all, including
 // `undefined`.
 import * as StudioClientModule from '../../lib/studio-client';
-import type { Run, TriggerBuilderFields, ShippedTriggerKind, FlowTrigger, Flow } from '../../lib/studio-client';
+import type { Run, Flow } from '../../lib/studio-client';
 // AT-F1-1 REUSE (accepted-plan census): the row TYPE this route's rows parse
 // into is session-client.ts's EXPORTED `ContractStageRow` (:248-258) — the
 // same type the session-shell's contract-buildout artifact already uses. The
 // test types its expectation as `ContractStageRow[]` so a third client-side
 // mirror (a new type, or a hand-rolled row parser) diverges and fails.
 import type { ContractStageRow } from '../../lib/session-client';
-// zyc review finding 1 pin — "does a pr-merged/issue-raised trigger built via
-// the real client path pass `packages/flows/studio/validate-triggers.ts`'s
-// real SSOT validator" used to be proved right here, reading that module
-// directly. D-29 (`studio-beyond-contracts`) now forbids an apps/studio
-// test importing anything beyond `@forge/contracts`, so that proof moved to
-// `scripts/studio-parity-flow-triggers.test.ts` (plain `node:test`, not
-// cruised by the boundary lint) — it imports the real validator AND
-// reconstructs the exact trigger literal this file's own `toEqual`
-// assertions below pin `buildTriggerDeclaration` to produce, so a future
-// change to either side still fails loudly. This file keeps only the
-// non-parity assertion: that `buildTriggerDeclaration` itself builds the
-// right shape.
 
 // AT-F1-1 fetch harness — matches lib/agent-ledger.test.ts verbatim.
 // `fetchContractStages` calls `resolveBridgeUrl()` (./bridge-client) then
@@ -102,8 +77,7 @@ import type { ContractStageRow } from '../../lib/session-client';
 // RESOLVED file path, so `'./bridge-client.ts'` here intercepts
 // studio-client.ts's extensionless `from '../../lib/bridge-client'` import. The
 // factory returns ONLY `resolveBridgeUrl` (all studio-client.ts uses of
-// bridge-client), and `standing-triggers.ts` imports nothing from
-// bridge-client, so the module graph still loads for the pure tests above.
+// bridge-client), so the module graph still loads for the pure tests above.
 vi.mock('../../lib/bridge-client.ts', () => ({
   resolveBridgeUrl: vi.fn(async () => 'http://bridge.test'),
   // W7-A1: studio-client rides bridge-client's `bridgeFetch` (one transport,
@@ -129,17 +103,17 @@ test('parseRunInputs: a line with no colon (or empty key) is skipped, no throw',
 });
 
 test('parseCapability: a well-formed descriptor is carried through verbatim', () => {
-  expect(parseCapability({ interactive: true, runtimeSdks: ['claude-code'], fanoutCapable: true }))
-    .toEqual({ interactive: true, runtimeSdks: ['claude-code'], fanoutCapable: true });
-  expect(parseCapability({ interactive: false, runtimeSdks: [] }))
-    .toEqual({ interactive: false, runtimeSdks: [], fanoutCapable: false });
+  expect(parseCapability({ interactive: true, fanoutCapable: true }))
+    .toEqual({ interactive: true, fanoutCapable: true });
+  expect(parseCapability({ interactive: false, fanoutCapable: false }))
+    .toEqual({ interactive: false, fanoutCapable: false });
 });
 
 test('parseCapability: R2-03-F2 — fanoutCapable degrades to false against an older payload', () => {
   // A pre-F2 bridge payload lacks fanoutCapable → false, not whole-object undefined.
-  expect(parseCapability({ interactive: false, runtimeSdks: ['claude'] }))
-    .toEqual({ interactive: false, runtimeSdks: ['claude'], fanoutCapable: false });
-  expect(parseCapability({ interactive: false, runtimeSdks: ['claude'], fanoutCapable: true })?.fanoutCapable).toBe(true);
+  expect(parseCapability({ interactive: false }))
+    .toEqual({ interactive: false, fanoutCapable: false });
+  expect(parseCapability({ interactive: false, fanoutCapable: true })?.fanoutCapable).toBe(true);
 });
 
 test('parseCapability: undefined/absent input returns undefined', () => {
@@ -149,9 +123,8 @@ test('parseCapability: undefined/absent input returns undefined', () => {
 
 test('parseCapability: malformed shapes return undefined without throwing (older bridge payload)', () => {
   expect(parseCapability({})).toBeUndefined();
-  expect(parseCapability({ interactive: 'yes', runtimeSdks: ['claude-code'] })).toBeUndefined();
-  expect(parseCapability({ interactive: true, runtimeSdks: 'claude-code' })).toBeUndefined();
-  expect(parseCapability({ interactive: true })).toBeUndefined();
+  expect(parseCapability({ interactive: 'yes', fanoutCapable: true })).toBeUndefined();
+  expect(parseCapability({ fanoutCapable: true })).toBeUndefined();
   expect(parseCapability('not-an-object')).toBeUndefined();
   expect(parseCapability(42)).toBeUndefined();
 });
@@ -169,18 +142,18 @@ test('parseCapability: malformed shapes return undefined without throwing (older
 
 test('parseAgentCapability: a well-formed range descriptor is carried through verbatim, allowedTiers included', () => {
   expect(parseAgentCapability({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
+    interactive: false, fanoutCapable: false,
+    costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
   })).toEqual({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
+    interactive: false, fanoutCapable: false,
+    costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
   });
 });
 
 test('parseAgentCapability: a fixed-strategy descriptor has no allowedTiers key — stays absent, never fabricated as []', () => {
   const parsed = parseAgentCapability({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false,
+    interactive: false, fanoutCapable: false,
+    costCeilingEnforceable: false,
   });
   expect(parsed).not.toBeNull();
   expect(parsed && 'allowedTiers' in parsed).toBe(false);
@@ -190,16 +163,16 @@ test('parseAgentCapability: undefined/absent/malformed input returns null, never
   expect(parseAgentCapability(undefined)).toBeNull();
   expect(parseAgentCapability(null)).toBeNull();
   expect(parseAgentCapability({})).toBeNull();
-  expect(parseAgentCapability({ interactive: 'yes', runtimeSdks: ['claude'] })).toBeNull();
-  expect(parseAgentCapability({ interactive: true, runtimeSdks: 'claude' })).toBeNull();
+  expect(parseAgentCapability({ interactive: 'yes', fanoutCapable: true })).toBeNull();
+  expect(parseAgentCapability({ fanoutCapable: true })).toBeNull();
   expect(parseAgentCapability('not-an-object')).toBeNull();
   expect(parseAgentCapability(42)).toBeNull();
 });
 
 test('parseAgentCapability: an allowedTiers array with ANY unrecognised element degrades the WHOLE array to absent, not a partial list', () => {
   const parsed = parseAgentCapability({
-    interactive: false, runtimeSdks: ['claude'], fanoutCapable: false,
-    materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'not-a-real-tier'],
+    interactive: false, fanoutCapable: false,
+    costCeilingEnforceable: false, allowedTiers: ['sonnet', 'not-a-real-tier'],
   });
   expect(parsed && 'allowedTiers' in parsed).toBe(false);
 });
@@ -211,8 +184,8 @@ test('fetchAgentCapability: issues one GET to /api/studio/agents/:slug/capabilit
     json: async () => ({
       slug: 'demo-builder',
       capability: {
-        interactive: true, runtimeSdks: ['claude'], fanoutCapable: false,
-        materials: [], costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
+        interactive: true, fanoutCapable: false,
+        costCeilingEnforceable: false, allowedTiers: ['sonnet', 'opus'],
       },
     }),
   }));
@@ -310,269 +283,6 @@ test('parseKbLintSummary: positive control — well-formed finite/integer/bounde
     .toEqual({ errors: 0, flags: 0, checksRun: 10, checksTotal: 10 });
   expect(parseKbLintSummary({ errors: 3, flags: 4, checksRun: 7, checksTotal: 10 }))
     .toEqual({ errors: 3, flags: 4, checksRun: 7, checksTotal: 10 });
-});
-
-// ---------------------------------------------------------------------------
-// buildTriggerDeclaration / isValidCronSchedule (R2-04-F4)
-// ---------------------------------------------------------------------------
-
-test('buildTriggerDeclaration: flow-complete/merged build {on, target} with no other fields', () => {
-  expect(buildTriggerDeclaration('flow-complete', { targetId: 'forge-develop' }))
-    .toEqual({ on: 'flow-complete', target: { kind: 'flow', ref: 'forge-develop' } });
-  expect(buildTriggerDeclaration('merged', { targetId: 'retro-flow' }))
-    .toEqual({ on: 'merged', target: { kind: 'flow', ref: 'retro-flow' } });
-});
-
-test('buildTriggerDeclaration: missing targetId returns null for every kind', () => {
-  expect(buildTriggerDeclaration('flow-complete', { targetId: '' })).toBeNull();
-  expect(buildTriggerDeclaration('cron', { targetId: '', schedule: '0 3 * * *' })).toBeNull();
-  expect(buildTriggerDeclaration('webhook', {
-    targetId: '', webhookId: 'h', webhookProvider: 'github',
-    webhookEvents: ['push'], webhookSecretEnv: 'SECRET', webhookSources: 'a/b',
-  })).toBeNull();
-});
-
-test('buildTriggerDeclaration: cron requires a non-empty schedule; concurrency defaults to forbid', () => {
-  expect(buildTriggerDeclaration('cron', { targetId: 'nightly' })).toBeNull();
-  expect(buildTriggerDeclaration('cron', { targetId: 'nightly', schedule: '   ' })).toBeNull();
-  expect(buildTriggerDeclaration('cron', { targetId: 'nightly', schedule: '0 3 * * *' }))
-    .toEqual({ on: 'cron', target: { kind: 'flow', ref: 'nightly' }, schedule: '0 3 * * *', concurrency: 'forbid' });
-  expect(buildTriggerDeclaration('cron', { targetId: 'nightly', schedule: '0 3 * * *', concurrency: 'allow' }))
-    .toEqual({ on: 'cron', target: { kind: 'flow', ref: 'nightly' }, schedule: '0 3 * * *', concurrency: 'allow' });
-});
-
-test('buildTriggerDeclaration: webhook requires id/provider/secretEnv + non-empty events and sources', () => {
-  const base = {
-    targetId: 'develop', webhookId: 'myproj-push', webhookProvider: 'github' as const,
-    webhookEvents: ['push' as const], webhookSecretEnv: 'MYPROJ_WEBHOOK_SECRET', webhookSources: 'parsoFish/myproj',
-  };
-  expect(buildTriggerDeclaration('webhook', base)).toEqual({
-    on: 'webhook',
-    target: { kind: 'flow', ref: 'develop' },
-    webhook: {
-      id: 'myproj-push', provider: 'github', events: ['push'],
-      secretEnv: 'MYPROJ_WEBHOOK_SECRET', sources: ['parsoFish/myproj'],
-    },
-  });
-  expect(buildTriggerDeclaration('webhook', { ...base, webhookEvents: [] })).toBeNull();
-  expect(buildTriggerDeclaration('webhook', { ...base, webhookSources: '' })).toBeNull();
-  expect(buildTriggerDeclaration('webhook', { ...base, webhookSecretEnv: undefined })).toBeNull();
-  expect(buildTriggerDeclaration('webhook', { ...base, webhookId: undefined })).toBeNull();
-});
-
-test('buildTriggerDeclaration: webhook sources is a trimmed, comma-split list', () => {
-  const result = buildTriggerDeclaration('webhook', {
-    targetId: 'develop', webhookId: 'h', webhookProvider: 'gitea',
-    webhookEvents: ['push', 'release'], webhookSecretEnv: 'SECRET',
-    webhookSources: ' parsoFish/a , parsoFish/b ,,',
-  });
-  expect(result?.webhook?.sources).toEqual(['parsoFish/a', 'parsoFish/b']);
-});
-
-// ---------------------------------------------------------------------------
-// forge-zyc pin 3 — agent-complete completability (RED today).
-//
-// packages/flows/studio/validate-triggers.ts:279-287's `trigger-agent-complete`
-// check requires a non-empty `agent:` on every `on: 'agent-complete'` row —
-// a row without one can never fire (packages/flows/flow-trigger.ts:132-165's
-// `fireAgentCompleteTriggers` strict-matches `trigger.agent ===
-// completedAgentSlug`, so an absent `agent` never matches any real slug).
-// `buildTriggerDeclaration` is the ONLY place FlowHeader builds a trigger row
-// from user input — if it can never emit an `agent:` key for kind
-// 'agent-complete', a row saved through the UI is UNCOMPLETABLE: it would
-// fail studio-lint's trigger-agent-complete check on save (once pin 2's
-// mirror gap is separately closed and the kind becomes selectable at all).
-//
-// `TriggerBuilderFields` today (:264-277) carries no `agentSlug` field, and
-// `buildTriggerDeclaration` (:290-319) falls through to the generic
-// `return { on: kind, target }` for any kind that isn't 'cron'/'webhook' — no
-// `agent:` key is ever emitted, for any kind. `ShippedTriggerKind` also
-// doesn't include 'agent-complete' yet (pin 2's mirror gap) — cast past that
-// here since this pin is about the BUILDER's per-kind behaviour, independent
-// of whether the kind is offered in the UI selector.
-// ---------------------------------------------------------------------------
-
-test('RED (forge-zyc pin 3): buildTriggerDeclaration("agent-complete", {targetId, agentSlug}) must produce a declaration carrying agent: <slug> — today it emits no "agent" key at all', () => {
-  const fields = { targetId: 'forge-develop', agentSlug: 'developer' } as unknown as TriggerBuilderFields;
-  const trigger = buildTriggerDeclaration('agent-complete' as unknown as ShippedTriggerKind, fields);
-  expect(trigger).not.toBeNull();
-  // The defect: today's builder returns { on: 'agent-complete', target } —
-  // no `agent` key at all — so this is the RED assertion.
-  expect((trigger as unknown as { agent?: string } | null)?.agent).toBe('developer');
-});
-
-// companion (not independently RED) — paired with the RED pin above: proves
-// the four already-shipped kinds' declarations stay untouched by whatever
-// implementation adds agentSlug/agent-complete handling — none of them
-// should ever grow a stray "agent" key just because `fields.agentSlug` now
-// exists on the input. Passes today (the current builder ignores
-// `agentSlug` entirely, for every kind) — its purpose is to fail LOUDLY if a
-// future fix threads `agentSlug` into the generic fallback branch instead of
-// an `agent-complete`-specific one.
-test('companion: buildTriggerDeclaration for flow-complete/merged/cron carries no stray "agent" key even when fields.agentSlug is set', () => {
-  const withStrayAgentSlug = { targetId: 'forge-develop', agentSlug: 'developer' } as unknown as TriggerBuilderFields;
-  expect(buildTriggerDeclaration('flow-complete', withStrayAgentSlug))
-    .toEqual({ on: 'flow-complete', target: { kind: 'flow', ref: 'forge-develop' } });
-  expect(buildTriggerDeclaration('merged', withStrayAgentSlug))
-    .toEqual({ on: 'merged', target: { kind: 'flow', ref: 'forge-develop' } });
-  expect(buildTriggerDeclaration('cron', { ...withStrayAgentSlug, schedule: '0 3 * * *' }))
-    .toEqual({ on: 'cron', target: { kind: 'flow', ref: 'forge-develop' }, schedule: '0 3 * * *', concurrency: 'forbid' });
-});
-
-// ---------------------------------------------------------------------------
-// zyc review finding 1 (MAJOR, route-works≠feature-works) — pr-merged /
-// issue-raised must build a REAL "webhook" block, not the bare {on,target}
-// fallback.
-//
-// packages/flows/bridge-hooks.ts's `findWebhookTrigger` (~:94-115) resolves an incoming
-// delivery ONLY by scanning every flow for a trigger whose
-// `webhook.id === hookId` (WEBHOOK_FAMILY_KIND_IDS covers webhook/pr-merged/
-// issue-raised alike). Before this fix, `buildTriggerDeclaration` only built
-// a `webhook:` block for `kind === 'webhook'` — pr-merged/issue-raised fell
-// through to the generic `return { on: kind, target }` with no webhook key
-// at all, so a trigger authored through the real UI/client path was
-// authorable-but-permanently-dead: no hook URL could ever address it.
-// ---------------------------------------------------------------------------
-
-function prMergedWebhookFields(): TriggerBuilderFields {
-  return {
-    targetId: 'forge-develop',
-    webhookId: 'myproj-pr-merged',
-    webhookProvider: 'github',
-    webhookEvents: ['pull_request'],
-    webhookSecretEnv: 'MYPROJ_WEBHOOK_SECRET',
-    webhookSources: 'parsoFish/myproj',
-  };
-}
-
-test('RED (zyc finding 1): buildTriggerDeclaration("pr-merged", {...webhook fields}) must emit a real "webhook" block, not the bare {on,target} fallback', () => {
-  const trigger = buildTriggerDeclaration('pr-merged', prMergedWebhookFields());
-  // Precondition: the fields were complete enough to build SOMETHING at all
-  // (a null here would mean the test fixture itself is broken, not the
-  // production defect this test targets).
-  expect(trigger).not.toBeNull();
-  expect(trigger?.on).toBe('pr-merged');
-  // The defect: today's builder returns { on: 'pr-merged', target } — no
-  // "webhook" key — so this is the RED assertion.
-  expect(trigger?.webhook).toEqual({
-    id: 'myproj-pr-merged',
-    provider: 'github',
-    events: ['pull_request'],
-    secretEnv: 'MYPROJ_WEBHOOK_SECRET',
-    sources: ['parsoFish/myproj'],
-  });
-});
-
-test('companion (zyc finding 1): issue-raised builds the SAME real webhook shape (the sibling kind, not just pr-merged)', () => {
-  const trigger = buildTriggerDeclaration('issue-raised', {
-    targetId: 'forge-develop',
-    webhookId: 'myproj-issue-raised',
-    webhookProvider: 'github',
-    webhookEvents: ['issues'],
-    webhookSecretEnv: 'MYPROJ_WEBHOOK_SECRET',
-    webhookSources: 'parsoFish/myproj',
-  });
-  // findWebhookTrigger's ONLY match key — must be present for the delivery
-  // to ever be routable at all. (Whether the SSOT validator actually accepts
-  // this exact trigger is proved in scripts/studio-parity-flow-triggers.test.ts.)
-  expect(trigger?.webhook?.id).toBe('myproj-issue-raised');
-});
-
-// companion — the un-widened kinds (flow-complete/merged/cron/agent-complete)
-// must never grow a stray "webhook" key just because WEBHOOK_FAMILY_TRIGGER_
-// KINDS now drives the branch condition instead of a literal `=== 'webhook'`.
-test('companion (zyc finding 1): non-webhook-family kinds still build no "webhook" key at all', () => {
-  expect(buildTriggerDeclaration('flow-complete', { targetId: 'forge-develop' })?.webhook).toBeUndefined();
-  expect(buildTriggerDeclaration('merged', { targetId: 'forge-develop' })?.webhook).toBeUndefined();
-  expect(
-    buildTriggerDeclaration('agent-complete', { targetId: 'forge-develop', agentSlug: 'developer' })?.webhook,
-  ).toBeUndefined();
-});
-
-test('WEBHOOK_FAMILY_TRIGGER_KINDS: webhook, pr-merged and issue-raised are members — the render gate + builder branch condition FlowHeader.tsx and buildTriggerDeclaration share', () => {
-  expect([...WEBHOOK_FAMILY_TRIGGER_KINDS].sort()).toEqual(['issue-raised', 'pr-merged', 'webhook']);
-});
-
-// ---------------------------------------------------------------------------
-// zyc review finding 2 (MINOR, guard-asymmetry) — `isSameTriggerIdentity`
-// must treat `agent` as part of an `agent-complete` row's identity so a
-// SECOND row at the same target with a DIFFERENT source agent is not
-// mistaken for a duplicate of the first.
-//
-// FlowHeader.tsx's add-dedup (~:116) and its target-flow dropdown filter
-// (~:396) each independently compared only `(on, target)` — excluding a
-// valid 2nd agent-complete row for the same target with a different agent,
-// even though the server fires each row independently
-// (packages/flows/flow-trigger.ts's `fireAgentCompleteTriggers` matches
-// per-row by `trigger.agent === completedAgentSlug`).
-// ---------------------------------------------------------------------------
-
-test('RED (zyc finding 2): isSameTriggerIdentity must NOT treat two agent-complete rows with the SAME target but a DIFFERENT agent as duplicates', () => {
-  const existing: FlowTrigger = { on: 'agent-complete', target: { kind: 'flow', ref: 'forge-develop' }, agent: 'developer' };
-  // Precondition: the fixture really is an agent-complete row aimed at the
-  // target this test probes against.
-  expect(existing.on).toBe('agent-complete');
-  expect(existing.target.ref).toBe('forge-develop');
-
-  // Same kind + same target, DIFFERENT agent — a real second trigger, must
-  // NOT be reported as a duplicate. This is the RED assertion.
-  expect(isSameTriggerIdentity(existing, 'agent-complete', 'forge-develop', 'reviewer')).toBe(false);
-});
-
-test('companion (zyc finding 2): two agent-complete rows with the SAME target AND the SAME agent ARE a real duplicate', () => {
-  const existing: FlowTrigger = { on: 'agent-complete', target: { kind: 'flow', ref: 'forge-develop' }, agent: 'developer' };
-  expect(isSameTriggerIdentity(existing, 'agent-complete', 'forge-develop', 'developer')).toBe(true);
-});
-
-test('companion (zyc finding 2): a different target flow is never a duplicate, regardless of agent', () => {
-  const existing: FlowTrigger = { on: 'agent-complete', target: { kind: 'flow', ref: 'forge-develop' }, agent: 'developer' };
-  expect(isSameTriggerIdentity(existing, 'agent-complete', 'retro-flow', 'developer')).toBe(false);
-});
-
-test('companion (zyc finding 2): every OTHER kind stays (on,target)-only — a differing "agent" argument is never consulted (a second cron/webhook/flow-complete/merged row at the same target IS a real duplicate)', () => {
-  const cron: FlowTrigger = { on: 'cron', target: { kind: 'flow', ref: 'nightly' }, schedule: '0 3 * * *' };
-  expect(isSameTriggerIdentity(cron, 'cron', 'nightly', '')).toBe(true);
-  expect(isSameTriggerIdentity(cron, 'cron', 'nightly', 'anything')).toBe(true);
-
-  const flowComplete: FlowTrigger = { on: 'flow-complete', target: { kind: 'flow', ref: 'forge-develop' } };
-  expect(isSameTriggerIdentity(flowComplete, 'flow-complete', 'forge-develop', '')).toBe(true);
-});
-
-test('isValidCronSchedule: valid croner patterns pass, empty/invalid do not throw and return false', () => {
-  expect(isValidCronSchedule('0 3 * * *')).toBe(true);
-  expect(isValidCronSchedule('*/5 * * * *')).toBe(true);
-  expect(isValidCronSchedule('')).toBe(false);
-  expect(isValidCronSchedule('   ')).toBe(false);
-  expect(isValidCronSchedule('not a cron pattern')).toBe(false);
-  expect(isValidCronSchedule('99 99 * * *')).toBe(false);
-});
-
-// ---------------------------------------------------------------------------
-// parseMaterials (R2-09 D1) — wire parse of AgentDefinition.materials
-// ---------------------------------------------------------------------------
-
-test('parseMaterials: an array of strings parses as-is', () => {
-  expect(parseMaterials(['images', 'audio'])).toEqual(['images', 'audio']);
-  expect(parseMaterials([])).toEqual([]);
-});
-
-test('parseMaterials: absent (undefined/null) parses to undefined', () => {
-  expect(parseMaterials(undefined)).toBeUndefined();
-  expect(parseMaterials(null)).toBeUndefined();
-});
-
-test('parseMaterials: a non-array value is a parse FAILURE (undefined) — never silently coerced to []', () => {
-  // A real finding in this campaign was a client turning a missing/malformed
-  // field into a fabricated default value instead of reporting the absence —
-  // this pins the fix: a malformed payload must never masquerade as a
-  // legitimate "declared empty" ([]), which D2 gives real meaning to.
-  expect(parseMaterials('images')).toBeUndefined();
-  expect(parseMaterials(42)).toBeUndefined();
-  expect(parseMaterials({ images: true })).toBeUndefined();
-});
-
-test('parseMaterials: a non-string entry inside the array is also a parse failure, not a partial list', () => {
-  expect(parseMaterials(['images', 42])).toBeUndefined();
 });
 
 // ---------------------------------------------------------------------------

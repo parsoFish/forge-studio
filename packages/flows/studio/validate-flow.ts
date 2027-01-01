@@ -37,10 +37,9 @@ function findDuplicates(ids: string[]): string[] {
 }
 
 /**
- * `opts` (R2-04, see {@link TriggerCheckOpts}): `flowIds` is the full
- * registered flow-id set (enables the trigger-target existence check);
- * `flowProjectOf` resolves a flow's project (enables the external-trigger
- * project requirement to be checked on the TARGET flow the mint uses).
+ * `opts` (see {@link TriggerCheckOpts}): `flowIds` is the full registered
+ * flow-id set (enables the trigger-target existence check); `projectIds` is
+ * the discovered-project id set (enables the `projects:` membership check).
  * Omitted callers (a single-flow PUT that hasn't consulted the registry) still
  * get the self-loop / shape checks; studio-lint supplies both.
  */
@@ -59,15 +58,13 @@ export function validateFlow(
 
   // project/shape (SEC-03 Defect 3, defence in depth). The REAL enforcement is
   // `writeManifest`'s `assertManifestPathFields` at the manifest-write choke
-  // point (packages/flows/mint-triggered-initiative.ts routes through it) — this
-  // is layer 2, a charset check catching a poisoned `flow.project` at the
-  // PUT/lint boundary, BEFORE it ever reaches a mint. Mirrors the exact
-  // predicate the choke point itself uses (`isSafeProjectName`,
+  // point — this is layer 2, a charset check catching a poisoned
+  // `flow.project` at the PUT/lint boundary. Mirrors the exact predicate the
+  // choke point itself uses (`isSafeProjectName`,
   // packages/flows/manifest-path-guard.ts) so the two layers can never drift apart. Error
   // level, not a flag: a warning here would be the "declared data fails open"
   // shape this campaign has repeatedly found and closed. `null`/absent/`''`
-  // are all legal (no project binding) — checkFlowTriggers separately requires
-  // a non-null project on flows targeted by external triggers.
+  // are all legal (no project binding).
   if (flow.project !== null && flow.project !== undefined && flow.project !== '' && !isSafeProjectName(flow.project)) {
     findings.push(
       err(
@@ -276,7 +273,7 @@ export function validateFlow(
     );
   }
 
-  // triggers (R2-04, D-23) — see checkFlowTriggers above.
+  // triggers — see checkFlowTriggers above.
   findings.push(...checkFlowTriggers(flow, agents, opts));
 
   return findings;

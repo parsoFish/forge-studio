@@ -1,8 +1,7 @@
 /**
  * forge-nk1y.38 — through the real bridge: a kickoff-parked initiative (the stranded Kickoff
  * shape: forge-architect manifest in `_queue/ready-for-review/`) whose dependency is still in
- * flight reads BLOCKED on the roadmap card, so "Start eligible"
- * (which keys on `ready`) no longer counts it; once the dependency is merged it reads ready.
+ * flight reads BLOCKED on the roadmap card; once the dependency is merged it reads ready.
  * Gitweave I3b behind I3a (2026-10-12) read `ready=true`, `blockedBy=[]`.
  */
 import { test } from 'node:test';

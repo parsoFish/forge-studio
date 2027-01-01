@@ -51,10 +51,8 @@ purpose: Test purpose.
 composition:
 ${compositionYaml}
 runtime:
-  sdk: claude
   strategy: fixed
   model: claude-sonnet-4-6
-brainAccess: none
 interactivity: Fully autonomous.
 allowed-tools: []
 disallowed-tools: []

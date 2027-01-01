@@ -50,7 +50,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
 
   process.env.FORGE_ARCHITECT_NO_SPAWN = '1';
@@ -113,7 +113,7 @@ function convertInstalledSkillToAgentByHand(id: string): void {
   const converted = matter.stringify(content, {
     name: 'Hand-Converted Agent',
     description: 'operator hand-edit: provenance stripped, runtime block added',
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
   });
   writeFileSync(mdPath, converted, 'utf8');
 }
@@ -193,7 +193,7 @@ test('pin 3 (control): agent-DELETE of a package that never had a ledger row sti
     matter.stringify('\n# Hand Authored Agent\n\nBody.\n', {
       name: 'Hand Authored Agent',
       description: 'never installed through the pipeline',
-      runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
     }),
     'utf8',
   );

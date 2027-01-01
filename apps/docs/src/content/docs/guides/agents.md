@@ -28,7 +28,7 @@ Fill in the essentials, then press **Save agent**:
 Everything else has a default under **Advanced**:
 
 - **Capabilities & Constraints**: drag skills, tools, MCP servers, guards and hooks from the **Component Library** into their zones.
-- **Runtime**: the SDK, **Model Strategy**, **Loop strategy** and **Knowledge Access**.
+- **Runtime**: **Model Strategy** and **Loop strategy**.
 - The tool fence. The tools an agent may call are shown read-only under **Tool permissions**. You change them in the agent's SKILL.md, and a save carries them through unchanged.
 
 **Readiness** lists what is missing: a purpose, at least one skill, an observability guard, a process, interactivity, a configured runtime and, when you bind tools or MCP servers, that those are ready. **Used in Flows** shows which flows use the agent.
@@ -37,7 +37,7 @@ To copy an agent, press **Duplicate**. To remove one, press **Delete**. **Delete
 
 ## Run an agent on its own
 
-To run an agent outside a flow, save it first. In the run panel you can choose a project, enter inputs one per line as `key: value`, set a **Cost ceiling (USD)** and attach materials of the kinds the agent declares. Then press **Run agent**; the button shows the cap in force. A run spends real model usage. When it reaches its ceiling it stops and ends as `budget-exceeded`, not as done.
+To run an agent outside a flow, save it first. In the run panel you can choose a project, enter inputs one per line as `key: value` and set a **Cost ceiling (USD)**. Then press **Run agent**; the button shows the cap in force. A run spends real model usage. When it reaches its ceiling it stops and ends as `budget-exceeded`, not as done.
 
 While the run is live, the run page refreshes itself. Use **Refresh** to re-read it. Press **Cancel run**, then **Confirm cancel**, to stop it.
 
@@ -45,7 +45,7 @@ While the run is live, the run page refreshes itself. Use **Refresh** to re-read
 
 On an agent's page, **History** lists its runs from flows, standalone dispatches and sessions. Each row shows when it ran, its status and its cost. Filter by **Status**. For all agents, the **Agents** page shows **Recent agent runs**.
 
-Open a run to see its log, trigger, attached materials, **Cost ceiling** and **Outputs**. A failed run shows the failure text.
+Open a run to see its log, trigger, **Cost ceiling** and **Outputs**. A failed run shows the failure text.
 
 ## Troubleshooting
 

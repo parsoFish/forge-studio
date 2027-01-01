@@ -65,7 +65,6 @@ name: ${slug}
 description: A test agent for the hooks/guards symmetric-enforcement lint.
 library: true
 purpose: Prove the real forge studio lint entry point surfaces hook-library findings.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -73,7 +72,6 @@ composition:
   mcps: []
 ${guardsLine}${hooksLine}
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -89,10 +87,8 @@ This agent exercises the hooks/guards symmetric-enforcement lint.
 /** The 9 real orchestrator guard ids, in catalog.yaml's `guards:` shape —
  *  mirrors apps/forge/tests/regression/studio-lint-guards-migration.test.ts's `validGuardsCatalogYaml`. */
 function validGuardsCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards:

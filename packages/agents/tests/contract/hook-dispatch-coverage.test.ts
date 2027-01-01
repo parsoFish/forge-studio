@@ -18,17 +18,16 @@
  * `packages/agents/tests/contract/pinned-sdk-query.enforce.test.ts`: because that test already
  * forbids importing the SDK's `query` anywhere except `pinned-sdk-query.ts`,
  * every real spawn site either imports `pinnedSdkQuery`/`pinnedStreamQuery` as
- * a VALUE, or reaches the SDK indirectly through the adapter registry
- * (`getAdapter(id).query(...)` / `getAdapter(id).createAgent(...)` —
- * `loops/_adapters/registry.ts`, SPEC §1's seam), or imports one of the adapter
- * OBJECTS directly (`claudeAdapter.query` IS `pinnedSdkQuery` re-exported —
- * `loops/_adapters/claude/index.ts:20,28`). So "imports the pinned query as a
- * value, OR calls getAdapter(, OR value-imports a `<runtime>Adapter` object" is
- * a sound over-approximation of "can spawn" (W8-C4 widened this from the
- * pinned-import-only shape, which was blind to adapter-registry spawn sites;
- * W8-F5's adversarial review added the third route, which slips past the
- * sibling `pinned-sdk-query.enforce.test.ts` too because it never names the SDK
- * module specifier), and every such file must either
+ * a VALUE, or reaches the SDK indirectly by building a Ralph iteration with
+ * `createClaudeAgent(...)` (`packages/agents/ralph/claude-agent.ts`, which holds
+ * the pinned query itself and forwards `opts.hooks`). So "imports the pinned
+ * query as a value, OR calls createClaudeAgent(, OR value-imports
+ * createClaudeAgent" is a sound over-approximation of "can spawn" (W8-C4
+ * widened this from the pinned-import-only shape, which was blind to a site
+ * that spawns through a factory and never names the SDK module specifier; the
+ * import rule is there because the call rule reads the literal name, and an
+ * import renamed with `as`, or the factory bound to another name, is then
+ * called under a name the call rule never sees), and every such file must either
  * wire hook dispatch — in REAL code, evaluated with comments and string
  * literals stripped, not merely a comment naming the same symbols (this
  * codebase's convention is dense cross-referencing prose that does exactly
@@ -42,7 +41,7 @@
  * for execution coverage.
  *
  * Also: `stripComments` (below), which the ratchet uses to evaluate `WIRED`,
- * `ADAPTER_CALL` and `ADAPTER_VALUE_IMPORT` against real code, is a lexer for
+ * `FACTORY_CALL` and `FACTORY_VALUE_IMPORT` against real code, is a lexer for
  * `//`/`/* … *\/` comments, quoted strings and template literals (including
  * comments inside a `${…}` substitution, which IS a code context — W8-F5
  * review) — not a full TS tokenizer. It does not special-case regex literals;
@@ -50,7 +49,7 @@
  * mis-split, which can only ERASE real code on that line (a false OFFENDER —
  * fail-closed noise), never fabricate wiring. No spawn-capable file in this
  * codebase currently has that shape on a line naming `sdkHooksForAgent`,
- * `SdkHooksOption`, or `getAdapter`.
+ * `SdkHooksOption`, or `createClaudeAgent`.
  */
 
 import { describe, it, after } from 'node:test';
@@ -88,10 +87,6 @@ const SCAN_ROOTS = ['packages', 'apps/forge'];
 const HOOK_DISPATCH_EXEMPT: Record<string, string> = {
   'packages/stations/phases/project-manager.ts':
     'imports pinnedStreamQuery only to DEFAULT options.queryFn; its actual spawn goes through runAgent(def, …) (:248), which builds the bag from the same derived spec.',
-  'packages/agents/_adapters/claude/index.ts':
-    'the adapter registry shim. `query` is the raw stream boundary a direct-stream phase injects (that phase wires its own bag), and `createAgent` delegates to createClaudeAgent, which forwards opts.hooks.',
-  'packages/agents/_adapters/registry.ts':
-    'the registry TABLE itself: it value-imports the adapter objects only to key them by sdk id (`getAdapter`/`resolveSdkId`) and never builds, holds or passes an options bag — every caller that obtains an adapter here is itself enumerated by ADAPTER_CALL and must wire its own. Newly enumerated by W8-F5\'s ADAPTER_VALUE_IMPORT rule, which exists to catch a CONSUMER importing an adapter object directly.',
 };
 
 /** Any of these means the file participates in hook dispatch.
@@ -109,36 +104,28 @@ const WIRED = /sdkHooksForAgent|SdkHooksOption|hooksSpreadForAgent/;
 const VALUE_IMPORT = /import\s*\{[^}]*\bpinned(?:SdkQuery|StreamQuery)\b[^}]*\}\s*from/;
 
 /**
- * A value CALL of the adapter registry's `getAdapter(` — not its `function
- * getAdapter(` definition in `loops/_adapters/registry.ts`. Deliberately
- * evaluated against COMMENT-STRIPPED source (see `stripComments`) so a
- * docstring mention — e.g. registry.ts's own "reaching `getAdapter()`" prose,
- * or a call site merely described in a comment — is never mistaken for a real
- * spawn site (W8-C4, the same failure mode `WIRED` had). This deliberately
- * does NOT require `getAdapter(id)` and `.query`/`.createAgent` to be chained
- * in one expression — real call sites commonly split them across two
- * statements (`const a = getAdapter(id); a.query(...)` /
- * `getAdapter(id).createAgent(...)`) — since every registered adapter's only
- * public exit to the SDK is through `.query`/`.createAgent`, so any real
- * invocation of `getAdapter(` is a sound enough signal on its own.
+ * A value CALL of `createClaudeAgent(` — not its `function createClaudeAgent(`
+ * definition in `packages/agents/ralph/claude-agent.ts`. Deliberately evaluated
+ * against COMMENT-STRIPPED source (see `stripComments`) so a docstring mention,
+ * or a call site merely described in a comment, is never mistaken for a real
+ * spawn site (W8-C4, the same failure mode `WIRED` had). The returned
+ * invocation's only exit is the pinned query, so any real call of the factory
+ * is a sound enough signal on its own.
  */
-const ADAPTER_CALL = /(?<!function\s)\bgetAdapter\s*\(/;
+const FACTORY_CALL = /(?<!function\s)\bcreateClaudeAgent\s*\(/;
 
 /**
- * A VALUE import of a runtime ADAPTER OBJECT (`claudeAdapter`). W8-F5 adversarial review: this is a THIRD
- * spawn route that matches neither of the two above — `claudeAdapter.query` IS
- * `pinnedSdkQuery` re-exported under another name
- * (`loops/_adapters/claude/index.ts:20,28`), so
- * `import { claudeAdapter } … ; claudeAdapter.query(…)` spawns with no
- * `pinned…` import and no literal `getAdapter(` anywhere. It also slips past
- * `pinned-sdk-query.enforce.test.ts`, which keys on the SDK module specifier.
- *
- * Keys on this repo's naming convention: adapter VALUES are camelCase
- * `<runtime>Adapter`; the TYPE is PascalCase `RuntimeAdapter` (so a
- * `import type { RuntimeAdapter }` does not make a file spawn-capable). If that
- * convention ever changes, this rule must change with it.
+ * A VALUE import of `createClaudeAgent` (a `type`-only import cannot spawn).
+ * `FACTORY_CALL` keys on the literal call text, so on its own it is blind to
+ * `import { createClaudeAgent as mk } …; mk({})(…)` and to
+ * `const f = createClaudeAgent; f({})(…)`: both spawn, neither writes
+ * `createClaudeAgent(`. The factory is exported from the package door
+ * (`packages/agents/index.ts`), so any package may hold that shape. Keying on
+ * the import closes it the way `VALUE_IMPORT` does for the pinned query: a
+ * file that can name the factory as a value can spawn, whatever it calls it.
+ * Evaluated against comment-stripped source, like `FACTORY_CALL`.
  */
-const ADAPTER_VALUE_IMPORT = /import\s*(?!type\b)\{[^}]*\b[a-z][A-Za-z0-9_$]*Adapter\b[^}]*\}\s*from/;
+const FACTORY_VALUE_IMPORT = /import\s*(?!type\b)\{[^}]*\bcreateClaudeAgent\b[^}]*\}\s*from/;
 
 /**
  * Strips `//` line comments and `/* … *\/` block comments from TS source,
@@ -282,7 +269,7 @@ function spawnCapableFiles(root: string = FORGE_ROOT): string[] {
         continue;
       }
       const code = stripComments(src);
-      if (ADAPTER_CALL.test(code) || ADAPTER_VALUE_IMPORT.test(code)) found.push(rel);
+      if (FACTORY_CALL.test(code) || FACTORY_VALUE_IMPORT.test(code)) found.push(rel);
     }
   }
   return found.sort();
@@ -309,8 +296,8 @@ describe('hook dispatch covers every spawn site (the enumeration ratchet)', () =
     assert.deepEqual(
       offenders,
       [],
-      `these files import the pinned SDK query as a value, call the adapter registry's getAdapter(, or ` +
-        `import a runtime adapter OBJECT directly (so they can spawn) but never reach ` +
+      `these files import the pinned SDK query as a value, call createClaudeAgent( or ` +
+        `import createClaudeAgent as a value (so they can spawn) but never reach ` +
         `orchestrator/studio/hook-dispatch.ts in real code (a comment ` +
         `naming the wiring symbols does not count). Wire sdkHooksForAgent into the options bag, or add a ` +
         `reasoned row to HOOK_DISPATCH_EXEMPT:\n  ${offenders.join('\n  ')}`,
@@ -326,8 +313,13 @@ describe('hook dispatch covers every spawn site (the enumeration ratchet)', () =
     // kinds on `packages/sessions/kinds/fix-turn.ts`, which holds ONE. Two
     // names out, one in — the capability is unchanged and the named list
     // below is what actually pins that.
+    // 11 → 9: the adapter registry is deleted. Its two files (the claude shim
+    // and the table that keyed it) were both exempt rows that only delegated to
+    // `createClaudeAgent` and the pinned query; neither held a spawn site of
+    // its own, and every file that reached the SDK through them is still named
+    // below.
     assert.ok(
-      files.length >= 11,
+      files.length >= 9,
       `expected the scan to find the known spawn-capable files; found ${files.length}: ${files.join(', ')}`,
     );
     for (const known of [
@@ -413,24 +405,24 @@ describe('hook dispatch covers every spawn site (the enumeration ratchet)', () =
 });
 
 // ---------------------------------------------------------------------------
-// 1b — W8-C4: the ratchet must also see adapter-registry spawn sites, and
-// must not be fooled by comment-only wiring. Driven over scratch roots
-// (mkdtemp fixtures, cleaned up by the `after()` hook in section 2 below) so
-// no fixture is ever written inside the repo.
+// 1b — W8-C4: the ratchet must also see a site that spawns through the
+// createClaudeAgent factory, and must not be fooled by comment-only wiring.
+// Driven over scratch roots (mkdtemp fixtures, cleaned up by the `after()`
+// hook in section 2 below) so no fixture is ever written inside the repo.
 // ---------------------------------------------------------------------------
 
-describe('the ratchet widens to adapter-registry spawn sites and ignores comment-only wiring (W8-C4)', () => {
-  it('a file that spawns only through getAdapter(id).query(...), with no hook wiring, IS an offender (kills: spawnCapableFiles blind to the adapter-registry seam — an eighth site could add itself hook-blind through getAdapter)', () => {
-    const root = tmp('w8c4-adapter-');
+describe('the ratchet widens to createClaudeAgent spawn sites and ignores comment-only wiring (W8-C4)', () => {
+  it('a file that spawns only through createClaudeAgent(...), with no hook wiring, IS an offender (kills: spawnCapableFiles blind to the factory — an eighth site could add itself hook-blind without ever importing the pinned query)', () => {
+    const root = tmp('w8c4-factory-');
     mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
     writeFileSync(
-      join(root, 'apps', 'forge', 'adapter-spawn-site.ts'),
+      join(root, 'apps', 'forge', 'factory-spawn-site.ts'),
       [
-        "import { getAdapter } from '../../../loops/_adapters/registry.ts';",
+        "import { createClaudeAgent } from '@forge/agents';",
         '',
-        'export async function spawnViaAdapter(p: string) {',
-        "  const a = getAdapter('claude');",
-        '  return a.query({ prompt: p, options: {} } as never);',
+        'export async function spawnViaFactory(promptPath: string) {',
+        '  const agent = createClaudeAgent({});',
+        '  return agent({ promptPath } as never);',
         '}',
         '',
       ].join('\n'),
@@ -438,30 +430,92 @@ describe('the ratchet widens to adapter-registry spawn sites and ignores comment
     );
     assert.deepEqual(
       offendersIn(root),
-      ['apps/forge/adapter-spawn-site.ts'],
-      'a getAdapter(...).query(...) spawn site with no sdkHooksForAgent/SdkHooksOption anywhere must be flagged',
+      ['apps/forge/factory-spawn-site.ts'],
+      'a createClaudeAgent(...) spawn site with no sdkHooksForAgent/SdkHooksOption anywhere must be flagged',
     );
   });
 
-  it('the same adapter-registry spawn site, WITH sdkHooksForAgent actually placed in the options bag, is NOT an offender (the swap-the-fix twin of the previous pin)', () => {
-    const root = tmp('w8c4-adapter-wired-');
+  it('the same createClaudeAgent spawn site, WITH sdkHooksForAgent actually placed in the options bag, is NOT an offender (the swap-the-fix twin of the previous pin)', () => {
+    const root = tmp('w8c4-factory-wired-');
     mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
     writeFileSync(
-      join(root, 'apps', 'forge', 'adapter-spawn-site.ts'),
+      join(root, 'apps', 'forge', 'factory-spawn-site.ts'),
       [
-        "import { getAdapter } from '../../../loops/_adapters/registry.ts';",
+        "import { createClaudeAgent } from '@forge/agents';",
         "import { sdkHooksForAgent } from '@forge/agents/studio/hook-dispatch.ts';",
         '',
-        'export async function spawnViaAdapter(p: string) {',
-        "  const a = getAdapter('claude');",
+        'export async function spawnViaFactory(promptPath: string) {',
         "  const hooks = sdkHooksForAgent({ skill: 'x' } as never);",
-        '  return a.query({ prompt: p, options: { hooks } } as never);',
+        '  const agent = createClaudeAgent({ hooks });',
+        '  return agent({ promptPath } as never);',
         '}',
         '',
       ].join('\n'),
       'utf8',
     );
     assert.deepEqual(offendersIn(root), [], 'wiring sdkHooksForAgent into the bag must clear the offender flag');
+  });
+
+  it('a file that imports createClaudeAgent under another name and calls it through a second binding, with no hook wiring, IS an offender (kills: an enumeration that only reads the literal call text createClaudeAgent( — an aliased import spawns without ever writing it)', () => {
+    const root = tmp('c20-factory-alias-');
+    mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
+    const site = join(root, 'apps', 'forge', 'aliased-factory-site.ts');
+    writeFileSync(
+      site,
+      [
+        "import { createClaudeAgent as mk } from '@forge/agents';",
+        '',
+        'const f = mk;',
+        'export const spawnBlind = (p: string) => f({})({ promptPath: p } as never);',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    assert.equal(
+      FACTORY_CALL.test(stripComments(readFileSync(site, 'utf8'))),
+      false,
+      'the fixture must not contain the literal call text, or this test would pass on the call rule alone',
+    );
+    assert.deepEqual(
+      offendersIn(root),
+      ['apps/forge/aliased-factory-site.ts'],
+      'a value import of createClaudeAgent can spawn under any name and must be enumerated',
+    );
+  });
+
+  it('the same aliased createClaudeAgent site, WITH sdkHooksForAgent placed in the options bag, is NOT an offender (swap-the-fix twin)', () => {
+    const root = tmp('c20-factory-alias-wired-');
+    mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
+    writeFileSync(
+      join(root, 'apps', 'forge', 'aliased-factory-site.ts'),
+      [
+        "import { createClaudeAgent as mk } from '@forge/agents';",
+        "import { sdkHooksForAgent } from '@forge/agents/studio/hook-dispatch.ts';",
+        '',
+        'const f = mk;',
+        'export const spawnWired = (p: string, def: unknown) =>',
+        '  f({ hooks: sdkHooksForAgent(def as never) })({ promptPath: p } as never);',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    assert.deepEqual(offendersIn(root), [], 'a wired aliased-factory site is not an offender');
+  });
+
+  it('a type-only import of createClaudeAgent itself does NOT make a file spawn-capable — only a value import does (no over-fire)', () => {
+    const root = tmp('c20-factory-type-');
+    mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
+    writeFileSync(
+      join(root, 'apps', 'forge', 'factory-type-only.ts'),
+      [
+        "import type { createClaudeAgent } from '@forge/agents';",
+        '',
+        'export type Factory = typeof createClaudeAgent;',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    assert.deepEqual(spawnCapableFiles(root), [], 'a type-only import of the factory cannot spawn');
   });
 
   it('a pinned-query spawn site whose ONLY mention of sdkHooksForAgent/SdkHooksOption is inside comments IS an offender (kills: WIRED matching raw comment text instead of wired code)', () => {
@@ -508,20 +562,20 @@ describe('the ratchet widens to adapter-registry spawn sites and ignores comment
     assert.deepEqual(offendersIn(root), [], 'real code wiring must clear the offender flag');
   });
 
-  it('a type-only import of the adapter registry types (plus a comment naming getAdapter) does NOT make a file spawn-capable (no over-fire)', () => {
+  it('a type-only import of the factory options (plus a comment naming createClaudeAgent() does NOT make a file spawn-capable (no over-fire)', () => {
     const root = tmp('w8c4-type-only-');
     mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
     writeFileSync(
       join(root, 'apps', 'forge', 'type-only.ts'),
       [
         '/**',
-        ' * Real callers reach the SDK via `getAdapter(id).createAgent(...)`; this',
+        ' * Real callers reach the SDK via `createClaudeAgent(opts)`; this',
         ' * file only names the TYPE and holds no spawn site.',
         ' */',
-        "import type { RuntimeAdapter } from '../../../loops/_adapters/types.ts';",
+        "import type { ClaudeAgentOptions } from '@forge/agents';",
         '',
-        'export function describeAdapter(a: RuntimeAdapter): string {',
-        "  return a.available ? 'available' : 'unavailable';",
+        'export function describeOptions(o: ClaudeAgentOptions): string {',
+        "  return o.model ?? 'default';",
         '}',
         '',
       ].join('\n'),
@@ -530,67 +584,8 @@ describe('the ratchet widens to adapter-registry spawn sites and ignores comment
     assert.deepEqual(
       spawnCapableFiles(root),
       [],
-      'a type-only import (and a comment mentioning getAdapter) must not be enumerated as spawn-capable',
+      'a type-only import (and a comment mentioning createClaudeAgent() must not be enumerated as spawn-capable',
     );
-  });
-  it('a file that imports a runtime ADAPTER OBJECT directly and calls .query(...) on it IS an offender (kills: an enumeration that only knows the pinned-query import and the literal getAdapter( text — claudeAdapter.query IS pinnedSdkQuery re-exported, so this is a THIRD spawn route, found by adversarial review)', () => {
-    const root = tmp('w8f5-adapter-const-');
-    mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
-    writeFileSync(
-      join(root, 'apps', 'forge', 'direct-adapter-site.ts'),
-      [
-        "import { claudeAdapter } from '../../../loops/_adapters/claude/index.ts';",
-        '',
-        'export async function spawnDirect(p: string) {',
-        '  return claudeAdapter.query({ prompt: p, options: {} } as never);',
-        '}',
-        '',
-      ].join('\n'),
-      'utf8',
-    );
-    assert.deepEqual(
-      offendersIn(root),
-      ['apps/forge/direct-adapter-site.ts'],
-      'importing the adapter VALUE bypasses both getAdapter( and the pinned-query import — it must still be enumerated',
-    );
-  });
-
-  it('the same direct-adapter site, WITH the hooks bag wired, is NOT an offender (swap-the-fix twin)', () => {
-    const root = tmp('w8f5-adapter-const-wired-');
-    mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
-    writeFileSync(
-      join(root, 'apps', 'forge', 'direct-adapter-site.ts'),
-      [
-        "import { claudeAdapter } from '../../../loops/_adapters/claude/index.ts';",
-        "import { sdkHooksForAgent } from '../../studio/hook-dispatch.ts';",
-        '',
-        'export async function spawnDirect(p: string, def: unknown) {',
-        '  const hooks = sdkHooksForAgent(def as never);',
-        '  return claudeAdapter.query({ prompt: p, options: { ...(hooks ? { hooks } : {}) } } as never);',
-        '}',
-        '',
-      ].join('\n'),
-      'utf8',
-    );
-    assert.deepEqual(offendersIn(root), [], 'a wired direct-adapter site is not an offender');
-  });
-
-  it('the adapter TYPE (PascalCase RuntimeAdapter) does not make a file spawn-capable — only a camelCase adapter VALUE does (no over-fire)', () => {
-    const root = tmp('w8f5-adapter-type-');
-    mkdirSync(join(root, 'apps', 'forge'), { recursive: true });
-    writeFileSync(
-      join(root, 'apps', 'forge', 'type-only-adapter.ts'),
-      [
-        "import type { RuntimeAdapter } from '../../../loops/_adapters/types.ts';",
-        '',
-        'export function describeAdapter(a: RuntimeAdapter): string {',
-        '  return String(a);',
-        '}',
-        '',
-      ].join('\n'),
-      'utf8',
-    );
-    assert.deepEqual(offendersIn(root), [], 'a type-only adapter import cannot spawn');
   });
 
   it('a comment nested inside a template-literal ${} hole does NOT count as wiring (kills: a comment stripper that treats a template literal as opaque — the fail-open shape this ratchet exists to close, relocated into a substitution, found by adversarial review)', () => {
@@ -661,11 +656,9 @@ function fixtureAgent(slug: string, hooks: string[]): AgentDefinition {
       '  guards: []',
       `  hooks: [${hooks.join(', ')}]`,
       'runtime:',
-      '  sdk: claude',
       '  strategy: fixed',
       '  model: claude-haiku-4-5-20251001',
       "  loopStrategy: 'one-shot'",
-      'brainAccess: none',
       'interactivity: Fully autonomous.',
       'allowed-tools: [Read]',
       'disallowed-tools: [Bash]',

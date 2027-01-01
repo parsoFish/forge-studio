@@ -868,7 +868,6 @@ test('G6 (RED): cli/bridge-recovery.ts — a REAL bridge route module with renam
   // outside it, because its basename is `bridge-recovery`, not `bridge-studio`.
   const mods = targetModules();
   assert.ok(mods.includes('packages/flows/bridge-recovery.ts'), 'the recovery routes must be dataflow-linted');
-  assert.ok(mods.includes('packages/flows/bridge-hooks.ts'), 'the hooks routes must be dataflow-linted');
 });
 
 test('G7: the sweep is LIVE and disjoint from the declared surface (false-negative discipline, C2 for the second tier)', () => {

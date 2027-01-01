@@ -49,10 +49,9 @@ import { flowRoots, resolveIdAcrossRoots, skillRoots } from '@forge/kernel';
 import { resolveGuardedPath, guardedFile, guardedWriteFile, claimDispatchSlot, releaseDispatchSlot } from '@forge/kernel';
 import { isTurnAlive } from '@forge/sessions';
 import type { AgentDefinition, FlowDefinition } from '@forge/contracts';
-import { SLUG_RE, isReservedId } from '@forge/kernel';
+import { SLUG_RE, isDryBridge, isReservedId } from '@forge/kernel';
 import { validateFlow } from '@forge/flows';
 import { defaultConfigPath, loadConfig, resolveProjectsDir } from '@forge/kernel';
-import { isDryBridge } from './dry-bridge.ts';
 import { cachedListRuns } from '@forge/flows';
 import {
   sendJson,
@@ -577,46 +576,14 @@ export async function handleStudioWriteRoutes(
         path: flowYamlPath,
       };
 
-      // 8. Validate — reject on any error-level finding. `flowProjectOf`
-      // resolves the TARGET flow's project (R2-04) so the external-trigger
-      // project requirement checks the flow the mint actually uses. `merged`
-      // (the flow being saved) is resolved from memory so an in-flight edit to
-      // its own project is honored; other targets load from disk.
-      const flowProjectOf = (id: string): string | null | undefined => {
-        if (id === merged.id) return merged.project;
-        // CONTAINMENT (bd `forge-b2k`). `id` here is NOT the URL's `:id` — it
-        // is `triggers[].target.ref` out of the REQUEST BODY, and the
-        // SLUG_RE gate on this route covers the URL param only, never this
-        // path. It used to reach a bare `join()` + read, which leaked a
-        // boolean existence oracle: "is there a project-bearing,
-        // flow.yaml-shaped file at this `..`-traversed location?", surfaced as
-        // a difference in the returned validation findings.
-        //
-        // Two layers, matching the four already-fixed write routes:
-        //   1. SLUG_RE as the independent first layer (defense in depth).
-        //   2. The shared realpath identity guard, `id` as its OWN segment —
-        //      searched across every flow root (SEAM F1): `studio/flows` AND
-        //      every `packages/<pkg>/flows`.
-        // Every rejection returns `undefined` — byte-identical to "no such
-        // flow" — because an oracle closes only when the rejected and the
-        // not-found cases are indistinguishable to the caller.
-        if (!SLUG_RE.test(id)) return undefined;
-        const guarded = resolveIdAcrossRoots(flowRoots(ctx.forgeRoot), id, ['flow.yaml']);
-        if (guarded === null) return undefined;
-        try {
-          return loadFlowDefinition(guarded.path).project;
-        } catch {
-          return undefined;
-        }
-      };
-      // R2-08-F1: thread the discovered-project id set so the trigger-projects
-      // membership check runs on this write path too (mirrors flowIds above) —
+      // 8. Validate — reject on any error-level finding.
+      // Thread the discovered-project id set so the trigger-projects
+      // membership check runs on this write path too (mirrors flowIds) —
       // the write path must reject the same shapes the dispatcher/lint reject,
       // not just accept-and-fail-later on the next load.
       const projectsDir = resolveProjectsDir(resolve(ctx.forgeRoot), loadConfig(defaultConfigPath(ctx.forgeRoot)));
       const findings = validateFlow(merged, agentsMap, {
         flowIds: new Set(listFlowIds(ctx.forgeRoot)),
-        flowProjectOf,
         projectIds: new Set(discoverProjects(projectsDir, ctx.forgeRoot).map((p) => p.id)),
       });
       const hasErrors = findings.some((f) => f.level === 'error');

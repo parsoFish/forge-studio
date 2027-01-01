@@ -7,8 +7,7 @@
  * Drives the port through the real seam (`createPhaseExecutor`, not the phase
  * function directly): a minimal `NodeExecContext` for the `developer-ralph`
  * ralph def, which `execAgent` routes to the developer-loop band
- * (`phases/executor-table.ts`). `wedgeDetector.active: false` skips the wedge
- * race so `runWithWedge` calls the phase function directly, and the refusal
+ * (`phases/executor-table.ts`). The refusal
  * fires before the function reads anything from `input` — a bogus worktree
  * path never has to resolve.
  */
@@ -17,7 +16,7 @@ import assert from 'node:assert/strict';
 
 import { createPhaseExecutor } from '../../phases/executor-table.ts';
 
-/** The minimal ctx shape `execAgent` -> `execDev` -> `runWithWedge` reads.
+/** The minimal ctx shape `execAgent` -> `execDev` reads.
  *  Typed `never` at the call site: this is deliberately NOT a full
  *  `NodeExecContext` — only the fields the dev-loop dispatch path touches. */
 function devNodeCtx() {
@@ -31,9 +30,6 @@ function devNodeCtx() {
       manifestPath: '/nonexistent/manifest.md',
     },
     nodeLogger: { emit: (p: unknown) => ({ ...(p as object), event_id: 'e1' }) },
-    costLogger: { emit: (p: unknown) => ({ ...(p as object), event_id: 'e1' }) },
-    wedgeDetector: { active: false },
-    nodeBudget: undefined,
     state: {},
     agents: new Map([
       ['developer-ralph', { slug: 'developer-ralph', composition: { guards: [] }, runtime: { loopStrategy: 'ralph' } }],

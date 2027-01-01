@@ -2,11 +2,11 @@
  * S7 / DEC-3 — the "start development" trigger.
  *
  * The architect flow (forge-architect) decomposes an initiative into work items;
- * the operator then presses "start development" on the roadmap. Since R2-04-F1
- * (D-23) this module is a thin delegate over the generic per-flow claimable
- * enqueue (`enqueue-flow-run.ts`) with the target pinned to `forge-develop` —
- * it keeps its own result vocabulary (`already-developing`) for its existing
- * callers (`POST /api/develop/start`, the trigger drain, tests).
+ * the operator then presses "start development" on the roadmap. This module is
+ * a thin delegate over the generic per-flow claimable enqueue
+ * (`enqueue-flow-run.ts`) with the target pinned to `forge-develop` — it keeps
+ * its own result vocabulary (`already-developing`) for its existing callers
+ * (`POST /api/develop/start`, tests).
  *
  * DEC-2 lineage, the develop-ability state guards, and the known-gaps §9
  * `not-planned` gate all live in the generic module now.
@@ -55,11 +55,10 @@ export type EnqueueDevelopResult = {
  * W8-A3 (`flows-37`), corrected after adversarial review round 1 (S1-1). The
  * first cut defaulted `confirmRepoint` to `true` here, reasoning that the
  * roadmap's "Start development" names both the initiative and the target. That
- * is false for the surface that actually drives this route:
- * `StartWorkActions.onDevelop` posts a BATCH of every eligible initiative id on
- * one click, and `RoadmapInitiative` carries no flow id at all — so the roadmap
- * cannot disclose the flow of origin even in principle, and an initiative
- * queued under an authored flow was taken by a button that never named it.
+ * was false for the surface that then drove this route, a button that posted
+ * every eligible initiative id at once: it could not disclose the flow of
+ * origin, and an initiative queued under an authored flow was taken by a button
+ * that never named it.
  * Byte-for-byte flows-37, one route over.
  *
  * `forge-architect → forge-develop` IS the designed lifecycle transition and is
@@ -70,7 +69,7 @@ const DEVELOP_HANDOFF_SOURCE_FLOWS = ['forge-architect'] as const;
 
 export function enqueueDevelopRun(
   initiativeId: string,
-  opts: { queueRoot?: string; allowFinishedSource?: boolean; confirmRepointFrom?: string; confirmRepoint?: boolean } = {},
+  opts: { queueRoot?: string; confirmRepointFrom?: string } = {},
 ): EnqueueDevelopResult {
   const r: EnqueueFlowRunResult = enqueueFlowRun(initiativeId, DEVELOP_FLOW_ID, {
     ...opts,

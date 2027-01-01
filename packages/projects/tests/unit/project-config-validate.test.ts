@@ -18,8 +18,7 @@
  * scripts/baselines/file-size.json / scripts/check-file-size.mjs. Siblings:
  * project-config.test.ts (the barrel — load-path mechanics,
  * `readAgentInstructionsFile`, `PROJECT_CONFIG_REL_PATH`),
- * project-config-sidecar.test.ts (the `.forge/quality_gate_cmd` interplay),
- * project-config-repo.test.ts (pre-existing — `repo:`/`REPO_RE`).
+ * project-config-sidecar.test.ts (the `.forge/quality_gate_cmd` interplay).
  *
  * No filesystem fixtures needed here — every case is a pure in-memory call.
  */

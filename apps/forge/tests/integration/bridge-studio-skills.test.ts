@@ -58,7 +58,7 @@ before(async () => {
   mkdirSync(join(forgeRoot, 'studio'), { recursive: true });
   writeFileSync(
     join(forgeRoot, 'studio', 'catalog.yaml'),
-    ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
+    ['models: []', 'tools: []', 'mcps: []', 'guards: []', 'community-skills: []', ''].join('\n'),
   );
 
   // A plain, ready, hand-authored skill — surfaces in GET /api/studio/skills.
@@ -136,7 +136,7 @@ test('AT-48: GET /api/studio/skills/<id> returns detail with files package and s
       name: 'Draft Detail',
       description: 'a draft awaiting approval',
       status: 'draft',
-      quarantined: { runtime: { sdk: 'claude', strategy: 'fixed' } },
+      quarantined: { runtime: { strategy: 'fixed' } },
     }),
   );
 
@@ -460,7 +460,7 @@ test('the library route table declines a non-matching URL (passthrough contract)
   const mockReq = {} as import('node:http').IncomingMessage;
   const ctx = { forgeRoot, logsRoot: join(forgeRoot, '_logs') };
 
-  const handled = await dispatchRoute(libraryRoutes({ agentFacts: fixtureAgentFacts(ctx.forgeRoot), isSdkAvailable: () => false, flowSource: fixtureFlowSource }), mockReq, mockRes, { ...ctx, readBody: async () => ({}) }, '/api/studio/nonexistent', 'GET');
+  const handled = await dispatchRoute(libraryRoutes({ agentFacts: fixtureAgentFacts(ctx.forgeRoot), flowSource: fixtureFlowSource }), mockReq, mockRes, { ...ctx, readBody: async () => ({}) }, '/api/studio/nonexistent', 'GET');
   assert.equal(handled, false, 'a non-matching studio-skills URL must return false');
 });
 

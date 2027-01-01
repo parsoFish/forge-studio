@@ -3,7 +3,7 @@
  * R2-09). Extracted from `registry.ts` (2026-08-05, finding C/11) to keep
  * that file under its 800-line hard cap — a pure import-home move, zero
  * behaviour change, matching the precedent already set by `yaml-fields.ts` /
- * `kb-descriptor.ts` / `materials.ts`. `serializeAgentDefinition` remains the
+ * `kb-descriptor.ts`. `serializeAgentDefinition` remains the
  * ONE canonical serializer (D-09); `registry.ts` re-exports it so every
  * existing importer keeps resolving it from `'./registry.ts'` — this module
  * is an implementation detail, not a new public seam.
@@ -16,9 +16,8 @@ import type { AgentDefinition } from '@forge/contracts';
 /**
  * Build the frontmatter `data` record for an AgentDefinition (D-09 fixed
  * key order: name, description, library?, phase?, surface?, purpose,
- * composition, runtime, fanout?, materials?, brainAccess,
- * interactivity, allowed-tools, disallowed-tools, tool-fence-exempt?,
- * budgets). Pure — the same projection backs both the full re-serialize path
+ * composition, runtime, fanout?, interactivity, allowed-tools,
+ * disallowed-tools, tool-fence-exempt?, budgets). Pure — the same projection backs both the full re-serialize path
  * and the D5 byte-fidelity comparison in serializeAgentDefinition.
  */
 function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> {
@@ -31,10 +30,7 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
   data['purpose'] = def.purpose;
   data['composition'] = def.composition;
 
-  const runtime: Record<string, unknown> = {
-    sdk: def.runtime.sdk,
-    strategy: def.runtime.strategy,
-  };
+  const runtime: Record<string, unknown> = { strategy: def.runtime.strategy };
   if (def.runtime.model !== undefined) runtime['model'] = def.runtime.model;
   if (def.runtime.range !== undefined) runtime['range'] = def.runtime.range;
   if (def.runtime.loopStrategy !== undefined) runtime['loopStrategy'] = def.runtime.loopStrategy;
@@ -49,12 +45,6 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
     data['fanout'] = fanout;
   }
 
-  // R2-09 D2 — emitted only when DECLARED (undefined omitted entirely, like
-  // fanout above); a declared-empty [] is still meaningful and IS emitted
-  // (registry.test.ts "declared-empty materials must still be emitted").
-  if (def.materials !== undefined) data['materials'] = def.materials;
-
-  data['brainAccess'] = def.brainAccess;
   data['interactivity'] = def.interactivity;
   data['allowed-tools'] = def.allowedTools;
   data['disallowed-tools'] = def.disallowedTools;
@@ -63,7 +53,6 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
 
   // Omit budgets keys that are undefined
   const budgets: Record<string, unknown> = {};
-  if (def.budgets.wedgeKillMs !== undefined) budgets['wedgeKillMs'] = def.budgets.wedgeKillMs;
   if (def.budgets.maxTurns !== undefined) budgets['maxTurns'] = def.budgets.maxTurns;
   if (def.budgets.maxBudgetUsd !== undefined) budgets['maxBudgetUsd'] = def.budgets.maxBudgetUsd;
   if (def.budgets.maxBudgetUsdShare !== undefined)
@@ -118,13 +107,8 @@ function deepValueEqual(a: unknown, b: unknown): boolean {
  * per-field real-change / reverse-asymmetry tests in registry.test.ts pinning
  * both directions for every path below).
  *
- * D2 (registry.test.ts "materials vs byte-fidelity") is the `materials`
- * instance of this class — the real UI save path
- * (apps/studio/app/agents/[id]/page.tsx) always sends `materials: state.materials`
- * defaulting to `[]`, so saving any of the 16 roster agents that has never
- * declared materials hit exactly this. `composition.*`'s five vocabulary
- * arrays are the same shape (a real `SKILL.md` written before `hooks:`
- * existed omits that key, exactly like `tools: []` written out explicitly —
+ * `composition.*`'s five vocabulary arrays are one instance (a real
+ * `SKILL.md` written before `hooks:` existed omits that key, exactly like `tools: []` written out explicitly —
  * `stringArray` in yaml-fields.ts is the loader default this mirrors).
  * `runtime.range` (LIVE — every roster agent declares `strategy: fixed` with
  * no `range:` key, while the builder always sends `runtime.range: []`) and
@@ -138,7 +122,6 @@ const OPTIONAL_ARRAY_PATHS: readonly (readonly string[])[] = [
   ['composition', 'mcps'],
   ['composition', 'guards'],
   ['composition', 'hooks'],
-  ['materials'],
   ['runtime', 'range'],
   ['allowed-tools'],
   ['disallowed-tools'],

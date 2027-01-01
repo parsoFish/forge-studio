@@ -18,7 +18,7 @@
  *
  * THE THREE RULINGS PINNED HERE:
  *
- *   1. The FORM (project / inputs / ceiling / materials) and the RUN CONTROL
+ *   1. The FORM (project / inputs / ceiling) and the RUN CONTROL
  *      are gated separately. agents-29's own words are "the *Run control*
  *      stays disabled while the DISPATCHED run itself is still running" —
  *      editing the next run's project while one is in flight harms nothing,

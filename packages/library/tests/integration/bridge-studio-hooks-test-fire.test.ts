@@ -46,7 +46,6 @@ before(() => {
   mkdirSync(logsRoot, { recursive: true });
   routes = libraryRoutes({
     agentFacts: fixtureAgentFacts(forgeRoot),
-    isSdkAvailable: () => false,
     flowSource: fixtureFlowSource,
   });
 });

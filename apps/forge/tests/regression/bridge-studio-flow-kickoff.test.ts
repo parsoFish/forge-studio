@@ -35,7 +35,6 @@ function skillMd(slug: string, opts: { fanout?: boolean; phase?: string } = {}):
     'library: true',
     ...(opts.phase === undefined ? [] : [`phase: ${opts.phase}`]),
     `purpose: Does ${slug} things.`,
-    'brainAccess: none',
     'interactivity: none',
     'composition:',
     '  skills: []',
@@ -43,7 +42,6 @@ function skillMd(slug: string, opts: { fanout?: boolean; phase?: string } = {}):
     '  mcps: []',
     '  guards: [event-log]',
     'runtime:',
-    '  sdk: claude-agent-sdk',
     '  strategy: fixed',
     '  model: claude-sonnet-4-6',
     ...(opts.fanout

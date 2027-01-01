@@ -30,7 +30,7 @@
  *
  * WHAT IS NOT DERIVED, AND WHY. `trigger-only` stays DECLARED-only. A flow's
  * own file carries no signal that it is trigger-ENTERED: `FlowNode` is
- * `{id, agent, gate, fanOut, resumable, x, y}` — there is no trigger station,
+ * `{id, agent, gate, fanOut, x, y}` — there is no trigger station,
  * and the builder's palette can only place `agent | project | artifact` chips;
  * and `FlowTrigger` rows are OUTBOUND dispatches (`forge-develop` fires the
  * reflector agent `on: merged`), so `triggers.length > 0` says nothing about

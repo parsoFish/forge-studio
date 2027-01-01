@@ -1,13 +1,13 @@
 ---
 title: Extension seams
-description: "The places you extend forge: agents, flows, hooks, the catalog, runtime adapters and Knowledge backends, and how forge checks each."
+description: "The places you extend forge: agents, flows, hooks, the catalog and Knowledge backends, and how forge checks each."
 type: reference
 owner: parsoFish
 last_verified: 2026-10-06
-covers: [skills/**, studio/**, packages/agents/_adapters/**, packages/knowledge/kb-backend.ts, packages/library/**, packages/contracts/studio-types.ts]
+covers: [skills/**, studio/**, packages/knowledge/kb-backend.ts, packages/library/**, packages/contracts/studio-types.ts]
 ---
 
-You extend forge by adding data (agents, flows, hooks, catalog entries) or by implementing one of two code interfaces (runtime adapter, Knowledge backend).
+You extend forge by adding data (agents, flows, hooks, catalog entries) or by implementing one code interface, the Knowledge backend.
 
 ## Shape
 
@@ -18,7 +18,6 @@ You extend forge by adding data (agents, flows, hooks, catalog entries) or by im
 | Flow | A `flow.yaml` | `studio/flows/<id>/flow.yaml` | `forge studio lint` |
 | Hook | A `hook.yaml` and script | `studio/hooks/<id>/` | `forge studio lint`, operator approval |
 | Catalog entry | A line in a list | `studio/catalog.yaml` | `forge studio lint` |
-| Runtime adapter | TypeScript implementing `RuntimeAdapter` | `packages/agents/_adapters/<sdk>/index.ts` | The adapter conformance test |
 | Knowledge backend | TypeScript implementing `KbBackend` | `packages/knowledge/kb-backend.ts` | The Knowledge contract tests |
 
 Adding an agent slug to a flow's `nodes` is the only registration an agent needs. A skill needs no registration: a project lists its id in `skills` in `.forge/project.json`, or an agent lists it in `composition.skills`, and forge looks for it in the project's `.forge/skills/` first, then in forge's `skills/`.
@@ -34,12 +33,10 @@ Agent `SKILL.md` front matter:
 | `composition.tools` | list | required | Tool ids from the catalog. |
 | `composition.mcps` | list | required | MCP server ids from the catalog. |
 | `composition.guards` | list | required | Guard ids from the catalog. |
-| `runtime.sdk` | string | required | SDK id; must be registered as a runtime adapter. |
 | `runtime.strategy` | `fixed` or `range` | required | One model, or an escalation ladder. |
 | `runtime.model` | string | none | Model id; required for `fixed`. |
 | `runtime.range` | list | none | Model tiers for `range`. |
 | `runtime.loopStrategy` | `one-shot` or `ralph` | none | `one-shot` is a single pass. `ralph` is the iterate-until-green loop. |
-| `brainAccess` | `mandatory`, `advisory`, `none` | required | How strongly the agent must read Knowledge. |
 | `interactivity` | string | required | How much the agent blocks on you. |
 | `allowed-tools`, `disallowed-tools` | list | required | Tool fence handed to the SDK. |
 | `budgets` | map | required, may be `{}` | See Agent cost ceilings. |
@@ -55,9 +52,9 @@ Flow `flow.yaml`:
 | `costCeilingUsd` | number | required | The flow's ceiling. |
 | `origin` | string | required | `seed`, `starter` or `operator`. |
 | `accepts` | list | required, non-empty | Change classes: `code`, `docs`, `config`, `infra`. |
-| `nodes` | list | required | `id`, plus `agent` or `gate`, optional `fanOut`, `resumable`. |
+| `nodes` | list | required | `id`, plus `agent` or `gate`, optional `fanOut`. |
 | `edges` | list | required | `from`, `to`, `artifact` (a markdown artifact). |
-| `triggers` | list | required, may be `[]` | `on`, `target`, and per-kind fields. |
+| `triggers` | list | required, may be `[]` | `on: merged`, `target`, optional `mode` and `projects`. |
 
 Hook `hook.yaml`:
 
@@ -71,16 +68,7 @@ Hook `hook.yaml`:
 
 A hook runs only after you approve it.
 
-Catalog lists in `studio/catalog.yaml`: `sdks`, `models`, `tools`, `mcps`, `guards`. An SDK is selectable only when its catalog `available` flag is true and its adapter reports itself available.
-
-Runtime adapter interface:
-
-| Member | Type | Description |
-|---|---|---|
-| `id` | string | SDK id, matching the catalog. |
-| `available` | true or false | False when the dependency or credentials are missing; registered but not selectable. |
-| `createAgent(opts)` | function | Returns one loop iteration. |
-| `query` | function | Raw SDK call used by single-pass agents. |
+Catalog lists in `studio/catalog.yaml`: `models`, `tools`, `mcps`, `guards`.
 
 Knowledge backend interface:
 
@@ -142,8 +130,7 @@ forge studio lint
 
 ## Limits
 
-- `claude` is the only runtime adapter. A flow or directly run agent whose `runtime.sdk` names another runtime fails before it starts, and the error names that runtime. Interactive session agents and the `release-finalizer` agent always run on `claude`.
-- The conformance test does not check that an adapter cancels an in-flight iteration when a node's wedge timer fires. `claude` does.
+- Every agent runs on the Claude Agent SDK. An agent definition names no SDK, and forge ignores a `runtime.sdk` line in one.
 - The only Knowledge backend is the filesystem one, and there is no registration point for another: `getKbBackend` always returns the filesystem backend. A new backend is a code change to `packages/knowledge/kb-backend.ts`.
 - A flow whose `fanOut` names an agent without a `fanout` block fails lint.
 - A flow with a node whose agent does not exist fails lint. If you run it anyway, it stops before its first node, and the error names the node and the agent.

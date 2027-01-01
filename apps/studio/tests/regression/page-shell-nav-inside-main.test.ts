@@ -133,7 +133,7 @@ test('FlowRunDetail renders the nav slot inside main[data-page="flow-run"]', () 
 test('RunView renders the nav slot inside main[data-page="agent-run"]', () => {
   for (const found of [true, false]) {
     const html = renderToStaticMarkup(React.createElement(RunView, {
-      nav: NAV, runId: 'r1', found, state: 'complete', costUsd: 0, lines: [], materials: [], outputRefs: [],
+      nav: NAV, runId: 'r1', found, state: 'complete', costUsd: 0, lines: [], outputRefs: [],
     } as never));
     const mains = mainsWithDataPage(html);
     expect(mains).toHaveLength(1);

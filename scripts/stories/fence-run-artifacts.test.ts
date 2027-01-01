@@ -1,6 +1,6 @@
 /**
  * fence-run-artifacts.test.ts — what a story run may leave behind as its own
- * output: frames + story.json, the gallery index, its generated how-to page on
+ * output: frames + story.json, its generated how-to page on
  * the docs site and the frames published for that page. Everything else it
  * wrote is an escape the fence restores or removes.
  */
@@ -13,12 +13,12 @@ const porcelainZ = (...entries: string[]) => `${entries.join('\0')}\0`;
 const S8_PAGE = 'apps/docs/src/content/docs/guides/how-to/install-library-components-from-the-community.md';
 
 test('the run\'s OWN artifacts are never a breach, wherever the fence is called', () => {
-  // The frames and story.json, the gallery index, the generated how-to page and
+  // The frames and story.json, the generated how-to page and
   // the frames published for it are the run's output. Listing all of them makes
   // the fence independent of where in the run it is called — there is no
   // ordering left to remember (S15.80).
   const after = parseGitPorcelain(
-    porcelainZ('?? demos/stories/S8/', ' M demos/stories/index.html', ` M ${S8_PAGE}`, '?? apps/docs/public/media/stories/S8/'),
+    porcelainZ('?? demos/stories/S8/', ` M ${S8_PAGE}`, '?? apps/docs/public/media/stories/S8/'),
   );
   assert.deepEqual(fenceBreaches([], after, 'S8', null, { docPage: S8_PAGE }), { restore: [], remove: [], defer: [], unknown: [] });
 });

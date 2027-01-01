@@ -1,57 +1,34 @@
 /**
- * W6-RV-2 — DOM acceptance tests for `RoadmapCanvas`
- * (apps/studio/components/studio/RoadmapCanvas.tsx), the completion-time
- * canvas + push drawer that replaces `RoadmapDag` (the R4-13/W6-RV-1
- * dependency-depth column layout, retired this pass — see
- * `roadmap-serpentine-retired.test.ts` for the analogous "old impl truly
- * gone" pattern this doesn't duplicate; this file only pins the NEW
- * contract).
+ * DOM acceptance tests for `RoadmapCanvas`
+ * (apps/studio/components/studio/RoadmapCanvas.tsx): the ordered list of
+ * initiative cards plus the detail drawer.
  *
- * RENDER CONVENTION (repo NO-jsdom pattern, same as
- * `lib/run-panel-render.test.ts` / the retired roadmap-dag-render.test.ts):
- * `renderToStaticMarkup` + string-based DOM helpers. `useEffect` (initial
- * `fitView()`, pan/wheel listeners) does NOT run under this convention —
- * these tests pin the INITIAL-render DOM contract only (canvas geometry is
- * ALREADY fully computed by the pure layout module, so the initial markup
- * carries real, correct positions — unlike the old RoadmapDag, which needed
- * a post-mount `ResizeObserver` measurement pass for its edges).
+ * `renderToStaticMarkup` + string helpers, the repo's no-jsdom convention, so
+ * only the initial render is pinned here.
  *
- * data-* CONTRACT this file pins (see docs/forge-ui-dom-and-harness.md's
- * Roadmap section for the full doc):
- *   [data-roadmap-canvas]            outer container (was [data-roadmap-dag])
- *   [data-roadmap-node]              one per initiative, ALWAYS
- *                                    data-initiative-collapsed="true" (no
- *                                    more inline expand/collapse)
- *   [data-day-column] / [data-band]  time-axis day buckets / pending bands
- *   [data-projected-zone]            the hatched "projected" zone
- *   [data-dep-edge]                  unchanged edge contract (data-dep-from/to)
- *   [data-roadmap-drawer]            the push drawer, data-drawer-open
- *   [data-drawer-initiative]         present only while a card is selected;
- *                                    wraps InitiativeDetail (expanded=true) —
- *                                    the SAME RV-1 affordance data-* bytes
- *
- * RUN: npx vitest run lib/roadmap-canvas-render.test.ts   (from forge-ui/)
+ *   [data-roadmap-canvas]     outer container
+ *   [data-roadmap-node]       one card per initiative, in `roadmapOrder`
+ *   [data-roadmap-drawer]     the drawer, data-drawer-open
+ *   [data-drawer-initiative]  present only while a card is selected; wraps
+ *                             InitiativeDetail (expanded=true)
  */
 
 import { test, expect } from 'vitest';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { RoadmapCanvas } from '@/components/studio/RoadmapCanvas';
+import { RoadmapCanvas, roadmapOrder } from '@/components/studio/RoadmapCanvas';
 import type { ProjectRoadmap, RoadmapInitiative, RoadmapWorkItem } from '@/lib/bridge-client';
 import type { InitiativeGroup } from '@/lib/cycle-grouping';
 import { isStartEligible } from '@/lib/start-work-view';
 
-const NOW_MS = Date.parse('2026-06-10T00:00:00.000Z');
-
 // ---------------------------------------------------------------------------
-// Fixture — mirrors the retired roadmap-dag-render.test.ts fixture (same 4
-// initiatives / edge shape), PLUS a real `completedAt` on INIT-A so the
-// canvas has something on its time axis to assert against.
-//   INIT-A  (done, completedAt)  deps []            <- on the time axis; has runs
-//   INIT-B  (failed)             deps [A]           <- recoverable, pending band "failed" (forge-mfv5.1.34 row 5)
-//   INIT-C  (pending, blocked)   deps [A, B]         <- planned, band "after-prerequisites"
-//   INIT-D  (pending, unplanned) deps []             <- band "unplanned"
+// Fixture
+//   INIT-A  (done, completedAt)  deps []       <- has runs
+//   INIT-B  (failed)             deps [A]      <- recoverable
+//   INIT-C  (pending, blocked)   deps [A, B]   <- planned
+//   INIT-D  (pending, unplanned) deps []
+//   INIT-E  (done, no completedAt)
 // ---------------------------------------------------------------------------
 
 function wi(id: string, status?: RoadmapWorkItem['status']): RoadmapWorkItem {
@@ -102,8 +79,8 @@ function buildRoadmap(): ProjectRoadmap {
         workItems: undefined, // unplanned
       }),
       initiative({
-        // Reviewer finding (MEDIUM): genuinely done, but completedAt is
-        // honestly undiscoverable — must band as done-no-date, never ready.
+        // Done, but its completion instant is unknown — still listed with
+        // the finished work, never as ready.
         initiativeId: 'INIT-E',
         status: 'done',
         dependsOnInitiatives: [],
@@ -138,27 +115,18 @@ function render(
     React.createElement(RoadmapCanvas as any, {
       roadmap,
       cycleGroups,
-      nowMs: NOW_MS,
       ...(overrides.initialSelectedId ? { initialSelectedId: overrides.initialSelectedId } : {}),
     }),
   );
 }
 
 // ---------------------------------------------------------------------------
-// String-based DOM helpers (same convention as the retired roadmap-dag-render.test.ts).
+// String-based DOM helpers.
 // ---------------------------------------------------------------------------
 
 function countAttr(html: string, attr: string): number {
   const re = new RegExp(`${attr.replace(/[-]/g, '\\-')}(?=[\\s=>/"])`, 'g');
   return (html.match(re) ?? []).length;
-}
-
-function depEdges(html: string): Array<{ from: string; to: string }> {
-  const tags = html.match(/<[^>]*\bdata-dep-edge\b[^>]*>/g) ?? [];
-  return tags.map((tag) => ({
-    from: tag.match(/\bdata-dep-from="([^"]*)"/)?.[1] ?? '',
-    to: tag.match(/\bdata-dep-to="([^"]*)"/)?.[1] ?? '',
-  }));
 }
 
 function tagContaining(html: string, marker: string): string {
@@ -171,7 +139,7 @@ function tagContaining(html: string, marker: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// AT1 — canvas container + one node per initiative + every dependency edge.
+// AT1 — container + one card per initiative, in a list the operator reads top-down.
 // ---------------------------------------------------------------------------
 
 test('[W6-RV-2] AT1: [data-roadmap-canvas] container present, one [data-roadmap-node] per initiative', () => {
@@ -189,27 +157,45 @@ test('[W6-RV-2] AT1: every initiativeId is present as [data-initiative-id]', () 
   }
 });
 
-test('[W6-RV-2] AT1: EVERY (child,parent) -> exactly one [data-dep-edge] with from=parent,to=child, positioned with REAL coordinates (no post-mount measurement needed)', () => {
-  const roadmap = buildRoadmap();
-  const html = render({ roadmap });
+function cardOrder(html: string): string[] {
+  return [...html.matchAll(/<li[^>]*><button[^>]*data-initiative-id="([^"]+)"/g)].map((m) => m[1]!);
+}
 
-  const expectedEdges = roadmap.initiatives.flatMap((init) =>
-    init.dependsOnInitiatives.map((parent) => ({ from: parent, to: init.initiativeId })),
-  );
-  expect(expectedEdges.length).toBeGreaterThanOrEqual(2);
+test('the roadmap is one ordered list: open work first, finished work last', () => {
+  const html = render();
+  expect(html.match(/<ol\b/g)).toHaveLength(1);
+  // failed, blocked, unplanned, then done: dated before undated.
+  expect(cardOrder(html)).toEqual(['INIT-B', 'INIT-C', 'INIT-D', 'INIT-A', 'INIT-E']);
+});
 
-  const edges = depEdges(html);
-  expect(edges.length).toBe(expectedEdges.length);
-  for (const want of expectedEdges) {
-    expect(edges.filter((e) => e.from === want.from && e.to === want.to)).toHaveLength(1);
-  }
-  // Real coordinates, not the old RoadmapDag's SSR placeholder 'M 0 0'.
-  expect(html).not.toContain('d="M 0 0"');
+test('roadmapOrder: in flight, failed, ready, blocked, unplanned, then done newest first', () => {
+  const planned = [wi('WI-1')];
+  const ids = roadmapOrder([
+    initiative({ initiativeId: 'old', status: 'done', completedAt: '2026-06-01T00:00:00.000Z' }),
+    initiative({ initiativeId: 'unplanned' }),
+    initiative({ initiativeId: 'undated', status: 'done' }),
+    initiative({ initiativeId: 'blocked', ready: false, workItems: planned }),
+    initiative({ initiativeId: 'new', status: 'merged', completedAt: '2026-06-09T00:00:00.000Z' }),
+    initiative({ initiativeId: 'kickoff', status: 'awaiting-kickoff', workItems: planned }),
+    initiative({ initiativeId: 'broken', status: 'failed', completedAt: '2026-06-08T00:00:00.000Z' }),
+    initiative({ initiativeId: 'review', status: 'ready-for-review' }),
+    initiative({ initiativeId: 'flying', status: 'in-flight' }),
+  ]).map((i) => i.initiativeId);
+  expect(ids).toEqual(['review', 'flying', 'broken', 'kickoff', 'blocked', 'unplanned', 'new', 'old', 'undated']);
+});
+
+test('roadmapOrder: a prerequisite comes before what depends on it, and the input is not reordered', () => {
+  const input = [
+    initiative({ initiativeId: 'third', dependsOnInitiatives: ['second'] }),
+    initiative({ initiativeId: 'second', dependsOnInitiatives: ['first'] }),
+    initiative({ initiativeId: 'first' }),
+  ];
+  expect(roadmapOrder(input).map((i) => i.initiativeId)).toEqual(['first', 'second', 'third']);
+  expect(input[0]!.initiativeId).toBe('third');
 });
 
 // ---------------------------------------------------------------------------
-// AT2 — the RV-1 collapsed-card contract, now UNCONDITIONAL: no more inline
-// expand/collapse in the canvas world.
+// AT2 — cards never expand inline; the detail is the drawer's.
 // ---------------------------------------------------------------------------
 
 test('[W6-RV-2] AT2: every node is ALWAYS data-initiative-collapsed="true" (no inline expand in the canvas)', () => {
@@ -269,6 +255,10 @@ test('[W6-RV-2] AT4: the drawer\'s "Depends on" line renders clickable [data-dep
   expect(html).toContain('data-dep-jump="INIT-B"');
 });
 
+test('a card a [data-dep-jump] chip scrolls to stops below the sticky nav', () => {
+  expect(tagContaining(render(), 'data-action="open-initiative-INIT-A"')).toMatch(/scroll-margin-top:[^;"]*var\(--nav-height\)/);
+});
+
 test('[W6-RV-2] AT4: a [data-dep-jump] chip is keyboard-reachable (role=button, tabindex=0) — reviewer finding', () => {
   const html = render({ initialSelectedId: 'INIT-C' });
   const chip = tagContaining(html, 'data-dep-jump="INIT-A"');
@@ -319,43 +309,20 @@ test('[W6-RV-2] AT5: an unplanned initiative\'s drawer shows the Plan trigger + 
 });
 
 // ---------------------------------------------------------------------------
-// AT6 — the time axis: day columns for completed work, the projected zone
-// + pending bands for everything else.
+// AT6 — what a card says about completion and its flow.
 // ---------------------------------------------------------------------------
-
-test('[W6-RV-2] AT6: a completedAt-carrying initiative renders a [data-day-column] on the time axis', () => {
-  const html = render();
-  expect(html).toContain('data-day-column');
-  expect(html).toContain('data-day="2026-06-05"');
-});
-
-test('[W6-RV-2] AT6: pending work (no completedAt) renders inside the hatched [data-projected-zone], banded by dependency-feasibility', () => {
-  const html = render();
-  expect(html).toContain('data-projected-zone');
-  expect(html).toContain('data-band="failed"'); // INIT-B: failed — its own band, never "in flight"
-  expect(html).not.toContain('data-band="in-flight"');
-  expect(html).toContain('data-band="after-prerequisites"'); // INIT-C: planned + blocked
-  expect(html).toContain('data-band="unplanned"'); // INIT-D: no WI snapshot
-});
-
-test('[W6-RV-2] AT6: a done initiative with no completedAt bands as done-no-date ("done — date unknown"), never ready', () => {
-  const html = render();
-  expect(html).toContain('data-band="done-no-date"');
-  const doneNoDateTag = tagContaining(html, 'data-band="done-no-date"');
-  expect(doneNoDateTag).toContain('data-band-count="1"'); // exactly INIT-E
-  expect(html).toContain('done — date unknown');
-  // INIT-E is done+ready, but the fixture has no genuinely-pending ready
-  // work — the 'ready' band ("ready — projected next") must NOT appear at
-  // all, proving INIT-E was never folded into it.
-  expect(html).not.toContain('data-band="ready"');
-  expect(html).not.toContain('ready — projected next');
-});
 
 test('[W6-RV-2] AT6: a done card carries data-completed-at, honestly matching Run.completedAt', () => {
   const html = render();
   expect(tagContaining(html, 'data-initiative-id="INIT-A"')).toContain('data-completed-at="2026-06-05T09:00:00.000Z"');
   // Never fabricated for a card with no completedAt.
   expect(tagContaining(html, 'data-initiative-id="INIT-B"')).not.toContain('data-completed-at');
+});
+
+test('a finished card says which day it finished, not only the time', () => {
+  const html = render();
+  const card = html.slice(html.indexOf('data-initiative-id="INIT-A"')).split('</button>')[0]!;
+  expect(card).toContain('✓ 09:00 · 2026-06-05');
 });
 
 test('[M7 findings row 59] AT6b: the card carries data-initiative-flow-id beside data-initiative-status — forge-architect and forge-develop both terminate at "ready-for-review", so the status word alone cannot tell them apart', () => {
@@ -367,21 +334,8 @@ test('[M7 findings row 59] AT6b: the card carries data-initiative-flow-id beside
 });
 
 // ---------------------------------------------------------------------------
-// AT7 — canvas toolbar: the bulk view-state controls that replace RV-1's
-// now-meaningless collapse-all/expand-all (there is nothing left to
-// collapse/expand once every card is permanently collapsed).
+// AT7 — empty roadmap.
 // ---------------------------------------------------------------------------
-
-test('[W6-RV-2] AT7: the toolbar carries zoom in/out/fit + jump-to-now, and data-canvas-scale reflects real view state', () => {
-  const html = render();
-  expect(html).toContain('data-action="roadmap-zoom-in"');
-  expect(html).toContain('data-action="roadmap-zoom-out"');
-  expect(html).toContain('data-action="roadmap-zoom-fit"');
-  expect(html).toContain('data-action="roadmap-jump-now"');
-  expect(html).toContain('data-canvas-scale="1.00"');
-  expect(html).not.toContain('data-action="roadmap-collapse-all"');
-  expect(html).not.toContain('data-action="roadmap-expand-all"');
-});
 
 test('[W6-RV-2] AT7: an empty roadmap still renders the canvas + drawer shell without crashing', () => {
   const html = render({ roadmap: { projectId: 'empty-project', initiatives: [] } });
@@ -571,4 +525,24 @@ test('forge-nk1y.38: a KICKOFF card blocked by an unmerged dependency names it, 
   const readyHtml = render({ roadmap: oneInitiative({ ...card, ready: true, blockedBy: [] }), cycleGroups: [] });
   expect(readyHtml).not.toContain('data-micro-badge="blocked-by"');
   expect(isStartEligible({ ...card, ready: true })).toBe(true);
+});
+
+test('forge-8vfn.7.6.18: a card whose claim the scheduler refused says so, and its drawer names the failing clauses', () => {
+  const card = { initiativeId: 'INIT-refused', status: 'pending' as const, dependsOnInitiatives: [], ready: false, blockedBy: [], blockedClauses: ['SKILLS', 'KB'] };
+  const html = render({ roadmap: oneInitiative(card), cycleGroups: [], initialSelectedId: card.initiativeId });
+  // The card is a fixed box, so it carries the verdict and the drawer the list.
+  expect(html).toMatch(/data-micro-badge="blocked-clauses"[^>]*>not contract-ready</);
+  expect(html).toContain('Not contract-ready: SKILLS, KB. Fix the project contract.');
+  // Control: nothing refused, nothing said.
+  expect(render({ roadmap: oneInitiative({ ...card, ready: true, blockedClauses: undefined }), cycleGroups: [], initialSelectedId: card.initiativeId })).not.toMatch(/not contract-ready/i);
+});
+
+// The payload the route serves for an accepted claim: `blockedClauses` absent, pinned by
+// `bridge-studio-roadmap.test.ts` ("a claim the scheduler ACCEPTED carries no clauses").
+test.each(['in-flight', 'ready-for-review', 'done', 'failed'] as const)('a claimed initiative in %s shows no contract badge and no drawer line', (status) => {
+  const id = 'INIT-claimed';
+  const html = render({ roadmap: oneInitiative({ initiativeId: id, status }), cycleGroups: [], initialSelectedId: id });
+  expect(html, 'the drawer must be open for its line to be absent').toContain(`data-drawer-initiative="${id}"`);
+  expect(html).not.toContain('data-micro-badge="blocked-clauses"');
+  expect(html).not.toMatch(/not contract-ready/i);
 });

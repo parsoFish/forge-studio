@@ -21,6 +21,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { containmentVerdict } from './run-story-verdict.mjs';
 
@@ -52,7 +53,6 @@ const quiet = {
   hostRefs: { red: false },
   row: { status: 'green', greenBeats: 11, beats: 11 },
   spendHalt: null,
-  galleryRegenFailure: null,
   parityViolations: [],
 };
 
@@ -135,7 +135,6 @@ test('row 191: EVERY containment gate ends with the SAME restated line as its ow
     ['realFence', { realFence: { ok: false, moved: ['projects/real'], unreadable: [] } }],
     ['fence.escapes', { fence: { ...quiet.fence, escapes: [{ owner: 'this-run', paths: ['a'] }] } }],
     ['forkGrounds', { forkGrounds: { redReason: 'CONTAINMENT FAILURE — fork case ground' } }],
-    ['galleryRegenFailure', { galleryRegenFailure: 'foreign untracked target' }],
     ['parityViolations', { parityViolations: [{ kind: 'double-start', channel: '_agent-onboarding-agent-x', key: 'onboarding-agent', eventIds: ['EV_1', 'EV_2'] }] }],
   ];
   for (const [name, patch] of cases) {
@@ -146,4 +145,15 @@ test('row 191: EVERY containment gate ends with the SAME restated line as its ow
       `${name}'s own last line must restate red, got: ${JSON.stringify(lines)}`,
     );
   }
+});
+
+test('row 191: run-story.mjs prints no verdict line of its own — containmentVerdict owns the final one', () => {
+  const s = readFileSync(new URL('./run-story.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(
+    s, /row\.status/,
+    'run-story.mjs must not print a beats-only verdict line — it can go stale before containment is judged (row 191)',
+  );
+  const writeAt = s.indexOf('writeStoryJson(result, ROOT)');
+  const handoffAt = s.indexOf('return containmentVerdict({');
+  assert.ok(writeAt !== -1 && handoffAt > writeAt, 'the record is written before containmentVerdict prints the final line');
 });

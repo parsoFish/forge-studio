@@ -33,7 +33,7 @@ export type DemoPlannerOutcome =
   | { ok: true; raw: unknown; costUsd: number }
   | { ok: false; reason: 'spawn-suppressed' | 'spawn-failed' | 'no-plan'; detail: string; costUsd?: number };
 export type DemoPlannerPort = {
-  plan(def: AgentDefinition, input: DemoPlannerInput, logger: EventLogger, signal?: AbortSignal): Promise<DemoPlannerOutcome>;
+  plan(def: AgentDefinition, input: DemoPlannerInput, logger: EventLogger): Promise<DemoPlannerOutcome>;
 };
 
 /** The plan's checkpoints replace the derived ones; `test-evidence` carries the gate output. Pure. */
@@ -160,7 +160,7 @@ async function askAndValidate(
   emit: Emit,
   attempt: number,
 ): Promise<Asked> {
-  const out = await planner.port.plan(planner.def, plannerInput, logger, planner.signal);
+  const out = await planner.port.plan(planner.def, plannerInput, logger);
   const cost = out.costUsd !== undefined ? { cost_usd: out.costUsd } : {};
   if (!out.ok) {
     emit('demo.plan.failed', { reason: out.reason, detail: out.detail }, { event_type: 'error', ...cost });

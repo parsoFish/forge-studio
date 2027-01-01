@@ -2,7 +2,7 @@
  * Bead forge-mfv5.1.27 — Studio's half of the parked fix round. The bridge
  * serves `fixRound` (derived once by `fixRoundOf`); the card reads it and
  * never recomputes it: label FIX ROUND <n>, `data-fix-round`, the WI badge
- * 5/6, and no completion date / ✓ (so the "N merged" caption excludes it).
+ * 5/6, and no completion date / ✓.
  *
  * RUN (from apps/studio): npx vitest run on this file.
  */
@@ -30,7 +30,7 @@ const SHIPPED: RoadmapInitiative = {
 function card(initiative: RoadmapInitiative = FIX_ROUND, developByInitiative: Record<string, DevelopCardState> = {}): { html: string; card: string } {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const html = renderToStaticMarkup(React.createElement(RoadmapCanvas as any, {
-    roadmap: { projectId: 'p', initiatives: [SHIPPED, initiative] }, cycleGroups: [], nowMs: Date.parse('2026-10-10T06:00:00.000Z'),
+    roadmap: { projectId: 'p', initiatives: [SHIPPED, initiative] }, cycleGroups: [],
     developByInitiative, planByInitiative: {}, onStartDevelopment: () => {}, onPlan: () => {},
   }));
   const at = html.indexOf(`data-initiative-id="${initiative.initiativeId}"`);
@@ -81,11 +81,10 @@ test('a local press outcome (starting, needs-confirm, error) wins over the serve
   expect(card(FIX_RUNNING, { [id]: { status: 'started', error: null } }).card).toContain('data-develop-state="running"');
 });
 
-test('merged count: the fix-round card carries no completion date and no ✓', () => {
-  const { html, card: c } = card();
+test('the fix-round card carries no completion date and no ✓', () => {
+  const { card: c } = card();
   expect(c).not.toContain('data-completed-at');
   expect(c).not.toContain('✓');
-  expect(html).toMatch(/1 merged/);
 });
 
 test('a plain review card keeps its served word', () => {

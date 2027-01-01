@@ -50,7 +50,6 @@ name: ${slug}
 description: A test ${band} agent.
 library: true
 purpose: Does ${band} things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -58,7 +57,6 @@ composition:
   mcps: []
   guards: [${band}]
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}

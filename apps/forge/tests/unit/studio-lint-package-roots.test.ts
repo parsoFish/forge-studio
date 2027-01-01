@@ -37,7 +37,6 @@ name: ${slug}
 description: A test agent.
 library: true
 purpose: Does things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -45,7 +44,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -77,10 +75,8 @@ triggers: []
 }
 
 function validCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards: []
@@ -124,7 +120,7 @@ test('SEAM F1: a deliberately broken package-owned SKILL.md is linted, naming it
 
   // Deliberately broken package-owned skill — same defect shape as
   // `studio-lint.test.ts`'s "corrupt studio SKILL.md" case: a runtime block
-  // (isStudioAgent -> true) but an invalid brainAccess value.
+  // (isStudioAgent -> true) but an invalid runtime.strategy value.
   const badPkgSlug = 'bad-pkg-agent';
   const badPkgDir = join(root, 'packages', 'demo-pkg', 'skills', badPkgSlug);
   mkdirSync(badPkgDir, { recursive: true });
@@ -135,7 +131,6 @@ name: ${badPkgSlug}
 description: A corrupt package-owned agent.
 library: true
 purpose: Does bad things.
-brainAccess: bogus
 interactivity: none
 composition:
   skills: []
@@ -143,8 +138,7 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
-  strategy: fixed
+  strategy: bogus
   model: claude-sonnet-4-6
 budgets: {}
 allowed-tools: []

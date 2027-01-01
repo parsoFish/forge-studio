@@ -1,10 +1,6 @@
 /**
  * bridge-studio-catalog.ts — `GET /api/studio/catalog`, the Agent Builder
- * palette: the curated catalog reconciled with what is actually available.
- *
- * The LAST library route to leave the bridge: it reconciles catalog SDKs
- * against the live adapter registry, and `isSdkAvailable` is `@forge/agents`'
- * — rank 3, which this package may not import, so it arrives injected.
+ * palette: the curated catalog joined with the skills and hooks on disk.
  * `design.md` §"The palette is scanned, not declared" carries the rest.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -21,11 +17,7 @@ import { listHookLibrary } from './studio/hook-library.ts';
 
 export const CATALOG_URL = '/api/studio/catalog';
 
-/** Whether a registered adapter reports an SDK usable. Supplied by `apps/forge`. */
-export type SdkAvailabilityFn = (sdkId: string) => boolean;
-
 export function createCatalogHandler(deps: {
-  isSdkAvailable: SdkAvailabilityFn;
   agentFacts: AgentFacts;
 }) {
   return async function handleCatalog(
@@ -44,15 +36,13 @@ export function createCatalogHandler(deps: {
         return true;
       }
       const catalog = loadCatalog(catalogPath);
-      // The registry is the source of truth, not the static yaml flag.
-      const sdks = catalog.sdks.map((sdk) => ({ ...sdk, available: deps.isSdkAvailable(sdk.id) }));
       const community = communitySkillsFromRegistry(ctx.forgeRoot).map((s) => ({ id: s.id, name: s.name, desc: s.desc }));
       const seen = new Set(community.map((s) => s.id));
       const skills = [...community, ...listPlainSkills(ctx.forgeRoot).filter((s) => !seen.has(s.id))];
       const hooks = listHookLibrary(ctx.forgeRoot, deps.agentFacts)
         .filter((h) => h.ok)
         .map((h) => ({ id: h.id, name: h.name, desc: h.description }));
-      sendJson(res, 200, { catalog: { ...catalog, sdks, skills, hooks } }, origin);
+      sendJson(res, 200, { catalog: { ...catalog, skills, hooks } }, origin);
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
     }

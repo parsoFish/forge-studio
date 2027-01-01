@@ -5,20 +5,14 @@
  * Split out of `run.mjs` (forge-0fli) because that file reached the 800-line
  * hard cap exactly — `check-file-size` reported `NO room left` on main, so
  * the next line anyone added to it failed CI. The seam is the FUNCTION
- * BOUNDARY and nothing inside it, for two measured reasons:
+ * BOUNDARY and nothing inside it, for a measured reason:
  *
  *   `spendHalt` is declared, set, read and decides the return across the
  *   body (455 / 506 / 744 / 789 in the pre-split file). C's `forge-rzrs`
  *   split of this same file cut through a span like that and left `v`
  *   unbound, which cost `forge-91cr`.
  *
- *   `writeStoryJson` RETURNS the id it wrote and `regenerateGallery`
- *   CONSUMES it (717 and 734, both inside this function since #752). Producer
- *   and consumer in one scope is the same hazard pointing the other way: a
- *   cut between them leaves not an unbound name but a silently `undefined`
- *   exempt set, which no runtime error would announce.
- *
- * So the caller passes four arguments and reads one exit code, and every value either half needs stays on its own side of the call.
+ * So the caller passes its arguments and reads one exit code, and every value either half needs stays on its own side of the call.
  *
  * `ROOT` is RE-DERIVED here rather than imported. Both files sit in
  * `scripts/stories/`, so `import.meta.url` resolves to the same repo root —
@@ -78,7 +72,7 @@ import {
 import { containmentVerdict } from './run-story-verdict.mjs';
 import { resolveBeatRoute } from './beats.mjs';
 import { writeHowTo, docPathFor } from './docs-fragment.mjs';
-import { writeStoryJson, regenerateGalleryForRun, storyRowFrom, artifactSpend } from './gallery.mjs';
+import { writeStoryJson, storyRowFrom, artifactSpend } from './story-json.mjs';
 import { collectAgentRuns, reapAgentRuns, describeReap, withPricedTerminationLabel } from './reap.mjs';
 import { reappeared } from './quiesce.mjs';
 import { reapCensusAndSweep } from './sweep-teardown.mjs';
@@ -94,7 +88,7 @@ const VIEWPORT = { width: 1600, height: 1000 };
 const slug = (s) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
-export async function runStory(story, uiUrl, startedMs, fundedCeilingUsd = null, writtenThisRun, deferredCycleParity) {
+export async function runStory(story, uiUrl, startedMs, fundedCeilingUsd = null, deferredCycleParity) {
   // This run's own stamp for its red evidence (`6.11.50`) — one value for the
   // whole run, so the DOM captured at a beat and the ground read before the
   // sweep land in the SAME directory and no previous run's files sit beside
@@ -327,7 +321,7 @@ export async function runStory(story, uiUrl, startedMs, fundedCeilingUsd = null,
   if (recorded.length > 0) {
     renameSync(join(clipTmp, recorded[0]), join(outDir, 'story.webm'));
   }
-  // The recording scratch dir is ours and must not survive into the gallery.
+  // The recording scratch dir is ours and must not survive into the artifact.
   rmSync(clipTmp, { recursive: true, force: true });
 
   // Every agent this story dispatched dies with the story, and the kills go
@@ -714,7 +708,7 @@ export async function runStory(story, uiUrl, startedMs, fundedCeilingUsd = null,
     );
   }
 
-  // Row 56 (`artifactSpend`, gallery.mjs) narrows `spend` to what #890's `spendFieldFor` reads; `realGrounds` is fixture-only.
+  // Row 56 (`artifactSpend`, story-json.mjs) narrows `spend` to what #890's `spendFieldFor` reads; `realGrounds` is fixture-only.
   const result = { story, beats, reap, sweep, fence, spend: artifactSpend(spend), ...(realGrounds !== null ? { realGrounds } : {}) };
 
   // Ruling 308's second half — the ground's Brain 3 was HELD through the fence
@@ -730,33 +724,11 @@ export async function runStory(story, uiUrl, startedMs, fundedCeilingUsd = null,
   const docPath = writeHowTo(result, ROOT);
 
   const row = storyRowFrom(result);
-  // Row 181 (`forge-8vfn.8.5.17`) used to print this story's own
-  // `${status} — N/M beats green` line HERE, unconditionally, because
-  // `regenerateGallery` used to throw and a throw would otherwise abort
-  // `run.mjs`'s loop before this story's verdict ever printed. That hazard
-  // is gone now — `regenerateGalleryForRun` never throws (below) — and row
-  // 191 (bead `forge-8vfn.8.5.29`, T1 ruling 1973en) found the cost of
-  // printing it early instead: a run can print this exact line GREEN and
-  // still go red on containment further down, and a reader who stops at the
-  // first line shaped like a verdict reads the wrong one. So the print
-  // moved into `containmentVerdict` itself (`run-story-verdict.mjs`), as the
-  // LAST thing printed on every path out of it — see that module's header.
-
-  // 7.6.81 / 8.5.17 — the exempt set is the WHOLE INVOCATION's, never only
-  // this story's own id: `writtenThisRun` is ONE array for the whole batch,
-  // owned by `run.mjs`'s loop and threaded in here, mutated (never replaced)
-  // so the next story's own call sees every id written so far.
-  // `regenerateGalleryForRun` never throws — a refusal (always a GENUINELY
-  // foreign untracked target; this story's own artefacts are always exempt)
-  // is returned as a reason string and folded into THIS story's own
-  // containment verdict below, the same shape every other post-beat
-  // containment gate already uses, rather than aborting `run.mjs`'s loop and
-  // silently cancelling every story still queued after this one.
-  const wroteId = writeStoryJson(result, ROOT);
-  const galleryRegenFailure = regenerateGalleryForRun(ROOT, writtenThisRun, wroteId);
-  if (galleryRegenFailure !== null) {
-    console.error(`[stories] ${story.id}: GALLERY REGEN FAILED — ${galleryRegenFailure}`);
-  }
+  // Row 191 (bead `forge-8vfn.8.5.29`, T1 ruling 1973en) — no verdict line is
+  // printed here: a line printed before containment is judged can say GREEN on
+  // a run that goes red further down. `containmentVerdict`
+  // (`run-story-verdict.mjs`) prints the one true line, last on every path.
+  writeStoryJson(result, ROOT);
   // 7.6.51: a breach is RED on its own terms and must not be read off the beat
   // score. A run stopped at beat 8 of 23 for spending its ceiling has a beat
   // count that looks like an ordinary red, and the two are different facts —
@@ -792,7 +764,7 @@ export async function runStory(story, uiUrl, startedMs, fundedCeilingUsd = null,
   // LAST line on every path out, so the one line shaped like a verdict a
   // reader finds last is always the one that matches the exit code.
   return containmentVerdict({
-    story, ownGroundDrift, trailing, fence, realFence, forkGrounds, row, spendHalt, galleryRegenFailure, hostHead, hostRefs, parityViolations: parity.verdict.violations,
+    story, ownGroundDrift, trailing, fence, realFence, forkGrounds, row, spendHalt, hostHead, hostRefs, parityViolations: parity.verdict.violations,
   });
 }
 

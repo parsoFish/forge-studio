@@ -16,24 +16,24 @@ Five baselined violations of that rule survive in `cycle.ts`,
 `finalize-merged.ts` and two tests — owned by M5-A, listed in `design.md`. The
 rule is the target, not a description of today.
 
-## API (149 values)
+## API (141 values)
 
 | run one flow — the station engine | `checkFlowTriggers` · `findFanOutViolations` · `flowPathForId` · `listFlowBandIds` · `loadFlowDefinition` · `loadStarterFlow` · `resolveNodeKind` · `runFlow` |
 | the cycle the develop flow runs | `CAPTURE_NONCE_ENV` · `MAX_COMMITTED_DEMO_MEDIA_BYTES` · `MAX_COMMITTED_DEMO_WEBM_BYTES` · `REFLECTION_LOST_EVENT` · `REFLECT_MODE_FILE` · `assertNonEmptyDelivery` · `buildDemoCaptureArgv` · `commitDevLoopBoundary` · `commitOrchestratedCaptureArtifacts` · `compileWorkItemSpecs` · `demoJsonWantsCapture` · `enforceDevLoopCloseInvariant` · `enforceFinalCiGate` · `generateCaptureNonce` · `openPrInline` · `preflightDemoCaptureCommands` · `preflightDemoCommands` · `projectRunPrefixes` · `preservingForgeScratch` · `promoteMergedToDone` · `rebaseForResume` · `recordBrainGateResult` · `resolveCostCeilingOverride` · `resolveDemoCaptureTimeoutMs` · `resumeSkipsPerWiWork` · `runClosure` · `runMergeBoundaryGate` · `runOrchestratorCommand` |
-| queue state machine, manifests and initiatives | `DERIVED_CEILING_MARGIN_SHARE` · `getPaths` · `initiativeTitle` · `isContainedProjectRepoPath` · `isSafeProjectName` · `isSafeCycleId` · `listAllInitiativeIds` · `listInFlight` · `manifestBlockedClauses` · `mintAndPersistManifestCycleId` · `mintTriggeredInitiative` · `parseManifest` · `persistManifestCostCeiling` · `persistManifestPmValidationErrors` · `persistManifestSpecs` · `recordedPmValidationErrors` · `promoteManifests` · `serializeManifest` · `CHANGE_CLASSES` · `isCanonicalInitiativeId` |
+| queue state machine, manifests and initiatives | `DERIVED_CEILING_MARGIN_SHARE` · `getPaths` · `initiativeTitle` · `isContainedProjectRepoPath` · `isSafeProjectName` · `isSafeCycleId` · `listAllInitiativeIds` · `listInFlight` · `manifestBlockedClauses` · `mintAndPersistManifestCycleId` · `parseManifest` · `persistManifestCostCeiling` · `persistManifestPmValidationErrors` · `persistManifestSpecs` · `recordedPmValidationErrors` · `promoteManifests` · `serializeManifest` · `CHANGE_CLASSES` · `isCanonicalInitiativeId` |
 | work items and their worktrees | `DEV_WORK_ITEM_ID_PATTERN` · `REJECTED_SET_MARKER` · `WORK_ITEM_FILE_PATTERN` · `acLabel` · `addKickoffWorkItem` · `createWiWorktree` · `deleteKickoffWorkItem` · `devWorkItemsDir` · `editKickoffWorkItem` · `enqueueGateFixWorkItems` · `gateRequiredPaths` · `kickoffAddedWorkItemFields` · `mergeAndPublish` · `mergeWiIntoCycle` · `parseWorkItem` · `readWorkItemsFromDir` · `remintSendBackItems` · `removeWiWorktree` · `reviewCapExhaustedPath` · `serializeWorkItem` · `supersededFixWorkItemsIn` · `topologicalOrder` · `unmergedCommitCount` · `validateWorkItem` · `validateWorkItemSet` · `wiWorktreePath` · `writeMergeGateConfigErrorMarker` · `writeReviewCapExhaustedMarker` · `writeWorkItem` · `writeWorkItemStatus` |
-| triggers and staged flow runs | `PLAN_FLOW_ID` · `REPO_RE` · `TRIGGER_KIND_IDS` · `drainFlowRunRequests` · `enqueueDevelopRun` · `enqueueFlowRun` · `enqueuePlanRun` · `fireAgentCompleteTriggers` · `listFlowRunRequests` · `stageFlowRunRequest` |
+| operator-started flow runs | `PLAN_FLOW_ID` · `enqueueDevelopRun` · `enqueueFlowRun` · `enqueuePlanRun` |
 | serve and its daemon | `checkInitiativeDeps` · `clearOwnPidFile` · `clearPidFile` · `daemonPaths` · `decideAutoRetry` · `isAlive` · `markStopping` · `readPid` · `serve` · `spawnServeDetached` · `startServeLock` · `unmetBuildDeps` · `writePidFile` |
 | the run model the ui reads | `_resetRunListCacheForTest` · `buildAgentSlugToNodeId` · `buildNodeMapping` · `cachedListRuns` · `endMetaIndicatesFailure` · `eventToNodeId` · `summariseCycle` · `costByClass` |
 | git and pr mechanics | `add` · `assertLocalRemoteSynced` · `checkLocalRemoteSynced` · `finalizeMergedReadyForReview` · `mergePullRequest` · `rebasePreservedBranchOntoMain` |
-| artifacts, demo paths and budgets | `CostCeilingError` · `DEMO_JSON_BASENAME` · `DEMO_MD_BASENAME` · `OPERATOR_STOP_REASON` · `OperatorStopError` · `WedgeDetector` · `WedgeKillError` · `appendOperatorStopEvents` · `describeNodeAbort` · `operatorStopFilename` · `operatorStopPath` · `readOperatorStopRequest` · `reviewFindingsJsonPath` · `reviewOutcomeJsonPath` · `validateReviewFindings` · `wedgeKillRunnerError` · `worktreeDemoDir` · `worktreeDemoJsonPath` · `worktreeDemoRelDir` · `writeReleaseJson` · `writeReviewFindingsJson` · `writeReviewOutcomeJson` |
-| route factories the assembly plugs in | `applyPlanVerdict` · `applyReviewVerdict` · `handleHookRoutes` · `handleRecoveryRoutes` · `handleStudioPostRoutes` |
+| artifacts, demo paths and budgets | `CostCeilingError` · `DEMO_JSON_BASENAME` · `DEMO_MD_BASENAME` · `OPERATOR_STOP_REASON` · `OperatorStopError` · `appendOperatorStopEvents` · `operatorStopFilename` · `operatorStopPath` · `readOperatorStopRequest` · `reviewFindingsJsonPath` · `reviewOutcomeJsonPath` · `validateReviewFindings` · `worktreeDemoDir` · `worktreeDemoJsonPath` · `worktreeDemoRelDir` · `writeReleaseJson` · `writeReviewFindingsJson` · `writeReviewOutcomeJson` |
+| route factories the assembly plugs in | `applyPlanVerdict` · `applyReviewVerdict` · `handleRecoveryRoutes` · `handleStudioPostRoutes` |
 | the review-comments sidecar | `REVIEW_COMMENTS_MAX` · `reviewCommentsPath` · `readReviewComments` · `writeReviewComments` · `appendReviewComment` · `resolveComment` · `deleteComment` · `deriveVerdictFromComments` |
 | studio flow surface | `deriveFlowKickoff` · `validateFlow` · `validateArtifactRef` · `listFlowIds` · `serializeFlowDefinition` |
 
 ### Types
 
-`ClosureResult` · `CouplingPair` · `CronTriggerPayload` · `CycleInput` · `CycleOutcome` · `FlowRunArgs` · `FlowRunRequest` · `LintStatus` · `MergeConflictDetail` · `MergeGateEvidence` · `MergeGateResult` · `NodeExecContext` · `NodeKind` · `NodeRunState` · `PushResult` · `QueuePaths` · `QueueState` · `ReflectMode` · `ReflectionStatus` · `ReflectorPhaseResult` · `ReleaseFinalizeHookInput` · `ReleaseFinalizePhaseResult` · `ReviewFinding` · `ReviewFindingsRecord` · `ReviewerOutcome` · `Run` · `StudioPostContext` · `TriggerCheckOpts` · `TriggerPayload` · `WebhookPushPayload` · `WorkItem` · `PhaseWiring` · `ReviewComment` · `AcceptanceCriterion` · `ReviewCommentsSidecar` · `NewReviewComment` · `DerivedVerdict` · `CycleMetrics` · `FlowHeadShape` · `ReviewFindingsExpectation` · `CommitOrchestratedCaptureArtifactsResult` · `SkippedCaptureMedia` · `CostByClassRow` · `CostClass`
+`ClosureResult` · `CouplingPair` · `CycleInput` · `CycleOutcome` · `FlowRunArgs` · `LintStatus` · `MergeConflictDetail` · `MergeGateEvidence` · `MergeGateResult` · `NodeExecContext` · `NodeKind` · `NodeRunState` · `PushResult` · `QueuePaths` · `QueueState` · `ReflectMode` · `ReflectionStatus` · `ReflectorPhaseResult` · `ReleaseFinalizeHookInput` · `ReleaseFinalizePhaseResult` · `ReviewFinding` · `ReviewFindingsRecord` · `ReviewerOutcome` · `Run` · `StudioPostContext` · `TriggerCheckOpts` · `WorkItem` · `PhaseWiring` · `ReviewComment` · `AcceptanceCriterion` · `ReviewCommentsSidecar` · `NewReviewComment` · `DerivedVerdict` · `CycleMetrics` · `FlowHeadShape` · `ReviewFindingsExpectation` · `CommitOrchestratedCaptureArtifactsResult` · `SkippedCaptureMedia` · `CostByClassRow` · `CostClass`
 
 ## Three things this door is not
 
@@ -47,10 +47,10 @@ production consumer outside this package (`CostTracker`,
 `mergeGateConfigErrorPath`), moved behind `@forge/flows/testing` instead.
 `"./work-item.ts"` is the one forced exception: `packages/agents/ralph/
 runner.ts` needs `DEV_WORK_ITEM_ID_PATTERN`, but that file is also reached
-from `@forge/agents/_adapters/claude/index.ts` — going through this door
-there would load `flow-runner.ts`, which imports `@forge/agents` back,
-closing a live cross-package cycle (`ReferenceError: Cannot access
-'claudeAdapter' before initialization`, a real TDZ, not a bundler quirk).
+from `@forge/agents`' own door (`run-agent.ts` loads `ralph/claude-agent.ts`)
+— going through this door there would load `flow-runner.ts`, which imports
+`@forge/agents` back, closing a live cross-package cycle (a `ReferenceError:
+Cannot access … before initialization`, a real TDZ, not a bundler quirk).
 `work-item.ts` itself only reaches `@forge/contracts`, so the deep path
 breaks the cycle; same shape as `@forge/sessions`'s two forced literal paths.
 

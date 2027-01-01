@@ -76,8 +76,7 @@ import { runStudioLint } from '../../studio-lint.ts';
 
 function makeCatalog(overrides: Partial<Catalog> = {}): Catalog {
   return {
-    sdks: [{ id: 'claude', name: 'Claude', available: true }],
-    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', sdk: 'claude', tier: 'sonnet' }],
+    models: [{ id: 'claude-sonnet-4-6', name: 'Claude Sonnet 4.6', tier: 'sonnet' }],
     tools: [{ id: 'Read', name: 'Read' }],
     mcps: [],
     guards: [{ id: 'event-log', name: 'Event Log', kind: 'toggle' }],
@@ -449,10 +448,8 @@ describe('runStudioLint (REAL entry point): an unpinned installable connection f
     try {
       mkdirSync(join(root, 'skills'), { recursive: true });
       mkdirSync(join(root, 'studio', 'flows'), { recursive: true });
-      const catalogYaml = `sdks:
-  - { id: claude, name: Claude, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, sdk: claude, tier: sonnet }
+      const catalogYaml = `models:
+  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, tier: sonnet }
 tools: []
 mcps:
   - id: unpinned-real-lint-mcp
@@ -491,10 +488,8 @@ guards: []
     try {
       mkdirSync(join(root, 'skills'), { recursive: true });
       mkdirSync(join(root, 'studio', 'flows'), { recursive: true });
-      const catalogYaml = `sdks:
-  - { id: claude, name: Claude, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, sdk: claude, tier: sonnet }
+      const catalogYaml = `models:
+  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, tier: sonnet }
 tools:
   - id: bad-method-tool
     name: Bad Method Tool
@@ -537,10 +532,8 @@ guards: []
     try {
       mkdirSync(join(root, 'skills'), { recursive: true });
       mkdirSync(join(root, 'studio', 'flows'), { recursive: true });
-      const catalogYaml = `sdks:
-  - { id: claude, name: Claude, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, sdk: claude, tier: sonnet }
+      const catalogYaml = `models:
+  - { id: claude-sonnet-4-6, name: Claude Sonnet 4.6, tier: sonnet }
 tools:
   - id: missing-install-and-provenance-tool
     name: Missing Install And Provenance Tool

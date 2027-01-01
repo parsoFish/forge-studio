@@ -50,10 +50,8 @@ function plantAgent(root: string, slug: string, composition: Composition = {}): 
 name: ${slug}
 description: Agent ${slug}.
 purpose: Usage-index fixture.
-brainAccess: none
 interactivity: Fully autonomous.
 runtime:
-  sdk: claude
   strategy: fixed
 composition:
   skills: [${comp.skills.join(', ')}]
@@ -80,7 +78,6 @@ function plantMalformedAgent(root: string, slug: string): void {
 name: ${slug}
 description: Broken.
 runtime:
-  sdk: claude
   strategy: fixed
 ---
 

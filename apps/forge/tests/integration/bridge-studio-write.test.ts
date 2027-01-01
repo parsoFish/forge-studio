@@ -59,7 +59,6 @@ function makeAgentSkillMd(): string {
     // also guards the bridge PUT save path).
     'surface: unattended',
     'purpose: Write tests to validate the PUT routes.',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills:',
@@ -69,7 +68,6 @@ function makeAgentSkillMd(): string {
     '  guards:',
     '    - event-log',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'allowed-tools:',
@@ -115,7 +113,6 @@ function makePutAgentBody(overrides: Record<string, unknown> = {}): Record<strin
     purpose: 'Updated purpose for the write-route tests.',
     process: 'Updated process body.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: {
       skills: ['tdd-workflow', 'coding-standards'],
       tools: ['Read'],
@@ -123,7 +120,6 @@ function makePutAgentBody(overrides: Record<string, unknown> = {}): Record<strin
       guards: ['event-log'],
     },
     runtime: {
-      sdk: 'claude-code',
       strategy: 'fixed',
       model: 'claude-sonnet-4-5',
     },
@@ -542,7 +538,7 @@ test('PUT /api/studio/agents/write-agent with invalid runtime (fixed, no model) 
 
   const res = await putJson(
     `${bridgeUrl}/api/studio/agents/write-agent`,
-    makePutAgentBody({ runtime: { sdk: 'claude-code', strategy: 'fixed', model: '' } }),
+    makePutAgentBody({ runtime: { strategy: 'fixed', model: '' } }),
   );
   assert.equal(res.status, 400);
   const body = (await res.json()) as { error: string; findings: unknown[] };
@@ -595,70 +591,6 @@ test('PUT /api/studio/agents/UPPERCASE → 400 (slug must be lowercase)', async 
 });
 
 // ---------------------------------------------------------------------------
-// PUT /api/studio/agents — materials (R2-09 D1/D2)
-// ---------------------------------------------------------------------------
-
-test('PUT with materials persists it; the reloaded definition has it', async () => {
-  writeFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), makeAgentSkillMd());
-  const res = await putJson(
-    `${bridgeUrl}/api/studio/agents/write-agent`,
-    makePutAgentBody({ materials: ['images', 'documents'] }),
-  );
-  const okText = await res.text();
-  assert.equal(res.status, 200, okText);
-  const { data } = matter(readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8'));
-  assert.deepEqual(data.materials, ['images', 'documents']);
-});
-
-test('PUT with an unknown material kind → 400 with a materials/enum finding, file byte-unchanged', async () => {
-  writeFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), makeAgentSkillMd());
-  const originalContent = readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8');
-
-  const res = await putJson(
-    `${bridgeUrl}/api/studio/agents/write-agent`,
-    makePutAgentBody({ materials: ['holograms'] }),
-  );
-  assert.equal(res.status, 400);
-  const body = (await res.json()) as { error: string; findings: Array<{ level: string; check: string }> };
-  const finding = body.findings.find((f) => f.check === 'materials/enum');
-  assert.ok(finding, 'expected a materials/enum finding');
-  assert.equal(finding!.level, 'error');
-
-  const afterContent = readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8');
-  assert.equal(afterContent, originalContent, 'SKILL.md must be byte-unchanged after a rejected PUT');
-});
-
-test('materials omitted from the PUT body for an agent that HAS materials on disk → preserved (inherit-when-omitted)', async () => {
-  writeFileSync(
-    join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'),
-    makeAgentSkillMd().replace(
-      'purpose: Write tests to validate the PUT routes.',
-      'purpose: Write tests to validate the PUT routes.\nmaterials: [images]',
-    ),
-  );
-  const res = await putJson(`${bridgeUrl}/api/studio/agents/write-agent`, makePutAgentBody());
-  const okText = await res.text();
-  assert.equal(res.status, 200, okText);
-  const { data } = matter(readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8'));
-  assert.deepEqual(data.materials, ['images'], 'omitting materials from the PUT body must preserve the on-disk value');
-});
-
-test('materials: [] explicitly in the PUT body clears it — distinguishable from omission', async () => {
-  writeFileSync(
-    join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'),
-    makeAgentSkillMd().replace(
-      'purpose: Write tests to validate the PUT routes.',
-      'purpose: Write tests to validate the PUT routes.\nmaterials: [images]',
-    ),
-  );
-  const res = await putJson(`${bridgeUrl}/api/studio/agents/write-agent`, makePutAgentBody({ materials: [] }));
-  const okText = await res.text();
-  assert.equal(res.status, 200, okText);
-  const { data } = matter(readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8'));
-  assert.deepEqual(data.materials, [], 'an explicit empty array must clear materials, not preserve the prior declared value');
-});
-
-// ---------------------------------------------------------------------------
 // PUT /api/studio/agents — fanout preservation (D7 regression)
 // ---------------------------------------------------------------------------
 
@@ -670,7 +602,6 @@ function makeFanoutAgentSkillMd(): string {
     'phase: developer',
     'surface: unattended',
     'purpose: Exercise the fanout-preservation regression (D7).',
-    'brainAccess: advisory',
     'interactivity: none',
     'composition:',
     '  skills: []',
@@ -679,7 +610,6 @@ function makeFanoutAgentSkillMd(): string {
     '  guards:',
     '    - event-log',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     'fanout:',
@@ -706,9 +636,8 @@ test('PUT changing only process preserves an existing fanout: block byte-for-byt
     purpose: 'Exercise the fanout-preservation regression (D7).',
     process: 'Updated process body only.',
     interactivity: 'none',
-    brainAccess: 'advisory',
     composition: { skills: [], tools: [], mcps: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude-code', strategy: 'fixed', model: 'claude-sonnet-4-5' },
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-5' },
   });
   const okText = await res.text();
   assert.equal(res.status, 200, okText);
@@ -741,7 +670,6 @@ test('PUT with only process changed on the seeded real developer-ralph bytes →
     purpose: data.purpose,
     process: newProcess,
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: data.composition,
     runtime: data.runtime,
   });
@@ -774,7 +702,6 @@ test('a PUT that legitimately changes a frontmatter field still reloads with the
     name: data.name,
     purpose: 'A legitimately DIFFERENT purpose for this AT.',
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: data.composition,
     runtime: data.runtime,
   });
@@ -996,13 +923,11 @@ function makeHookedAgentSkillMd(): string {
     '  hooks:',
     '    - test-hook',
     'runtime:',
-    '  sdk: claude-code',
     '  strategy: fixed',
     '  model: claude-sonnet-4-5',
     '# A frontmatter comment block that must survive byte-for-byte when the',
     '# verbatim fast path engages (D5) — this is the exact loss vector these',
     '# byte-preservation ATs exist to pin.',
-    'brainAccess: advisory',
     'interactivity: none',
     'allowed-tools:',
     '  - Read',
@@ -1052,7 +977,6 @@ test('byte-preservation WITH hooks present: PUT changing only process while RESE
     purpose: data.purpose,
     process: 'Updated process only — hooks byte-preservation probe.',
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: data.composition,
     runtime: data.runtime,
   });
@@ -1084,7 +1008,6 @@ test('byte-preservation WITH hooks present: PUT that OMITS composition.hooks cle
     purpose: data.purpose,
     process: 'Updated process only.',
     interactivity: data.interactivity,
-    brainAccess: data.brainAccess,
     composition: compositionWithoutHooks,
     runtime: data.runtime,
   });
@@ -1098,83 +1021,6 @@ test('byte-preservation WITH hooks present: PUT that OMITS composition.hooks cle
     [],
     'omitting composition.hooks from the PUT body must clear it to [] — the DOCUMENTED R3-03 no-fallback carve-out (bridge-studio-writes.ts:383-395); this must never silently change to an inherit-when-omitted behaviour',
   );
-});
-
-// ---------------------------------------------------------------------------
-// PUT /api/studio/agents — malformed materials silently no-ops (2026-08-05
-// adversarial-review round 2, finding C/8). `Array.isArray(b['materials']) ?
-// b['materials'] : existing?.materials` treats ANY non-array materials value
-// as "not sent" and silently falls back to the existing on-disk value with a
-// 200 OK — a malformed shape should be REJECTED (400), not swallowed.
-// ---------------------------------------------------------------------------
-
-async function assertMalformedMaterialsRejected(materialsValue: unknown, label: string): Promise<void> {
-  writeFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), makeAgentSkillMd());
-  const originalContent = readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8');
-
-  const res = await putJson(`${bridgeUrl}/api/studio/agents/write-agent`, makePutAgentBody({ materials: materialsValue }));
-  assert.equal(res.status, 400, `expected 400 for materials:${label}, got ${res.status} (a malformed shape must not silently no-op)`);
-  const body = (await res.json()) as { error: string };
-  assert.ok(typeof body.error === 'string' && body.error.length > 0, `error must be surfaced for materials:${label}`);
-
-  const afterContent = readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8');
-  assert.equal(afterContent, originalContent, `SKILL.md must be byte-unchanged for a rejected materials:${label}`);
-}
-
-test('malformed materials in the PUT body (null) → 400 with a surfaced error, file byte-unchanged', async () => {
-  await assertMalformedMaterialsRejected(null, 'null');
-});
-
-test('malformed materials in the PUT body ({}) → 400 with a surfaced error, file byte-unchanged', async () => {
-  await assertMalformedMaterialsRejected({}, '{}');
-});
-
-test('malformed materials in the PUT body ("images", a bare string) → 400 with a surfaced error, file byte-unchanged', async () => {
-  await assertMalformedMaterialsRejected('images', '"images"');
-});
-
-// Regression lock: the two legitimate inherit-when-omitted / explicit-clear
-// paths (AT44/45, already covered above) must keep passing alongside the new
-// malformed-shape rejection — an omitted materials field is NOT malformed.
-test('materials omitted (not sent at all) still inherits from disk — NOT treated as malformed', async () => {
-  writeFileSync(
-    join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'),
-    makeAgentSkillMd().replace(
-      'purpose: Write tests to validate the PUT routes.',
-      'purpose: Write tests to validate the PUT routes.\nmaterials: [audio]',
-    ),
-  );
-  const res = await putJson(`${bridgeUrl}/api/studio/agents/write-agent`, makePutAgentBody());
-  const okText3 = await res.text();
-  assert.equal(res.status, 200, okText3);
-  const { data } = matter(readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8'));
-  assert.deepEqual(data.materials, ['audio']);
-});
-
-// ---------------------------------------------------------------------------
-// PUT /api/studio/agents — materials length cap (2026-08-05 adversarial-
-// review round 2, finding C/9). Nothing today bounds the size of the
-// materials array; a 10k-entry array of unknown values would produce a
-// 10k-entry findings response in the 400 body — a DoS-shaped payload, not a
-// useful error. The fix must short-circuit to a single shape-level
-// rejection before per-value enum checking runs.
-// ---------------------------------------------------------------------------
-
-test('a materials array far longer than the vocabulary (10k entries) → 400 shape error, not a 10k-entry findings response', async () => {
-  writeFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), makeAgentSkillMd());
-  const originalContent = readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8');
-
-  const hugeMaterials = new Array(10000).fill('holograms');
-  const res = await putJson(`${bridgeUrl}/api/studio/agents/write-agent`, makePutAgentBody({ materials: hugeMaterials }));
-  assert.equal(res.status, 400, `expected 400 for an oversized materials array, got ${res.status}`);
-  const body = (await res.json()) as { error: string; findings?: unknown[] };
-  assert.ok(
-    !Array.isArray(body.findings) || body.findings.length < 100,
-    `expected a single shape-level rejection, not a findings-per-element explosion — got ${Array.isArray(body.findings) ? body.findings.length : 'n/a'} findings`,
-  );
-
-  const afterContent = readFileSync(join(forgeRoot, 'skills', 'write-agent', 'SKILL.md'), 'utf8');
-  assert.equal(afterContent, originalContent, 'SKILL.md must be byte-unchanged for a rejected oversized materials array');
 });
 
 // ---------------------------------------------------------------------------

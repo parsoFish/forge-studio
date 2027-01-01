@@ -157,8 +157,8 @@ for real seams, not a cap-driven move.
 `scheduler.ts` keeps the daemon loop and admission: `serve`'s poll/claim
 cycle and `checkInitiativeDeps` decide WHETHER and WHEN to claim an
 initiative. `scheduler-sweeps.ts` holds the startup/periodic background
-sweeps `serve` dispatches alongside admission (recovery, finalize, drain,
-flow-trigger, cron sync) — every function is best-effort and none may throw
+sweeps `serve` dispatches alongside admission (recovery, finalize, drain)
+— every function is best-effort and none may throw
 out of a `setInterval` tick, which is a different discipline from admission's
 own code. `runRecoverySweep` there is deliberately NOT reused by `serve()`'s
 inline startup recovery: startup must throw on a real failure, the interval

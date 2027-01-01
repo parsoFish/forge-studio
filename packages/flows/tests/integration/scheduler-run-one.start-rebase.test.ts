@@ -22,7 +22,6 @@ import { getPaths, type QueuePaths } from '../../queue.ts';
 import { add as worktreeAdd } from '../../worktree.ts';
 import type { PhaseWiring } from '../../phase-wiring.ts';
 import type { SchedulerConfig } from '../../scheduler.ts';
-import type { NotifyConfig } from '../../notify.ts';
 
 const sh = (cwd: string, args: string[]): string =>
   execFileSync('git', args, { cwd, stdio: 'pipe', encoding: 'utf8' }).trim();
@@ -77,11 +76,11 @@ flow_id: forge-develop
   return p;
 }
 
-function makeCfg(queueRoot: string, worktreesRoot: string, logsRoot: string): Required<Omit<SchedulerConfig, 'notify'>> & { notify: NotifyConfig; logsRoot: string } {
+function makeCfg(queueRoot: string, worktreesRoot: string, logsRoot: string): Required<SchedulerConfig> {
   return {
     queueRoot, worktreesRoot, maxConcurrentInitiatives: 2, heartbeatIntervalMs: 60_000,
     staleHeartbeatMs: 5 * 60_000, pollIntervalMs: 5_000, recoverIntervalMs: 5 * 60_000,
-    notify: { desktop: false, webhook_url: null }, logsRoot,
+    logsRoot,
   };
 }
 

@@ -6,7 +6,7 @@
 > a running bridge (`makeRouteTable(deps)`, ruling 59) and into the `forge` CLI.
 
 It holds the HTTP host (`ui-bridge.ts`, `bridge-studio.ts`, `bridge-studio-writes.ts`),
-the dry-run bridge (`dry-bridge.ts`), the Studio linter's CLI entry
+the Studio linter's CLI entry
 (`studio-lint.ts`), the route table, boot/health and the watch identity — plus
 every test that boots a real bridge or needs real objects from more than one
 package (rulings 89/92).

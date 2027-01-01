@@ -19,10 +19,9 @@
  *     two rows in the table's array literal makes this test fail.
  *  2. THE ONE METHOD `/api/studio/projects/:id` ANSWERS: PUT. No POST alias,
  *     and no DELETE.
- *  3. THE SINGLE `fix-agent` ROW, its `stub-actions` classification, AND WHY
- *     no split exists — pinned as a single-row COUNT (so a later reader
- *     cannot read "one row" as an oversight rather than a decision) plus the
- *     classification value, with the reason (T1 rulings 27/29: the route's
+ *  3. THE SINGLE `fix-agent` ROW AND WHY no split exists — pinned as a
+ *     single-row COUNT (so a later reader cannot read "one row" as an
+ *     oversight rather than a decision), with the reason (T1 rulings 27/29: the route's
  *     real discriminator is server/body state — the preflight report's
  *     clause-resolution tier — which a `matches: (url) => boolean` predicate
  *     structurally cannot read) recorded in the assertion message itself.
@@ -42,7 +41,7 @@ import { projectsRoutes, type ProjectsRouteDeps } from '../../routes.ts';
 /**
  * Every dependency `projectsRoutes` needs, stubbed. None of these stubs is
  * ever exercised by this file — every assertion below drives `matches` and
- * reads table metadata (`method`, `path`, `dryClassification`), never
+ * reads table metadata (`method`, `path`), never
  * `handler` — so each stub only needs to satisfy the type, not behave.
  */
 const deps: ProjectsRouteDeps = {
@@ -117,10 +116,10 @@ test('routes-table: DELETE /api/studio/projects/:id matches no row — a DELETE 
 });
 
 // ---------------------------------------------------------------------------
-// 3. fix-agent: exactly one row, valued stub-actions, reason pinned.
+// 3. fix-agent: exactly one row, reason pinned.
 // ---------------------------------------------------------------------------
 
-test('routes-table: POST .../preflight/fix-agent is ONE row valued stub-actions — no split exists because the discriminator is server/body state (T1 rulings 27/29), not something a url matcher can read', () => {
+test('routes-table: POST .../preflight/fix-agent is ONE row — no split exists because the discriminator is server/body state (T1 rulings 27/29), not something a url matcher can read', () => {
   const rows = table.filter((r) => r.path === '/api/studio/projects/:id/preflight/fix-agent');
   assert.equal(
     rows.length,
@@ -131,12 +130,6 @@ test('routes-table: POST .../preflight/fix-agent is ONE row valued stub-actions 
       `read; a \`matches\` that computed it would run preflight twice per request. Got ${rows.length} rows.`,
   );
   assert.equal(rows[0]!.method, 'POST');
-  assert.equal(
-    rows[0]!.dryClassification,
-    'stub-actions',
-    'the fix-agent row must be classified stub-actions (dry-bridge.ts:172): the user-tier spawn branch is ' +
-      'suppressed with a marker under FORGE_DRY_BRIDGE=1, while the auto/agent-tier branches never spawn at all.',
-  );
 });
 
 // ---------------------------------------------------------------------------
@@ -208,9 +201,7 @@ test('routes-table: no two entries share a method+path — a duplicate silently 
   assert.deepEqual(dupes, [], `duplicate table entries: ${dupes.join(', ')}`);
 });
 
-test('routes-table: every entry carries a dryClassification and a callable handler', () => {
-  const missingClassification = table.filter((r) => !r.dryClassification).map((r) => key(r.method, r.path));
-  assert.deepEqual(missingClassification, [], `entries with no dryClassification: ${missingClassification.join(', ')}`);
+test('routes-table: every entry has a callable handler', () => {
   const missingHandler = table.filter((r) => typeof r.handler !== 'function').map((r) => key(r.method, r.path));
   assert.deepEqual(missingHandler, [], `entries with no callable handler: ${missingHandler.join(', ')}`);
 });

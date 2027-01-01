@@ -15,7 +15,7 @@ import type { PreflightOptions, PreflightReport } from './project-contract.ts';
  * executed through `PhaseExecutor { run(nodeId, ctx) → CycleOutcome }`."
  *
  * `Ctx` is deliberately unconstrained. The runner's per-node context carries
- * flows-only values — the cycle input, the wedge detector, the mutable
+ * flows-only values — the cycle input and the mutable
  * cross-node state — and none of them may enter kernel; the spec leaves `ctx`
  * unconstrained for the same reason. The returned outcome is the run's outcome
  * as of this node: most nodes return it unchanged.

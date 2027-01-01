@@ -32,9 +32,9 @@
  * naming the variable and the reason. Absence never resolves toward proceeding
  * (§15.504).
  *
- * DERIVATION IS THE LAUNCHER'S JOB, NOT THE PRODUCT'S. The story launchers and
- * `lanes.sh` derive the path (`command -v claude` → `readlink -f`) and PRINT
- * what they derived; this module only checks and refuses. A product that
+ * DERIVATION IS THE LAUNCHER'S JOB, NOT THE PRODUCT'S. A launcher derives the
+ * path (`command -v claude` → `readlink -f`) and PRINTS what it derived; this
+ * module only checks and refuses. A product that
  * searched `PATH` itself would be choosing a binary on the operator's behalf,
  * which is how the wrong one gets chosen quietly.
  *

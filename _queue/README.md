@@ -18,7 +18,7 @@ State transitions are atomic file moves (`mv pending/<id>.md in-flight/<id>.md`)
 |---|---|
 | `pending/` | Initiative manifests waiting to be picked up by the scheduler. The architect emits here. |
 | `in-flight/` | Currently being worked. Each manifest is paired with a `<id>.md.heartbeat` file. |
-| `ready-for-review/` | Cycle complete; awaiting human review (a notification has fired). |
+| `ready-for-review/` | Cycle complete; awaiting human review. |
 | `done/` | Approved, merged, retro complete. |
 | `failed/` | Cycle failed or wedged; needs human triage. |
 

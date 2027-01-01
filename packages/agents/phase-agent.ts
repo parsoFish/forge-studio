@@ -46,12 +46,6 @@ export type PhaseAgentSpec = {
   /** Tools explicitly denied. */
   disallowedTools: readonly string[];
   /**
-   * The runtime SDK id (SPEC §1) this agent runs on — mirrors the SKILL.md
-   * `runtime.sdk` frontmatter (today: `claude`). `resolveSdkId`
-   * throws, naming it, on an id with no usable adapter.
-   */
-  sdk?: string;
-  /**
    * SPEC §5 (2026-08-15, wave-6 kickoff model-tier seam): the
    * full tier envelope this agent may spawn at, cheapest-first. Populated by
    * `deriveAgentSpec` ONLY for a `strategy:range` skill — a `strategy:fixed`

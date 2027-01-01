@@ -32,7 +32,7 @@ const NOTE_BY_PHASE: Record<string, string> = {
   // Parity-pinned against the real skills/ roster in
   // agent-dispatch-provenance.test.ts.
   reflector:
-    'Dispatched standalone after every confirmed merge, via forge-develop’s "on: merged" standing trigger (see Standing triggers below) — and runnable on demand from this page.',
+    'Dispatched standalone after every confirmed merge, via forge-develop’s "on: merged" trigger — and runnable on demand from this page.',
 };
 
 /**

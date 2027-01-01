@@ -125,19 +125,17 @@ export async function withCwd<T>(dir: string, fn: () => Promise<T>): Promise<T> 
 
 export const TURNSPEC_ONLY_ID = 'turnspec-only-fixture-kind';
 export const KIND_DIR = '_fixturekind';
-// bead 8vfn.6.6 item 2 follow-up — a second fixture kind landing DIRECTLY on
-// a `step: finalize, finalizer: promoteToQueue` phase, so a test can drive
-// the REAL cmdAgentRun -> runTurnSpecAgent -> runInteractiveTurn ->
-// runFinalizeStep -> resolveFinalizer('promoteToQueue') chain without any
-// agent turn ever spawning (finalize never calls queryFn).
-export const PROMOTE_QUEUE_ID = 'turnspec-promote-queue-fixture-kind';
-export const PROMOTE_QUEUE_KIND_DIR = '_fixturekind-promote';
+// A second fixture kind whose first phase is a `step: agent` turn, so a test
+// can drive the REAL cmdAgentRun -> runTurnSpecAgent -> runInteractiveTurn ->
+// runAgentStyleStep chain and see what `deps.sessionKind` carried into it
+// (`turnPlan`, the one port the generic turn still reads from its ctx).
+export const TURN_PLAN_ID = 'turnspec-turn-plan-fixture-kind';
+export const TURN_PLAN_KIND_DIR = '_fixturekind-turnplan';
 
 export const FIXTURE_SESSION_KINDS_YAML = `
 - id: ${TURNSPEC_ONLY_ID}
   agent: project-brain-builder
   title: Fixture turnSpec kind (R4-22 WI-5, T3)
-  legacyRoutes: []
   stages: [contract]
   defaultStage: contract
   artifact:
@@ -148,25 +146,23 @@ export const FIXTURE_SESSION_KINDS_YAML = `
     style: agent
     phases:
       - { phase: p1, step: noop }
-- id: ${PROMOTE_QUEUE_ID}
+- id: ${TURN_PLAN_ID}
   agent: project-brain-builder
-  title: Fixture turnSpec kind (bead 8vfn.6.6 item 2 follow-up, promoteToQueue wiring)
-  legacyRoutes: []
+  title: Fixture turnSpec kind (deps.sessionKind reaches the agent turn)
   stages: [contract]
   defaultStage: contract
   artifact:
     kind: markdown-draft
     label: Fixture artifact
   turnSpec:
-    kindDir: ${PROMOTE_QUEUE_KIND_DIR}
+    kindDir: ${TURN_PLAN_KIND_DIR}
     style: agent
     phases:
-      - { phase: committing, step: finalize, finalizer: promoteToQueue, next: committed }
-      - { phase: committed, step: terminal }
+      - { phase: analyzing, step: agent, next: awaiting-review }
+      - { phase: awaiting-review, step: noop }
 - id: architect
   agent: architect
   title: Architect (fixture, deliberately carries NO turnSpec)
-  legacyRoutes: []
   stages: [roadmap]
   defaultStage: roadmap
   artifact:
@@ -203,22 +199,21 @@ export function setupTurnspecFixture(): TurnspecFixture {
   return { forgeRoot, projectArg, projectRoot, sessionId, sessionDir };
 }
 
-/** bead 8vfn.6.6 item 2 follow-up — mirrors setupTurnspecFixture exactly, but
- *  seeds status straight at `committing` (PROMOTE_QUEUE_ID's own
- *  finalize:promoteToQueue phase) so a driving test reaches the finalizer on
- *  its FIRST turn — no agent step, no queryFn call, ever needed. */
-export function setupPromoteQueueFixture(): TurnspecFixture {
-  const forgeRoot = mkdtempSync(join(tmpdir(), 'r8vfn66-promotequeue-agentrun-'));
+/** Mirrors setupTurnspecFixture exactly, but for TURN_PLAN_ID: status is
+ *  seeded at `analyzing`, the kind's `step: agent` phase, so the first turn
+ *  is an agent turn. */
+export function setupTurnPlanFixture(): TurnspecFixture {
+  const forgeRoot = mkdtempSync(join(tmpdir(), 'turnplan-agentrun-'));
   mkdirSync(join(forgeRoot, 'studio'), { recursive: true });
   writeFileSync(join(forgeRoot, 'studio', 'session-kinds.yaml'), FIXTURE_SESSION_KINDS_YAML);
 
   const projectArg = 'fixtureproj';
   const projectRoot = join(forgeRoot, 'projects', projectArg);
-  const sessionId = '2026-09-25T00-00-00-promotequeue';
-  const sessionDir = join(forgeRoot, '_logs', '_sessions', projectArg, PROMOTE_QUEUE_KIND_DIR, sessionId);
+  const sessionId = '2026-09-25T00-00-00-turnplan';
+  const sessionDir = join(forgeRoot, '_logs', '_sessions', projectArg, TURN_PLAN_KIND_DIR, sessionId);
   mkdirSync(projectRoot, { recursive: true });
   mkdirSync(sessionDir, { recursive: true });
-  writeSessionStatus(sessionDir, { session_id: sessionId, phase: 'committing', updated_at: new Date(0).toISOString() });
+  writeSessionStatus(sessionDir, { session_id: sessionId, phase: 'analyzing', updated_at: new Date(0).toISOString() });
 
   return { forgeRoot, projectArg, projectRoot, sessionId, sessionDir };
 }

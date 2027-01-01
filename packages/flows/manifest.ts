@@ -58,8 +58,8 @@ const INITIATIVE_ID_PATTERN = /^INIT-\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/;
  *
  * Order:
  *   1. the frontmatter `title:` — every producer writes it (`buildManifest`
- *      from `DraftInitiative.title`, `mintTriggeredInitiative`), so for a
- *      real initiative this is the answer;
+ *      from `DraftInitiative.title`), so for a real initiative this is the
+ *      answer;
  *   2. ONLY when no frontmatter title exists (hand-authored / pre-W7-FIX-A4
  *      manifests): the body's first level-1 `# ` heading — a single-hash
  *      heading is the document's own name, and fenced code is skipped so a
@@ -192,15 +192,6 @@ export function parseManifest(content: string): InitiativeManifest {
     const errors = (data.pm_validation_errors as unknown[]).filter((s): s is string => typeof s === 'string');
     if (errors.length > 0) manifest.pm_validation_errors = errors;
   }
-  if (typeof data.trigger_kind === 'string' && data.trigger_kind.length > 0) {
-    manifest.trigger_kind = data.trigger_kind;
-  }
-  if (typeof data.trigger_source === 'string' && data.trigger_source.length > 0) {
-    manifest.trigger_source = data.trigger_source;
-  }
-  if (typeof data.trigger_scope === 'string' && data.trigger_scope.length > 0) {
-    manifest.trigger_scope = data.trigger_scope;
-  }
   return manifest;
 }
 
@@ -272,9 +263,6 @@ export function serializeManifest(m: InitiativeManifest): string {
   if (m.pm_validation_errors && m.pm_validation_errors.length > 0) {
     data.pm_validation_errors = m.pm_validation_errors;
   }
-  if (m.trigger_kind) data.trigger_kind = m.trigger_kind;
-  if (m.trigger_source) data.trigger_source = m.trigger_source;
-  if (m.trigger_scope) data.trigger_scope = m.trigger_scope;
   return matter.stringify('\n' + m.body.replace(/^\n+/, ''), data);
 }
 
@@ -345,9 +333,9 @@ export type WriteOptions = {
    * bridge, which snapshots `ctx.projectsRoot` once at server start) must be
    * validated against the root it is actually using — see
    * `packages/flows/manifest-path-guard.ts`'s `ProjectsRootOpt`. Omitted by
-   * `promote-manifests` and `mint-triggered-initiative`, which resolve the
-   * root and validate it in the SAME synchronous call and so cache no root to
-   * diverge from; the guard then self-resolves exactly as before.
+   * `promote-manifests`, which resolves the root and validates it in the SAME
+   * synchronous call and so caches no root to diverge from; the guard then
+   * self-resolves exactly as before.
    */
   projectsRoot?: string;
 };

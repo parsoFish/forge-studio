@@ -164,8 +164,7 @@ export function writeSkillAgent(root: string, slug: string, opts: { libraryFalse
     description: `Fixture agent ${slug}.`,
     purpose: 'Fixture purpose.',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fixture.',
     'allowed-tools': [],
     'disallowed-tools': [],
@@ -185,7 +184,6 @@ export function writeSessionKindsYaml(root: string): void {
         id: 'architect',
         agent: 'architect',
         title: 'Architect',
-        legacyRoutes: ['/architect/[sessionId]', '/architect/[sessionId]/interview'],
         stages: ['roadmap'],
         defaultStage: 'roadmap',
         artifact: { kind: 'roadmap-draft', label: 'Roadmap draft' },
@@ -199,7 +197,6 @@ export function writeSessionKindsYaml(root: string): void {
         id: 'instructions',
         agent: 'instructions-creator',
         title: 'Instructions',
-        legacyRoutes: ['/instructions/[sessionId]'],
         stages: ['instructions'],
         defaultStage: 'instructions',
         artifact: { kind: 'markdown-draft', label: 'AGENTS.md draft' },
@@ -219,7 +216,6 @@ export function writeSessionKindsYaml(root: string): void {
         id: 'project-brain',
         agent: 'project-brain-builder',
         title: 'Project Brain',
-        legacyRoutes: ['/project-brain/[sessionId]'],
         stages: ['brain'],
         defaultStage: 'brain',
         artifact: { kind: 'brain-structure', label: 'Seeded structure' },
@@ -240,7 +236,6 @@ export function writeSessionKindsYaml(root: string): void {
         id: 'onboarding',
         agent: 'onboarding-agent',
         title: 'Onboarding session',
-        legacyRoutes: [],
         stages: ['contract', 'instructions', 'secrets', 'demo', 'roadmap'],
         defaultStage: 'contract',
         artifact: { kind: 'contract-buildout', label: 'Contract build-out' },
@@ -263,7 +258,6 @@ export function writeSessionKindsYaml(root: string): void {
         id: 'kb-cleanup',
         agent: 'brain-fix',
         title: 'KB cleanup session',
-        legacyRoutes: [],
         stages: ['brain'],
         defaultStage: 'brain',
         artifact: { kind: 'cleanup-plan', label: 'Cleanup plan' },
@@ -501,7 +495,7 @@ export type SessionShellBody = {
   // phase table (turnSpec.phases, or panel.phases for a legacy kind) marks
   // this phase `step: 'terminal'` — the SAME derivation `isTerminalPhase`
   // already used server-side to gate event-tailing, now also threaded onto
-  // the wire so the generic panel can gate its ActivityLog drawer without a
+  // the wire so the generic panel can gate its live log without a
   // second, client-side terminal-phase table.
   terminal: boolean;
 };

@@ -37,10 +37,8 @@ function tmpRoot(): string {
 }
 
 function validGuardsCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards:
@@ -78,7 +76,6 @@ name: ${slug}
 description: A test agent for the tool-fence sweep.
 library: true
 purpose: Prove the real forge studio lint entry point surfaces skill-tool-fence findings.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -86,7 +83,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -108,7 +104,6 @@ name: ${slug}
 description: A test agent that declares no tool frontmatter at all.
 library: true
 purpose: Prove skills declaring neither allowed-tools nor disallowed-tools are out of scope.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -116,7 +111,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}

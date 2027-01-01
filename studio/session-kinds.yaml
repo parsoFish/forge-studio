@@ -2,7 +2,7 @@
 #
 # The typed session-kind registry (R2-10, PR1) backing the operator-facing
 # session shell. Each entry describes one interactive session surface: which
-# agent drives it, which legacy Studio routes it replaces, which of the six
+# agent drives it, which of the six
 # SESSION_STAGES (a CLOSED vocabulary — see orchestrator/studio/session-kinds.ts)
 # it can occupy, and which artifact renderer displays its output.
 #
@@ -12,31 +12,20 @@
 # for any new artifact.kind those descriptors need — the session shell is
 # generic over whatever is declared in this file.
 
-# legacyRoutes is deliberately [] as of W6-IA-8 — the two prior entries
-# (/architect/[sessionId], /architect/[sessionId]/interview) named
-# forge-ui/app/ page directories that are deleted, and the old paths no longer
-# resolve. `legacyRoutes`/`legacyRouteResolves` (this file's own header comment,
-# orchestrator/studio/session-kinds.ts) model ONLY a forge-ui/app/ route
-# directory, so the honest value here is `[]`, same as every other kind below;
-# collectSessionRows (cli/ui-bridge.ts) builds the `/sessions/architect/<sid>`
-# href for session rows.
+# Every kind's session page is /sessions/<id>/<sessionId>; the history rows
+# build that href from the descriptor id.
 - id: architect
   agent: architect
   title: Planning session
-  legacyRoutes: []
   stages: [roadmap]
   defaultStage: roadmap
   artifact:
     kind: roadmap-draft
     label: Roadmap draft
 
-# legacyRoutes is deliberately [] as of W6-IA-8 — /instructions/[sessionId]
-# moved to /sessions/instructions/[sessionId] and its page directory is deleted
-# (see the "architect" descriptor above).
 - id: instructions
   agent: instructions-creator
   title: Instructions session
-  legacyRoutes: []
   stages: [instructions]
   defaultStage: instructions
   artifact:
@@ -102,10 +91,6 @@
       # orchestrator/instructions-runner.ts:23 — terminal.
       - { phase: rejected, step: terminal }
 
-# legacyRoutes is deliberately [] as of W6-IA-8 — /project-brain/[sessionId]
-# moved to /sessions/project-brain/[sessionId] and its page directory is deleted
-# (see the "architect" descriptor above).
-#
 # turnSpec — the kind runs on the generic turn runner. `analyzing` is the one
 # agent turn: it reads the project repo (or, for a flow-and-band KB, the cycle
 # archives) and stages theme pages in `themes/`; `committing` files them into
@@ -117,7 +102,6 @@
 - id: project-brain
   agent: project-brain-builder
   title: Brain creation session
-  legacyRoutes: []
   stages: [brain]
   defaultStage: brain
   artifact:
@@ -139,10 +123,6 @@
 # real demo-builder sessions live under _demo/<sid> (demoSessionDir,
 # orchestrator/demo-builder-runner.ts). "demo-builder" would resolve
 # _demo-builder/ and 404 for every real session.
-# legacyRoutes is deliberately [] as of W6-B10 — /demo/[sessionId] moved to
-# /sessions/demo/[sessionId] and its page directory is deleted, so it cannot be
-# declared here (legacyRouteResolves — this file's own header comment,
-# orchestrator/studio/session-kinds.ts — checks a REAL page directory).
 # Before W6-B10 the demo builder sat on the PROJECT PAGE (R1-03-F2's inline
 # DemoBuilderPanel); R1-03-F2 is now
 # REVERSED (docs/roadmaps/R1-contract-componentry.md) — the demo builder is
@@ -151,7 +131,6 @@
 - id: demo
   agent: demo-builder
   title: Demo capability session
-  legacyRoutes: []
   stages: [demo]
   defaultStage: demo
   artifact:
@@ -211,12 +190,6 @@
 # start route creates exactly <projectsRoot>/<project>/_onboarding/<sid>/, so
 # the descriptor id must match that literal directory-name prefix, same rule
 # as "demo" above.
-# legacyRoutes is deliberately [] — there was no predecessor onboarding
-# session ROUTE at all before this initiative: onboarding-agent
-# (skills/onboarding-agent/SKILL.md) was a fire-and-forget POST /api/agents/
-# :slug/run dispatch with no session dir, no status.json, no turns (spec
-# evidence #3, _wave5/specs/R4-17.md). There is nothing for this kind to
-# legacy-replace.
 # This descriptor is REUSED, not duplicated, for project CREATION too (D1) —
 # the mockup gives SESSIONS['project-onboarding'] and SESSIONS['create-project']
 # the SAME artifact ('contract-full') and the SAME label ("Contract
@@ -232,7 +205,6 @@
 - id: onboarding
   agent: onboarding-agent
   title: Onboarding session
-  legacyRoutes: []
   stages: [contract, instructions, secrets, demo, roadmap]
   defaultStage: contract
   artifact:
@@ -272,9 +244,7 @@
 # R4-21 — the authoring session (creation-agent). A single-stage session:
 # 'authoring' is SESSION_STAGES's first-ever extension (session-kinds.ts),
 # added purely to back this descriptor — unrelated to the ordered onboarding
-# sequence the other six stage tokens encode. legacyRoutes is deliberately
-# [] — there was no predecessor authoring session ROUTE at all before this
-# initiative (creation-agent is new). artifact.kind is 'file-package' — the
+# sequence the other six stage tokens encode. artifact.kind is 'file-package' — the
 # session's accumulating draft skill/hook package (deriveFilePackage reads
 # the session dir's own staging/ subdirectory).
 #
@@ -289,7 +259,6 @@
 - id: authoring
   agent: creation-agent
   title: Authoring session
-  legacyRoutes: []
   stages: [authoring]
   defaultStage: authoring
   artifact:
@@ -344,8 +313,7 @@
 # The kb-cleanup session (cleanup-plan). The KB drain mints it, already at
 # `awaiting-approval`, when a fix turn proposes a prose edit: the edit is
 # reverted, parked in the session as a draft with its diff, and waits for the
-# operator. Nothing else starts one. legacyRoutes is [] — it replaces no prior
-# Studio page.
+# operator. Nothing else starts one.
 #
 # `agent: brain-fix` names the agent whose turn produced the parked edit.
 #
@@ -378,7 +346,6 @@
 - id: kb-cleanup
   agent: brain-fix
   title: KB cleanup session
-  legacyRoutes: []
   stages: [brain]
   defaultStage: brain
   artifact:

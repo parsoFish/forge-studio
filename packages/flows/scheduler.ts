@@ -16,18 +16,14 @@ import {
 } from './queue.ts';
 import * as worktree from './worktree.ts';
 import type { PhaseWiring } from './phase-wiring.ts';
-import { stopAllCronTriggers } from './cron-triggers.ts';
 import { parseManifest as parseFullManifest } from './manifest.ts';
 import { DEVELOP_FLOW_ID } from './enqueue-develop-run.ts';
-import type { NotifyConfig } from './notify.ts';
 import { defaultConfigPath, forgeQueueRoot, loadConfig, resolveProjectsDir } from '@forge/kernel';
 import { isNonTerminalRefused } from './claim-validator.ts';
 import { runOne, makeProgressTee } from './scheduler-run-one.ts';
 import {
   runFinalizeSweep,
   runDrainSweep,
-  runFlowTriggerSweep,
-  runCronSync,
   runRecoverySweep,
   announceRecovery,
   recoveryLogsRoot,
@@ -41,7 +37,6 @@ export type SchedulerConfig = {
   maxConcurrentInitiatives?: number;
   heartbeatIntervalMs?: number;
   staleHeartbeatMs?: number;
-  notify?: NotifyConfig;
   pollIntervalMs?: number;
   /**
    * F-08: how often to re-run the crash-recovery sweep in forever mode.
@@ -50,7 +45,7 @@ export type SchedulerConfig = {
   recoverIntervalMs?: number;
 };
 
-const DEFAULTS: Required<Omit<SchedulerConfig, 'notify' | 'recoverIntervalMs' | 'queueRoot' | 'logsRoot'>> & {
+const DEFAULTS: Required<Omit<SchedulerConfig, 'recoverIntervalMs' | 'queueRoot' | 'logsRoot'>> & {
   recoverIntervalMs: number;
 } = {
   worktreesRoot: '_worktrees',
@@ -61,8 +56,6 @@ const DEFAULTS: Required<Omit<SchedulerConfig, 'notify' | 'recoverIntervalMs' | 
   // F-08 / D-05: periodic crash-recovery sweep (forever-mode only).
   recoverIntervalMs: 5 * 60_000,
 };
-
-const DEFAULT_NOTIFY: NotifyConfig = { desktop: true, webhook_url: null };
 
 export type RunMode = 'forever' | 'once';
 
@@ -76,14 +69,6 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
     ...opts,
     // The same resolver the dispatch claim and the bridge use (serve runs with cwd = forge root).
     queueRoot: opts.queueRoot ?? forgeQueueRoot(process.cwd()),
-    notify:
-      opts.notify ??
-      (userConfig.notify
-        ? {
-            desktop: userConfig.notify.desktop ?? DEFAULT_NOTIFY.desktop,
-            webhook_url: userConfig.notify.webhook_url ?? DEFAULT_NOTIFY.webhook_url,
-          }
-        : DEFAULT_NOTIFY),
     maxConcurrentInitiatives:
       opts.maxConcurrentInitiatives ??
       userConfig.scheduler?.maxConcurrentInitiatives ??
@@ -105,7 +90,7 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
     staleHeartbeatMs: cfg.staleHeartbeatMs,
     worktreeExists: worktree.exists,
   });
-  for (const r of recoveries) await announceRecovery(r, bootPaths, cfg.notify, recoveryLogsRoot(bootPaths, cfg.logsRoot));
+  for (const r of recoveries) announceRecovery(r, bootPaths, recoveryLogsRoot(bootPaths, cfg.logsRoot));
 
   // F-W5-7: at startup, finalize any ready-for-review cycle whose PR was merged
   // while the daemon was down (operator merged, nothing re-confirmed it).
@@ -113,16 +98,11 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
   // D-20: at startup, drain any review work-items appended while the daemon
   // was down (the operator sent back; the cycle must re-run them in place).
   await runDrainSweep(opts.phaseWiring, cfg.queueRoot);
-  // Stage C: dispatch any flow-trigger run-requests staged while down.
-  runFlowTriggerSweep();
-  // R2-04 (D-23): arm the cron triggers declared across studio/flows/*.
-  runCronSync();
 
   const inFlight = new Map<string, Promise<void>>();
   let stop = false;
 
-  // F-22: live stdout in interactive mode. The scheduler-level `notify` calls
-  // already print cycle-boundary events; the per-cycle event tee surfaces
+  // F-22: live stdout in interactive mode. The per-cycle event tee surfaces
   // intra-cycle progress (PM start/end, per-WI dev-loop start/end, review,
   // reflection). Quiet enough to leave running, loud enough to trust.
   // Enabled in both modes — once-mode is the typical validation entry point.
@@ -187,7 +167,6 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
   if (cfg.mode === 'once') {
     await tick();
     await Promise.allSettled(inFlight.values());
-    stopAllCronTriggers();
     return;
   }
 
@@ -233,15 +212,13 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
 
   // F-08 / D-05: periodic crash-recovery sweep. The startup sweep above
   // catches state from prior crashes; this catches a manifest no live runOne
-  // of THIS process owns (a wedged own run is the flow's wedge-kill's, never a sweep's).
+  // of THIS process owns (a wedged own run is never a sweep's).
   // Cleared at shutdown so the process can exit cleanly.
   const recoverTimer = setInterval(() => {
-    void runRecoverySweep(cfg, (filename) => inFlight.has(filename));
+    runRecoverySweep(cfg, (filename) => inFlight.has(filename));
     // F-W5-7: also re-confirm ready-for-review cycles the operator has merged,
     // then (D-20) drain any review work-items appended since the last sweep.
-    void runFinalizeSweep(opts.phaseWiring).then(() => runDrainSweep(opts.phaseWiring, cfg.queueRoot)).then(() => runCronSync());
-    // Stage C: dispatch any flow-trigger run-requests (on:complete chaining).
-    runFlowTriggerSweep();
+    void runFinalizeSweep(opts.phaseWiring).then(() => runDrainSweep(opts.phaseWiring, cfg.queueRoot));
   }, cfg.recoverIntervalMs);
 
   console.log(
@@ -264,7 +241,6 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
     if (idleTimer) clearInterval(idleTimer);
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
-    stopAllCronTriggers();
   }
 
   if (inFlight.size > 0) {
@@ -362,7 +338,6 @@ export function status(queueRoot = '_queue'): { counts: Record<string, number> }
 export { dispatchTerminalStatus, decideAutoRetry, MAX_AUTO_RETRIES } from './scheduler-dispatch.ts';
 export type {
   DispatchInput,
-  DispatchDeps,
   DispatchOutcome,
   AutoRetryDecision,
 } from './scheduler-dispatch.ts';

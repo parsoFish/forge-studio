@@ -16,12 +16,12 @@ package above kernel — `library`, `knowledge`, `projects`, `agents`,
 `sessions`, `flows`, `stations`, `factory`, and both apps — imports it
 directly.
 
-## API (171 values)
+## API (187 values)
 
 | the JSONL event log + cost accounting | `createLogger` · `bridgeCycleId` · `emitGroundFileChanges` · `writeProjectGroundFile` · `phasesWithIterationEvents` · `isAuthoritativeCostEvent` · `restatedSyntheticEventIds` · `costStreamFacts` · `countsTowardCost` · `sumAuthoritativeCostUsd` · `deriveSessionCostUsd` · `errorEndMetadata` · `endStartOnThrow` · `isPerWorkItemRow` |
 | the SDK tool-use fence | `toolFenceOptions` |
 | operator config (`forge.config.json`) + project starters | `loadConfig` · `defaultConfigPath` · `resolveProjectsDir` · `PROJECT_STARTERS_MANIFEST` · `projectStartersDir` · `listProjectStarters` · `describeProjectStarters` |
-| tunable caps & budgets resolved from config + env | `DEFAULT_POST_MERGE_CI_TIMEOUT_MS` · `DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS` · `resolvePostMergeCiConfig` · `DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS` · `DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS` · `resolveReviewLoopCaps` · `DEFAULT_TRIGGERED_RUN_COST_BUDGET_USD` · `DEFAULT_TRIGGERED_RUN_ITERATION_BUDGET` · `resolveTriggeredRunBudgets` · `DEFAULT_KICKOFF_COST_CEILING_USD` · `MAX_KICKOFF_COST_CEILING_USD` · `resolveDefaultKickoffCeilingUsd` |
+| tunable caps & budgets resolved from config + env | `DEFAULT_POST_MERGE_CI_TIMEOUT_MS` · `DEFAULT_POST_MERGE_CI_POLL_INTERVAL_MS` · `resolvePostMergeCiConfig` · `DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS` · `DEFAULT_REVIEW_MAX_TOTAL_FIX_WORK_ITEMS` · `resolveReviewLoopCaps` · `DEFAULT_KICKOFF_COST_CEILING_USD` · `MAX_KICKOFF_COST_CEILING_USD` · `resolveDefaultKickoffCeilingUsd` |
 | the one spend-ceiling derivation (runs, the plan card, session starts) | `COST_CEILING_ENV` · `DERIVED_CEILING_MARGIN_SHARE` · `parseCeilingEnv` · `resolveRunCeiling` · `resolveSessionCeiling` · `lastUnpricedCharge` |
 | the env-assertion boundary | `assertEnv` |
 | git commit identity (author, not the GitHub host identity below) | `ralphGitIdentity` · `UNIFIER_GIT_IDENTITY` · `ORCHESTRATOR_GIT_IDENTITY` · `gitIdentityEnvOverlay` · `gitIdentityConfigArgs` |
@@ -32,7 +32,6 @@ directly.
 | whether a manifest worktree path is the initiative's own forge worktree (forge-nk1y.20): null, or a fixed refusal name; plus the raw-path canonical-form check it shares with the project-repo guard | `initiativeWorktreeRefusal` · `isCanonicalAbsolutePath` |
 | where a session dir lives: under the logs root, never in the ground | `SESSIONS_DIRNAME` · `ARCHITECT_KIND_DIR` · `sessionDirSegments` · `sessionKindSegments` · `resolveSessionDir` |
 | the session/project-dir realpath-guarded single-file read | `safeReadFileInSession` |
-| case-folding probe (duplicate-target detection) | `CaseFoldingProbeError` · `detectVolumeCaseFolding` |
 | resolving a demo checkpoint command's head inside the tree under capture (declared run prefix, contained package.json bin, then PATH for system tools; a PATH copy of the tree's own command is refused) and validating a run prefix | `resolveCheckpointHead` · `validateRunPrefix` · `RUN_PREFIX_KEY` |
 | guarded scan (bounded mtime + tail reads) | `guardedMtime` · `selectRecentEntries` · `guardedReadFileTail` |
 | the studio validator Finding shape | `err` · `flag` |
@@ -44,7 +43,7 @@ directly.
 | route-table shape + dispatcher | `dispatchRoute` |
 | safe URL-part percent-decoder | `decodeUrlPart` · `MalformedUrlEncodingError` |
 | HTTP response envelope | `allowedOrigin` · `sendJson` · `DispatchInFlight` · `Halted` · `sendIfDispatchRefused` · `sanitizeError` · `pathOnly` · `parseQuery` · `isText` · `stringList` |
-| dry-bridge gate + typed refusal | `DRY_BRIDGE_ENV` · `DRY_BRIDGE_LOG_BUCKET` · `isDryBridge` · `DRY_BRIDGE_ACTIONS` · `emitDryBridgeRefusal` · `refuseDryBridge` · `emitDryBridgeSkip` · `dryBridgeAgentTurnMarker` |
+| dry-bridge gate + typed refusal | `DRY_BRIDGE_ENV` · `DRY_BRIDGE_LOG_BUCKET` · `isDryBridge` · `emitDryBridgeRefusal` · `refuseDryBridge` · `emitDryBridgeSkip` · `dryBridgeAgentTurnMarker` |
 | log-cycle discovery + run-id charset gate | `listCycles` · `isSafeRunId` · `composeSafeRunId` · `refuseBareInitiativeRunId` |
 | package-owned discovery roots (flows/skills) | `flowRoots` · `skillRoots` · `resolveIdAcrossRoots` · `listIdsAcrossRoots` |
 | the FORGE_CLAUDE_CLI seam | `CLAUDE_CLI_ENV` · `ClaudeCliPathError` · `resolveClaudeCliPath` |
@@ -56,12 +55,12 @@ directly.
 | the one emergency halt record (D-03) | `haltPath` · `readHalt` · `writeHalt` · `releaseHalt` · `forgeQueueRoot` |
 | the dispatch claim every detached-agent spawn seam shares (row 206) | `claimDispatchSlot` · `releaseDispatchSlot` · `CLAIM_PLACEHOLDER_STALE_MS` · `newRunStamp` · `randomRunSuffix` |
 
-### Types (46)
+### Types (41)
 
-`BandExecutor` · `BandRegistry` · `ByteRange` · `CanUseTool` · `CaseFoldingProbe` ·
+`BandExecutor` · `BandRegistry` · `ByteRange` · `CanUseTool` ·
 `ClauseId` · `ClauseResult` · `CostStreamFacts` ·
 `DiscoveredProject` · `DryBridgeAction` · `DryBridgeRefusalInput` ·
-`DryBridgeStubAction` · `DryClassification` · `EnvAssertionMode` ·
+`DryBridgeStubAction` · `EnvAssertionMode` ·
 `EventLogEntry` · `EventLogger` · `EventType` · `Finding` · `ForgeConfig` ·
 `FrontmatterDoc` · `GhExec` · `GitIdentity` · `HookTemplateOrigin` ·
 `LoggerOptions` ·

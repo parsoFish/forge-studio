@@ -1,11 +1,6 @@
 /**
- * Tests for the three dry-bridge symbols lifted here from `apps/forge/dry-bridge.ts`
- * (bead forge-8vfn.24, M5-A): `DryBridgeStubAction`, `emitDryBridgeSkip` and
- * `dryBridgeAgentTurnMarker`. They are event-log shapes, and `emitDryBridgeRefusal`
- * — their sibling, written the same way against the same bucket — has lived in this
- * module since M4. Their previous home meant five packages that need them had to
- * import the ASSEMBLY (`package-to-assembly`, handoff F3); the tests move with the
- * code, unchanged, so the move is provably behaviour-preserving.
+ * Tests for the dry bridge's skip events: `emitDryBridgeSkip` and
+ * `dryBridgeAgentTurnMarker`.
  *
  * Motivated by the 2026-07-16 incident: the Studio bridge self-merged a forge PR
  * with the operator's real gh token during a ui:journey harness run.
@@ -17,14 +12,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { createLogger, emitDryBridgeSkip, dryBridgeAgentTurnMarker, DRY_BRIDGE_LOG_BUCKET, DRY_BRIDGE_ACTIONS } from '../../index.ts';
+import { createLogger, emitDryBridgeSkip, dryBridgeAgentTurnMarker, DRY_BRIDGE_LOG_BUCKET } from '../../index.ts';
 
 async function withTmp(fn: (dir: string) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'kernel-dry-bridge-'));
   try { await fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 // ---------------------------------------------------------------------------
-// emitDryBridgeSkip() — the stub-actions per-skip event (verdict-approve)
+// emitDryBridgeSkip() — the per-skip event (verdict-approve)
 // ---------------------------------------------------------------------------
 
 test('emitDryBridgeSkip() emits one dry-bridge.skip event carrying the action name', async () => {
@@ -41,7 +36,7 @@ test('emitDryBridgeSkip() emits one dry-bridge.skip event carrying the action na
 });
 
 // ---------------------------------------------------------------------------
-// dryBridgeAgentTurnMarker() — the stub-actions marker for the spawn families
+// dryBridgeAgentTurnMarker() — the marker for the spawn families
 // ---------------------------------------------------------------------------
 
 test('dryBridgeAgentTurnMarker() is a no-op when dry-bridge is inactive (NO_SPAWN-only stays byte-identical)', async () => {
@@ -166,18 +161,4 @@ test('forge-8nw AT-3 (negative control): dryBridgeAgentTurnMarker() for the stan
       else process.env.FORGE_DRY_BRIDGE = priorDry;
     }
   });
-});
-
-// ---------------------------------------------------------------------------
-// DRY_BRIDGE_ACTIONS — the RUNTIME source of truth `DryBridgeAction` is
-// derived from (forge-6gv.8.1 follow-up: `apps/forge/tests/integration/
-// dry-bridge.test.ts` used to hand-copy this set, and it silently drifted
-// the moment `spawn-hook` was added to the type alone — a type has no
-// runtime shape a test can read, so nothing forced the two to agree).
-// ---------------------------------------------------------------------------
-
-test('DRY_BRIDGE_ACTIONS names every DryBridgeAction member, including spawn-hook', () => {
-  assert.ok(Array.isArray(DRY_BRIDGE_ACTIONS));
-  assert.ok((DRY_BRIDGE_ACTIONS as readonly string[]).includes('spawn-hook'));
-  assert.deepEqual([...DRY_BRIDGE_ACTIONS].sort(), ['daemon', 'git-remote', 'network', 'spawn-agent', 'spawn-hook'].sort());
 });

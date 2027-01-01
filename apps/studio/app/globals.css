@@ -919,56 +919,9 @@ html { scroll-behavior: smooth; }
   color: var(--dim);
 }
 
-/* R2-09 C4 — allowed-materials toggle chips (Agent Builder). */
-.material-toggle {
-  padding: 3px 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--line-2);
-  border-radius: 4px;
-  font-size: 11px;
-  color: var(--faint);
-  cursor: pointer;
-  user-select: none;
-}
-.material-toggle:hover { border-color: var(--line); color: var(--dim); }
-.material-toggle.selected {
-  background: var(--panel);
-  border-color: var(--ember);
-  color: var(--text);
-}
-
 /* ---- runtime section ---- */
 .runtime-section-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
 .runtime-section-caption { font-size: 12px; color: var(--faint); font-style: italic; }
-
-.sdk-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.sdk-card {
-  padding: 10px 11px;
-  background: var(--panel);
-  border: 1.5px solid var(--line-2);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
-  user-select: none;
-}
-.sdk-card:hover:not(.disabled) { border-color: var(--faint); background: var(--panel-2); }
-.sdk-card.selected { border-color: var(--ember); background: rgba(255,158,74,.06); box-shadow: 0 0 0 1px rgba(255,158,74,.2), 0 0 14px rgba(255,158,74,.10); }
-.sdk-card-name { font-family: var(--font-display); font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
-.sdk-card-vendor {
-  display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--faint);
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 1px 5px;
-  margin-bottom: 5px;
-}
-.sdk-card.selected .sdk-card-vendor { border-color: rgba(255,158,74,.3); background: rgba(255,158,74,.07); color: var(--ember); }
-.sdk-card-desc { font-size: 11px; color: var(--faint); line-height: 1.45; }
 
 .seg-control {
   display: inline-flex;
@@ -1025,31 +978,6 @@ html { scroll-behavior: smooth; }
 .model-chip .tier-badge[data-tier="worker"]   { color: var(--steel); border-color: rgba(92,200,255,.3); background: rgba(92,200,255,.07); }
 .model-chip .tier-badge[data-tier="fast"]     { color: var(--green); border-color: rgba(74,222,128,.3); background: rgba(74,222,128,.07); }
 .model-chip .cost-label { color: var(--faint); font-size: 10.5px; font-family: var(--font-mono); }
-
-.brain-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.brain-option {
-  padding: 10px 12px;
-  background: var(--panel);
-  border: 1.5px solid var(--line-2);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: border-color 0.14s, background 0.14s;
-  user-select: none;
-}
-.brain-option:hover { border-color: var(--faint); background: var(--panel-2); }
-.brain-option.selected { border-color: var(--ember); background: rgba(255,158,74,.06); }
-.brain-option-label {
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--faint);
-  margin-bottom: 4px;
-}
-.brain-option.selected .brain-option-label { color: var(--ember); }
-.brain-option-desc { font-size: 11.5px; color: var(--faint); line-height: 1.45; }
-.brain-option.selected .brain-option-desc { color: var(--dim); }
 
 /* ---- right column ---- */
 .col-right {

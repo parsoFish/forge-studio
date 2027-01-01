@@ -650,7 +650,7 @@ test('R4-16 AT-53 (PIN 4, positive controls, green today): projectRepoPath ABSEN
   const status1 = readDemoStatus(sid1);
   assert.equal(status1.project_repo_path, repoDir(), 'absent projectRepoPath must default to join(projectsRoot, project)');
 
-  const containedPath = repoDir(); // join(projectsRoot, 'demo') — genuinely contained, the real shape scripts/verify-cycle.mjs sends
+  const containedPath = repoDir(); // join(projectsRoot, 'demo') — genuinely contained
   const started2 = await post('/api/demo-builder/start', { project: 'demo', projectRepoPath: containedPath });
   assert.equal(started2.status, 200, `a genuinely-contained projectRepoPath must still succeed, got ${started2.status}: ${JSON.stringify(started2.json)}`);
   const sid2 = started2.json.sessionId as string;

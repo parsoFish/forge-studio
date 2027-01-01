@@ -19,7 +19,6 @@ import { parseManifest, persistManifestSendBack, persistManifestSpecs } from './
 import type { AcceptanceCriterion } from './work-item.ts';
 import { compileFixWorkItems, writeReviewCapExhaustedMarker, hasReviewCapExhaustedMarker, FixLoopCapError, FixConcernInvalidError } from './fix-work-items.ts';
 import { defaultConfigPath, loadConfig, resolveReviewLoopCaps, sendJson, allowedOrigin, stringList, type StudioContext } from '@forge/kernel';
-import { notify } from './notify.ts';
 import { writeVerdictJson } from './flow-artifacts.ts';
 import { createLogger, type EventLogger } from '@forge/kernel';
 import { loadProjectConfig } from '@forge/projects';
@@ -202,7 +201,7 @@ export async function applyReviewVerdict(
     // (see the try/catch around the reviewer.verdict.send-back emit below) —
     // createLogger touches the filesystem (creates/opens the cycle's
     // events.jsonl) and must never block verdict application if that I/O
-    // fails. emitDryBridgeSkip itself already never throws (dry-bridge.ts),
+    // fails. emitDryBridgeSkip itself already never throws,
     // so only the logger's own construction needs guarding here.
     let dryBridgeLogger: EventLogger | null = null;
     if (dryBridgeActive) {
@@ -503,8 +502,8 @@ export async function applyReviewVerdict(
     if (appendErr instanceof FixLoopCapError) {
       // D-20: reject-then-park, LOUDLY — the 409 (UI error surface), the
       // greppable worktree marker (the drain reports needs-operator while it
-      // exists), a `sendback.cap-exhausted` event, and an operator
-      // notification. All best-effort except the 409 itself.
+      // exists) and a `sendback.cap-exhausted` event. Both best-effort,
+      // unlike the 409 itself.
       const capMsg = (appendErr as Error).message;
       try { writeReviewCapExhaustedMarker(worktreePath, capMsg); } catch { /* best-effort */ }
       try {
@@ -519,17 +518,6 @@ export async function applyReviewVerdict(
           message: 'sendback.cap-exhausted',
           metadata: { detail: capMsg },
         });
-      } catch { /* best-effort */ }
-      try {
-        const uc = loadConfig();
-        void notify(
-          {
-            type: 'failed',
-            title: `${initiativeId} — send-back cap exhausted`,
-            body: capMsg,
-          },
-          { desktop: uc.notify?.desktop ?? true, webhook_url: uc.notify?.webhook_url ?? null },
-        ).catch(() => { /* best-effort */ });
       } catch { /* best-effort */ }
       sendJson(res, 409, { error: capMsg, parked: 'needs-operator' }, origin);
     } else if (appendErr instanceof FixConcernInvalidError) {

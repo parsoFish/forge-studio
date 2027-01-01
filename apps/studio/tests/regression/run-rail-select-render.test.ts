@@ -34,7 +34,7 @@
  * `lib/run-selection.ts`) — the exact functions `app/flows/[id]/page.tsx`
  * itself calls from `loadData`/`handleSelectRun`. It is not a second,
  * reimplemented selection mechanism; it is the page's own wiring, minus the
- * kickoff/scheduler/topology/event-tail/ledger furniture that is irrelevant
+ * kickoff/scheduler/topology/live-log/ledger furniture that is irrelevant
  * to this defect and would otherwise need its own fetch mocking to mount at
  * all.
  */

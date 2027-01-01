@@ -65,10 +65,8 @@ function buildBaseRoot(): string {
   mkdirSync(join(root, 'studio', 'flows'), { recursive: true });
   writeFileSync(
     join(root, 'studio', 'catalog.yaml'),
-    `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+    `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards: []

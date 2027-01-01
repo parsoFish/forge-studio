@@ -1,7 +1,6 @@
 /**
  * Pure mapper from a real orchestrator event (`EventLogEntry`,
- * `./bridge-client.ts` — the same client-side shape `EventTail.tsx` already
- * consumes) to the shared run-view display vocabulary: exactly THREE kinds —
+ * `./bridge-client.ts`) to the shared run-view display vocabulary: exactly THREE kinds —
  * `think | tool | out` — never a fourth. See `./run-log-line.test.ts`'s
  * header for the full rationale: `packages/kernel/logging.ts`'s real `EventType`
  * union has 11 members; this maps ONTO the mockup's 3-bucket display
@@ -34,7 +33,9 @@
  *   - `file_change` / `test_run`          -> 'tool'   (both are effects of a
  *                                             tool invocation — Edit/Write,
  *                                             or a test-runner command)
- *   - `log` (incl. materials-staged, spawn-suppressed, dispatch-failed
+ *   - `log` with `metadata.kind` `thinking` or
+ *     `reasoning`                         -> 'think'  (the agent's own words)
+ *   - every other `log` (incl. spawn-suppressed, dispatch-failed
  *     markers)                            -> 'out'    (freeform narration —
  *                                             never filtered out of the
  *                                             mapped stream)
@@ -53,25 +54,41 @@ export type RunLogLine = {
   /** The RAW event_type this line was derived from — never dropped, even
    *  for a type outside the real 11-member union. */
   eventType: string;
+  /** `started_at` of the event. */
+  at?: string;
 };
 
 const TOOL_TYPES = new Set(['tool_use', 'brain-query', 'file_change', 'test_run']);
 const THINK_TYPES = new Set(['iteration', 'phase_transition', 'agent_heartbeat']);
 
-function kindFor(eventType: string): RunLogLine['kind'] {
-  if (TOOL_TYPES.has(eventType)) return 'tool';
-  if (THINK_TYPES.has(eventType)) return 'think';
-  return 'out';
+const THINKING_LOG_KINDS = new Set<unknown>(['thinking', 'reasoning']);
+
+function kindFor(event: EventLogEntry): RunLogLine['kind'] {
+  if (TOOL_TYPES.has(event.event_type)) return 'tool';
+  if (THINK_TYPES.has(event.event_type)) return 'think';
+  return event.event_type === 'log' && THINKING_LOG_KINDS.has(event.metadata?.['kind']) ? 'think' : 'out';
+}
+
+/** What a tool call was given, or how many calls a sampled row stands for. */
+function toolDetail(event: EventLogEntry): string {
+  const m = event.metadata ?? {};
+  const counts = ([['coalesced_count', 'coalesced'], ['sampled_out_count', 'sampled out']] as const)
+    .filter(([key]) => typeof m[key] === 'number' && m[key] !== 0)
+    .map(([key, label]) => `${m[key]} ${label}`);
+  const parts = typeof m['input_summary'] === 'string' && m['input_summary'] !== '' ? [m['input_summary'], ...counts] : counts;
+  return parts.map((p) => ` · ${p}`).join('');
 }
 
 /** W7-B5 (agents-19): the structured failure reason a server-side marker
- *  records (`agent-dispatch.failed` → `metadata.error`) — previously
- *  UNREACHABLE from this renderer, so a failed run's only visible trace was
- *  the bare marker name. Appended verbatim to the line body whenever an
- *  event carries one. */
+ *  records (`agent-dispatch.failed` → `metadata.error`; a classified failure
+ *  → `reason` and `runner_error`) — previously UNREACHABLE from this
+ *  renderer, so a failed run's only visible trace was the bare marker name.
+ *  Appended verbatim to the line body whenever an event carries one. */
 function metadataError(event: EventLogEntry): string | null {
-  const err = event.metadata?.['error'];
-  return typeof err === 'string' && err.length > 0 ? err : null;
+  const found = ['error', 'reason', 'runner_error']
+    .map((key) => event.metadata?.[key])
+    .filter((v): v is string => typeof v === 'string' && v.length > 0);
+  return found.length > 0 ? found.join(' — ') : null;
 }
 
 /** Row 206 follow-on (MEDIUM-9) — `errorEndMetadata` (`@forge/kernel`,
@@ -116,7 +133,7 @@ function textFor(event: EventLogEntry): string {
       return detail !== null && detail !== event.message ? `${base} — ${detail}` : base;
     }
     default: {
-      const base = event.message ?? `${event.event_type} (${event.skill})`;
+      const base = `${event.message ?? `${event.event_type} (${event.skill})`}${event.event_type === 'tool_use' ? toolDetail(event) : ''}`;
       return detail !== null ? `${base} — ${detail}` : base;
     }
   }
@@ -125,8 +142,20 @@ function textFor(event: EventLogEntry): string {
 /** Map one real orchestrator event onto the shared 3-kind display vocabulary. */
 export function deriveLogLine(event: EventLogEntry): RunLogLine {
   return {
-    kind: kindFor(event.event_type),
+    kind: kindFor(event),
     text: textFor(event),
     eventType: event.event_type,
+    at: event.started_at || undefined,
   };
+}
+
+const ACTIVITY_LOG_KINDS = new Set<unknown>([...THINKING_LOG_KINDS, 'progress']);
+const ACTIVITY_MAX_ROWS = 150;
+
+/** What a live activity log shows of a run's events: each tool call, the
+ *  agent's thinking, and a job's own progress lines; the newest 150. */
+export function activityEvents(events: readonly EventLogEntry[]): EventLogEntry[] {
+  return events
+    .filter((e) => e.event_type === 'tool_use' || (e.event_type === 'log' && ACTIVITY_LOG_KINDS.has(e.metadata?.['kind'])))
+    .slice(-ACTIVITY_MAX_ROWS);
 }

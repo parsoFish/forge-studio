@@ -33,23 +33,3 @@ move to fixtures one PR at a time (bead `forge-1rk5.1`).
   the traits the fixture carries and the learning each one encodes, and the stories it serves.
 - A fixture is frozen on purpose. A story's premise checked against its seed stays true, because nothing moves
   the seed except a reviewed change to this directory.
-
-## Out of story scope
-
-ADRs and brain themes named here were reviewed and judged not to need a story's `aligns` entry — named with a
-one-line reason so `node scripts/stories/alignment.mjs --intake <since-sha>` stops reporting them as unaligned.
-
-(none yet)
-
-## Alignment authoring targets
-
-ADRs and brain themes a story SHOULD cite in its `<id>.aligns.json` sidecar but does not yet — tracked here so
-`node scripts/stories/alignment.mjs --intake <since-sha>` keeps naming them (report-only) until a sidecar picks
-them up, at which point this list drops them.
-
-- D-13 and D-14 (first-flow UX, `DECISIONS.md`) — S1/S2's install-to-first-flow subject, uncited.
-- D-12 (Studio is the sole operator surface, `DECISIONS.md`) — every story's premise.
-- D-34–D-36 (change class, `DECISIONS.md`) and `brain/forge-dev/themes/class-blind-gates.md` — S1–S3's readiness clauses assert no change-class gate.
-- D-05 (crash recovery, `DECISIONS.md`) — S10 beat 7's claim race is adjacent; no crash path is exercised.
-- `brain/forge-dev/themes/agent-authored-gates-are-self-grading.md` — S7/S8's scan-then-trust shape.
-- SPEC §1 (runtime adapters) — S9's kickoff beat: Studio offers a model tier only; the SDK and effort are not operator-set.

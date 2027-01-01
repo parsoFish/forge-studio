@@ -39,7 +39,7 @@ export type RunGatingInput = {
 };
 
 export type RunGating = {
-  /** The project select, inputs textarea, cost ceiling and materials input. */
+  /** The project select, inputs textarea and cost ceiling. */
   formDisabled: boolean;
   formDisabledReason: string | null;
   /** The Run button alone. */

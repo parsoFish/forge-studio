@@ -61,7 +61,6 @@ name: ${slug}
 description: A test agent.
 library: true
 purpose: Does things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -69,7 +68,6 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
 budgets: {}
@@ -103,10 +101,8 @@ triggers: []
 
 /** Minimal valid catalog.yaml. */
 function validCatalogYaml(): string {
-  return `sdks:
-  - { id: claude-agent-sdk, name: Claude Agent SDK, available: true }
-models:
-  - { id: claude-sonnet-4-6, name: Sonnet 4.6, sdk: claude-agent-sdk, tier: standard }
+  return `models:
+  - { id: claude-sonnet-4-6, name: Sonnet 4.6, tier: standard }
 tools: []
 mcps: []
 guards: []
@@ -569,7 +565,6 @@ name: adversarial-review
 description: A test review-band agent.
 library: true
 purpose: Does review-band things.
-brainAccess: none
 interactivity: none
 composition:
   skills: []
@@ -577,7 +572,6 @@ composition:
   mcps: []
   guards: [review-band]
 runtime:
-  sdk: claude-agent-sdk
   strategy: fixed
   model: claude-sonnet-4-6
   loopStrategy: one-shot
@@ -733,7 +727,7 @@ test('all 6 real brain kb.yaml descriptors load with the migrated binding contra
 });
 
 // ---------------------------------------------------------------------------
-// Test 7: one corrupt studio SKILL.md (bad brainAccess) + one valid agent
+// Test 7: one corrupt studio SKILL.md (bad runtime.strategy) + one valid agent
 //         → exactly one agent:<bad> load error; valid agent still resolves;
 //           flow referencing the valid agent produces no agent-ref error
 // ---------------------------------------------------------------------------
@@ -747,7 +741,7 @@ test('corrupt studio SKILL.md produces per-skill error; valid sibling still lint
   mkdirSync(goodDir, { recursive: true });
   writeFileSync(join(goodDir, 'SKILL.md'), validSkillMd(goodSlug));
 
-  // Bad agent — has runtime (so isStudioAgent → true) but invalid brainAccess value
+  // Bad agent — has runtime (so isStudioAgent → true) but an invalid runtime.strategy value
   const badSlug = 'bad-agent';
   const badDir = join(root, 'skills', badSlug);
   mkdirSync(badDir, { recursive: true });
@@ -758,7 +752,6 @@ name: ${badSlug}
 description: A corrupt agent.
 library: true
 purpose: Does bad things.
-brainAccess: bogus
 interactivity: none
 composition:
   skills: []
@@ -766,8 +759,7 @@ composition:
   mcps: []
   guards: []
 runtime:
-  sdk: claude-agent-sdk
-  strategy: fixed
+  strategy: bogus
   model: claude-sonnet-4-6
 budgets: {}
 allowed-tools: []
@@ -968,36 +960,6 @@ Internal only.
     libraryFinding,
     undefined,
     `Expected no library finding for agent:${internalSlug}, got: ${JSON.stringify(libraryFinding)}`,
-  );
-
-  cleanup(root);
-});
-
-// ---------------------------------------------------------------------------
-// materials (R2-09): the materials/enum check must be wired into the FULL
-// runStudioLint pipeline, not just directly unit-tested against validateAgent
-// in isolation (see orchestrator/studio/validate.test.ts for the direct
-// unit-level coverage of the rule itself).
-// ---------------------------------------------------------------------------
-
-test('SKILL.md with an unknown materials value → materials/enum error surfaces through the full runStudioLint pipeline', () => {
-  const agentSlug = 'has-materials';
-  const root = buildValidRoot({ agentSlug });
-
-  const skillPath = join(root, 'skills', agentSlug, 'SKILL.md');
-  const badSkillMd = validSkillMd(agentSlug).replace(
-    'interactivity: none\n',
-    'interactivity: none\nmaterials: [holograms]\n',
-  );
-  writeFileSync(skillPath, badSkillMd);
-
-  const result = runStudioLint(root);
-  const materialsError = result.findings.find(
-    (f) => f.level === 'error' && f.object === `agent:${agentSlug}` && f.check === 'materials/enum',
-  );
-  assert.ok(
-    materialsError !== undefined,
-    `Expected a materials/enum error for agent:${agentSlug}, got: ${JSON.stringify(result.findings.map((f) => ({ object: f.object, check: f.check })))}`,
   );
 
   cleanup(root);

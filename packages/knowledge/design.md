@@ -55,11 +55,9 @@ Two consequences worth stating because they cost real defects to learn:
   string on purpose so an arm that later needs the query string still has it; a handler
   that forgets `pathOnly` fails its own anchored regex against `?x=1`, declines, and the
   request 404s with nothing red.
-- `dryClassification` is a claim about the handler, so where it is a judgement rather
-  than a copy of `cli/dry-bridge.ts`, it carries a positive control. The maintenance
-  route is one row valued `stub-actions` (T1 ruling 29) because `op` is a **body** field
-  and `matches` is `(url) => boolean`; the control proves both directions — the spawning
-  op is refused under `FORGE_DRY_BRIDGE=1` and the harmless ones are not.
+- The maintenance route is one row (T1 ruling 29) because `op` is a **body** field and
+  `matches` is `(url) => boolean`. Its handler refuses the spawning op under
+  `FORGE_DRY_BRIDGE=1` and lets the harmless one run; a test proves both directions.
 
 ## What lives elsewhere, and why
 

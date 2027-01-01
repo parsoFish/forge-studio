@@ -490,7 +490,7 @@ function runFinalizeStep(args: {
   const { status, plumbing, writeStatus, input } = args;
   const { logger, initiativeId, sessionDir } = plumbing;
   // UNTRUSTED status.json content — re-validate before using it as a write
-  // root, the IDENTICAL gap writeToRepoRoot (interactive-finalizers.ts) closes.
+  // root.
   if (!input.isContainedProjectRepoPath) {
     throw new Error('instructions runner: cannot finalize — isContainedProjectRepoPath is required (bound at apps/forge) — refusing to trust an unvalidated project_repo_path.');
   }

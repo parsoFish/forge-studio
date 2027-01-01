@@ -66,7 +66,7 @@ export type StartDevelopmentResult = {
 
 /**
  * Trigger the forge-develop flow for one or more decomposed initiatives (the
- * roadmap "start development" / "start eligible" buttons). Repoints each
+ * roadmap card's "Start development"). Repoints each
  * manifest at forge-develop + threads its cycle_id, then the scheduler
  * claims it. plan-everything-before-kickoff: batch — one request, one
  * result per id (no single HTTP status can represent N outcomes).

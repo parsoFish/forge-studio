@@ -116,8 +116,6 @@ export type SessionShellReadyState = {
   /** S9 beat 8 — the session's own spend, as the route derived it. `null` =
    *  not recorded (no priced row in its log), never "cost nothing". */
   costUsd: number | null;
-  /** M6-A row 1 — the SDK the session runs under. */
-  sdk: string;
   /** W6-B8 — the payload's own `terminal` (server-derived, see session-
    *  client.ts), carried through UNCHANGED across a `selectStage` switch — a
    *  session-level fact (like `phase`), never a per-stage one. */
@@ -311,7 +309,6 @@ function readyDataAttrs(input: {
   legacy: boolean;
   costUsd: number | null;
   ceiling: SessionCeiling | null;
-  sdk: string;
 }): SessionShellDataAttrs {
   return {
     'data-session-status': 'ready',
@@ -339,8 +336,6 @@ function readyDataAttrs(input: {
     ...(input.ceiling !== null
       ? { 'data-session-ceiling-usd': input.ceiling.usd.toFixed(2), 'data-session-ceiling-source': input.ceiling.source }
       : { 'data-session-ceiling-usd': 'none' }),
-    // M6-A row 1 / 418 — stated, not chosen; always present, like the tier.
-    'data-sdk': input.sdk,
     // W8-B3 (ON-5) — the derived pane set, in the DOM so a journey asserts
     // WHICH panes a kind renders instead of scraping the copy inside them.
     'data-session-panes': input.panes.ids.join(','),
@@ -395,7 +390,6 @@ function buildReadyState(payload: SessionShellPayload, stage: string, rendersAff
     affordances: payload.affordances,
     modelTier: payload.modelTier,
     costUsd: payload.costUsd,
-    sdk: payload.sdk,
     terminal: payload.terminal,
     legacy: payload.legacy,
     transcriptSources: [...payload.transcriptSources],
@@ -415,7 +409,6 @@ function buildReadyState(payload: SessionShellPayload, stage: string, rendersAff
       legacy: payload.legacy,
       costUsd: payload.costUsd,
       ceiling: payload.ceiling,
-      sdk: payload.sdk,
     }),
   };
 }
@@ -475,7 +468,6 @@ export function selectStage(state: SessionShellReadyState, stage: string): Selec
         // which stage of its transcript the operator is reading.
         costUsd: state.costUsd,
         ceiling: state.ceiling,
-        sdk: state.sdk,
       }),
     },
   };

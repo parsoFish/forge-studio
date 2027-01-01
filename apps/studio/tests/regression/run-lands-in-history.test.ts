@@ -16,10 +16,10 @@
  * back to see the run they had just started.
  *
  * WHY THE FIX IS A RE-READ AND NOT AN OPTIMISTIC ROW. The row already exists
- * when the dispatch resolves: `packages/agents/bridge-agents-slug.ts:466-479`
+ * when the dispatch resolves: `packages/agents/bridge-agents-slug.ts:285-298`
  * emits `agent-run.dispatched` through kernel logging's SYNCHRONOUS
- * `appendFileSync` (`packages/kernel/logging.ts:164`) before the response at
- * `:543` hands the runId back, and that marker exists — its own comment says
+ * `appendFileSync` (`packages/kernel/logging.ts:168`) before the response at
+ * `:309` hands the runId back, and that marker exists — its own comment says
  * so — precisely so "the history route can attribute the run to its slug even
  * if the child dies before runAgent's own `start` event". Splicing in a row
  * here would mean inventing its status and cost, which is what
@@ -108,7 +108,7 @@ vi.mock('@/lib/agent-dispatch', () => ({
 }));
 
 // Returns `EventLogEntry[]` directly (use-cycle-events.ts:19), not a wrapper —
-// the ActivityLog the panel mounts once a runId exists iterates it.
+// the log the panel mounts once a runId exists iterates it.
 vi.mock('@/lib/use-cycle-events', () => ({
   useCycleEvents: () => [],
 }));
@@ -117,13 +117,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  // jsdom implements no layout, so `Element.scrollIntoView` does not exist —
-  // the ActivityLog the panel mounts once a runId is set calls it to follow
-  // the tail. A jsdom gap, not a product fact, so it is stubbed rather than
-  // designed around.
-  if (typeof Element.prototype.scrollIntoView !== 'function') {
-    Element.prototype.scrollIntoView = () => {};
-  }
   lastPollUpdate = null;
   dispatchAgentRun.mockClear();
   dispatchAgentRun.mockImplementation(async () => ({ ok: true, runId: RUN_ID }));
@@ -146,7 +139,6 @@ async function mountRunPanel(onRunDispatched: (runId: string) => void): Promise<
         canRun: true,
         blockedMessage: '',
         projects: [{ id: 'mdtoc', name: 'mdtoc' }] as never,
-        declaredMaterialKinds: [],
         defaultCostCeilingUsd: 2,
         costCeilingEnforceable: true,
         onRunDispatched,
@@ -268,7 +260,6 @@ async function mountRunPanelWithSettled(
         canRun: true,
         blockedMessage: '',
         projects: [{ id: 'mdtoc', name: 'mdtoc' }] as never,
-        declaredMaterialKinds: [],
         defaultCostCeilingUsd: 2,
         costCeilingEnforceable: true,
         onRunDispatched,

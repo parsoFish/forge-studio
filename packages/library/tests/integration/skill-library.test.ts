@@ -121,7 +121,7 @@ function communityRegistrySourcesDoc(skills: Array<Record<string, unknown>>): Re
 function writeCatalogYaml(root: string, communitySkills: Array<Record<string, unknown>> = []): void {
   const studioDir = join(root, 'studio');
   mkdirSync(studioDir, { recursive: true });
-  writeFileSync(join(studioDir, 'catalog.yaml'), ['sdks: []', 'models: []', 'tools: []', 'mcps: []', 'guards: []'].join('\n') + '\n', 'utf8');
+  writeFileSync(join(studioDir, 'catalog.yaml'), ['models: []', 'tools: []', 'mcps: []', 'guards: []'].join('\n') + '\n', 'utf8');
 
   const communityDir = join(studioDir, 'community');
   mkdirSync(communityDir, { recursive: true });
@@ -484,7 +484,7 @@ describe('installSkillPackage', () => {
     const packageDir = makePackageDir({
       name: 'Vendored Agent-Shaped Skill',
       description: 'has agent-shaped fields',
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
       'allowed-tools': ['Read'],
       library: true,
     });
@@ -499,7 +499,7 @@ describe('installSkillPackage', () => {
 
     const quarantined = data['quarantined'] as Record<string, unknown>;
     assert.ok(quarantined, 'quarantined block must be present');
-    assert.deepEqual(quarantined['runtime'], { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' });
+    assert.deepEqual(quarantined['runtime'], { strategy: 'fixed', model: 'claude-sonnet-4-6' });
     assert.deepEqual(quarantined['allowed-tools'], ['Read']);
     assert.equal(quarantined['library'], true, 'the SOURCE package library value is preserved verbatim in quarantine');
   });
@@ -808,7 +808,7 @@ describe('scanSkillPackage', () => {
         body: matter.stringify('\nBody.\n', {
           name: 'x',
           description: 'd',
-          runtime: { sdk: 'claude', strategy: 'fixed' },
+          runtime: { strategy: 'fixed' },
           library: true,
         }),
       },
@@ -850,7 +850,7 @@ describe('scanSkillPackage', () => {
     const files = [
       {
         path: 'SKILL.md',
-        body: matter.stringify('\n' + content, { name: 'x', description: 'd', runtime: { sdk: 'claude', strategy: 'fixed' } }),
+        body: matter.stringify('\n' + content, { name: 'x', description: 'd', runtime: { strategy: 'fixed' } }),
       },
     ];
     const report = scanSkillPackage(files);
@@ -1372,8 +1372,7 @@ describe('installed-agent shape is a lint finding (D4)', () => {
     phase: 'tester',
     purpose: 'Test things.',
     composition: { skills: [], tools: [], mcps: [], guards: [] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     'allowed-tools': [],
     'disallowed-tools': [],
@@ -1430,7 +1429,7 @@ describe('scanSkillPackage — quarantined keys are reported from BOTH top-level
           status: 'draft',
           library: false,
           quarantined: {
-            runtime: { sdk: 'claude', strategy: 'fixed' },
+            runtime: { strategy: 'fixed' },
             'allowed-tools': ['Read'],
           },
         }),
@@ -1449,7 +1448,7 @@ describe('scanSkillPackage — quarantined keys are reported from BOTH top-level
       matter.stringify('\nBody.\n', {
         name: 'Vendored Agent-Shaped Skill',
         description: 'declares runtime + allowed-tools + library at the source',
-        runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
+        runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
         'allowed-tools': ['Read'],
         library: true,
       }),
@@ -1480,7 +1479,7 @@ describe('scanSkillPackage — quarantined keys are reported from BOTH top-level
           name: 'x',
           description: 'd',
           library: true, // top-level
-          quarantined: { runtime: { sdk: 'claude', strategy: 'fixed' }, library: false }, // library ALSO nested
+          quarantined: { runtime: { strategy: 'fixed' }, library: false }, // library ALSO nested
         }),
       },
     ];
@@ -1511,7 +1510,7 @@ describe('scanSkillPackage — quarantined keys are reported from BOTH top-level
         body: matter.stringify('\nBody.\n', {
           name: 'x',
           description: 'd',
-          quarantined: { runtime: { sdk: 'claude', strategy: 'fixed' } },
+          quarantined: { runtime: { strategy: 'fixed' } },
         }),
       },
     ];

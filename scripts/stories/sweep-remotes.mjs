@@ -83,9 +83,8 @@ function readSweepDeleteToken() {
  * was, so the same small slack this harness already budgets for everywhere
  * else it compares a wall-clock stamp to a run's start covers it here too.
  *
- * `sinceMs === null` (no window supplied — every caller before this ruling,
- * and `d12-demo-runs.mjs`'s own one-shot sweep of the single remote IT just
- * minted) means every row is in scope, unchanged from before `8.5.46`.
+ * `sinceMs === null` (no window supplied — every caller before this ruling)
+ * means every row is in scope, unchanged from before `8.5.46`.
  *
  * A MISSING OR UNPARSEABLE `at` reads as IN SCOPE, never silently skipped:
  * this function's only job is deciding what NOT to judge, and a row it

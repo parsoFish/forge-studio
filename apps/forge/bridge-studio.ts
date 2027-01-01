@@ -9,8 +9,7 @@
  *   GET /api/runs                           → { runs: Run[] }
  *   GET /api/runs?flow=<id>                 → { runs: Run[] } (filtered)
  *   GET /api/runs/<id>                      → { run: Run }
- *   GET /api/runs/<id>/phases/<node>/log    → { lines } (stderr=1 to filter; raw=1 for the node's own raw EventLogEntry records, R6-01 WI-3/F5)
- *   GET /api/triggers                       → { triggers: {on,target,projects,sourceFlowId}[] } (R2-08-F4)
+ *   GET /api/runs/<id>/phases/<node>/log    → { lines } (the node's own EventLogEntry records, newest 200; wiId=<id> for one work item)
  *   GET /api/studio/agents                  → { agents: (AgentDefinition & { capability: AgentCapabilityDescriptor })[] }
  *   GET /api/studio/flows                   → { flows: FlowDefinition[] }
  *   GET /api/studio/projects                → { projects }
@@ -34,7 +33,7 @@ import { isRunnableSource, DEVELOP_FLOW_ID } from '@forge/contracts';
 import { unmetBuildDeps } from '@forge/flows';
 import type { Run } from '@forge/flows';
 import type { EventLogEntry } from '@forge/kernel';
-import { loadFlowDefinition, listFlowIds } from '@forge/flows';
+import { loadFlowDefinition } from '@forge/flows';
 import { flowPathForId } from '@forge/flows';
 import { listDemoElements } from '@forge/library';
 import { listFlowBandIds } from '@forge/flows';
@@ -171,93 +170,6 @@ export { pathOnly, parseQuery };
 // equally valid fix, but re-exporting keeps this module's existing public
 // surface stable for that one real consumer.
 export { readJson } from './bridge-http.ts';
-
-// ---------------------------------------------------------------------------
-// Phase log line derivation (design §7)
-// ---------------------------------------------------------------------------
-
-type LogLineKind = 'info' | 'tool' | 'cost' | 'stderr' | 'retry' | 'reasoning';
-
-type LogLine = { at: string; kind: LogLineKind; text: string; detail?: string };
-
-/**
- * The expandable detail behind a one-line log entry (M3): the agent's actual
- * reasoning text, a tool's inputs, an error reason, and any remaining metadata —
- * so the operator can dig into what an agent actually did, not just a summary.
- */
-function eventDetail(e: EventLogEntry): string | undefined {
-  const m = (e.metadata ?? {}) as Record<string, unknown>;
-  const lines: string[] = [];
-  // Reasoning / free text: the agent's thinking stream.
-  for (const key of ['text', 'reasoning', 'message'] as const) {
-    const v = m[key];
-    if (typeof v === 'string' && v.trim() && v.trim() !== e.message) { lines.push(v.trim()); break; }
-  }
-  if (e.event_type === 'tool_use') {
-    if (typeof m.tool_name === 'string') lines.push(`tool: ${m.tool_name}`);
-    if (m.input_summary !== undefined) {
-      lines.push(`input: ${typeof m.input_summary === 'string' ? m.input_summary : JSON.stringify(m.input_summary)}`);
-    }
-  }
-  if (typeof m.reason === 'string') lines.push(`reason: ${m.reason}`);
-  if (typeof m.runner_error === 'string' && m.runner_error) lines.push(`error: ${m.runner_error}`);
-  // Any remaining metadata, compactly, for full transparency.
-  const shown = new Set(['text', 'reasoning', 'message', 'tool_name', 'input_summary', 'reason', 'runner_error', 'kind', 'work_item_id']);
-  const rest = Object.fromEntries(Object.entries(m).filter(([k]) => !shown.has(k)));
-  if (Object.keys(rest).length > 0) lines.push(JSON.stringify(rest));
-  return lines.length > 0 ? lines.join('\n') : undefined;
-}
-
-/**
- * Classify a single EventLogEntry into a log line for the phase log route.
- *
- * kind mapping (design §7):
- *   error                                          → stderr
- *   tool_use                                       → tool
- *   usage_delta / agent_heartbeat / cost-only log  → cost
- *   failure_classification with recoverable=true   → retry
- *   else                                           → info
- */
-function classifyEvent(e: EventLogEntry): LogLine {
-  let kind: LogLineKind = 'info';
-
-  if (e.message === 'failure_classification' && e.metadata?.recoverable === true) {
-    kind = 'retry';
-  } else if (e.event_type === 'error') {
-    kind = 'stderr';
-  } else if (e.event_type === 'tool_use') {
-    kind = 'tool';
-  } else if (e.event_type === 'log' && e.metadata?.kind === 'reasoning') {
-    kind = 'reasoning'; // the agent's thinking stream (#11)
-  } else if (
-    e.message === 'usage_delta' ||
-    e.event_type === 'agent_heartbeat' ||
-    (e.cost_usd !== undefined && e.cost_usd > 0 && e.event_type === 'log')
-  ) {
-    kind = 'cost';
-  }
-
-  // Build a concise text from message + brief metadata
-  const parts: string[] = [];
-  if (e.message) parts.push(e.message);
-  if (e.event_type === 'tool_use' && e.metadata?.tool_name) {
-    parts.push(`[${String(e.metadata.tool_name)}]`);
-  }
-  if (e.cost_usd !== undefined && e.cost_usd > 0) {
-    parts.push(`$${e.cost_usd.toFixed(4)}`);
-  }
-  if (kind === 'retry' && e.metadata?.reason) {
-    parts.push(`(${String(e.metadata.reason)})`);
-  }
-  if (parts.length === 0 && e.metadata?.message) {
-    parts.push(String(e.metadata.message));
-  }
-  if (parts.length === 0) {
-    parts.push(e.event_type);
-  }
-
-  return { at: e.started_at, kind, text: parts.join(' '), detail: eventDetail(e) };
-}
 
 // ---------------------------------------------------------------------------
 // Runs helpers
@@ -451,17 +363,7 @@ export async function handleStudioRoutes(
     }
 
     try {
-      const qs = parseQuery(rawUrl);
-      const stderrOnly = qs.get('stderr') === '1';
-      const wiId = qs.get('wiId') ?? '';
-      // R6-01 WI-3 (F5): raw=1 mirrors the stderr=1 convention above — an
-      // additive mode on this SAME route, never a new URL. It returns the
-      // node's own raw EventLogEntry records (event_type preserved) instead
-      // of the classifyEvent-derived {kind,text,at,detail} shape, so the
-      // client's shared deriveLogLine (apps/studio/lib/run-log-line.ts) has the
-      // fields it needs. D2: PhaseDrawer never passes this, and the
-      // classified path below is untouched when raw=1 is absent.
-      const rawMode = qs.get('raw') === '1';
+      const wiId = parseQuery(rawUrl).get('wiId') ?? '';
 
       // Guard against path traversal via a crafted runId.
       const safeLogsBase = resolve(ctx.logsRoot);
@@ -530,7 +432,8 @@ export async function handleStudioRoutes(
       const nodeMapping = buildNodeMapping(ctx.forgeRoot);
       const agentSlugToNodeId = buildAgentSlugToNodeId(ctx.forgeRoot);
 
-      // Read events, filter to this node, classify, cap last 200
+      // Read events, filter to this node, cap last 200. The client's one
+      // mapper (apps/studio/lib/run-log-line.ts) turns an event into a line.
       const raw = readFileSync(eventsPath, 'utf8');
       const events: EventLogEntry[] = [];
       for (const line of raw.split('\n')) {
@@ -546,29 +449,7 @@ export async function handleStudioRoutes(
         nodeEvents = nodeEvents.filter((e) => e.metadata?.work_item_id === wiId);
       }
 
-      if (rawMode) {
-        // The node's OWN raw events, event_type intact — same node filter,
-        // same last-200 cap as the classified path, but never run through
-        // classifyEvent. This is exactly the array already computed above.
-        let rawLines = nodeEvents;
-        if (rawLines.length > 200) {
-          rawLines = rawLines.slice(rawLines.length - 200);
-        }
-        sendJson(res, 200, { lines: rawLines }, origin);
-        return true;
-      }
-
-      let lines = nodeEvents.map(classifyEvent);
-      if (stderrOnly) {
-        lines = lines.filter((l) => l.kind === 'stderr');
-      }
-
-      // Cap last 200
-      if (lines.length > 200) {
-        lines = lines.slice(lines.length - 200);
-      }
-
-      sendJson(res, 200, { lines }, origin);
+      sendJson(res, 200, { lines: nodeEvents.slice(-200) }, origin);
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
     }
@@ -601,38 +482,6 @@ export async function handleStudioRoutes(
         return true;
       }
       sendJson(res, 200, { run: withReadableSessionPointers([run], ctx.sessionIsReadable)[0] }, origin);
-    } catch (err) {
-      sendJson(res, 500, { error: sanitizeError(err) }, origin);
-    }
-    return true;
-  }
-
-  // ---- /api/triggers (standing trigger declarations, R2-08-F4) -----------
-  // Pure read: scans every registered flow's OWN declarations — no write, no
-  // materialized index. `projects: null` (absent on the declaration) is kept
-  // distinct from `projects: []` (declared empty) all the way to the wire
-  // (D-10 R2-08 amendment rule 1) — never collapsed into each other.
-  if (url === '/api/triggers') {
-    try {
-      const root = resolve(ctx.forgeRoot);
-      const triggers: Array<{ on: string; target: FlowDefinition['triggers'][number]['target']; projects: string[] | null; sourceFlowId: string }> = [];
-      for (const flowId of listFlowIds(root)) {
-        let flow: FlowDefinition;
-        try {
-          flow = loadFlowDefinition(flowPathForId(flowId, root));
-        } catch {
-          continue; // one malformed flow.yaml must not sink the whole listing
-        }
-        for (const trigger of flow.triggers) {
-          triggers.push({
-            on: trigger.on,
-            target: trigger.target,
-            projects: trigger.projects !== undefined ? trigger.projects : null,
-            sourceFlowId: flow.id,
-          });
-        }
-      }
-      sendJson(res, 200, { triggers }, origin);
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);
     }
@@ -804,15 +653,15 @@ export type RoadmapInitiative = {
    */
   workItems?: RoadmapWorkItem[];
   /**
-   * W6-RV-2: the real cycle-completion instant (ISO), for the roadmap
-   * canvas's completion-time X axis — `Run.completedAt`
+   * W6-RV-2: the real cycle-completion instant (ISO), to date and
+   * order the roadmap list's finished cards — `Run.completedAt`
    * (packages/flows/run-model.ts) threaded straight through via the SAME
    * memoized derivation `GET /api/runs` already uses (`cachedListRuns`,
    * packages/flows/run-list-cache.ts) rather than a second events.jsonl parser. Absent
    * (never fabricated) whenever the run carries no derivable completion —
    * still-open initiatives, and the rare cycle dir with neither a cycle-end
-   * event nor ANY non-reflection event at all. An absent completedAt places
-   * the card in the canvas's projected zone with an honest "no date" marker.
+   * event nor ANY non-reflection event at all. A finished card
+   * with no completedAt lists last, undated.
    */
   completedAt?: string;
   /**

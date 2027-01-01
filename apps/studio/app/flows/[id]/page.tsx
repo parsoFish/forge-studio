@@ -18,7 +18,8 @@ import { RunRail } from '@/components/studio/RunRail';
 import { MonitorSummary } from '@/components/studio/MonitorSummary';
 import { FlowTopology } from '@/components/studio/FlowTopology';
 import { PhaseDrawer } from '@/components/studio/PhaseDrawer';
-import { EventTail } from '@/components/studio/EventTail';
+import { LiveLog } from '@/components/studio/LiveLog';
+import { deriveLogLine } from '@/lib/run-log-line';
 import { AgentPalette } from '@/components/studio/flow-builder/AgentPalette';
 import { FlowBuilderCanvas, rfNodesToFlow, rfEdgesToFlow, type CanvasHandle } from '@/components/studio/flow-builder/FlowBuilderCanvas';
 import { builderSnapshot, savedNodesCarryPositions } from '@/lib/flow-builder-dirty';
@@ -842,12 +843,10 @@ export default function FlowMonitorPage({ params }: { params: { id: string } }) 
                 </div>
               )}
 
-              {/* Event tail */}
-              <EventTail
-                events={tailEvents}
-                activeRunId={view.activeRun?.id ?? null}
-                runStatus={view.activeRun?.status ?? null}
-              />
+              {/* The selected run's newest events, every station's together */}
+              <div style={{ padding: '0 20px 8px', flexShrink: 0 }}>
+                <LiveLog label="run events" lines={tailEvents.slice(-100).map(deriveLogLine)} />
+              </div>
 
               {/* History ledger — every run this flow has ever had (all six
                   `_queue/` states, already in `view.runs` via `fetchRuns()`;

@@ -352,8 +352,7 @@ const AGENT_FIXTURE: Agent = {
   hooks: [],
   process: 'body',
   interactivity: 'auto',
-  runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
-  brainAccess: 'none',
+  runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', range: [] },
 } as unknown as Agent;
 
 test('buildAgentPutBody carries create:true ONLY for a new agent', () => {

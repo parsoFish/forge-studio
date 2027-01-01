@@ -10,7 +10,6 @@ import assert from 'node:assert/strict';
 
 import type { AgentDefinition } from '@forge/contracts';
 import { SURFACE_KINDS } from './agent-registry.ts';
-import { MATERIAL_KINDS } from './materials.ts';
 import { validateAgent } from './validate-agent.ts';
 
 // ---------------------------------------------------------------------------
@@ -24,8 +23,7 @@ function makeAgent(overrides: Partial<AgentDefinition> = {}): AgentDefinition {
     description: 'An agent.',
     purpose: 'Do things.',
     composition: { skills: ['demo'], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6' },
-    brainAccess: 'none',
+    runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6' },
     interactivity: 'Fully autonomous.',
     budgets: {},
     allowedTools: [],
@@ -166,7 +164,7 @@ describe('validateAgent — surface/enum', () => {
 describe('validateAgent — readiness/runtime', () => {
   it('strategy:fixed with no model → error readiness/runtime', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'fixed' } }),
+      makeAgent({ runtime: { strategy: 'fixed' } }),
     );
     const f = findings.find((x) => x.check === 'readiness/runtime');
     assert.ok(f, 'expected readiness/runtime finding');
@@ -175,7 +173,7 @@ describe('validateAgent — readiness/runtime', () => {
 
   it('strategy:range with empty range → error readiness/runtime', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'range', range: [] } }),
+      makeAgent({ runtime: { strategy: 'range', range: [] } }),
     );
     const f = findings.find((x) => x.check === 'readiness/runtime');
     assert.ok(f, 'expected readiness/runtime finding');
@@ -184,7 +182,7 @@ describe('validateAgent — readiness/runtime', () => {
 
   it('strategy:range with non-empty range → no readiness/runtime finding', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'range', range: ['claude-sonnet-4-6'] } }),
+      makeAgent({ runtime: { strategy: 'range', range: ['claude-sonnet-4-6'] } }),
     );
     assert.ok(!findings.some((x) => x.check === 'readiness/runtime'));
   });
@@ -200,7 +198,7 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
 
   it('fixed model not in catalog → error runtime/model-catalog', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-ghost-9' } }),
+      makeAgent({ runtime: { strategy: 'fixed', model: 'claude-ghost-9' } }),
       valid,
     );
     const f = findings.find((x) => x.check === 'runtime/model-catalog');
@@ -213,7 +211,6 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
     const findings = validateAgent(
       makeAgent({
         runtime: {
-          sdk: 'claude',
           strategy: 'range',
           range: ['claude-haiku-4-5-20251001', 'claude-ghost-9'],
         },
@@ -230,7 +227,6 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
     const findings = validateAgent(
       makeAgent({
         runtime: {
-          sdk: 'claude',
           strategy: 'range',
           range: ['claude-haiku-4-5-20251001', 'claude-sonnet-4-6'],
         },
@@ -242,7 +238,7 @@ describe('validateAgent — runtime model-catalog (when validModelIds provided)'
 
   it('validModelIds omitted → no model-catalog check (backward compatible)', () => {
     const findings = validateAgent(
-      makeAgent({ runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-ghost-9' } }),
+      makeAgent({ runtime: { strategy: 'fixed', model: 'claude-ghost-9' } }),
     );
     assert.ok(!findings.some((x) => x.check.endsWith('-catalog')));
   });
@@ -278,95 +274,6 @@ describe('validateAgent — fully-ready agent', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// validateAgent — materials/enum (R2-09 D1)
-// ---------------------------------------------------------------------------
-
-describe('validateAgent — materials/enum', () => {
-  it('an unknown material kind → exactly ONE error finding naming both the offending value AND the allowed set', () => {
-    const agent = makeAgent({ materials: ['holograms'] });
-    const findings = validateAgent(agent);
-    const matEnum = findings.filter((f) => f.check === 'materials/enum');
-    assert.equal(matEnum.length, 1);
-    assert.equal(matEnum[0].level, 'error');
-    assert.ok(matEnum[0].message.includes('holograms'), 'message must name the offending value');
-    for (const kind of MATERIAL_KINDS) {
-      assert.ok(
-        matEnum[0].message.includes(kind),
-        `message must list the full allowed set (missing "${kind}") — a sibling finding in this campaign named the value but not the set`,
-      );
-    }
-  });
-
-  it('all-valid kinds → zero materials/enum findings', () => {
-    const findings = validateAgent(makeAgent({ materials: ['images', 'audio'] }));
-    assert.deepEqual(findings.filter((f) => f.check === 'materials/enum'), []);
-  });
-
-  it('absent materials → zero materials/enum findings', () => {
-    const findings = validateAgent(makeAgent());
-    assert.deepEqual(findings.filter((f) => f.check === 'materials/enum'), []);
-  });
-
-  it('materials: [] → zero materials/enum findings (declared-empty is legal)', () => {
-    const findings = validateAgent(makeAgent({ materials: [] }));
-    assert.deepEqual(findings.filter((f) => f.check === 'materials/enum'), []);
-  });
-
-  it('two unknown values → two findings, one per value', () => {
-    const findings = validateAgent(makeAgent({ materials: ['holograms', 'smells'] }));
-    assert.equal(findings.filter((f) => f.check === 'materials/enum').length, 2);
-  });
-
-  // -------------------------------------------------------------------------
-  // 2026-08-05 adversarial-review round 2, finding B/5: the SAME unknown
-  // value repeated must yield ONE finding per DISTINCT value, not one per
-  // array element — a `for (const value of def.materials)` loop with no
-  // dedup emits a duplicate finding for a duplicate value.
-  // -------------------------------------------------------------------------
-
-  it('the SAME unknown value repeated twice → exactly ONE finding, not one per element', () => {
-    const findings = validateAgent(makeAgent({ materials: ['holograms', 'holograms'] }));
-    const matEnum = findings.filter((f) => f.check === 'materials/enum');
-    assert.equal(matEnum.length, 1, `expected one finding per DISTINCT unknown value, got: ${JSON.stringify(matEnum)}`);
-  });
-
-  it('the same unknown value repeated three times, mixed with a distinct unknown value → exactly TWO findings (one per distinct value)', () => {
-    const findings = validateAgent(makeAgent({ materials: ['holograms', 'holograms', 'holograms', 'smells'] }));
-    const matEnum = findings.filter((f) => f.check === 'materials/enum');
-    assert.equal(matEnum.length, 2, `expected 2 findings (holograms, smells) regardless of repeat count, got: ${JSON.stringify(matEnum)}`);
-  });
-
-  // -------------------------------------------------------------------------
-  // 2026-08-05 adversarial-review round 2, finding B/4: a non-array
-  // `materials` (e.g. a bare string) is a SHAPE problem, not a per-value
-  // enum problem. Today's `for (const value of def.materials)` iterates a
-  // STRING CHARACTER BY CHARACTER — 'images' (6 chars) currently produces 6
-  // nonsense materials/enum findings, one per character. The fix must
-  // recognise the shape is wrong up front and emit exactly ONE finding
-  // naming the shape problem, never iterate a non-array as if it already
-  // were the parsed value list.
-  // -------------------------------------------------------------------------
-
-  it('a non-array (bare string) materials value → exactly ONE finding naming the SHAPE problem, not six per-character enum findings', () => {
-    const agent = makeAgent({ materials: 'images' as unknown as string[] });
-    const findings = validateAgent(agent);
-    const materialsFindings = findings.filter((f) => f.object === 'agent:my-agent' && f.check.startsWith('materials'));
-    assert.equal(
-      materialsFindings.length,
-      1,
-      `expected exactly one shape-level finding for a non-array materials, got: ${JSON.stringify(materialsFindings)}`,
-    );
-    assert.equal(materialsFindings[0].level, 'error');
-    assert.notEqual(
-      materialsFindings[0].check,
-      'materials/enum',
-      'a SHAPE error must be a distinct check from the per-value materials/enum lint, not that same check fired once per character',
-    );
-    assert.match(materialsFindings[0].message, /array/i, 'the message must name the actual problem: materials must be an array');
-  });
-});
-
 // ── runtime/loop-strategy (R4-01-F2 review finding) ────────────────────────
 describe('validateAgent runtime/loop-strategy', () => {
   const inline = (slug: string, loopStrategy: string) => ({
@@ -376,8 +283,7 @@ describe('validateAgent runtime/loop-strategy', () => {
     library: true,
     purpose: 'p',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude', strategy: 'fixed' as const, model: 'claude-sonnet-4-6', loopStrategy },
-    brainAccess: 'none' as const,
+    runtime: { strategy: 'fixed' as const, model: 'claude-sonnet-4-6', loopStrategy },
     interactivity: 'autonomous',
     budgets: {},
     allowedTools: ['Read'],
@@ -411,8 +317,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
     library: true,
     purpose: 'p',
     composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log'] },
-    runtime: { sdk: 'claude', strategy: 'fixed' as const, model: 'claude-sonnet-4-6' },
-    brainAccess: 'none' as const,
+    runtime: { strategy: 'fixed' as const, model: 'claude-sonnet-4-6' },
     interactivity: 'autonomous',
     budgets: {},
     allowedTools: ['Read'],
@@ -427,7 +332,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
   it('a foreign def declaring wi-contract → clean (seam F4, band-guard slug restriction lifted)', () => {
     const findings = validateAgent(mk('some-agent', {
       composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['event-log', 'wi-contract'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 10, maxBudgetUsd: 1 },
     }));
     assert.equal(bandErrs(findings).length, 0);
@@ -436,7 +341,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
   it('two band guards on one def → error; band guard without one-shot/caps → errors', () => {
     const both = validateAgent(mk('project-manager', {
       composition: { skills: [], tools: [], mcps: [], hooks: [], guards: ['wi-contract', 'reflection-close'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 10, maxBudgetUsd: 1 },
     }));
     assert.ok(both.some((x) => x.check === 'composition/band-guard' && x.message.includes('at most one')));
@@ -451,7 +356,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
 
   it('the canonical agents must CARRY their band guard (inverse guard)', () => {
     const stripped = validateAgent(mk('reflector', {
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 60, maxBudgetUsd: 1.5 },
     }));
     assert.ok(stripped.some((x) => x.check === 'composition/band-guard' && x.message.includes('must declare its')));
@@ -460,7 +365,7 @@ describe('validateAgent composition/band-guard + budgets/range', () => {
   it('the real shipped PM/reflector shapes are band-lint clean', () => {
     const pm = validateAgent(mk('project-manager', {
       composition: { skills: ['brain-query'], tools: [], mcps: [], hooks: [], guards: ['event-log', 'wi-contract'] },
-      runtime: { sdk: 'claude', strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
+      runtime: { strategy: 'fixed', model: 'claude-sonnet-4-6', loopStrategy: 'one-shot' },
       budgets: { maxTurns: 70, maxBudgetUsd: 2.5, maxBudgetUsdShare: 0.2 },
     }));
     assert.equal(bandErrs(pm).length, 0);

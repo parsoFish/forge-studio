@@ -37,7 +37,6 @@
  * those four attributes "a contract other initiatives depend on"):
  *
  *   projects: { id: string; name: string }[]
- *   declaredMaterialKinds: string[]        // from capability.materials
  *   defaultCostCeilingUsd: number          // GET /api/studio/agents' top-level sibling field
  *   costCeilingEnforceable: boolean        // from capability.costCeilingEnforceable
  *   sessionEntryHref?: string | null       // real session route for an interactive agent, or null/absent
@@ -50,9 +49,6 @@
  *     [data-ceiling-enforceable="true"|"false"] wraps the ceiling controls
  *   [data-run-cost-ceiling]                    <input type="number"> the ceiling value
  *   [data-component="ceiling-explanation"]     shown only when NOT enforceable
- *   [data-section="materials-attach"]
- *     [data-materials-declared="<comma-joined declaredMaterialKinds>"]
- *   [data-run-materials-input]                 <input type="file">
  *   [data-action="go-to-session"]              interactive-agent Run affordance (real entry point)
  *   [data-component="session-entry-missing"]   interactive-agent, no reachable entry point
  *
@@ -64,7 +60,6 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { RunPanel } from '@/components/studio/agent-builder/RunPanel';
-import { MATERIAL_KINDS } from '@/lib/studio-client';
 
 // ---------------------------------------------------------------------------
 // Rendering + tiny string-based DOM helpers (test-local; RunPanel itself is
@@ -79,7 +74,6 @@ type Props = {
   canRun: boolean;
   blockedMessage: string;
   projects: Project[];
-  declaredMaterialKinds: string[];
   defaultCostCeilingUsd: number;
   costCeilingEnforceable: boolean;
   sessionEntryHref?: string | null;
@@ -92,7 +86,6 @@ function baseProps(overrides: Partial<Props> = {}): Props {
     canRun: true,
     blockedMessage: '',
     projects: [{ id: 'gitpulse', name: 'GitPulse' }, { id: 'mdtoc', name: 'mdtoc' }],
-    declaredMaterialKinds: ['images', 'documents'],
     defaultCostCeilingUsd: 10,
     costCeilingEnforceable: true,
     sessionEntryHref: null,
@@ -264,37 +257,6 @@ test('cost ceiling: costCeilingEnforceable=false -> data-ceiling-enforceable="fa
 });
 
 // ---------------------------------------------------------------------------
-// NEW — materials attach section, driven by declaredMaterialKinds (the
-// DESCRIPTOR), never MATERIAL_KINDS (the full closed vocabulary) directly.
-// ---------------------------------------------------------------------------
-
-test('materials attach: [data-section="materials-attach"] and [data-run-materials-input] file input present', () => {
-  const html = render({ declaredMaterialKinds: ['images', 'audio'] });
-  expect(html).toContain('data-section="materials-attach"');
-  expect(html).toContain('data-run-materials-input');
-});
-
-test('materials attach: declared kinds come from the descriptor PROP, not the full hardcoded MATERIAL_KINDS vocabulary — kills "always advertises every kind regardless of what the agent declared"', () => {
-  const htmlImagesOnly = render({ declaredMaterialKinds: ['images'] });
-  const htmlAudioOnly = render({ declaredMaterialKinds: ['audio'] });
-  // Sanity: MATERIAL_KINDS has more than one member, so "always all of them"
-  // is a real, distinguishable wrong implementation this test can catch.
-  expect(MATERIAL_KINDS.length).toBeGreaterThan(1);
-  const tagImages = tagContaining(htmlImagesOnly, 'data-section="materials-attach"');
-  const tagAudio = tagContaining(htmlAudioOnly, 'data-section="materials-attach"');
-  expect(tagImages).toContain('images');
-  expect(tagImages).not.toContain('audio');
-  expect(tagAudio).toContain('audio');
-  expect(tagAudio).not.toContain('images');
-});
-
-test('materials attach: an agent that declares NO materials renders a structurally distinct (empty-declared) state, not a silently-permissive default', () => {
-  const html = render({ declaredMaterialKinds: [] });
-  expect(html).toContain('data-section="materials-attach"');
-  expect(html).toContain('data-materials-declared=""');
-});
-
-// ---------------------------------------------------------------------------
 // NEW — one Run affordance, interactive agents get a real entry point or an
 // explicit "no reachable entry point" — never a fabricated link.
 // ---------------------------------------------------------------------------
@@ -372,10 +334,7 @@ test('W7-D1: a runnable agent leaves the project select enabled and invents no r
   expect(tag).not.toContain('data-disabled-reason');
 });
 
-test('W7-D1: a connection block reaches the inputs textarea and the materials input too, verbatim', () => {
+test('W7-D1: a connection block reaches the inputs textarea too, verbatim', () => {
   const html = render({ blockedMessage: 'connection "git" is not ready' });
-  for (const marker of ['data-run-inputs', 'data-run-materials-input']) {
-    const tag = tagContaining(html, marker);
-    expect(tag, marker).toContain('data-disabled-reason="connection &quot;git&quot; is not ready"');
-  }
+  expect(tagContaining(html, 'data-run-inputs')).toContain('data-disabled-reason="connection &quot;git&quot; is not ready"');
 });

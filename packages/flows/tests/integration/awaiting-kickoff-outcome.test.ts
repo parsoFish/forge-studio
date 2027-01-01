@@ -58,7 +58,6 @@ async function run(writeWorkItems: boolean): Promise<string> {
     const out = await runFlow({
       flow: flow(), input, logger: createLogger('cyc-kickoff', join(tmp, '_logs')), executor,
       projectGate: { runPreflight: never('runPreflight') }, runClosure: never('runClosure'), rebaseForResume: never('rebaseForResume'),
-      enqueueFlowRun: () => ({ status: 'enqueued', initiativeId: INIT }),
     });
     return out.cycleOutcome;
   } finally {
@@ -82,15 +81,13 @@ test('dispatchTerminalStatus: awaiting-kickoff moves the in-flight manifest to r
       mkdirSync(p, { recursive: true });
     }
     writeFileSync(join(paths.inFlight, `${INIT}.md`), 'manifest');
-    const notified: string[] = [];
-    const out = await dispatchTerminalStatus(
-      { filename: `${INIT}.md`, manifest: { initiativeId: INIT, project: 'p' }, result: { status: 'awaiting-kickoff', log_path: 'x' } },
-      { paths, notifyFn: async (e) => { notified.push(e.type); } },
+    const out = dispatchTerminalStatus(
+      { filename: `${INIT}.md`, result: { status: 'awaiting-kickoff', log_path: 'x' } },
+      paths,
     );
     assert.equal(out.moved, 'ready-for-review');
     assert.ok(existsSync(join(paths.readyForReview, `${INIT}.md`)));
     assert.ok(!existsSync(join(paths.inFlight, `${INIT}.md`)));
-    assert.deepEqual(notified, ['review-ready']);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1,11 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadSessionKinds } from '../../studio/session-kinds.ts';
 import { validateSessionKinds } from '../../studio/session-kinds-validate.ts';
 
-import { REPO_ROOT, baseDescriptor, byId, makeForgeRoot, writeAgentSkill, writeForgeUiRoute, writeSessionKindsYaml } from './test-fixtures/session-kinds-core.ts';
+import { REPO_ROOT, baseDescriptor, byId, makeForgeRoot, writeAgentSkill, writeSessionKindsYaml } from './test-fixtures/session-kinds-core.ts';
 
 // ===========================================================================
 // Real repo (AT-17, AT-18)
@@ -36,29 +36,18 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
 
     const architect = byId(descs, 'architect');
     assert.equal(architect.agent, 'architect');
-    // W6-IA-8: /architect/[sessionId] + /architect/[sessionId]/interview were
-    // pure path-shape moves, with their page directories deleted outright
-    // and no redirect from the old paths — legacyRoutes is
-    // now honestly [] (see studio/session-kinds.yaml's own comment).
-    assert.deepEqual(architect.legacyRoutes, []);
     assert.deepEqual(architect.stages, ['roadmap']);
     assert.equal(architect.defaultStage, 'roadmap');
     assert.deepEqual(architect.artifact, { kind: 'roadmap-draft', label: 'Roadmap draft' });
 
     const instructions = byId(descs, 'instructions');
     assert.equal(instructions.agent, 'instructions-creator');
-    // W6-IA-8: /instructions/[sessionId] moved to the shared session
-    // screen, page directory deleted, no redirect — legacyRoutes is now [].
-    assert.deepEqual(instructions.legacyRoutes, []);
     assert.deepEqual(instructions.stages, ['instructions']);
     assert.equal(instructions.defaultStage, 'instructions');
     assert.deepEqual(instructions.artifact, { kind: 'markdown-draft', label: 'AGENTS.md draft' });
 
     const projectBrain = byId(descs, 'project-brain');
     assert.equal(projectBrain.agent, 'project-brain-builder');
-    // W6-IA-8: /project-brain/[sessionId] moved to the shared session
-    // screen, page directory deleted, no redirect — legacyRoutes is now [].
-    assert.deepEqual(projectBrain.legacyRoutes, []);
     assert.deepEqual(projectBrain.stages, ['brain']);
     assert.equal(projectBrain.defaultStage, 'brain');
     assert.deepEqual(projectBrain.artifact, { kind: 'brain-structure', label: 'Seeded structure' });
@@ -68,12 +57,9 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
     // <projectsRoot>/<project>/_<descriptor.id>/<sessionId>, and real
     // demo-builder sessions live under _demo/<sid> (kills an implementation
     // that names the descriptor after the agent slug instead of the real
-    // on-disk directory prefix). legacyRoutes:[] is legal (AT-51: an empty
-    // list is never itself an error) — this is a brand-new session shell,
-    // not a replacement for a pre-existing page.
+    // on-disk directory prefix).
     const demo = byId(descs, 'demo');
     assert.equal(demo.agent, 'demo-builder');
-    assert.deepEqual(demo.legacyRoutes, []);
     assert.deepEqual(demo.stages, ['demo']);
     assert.equal(demo.defaultStage, 'demo');
     assert.deepEqual(demo.artifact, { kind: 'generation-gallery', label: 'Demo generations' });
@@ -81,12 +67,9 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
     // R4-17: the new "onboarding" session kind (D1 — ONE descriptor shared by
     // both onboarding AND creation, D2 — the five-stage vocabulary drawn
     // straight from SESSION_STAGES minus "brain", D9's project-page-facing
-    // artifact.label). legacyRoutes:[] — onboarding has never had a session
-    // page before this initiative (evidence #3 in the spec: onboarding-agent
-    // was a fire-and-forget dispatch with no session dir at all).
+    // artifact.label).
     const onboarding = byId(descs, 'onboarding');
     assert.equal(onboarding.agent, 'onboarding-agent');
-    assert.deepEqual(onboarding.legacyRoutes, []);
     assert.deepEqual(
       onboarding.stages,
       ['contract', 'instructions', 'secrets', 'demo', 'roadmap'],
@@ -101,14 +84,11 @@ describe('the real repo (studio/session-kinds.yaml) lints clean and matches the 
 
     // R4-21: the new "authoring" session kind (creation-agent, file-package —
     // this file's RED-1a..1d above pin the SESSION_STAGES/SESSION_ARTIFACT_KINDS
-    // vocabulary extensions this descriptor relies on). legacyRoutes:[] —
-    // there was no predecessor authoring session ROUTE before this initiative
-    // (creation-agent is new). A single-stage session: 'authoring' is
+    // vocabulary extensions this descriptor relies on). A single-stage session: 'authoring' is
     // SESSION_STAGES's first-ever extension, unrelated to the ordered
     // onboarding sequence the other six tokens encode.
     const authoring = byId(descs, 'authoring');
     assert.equal(authoring.agent, 'creation-agent');
-    assert.deepEqual(authoring.legacyRoutes, []);
     assert.deepEqual(authoring.stages, ['authoring']);
     assert.equal(authoring.defaultStage, 'authoring');
     assert.deepEqual(authoring.artifact, { kind: 'file-package', label: 'Package' });
@@ -177,64 +157,6 @@ describe('R4-21 — the "authoring" session kind (creation-agent, file-package)'
     const expectedSevenTokens = ['contract', 'instructions', 'secrets', 'demo', 'roadmap', 'brain', 'authoring'];
     for (const s of expectedSevenTokens) {
       assert.ok(f!.message.includes(s), `message must name the full 7-token allowed set (missing "${s}") — got: ${f!.message}`);
-    }
-  });
-});
-
-// ===========================================================================
-// A3 — legacyRoutes is no longer declared-data-fails-open (AT-49..52)
-// ===========================================================================
-
-describe('validateSessionKinds — legacyRoutes must resolve to a real apps/studio/app/ route (AT-amendment-2, A3)', () => {
-  it('AT-49: a legacyRoutes entry that does not correspond to a real apps/studio/app/ directory → error naming ONLY the bogus entry, not the sibling that DOES resolve', () => {
-    const root = makeForgeRoot();
-    writeAgentSkill(root, 'fixture-agent');
-    writeForgeUiRoute(root, '/fixture-kind/[sessionId]'); // this one is real
-    // '/totally-bogus-route/[sessionId]' has NO matching apps/studio/app/ dir.
-    writeSessionKindsYaml(root, [
-      baseDescriptor({ legacyRoutes: ['/fixture-kind/[sessionId]', '/totally-bogus-route/[sessionId]'] }),
-    ]);
-    const findings = validateSessionKinds(root);
-    // Exactly ONE finding proves the real, resolving sibling route was never
-    // flagged (a false positive would produce a second finding for it).
-    const routeFindings = findings.filter((f) => f.check === 'session-kinds/legacy-route-not-found');
-    assert.equal(routeFindings.length, 1, `expected exactly 1 bogus-route finding (not the real sibling too), got: ${JSON.stringify(routeFindings)}`);
-    assert.ok(routeFindings[0].message.includes('/totally-bogus-route/[sessionId]'), `message must name the offending route, got: ${routeFindings[0].message}`);
-  });
-
-  it('AT-50: an empty/blank legacyRoutes entry → error', () => {
-    const root = makeForgeRoot();
-    writeAgentSkill(root, 'fixture-agent');
-    writeForgeUiRoute(root, '/fixture-kind/[sessionId]');
-    writeSessionKindsYaml(root, [baseDescriptor({ legacyRoutes: ['/fixture-kind/[sessionId]', ''] })]);
-    const findings = validateSessionKinds(root);
-    const f = findings.find((x) => x.check === 'session-kinds/legacy-route-not-found');
-    assert.ok(f, `expected a session-kinds/legacy-route-not-found finding for the blank entry, got: ${JSON.stringify(findings)}`);
-    assert.equal(f!.level, 'error');
-  });
-
-  it('AT-51: an EMPTY legacyRoutes list → allowed, no finding (a future kind may declare none)', () => {
-    const root = makeForgeRoot();
-    writeAgentSkill(root, 'fixture-agent');
-    writeSessionKindsYaml(root, [baseDescriptor({ legacyRoutes: [] })]);
-    const findings = validateSessionKinds(root);
-    assert.deepEqual(findings.filter((f) => f.check === 'session-kinds/legacy-route-not-found'), [], 'an empty legacyRoutes list must never itself be an error');
-  });
-
-  it('AT-52: the real repo — all three shipped descriptors\' legacyRoutes resolve to real apps/studio/app/ directories (verified independently of the validator too)', () => {
-    const findings = validateSessionKinds(REPO_ROOT);
-    const routeFindings = findings.filter((f) => f.check === 'session-kinds/legacy-route-not-found');
-    assert.deepEqual(routeFindings, [], `expected 0 legacy-route-not-found findings in the real repo, got: ${JSON.stringify(routeFindings)}`);
-
-    // Independent verification (not just trusting the validator under test):
-    // every shipped legacyRoutes entry really does exist as a apps/studio/app/ dir.
-    const descs = loadSessionKinds(REPO_ROOT);
-    for (const d of descs) {
-      for (const route of d.legacyRoutes) {
-        const segments = route.replace(/^\//, '').split('/').filter((s) => s.length > 0);
-        const dirPath = join(REPO_ROOT, 'apps', 'studio', 'app', ...segments);
-        assert.ok(existsSync(dirPath), `expected "${dirPath}" (from legacyRoutes entry "${route}" on session kind "${d.id}") to exist`);
-      }
     }
   });
 });
