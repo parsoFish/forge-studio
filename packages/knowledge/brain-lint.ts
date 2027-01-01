@@ -484,8 +484,8 @@ function filterFindingsByScope(
 export function runBrainLint(opts: RunBrainLintOptions): RunBrainLintResult {
   // One truth-row memo per pass (design.md § Brain-lint truthfulness axis).
   resetProjectTruthRowsCache();
-  // Run all checks via the FULL_SCOPE_CHECKS registry (F3 hardening) — same
-  // 10 checks, same order as before this refactor, now iterated from the ONE
+  // Run all checks via the FULL_SCOPE_CHECKS registry (F3 hardening) — the
+  // same checks, in the same order as before this refactor, iterated from the ONE
   // array CHECK_NAMES is also derived from, so the two can never drift. The
   // scope filter is applied afterwards.
   const allFindings: Finding[] = FULL_SCOPE_CHECKS.flatMap(([, fn]) => fn(opts.cwd));
