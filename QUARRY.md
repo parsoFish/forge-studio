@@ -54,21 +54,21 @@ operator-ratified new cap — never a silent raise.
 
 | package | files | quarried LOC | cap | note |
 |---|---|---|---|---|
-| `contracts` | 10 | 1,817 | **1,887** | ratified 1,887 — forge-mfv5.1.39: `Run.roundHalt`, the halted fix round the run page and the verdict card name; +2 measured on main 1,885, lane-ratified (≤100, ruling 666). |
+| `contracts` | 10 | 1,815 | **1,887** | ratified 1,887 — forge-mfv5.1.39: `Run.roundHalt`, the halted fix round the run page and the verdict card name; +2 measured on main 1,885, lane-ratified (≤100, ruling 666). |
 | `kernel` | 42 | 6,837 | **5,896** | ratified 5,896 — forge-nk1y.42: `run-prefix.ts` (`demoMeans.run` validation + the tree's own pyproject commands) and the in-tree-first checkpoint head resolver; +98 measured on main 5,798 after trimming its comments 122 → 98, lane-ratified (≤100, ruling 666). |
 | `library` | 60 | 16,245 | **16,992** | ratified 16,992 — +65: installCommunityHookPackage/installSkillPackage adopt stage-then-rename, G2 staged community install (forge-8vfn.8.5.2); see git history for prior raises. |
 | `projects` | 54 | 11,640 | **10,337** | ratified 10,337 — forge-8vfn.31: `demoMeans.portal` (`demo-portal.ts`) and the `portal-before-after` plan form; +94 measured on this PR's tree after a read for slack (−8), lane-ratified (≤100, ruling 666). |
 | `knowledge` | 41 | 11,649 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
-| `agents` | 38 | 10,594 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted; the cap ratchets down to the measured tree. |
+| `agents` | 38 | 10,560 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted; the cap ratchets down to the measured tree. |
 | `sessions` | 64 | 20,468 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
-| `flows` | 92 | 25,032 | **26,657** | ratified 26,657 — forge-mfv5.1.62: Requeue re-classifies a failure from its log, a superseded fix WI is resolved, a failed drain round with nothing pending lands in failed/; +31 measured after a read for slack, lane-ratified (≤100, ruling 666). |
+| `flows` | 92 | 24,630 | **26,657** | ratified 26,657 — forge-mfv5.1.62: Requeue re-classifies a failure from its log, a superseded fix WI is resolved, a failed drain round with nothing pending lands in failed/; +31 measured after a read for slack, lane-ratified (≤100, ruling 666). |
 | `factory` | 18 | 3,419 | **2,297** | ratified 2,297 — F3 re-attribution of the station executor to `stations` (operator ruling items 81/83); see git history for prior raises. |
-| `stations` | 56 | 12,997 | **13,771** | ratified 13,771 — forge-mfv5.1.61: a turn-capped review chunk is partial, never a failed review (`review-partial.ts`); the reviewer is told its bound; integrate skips on a review resume; +69 measured on this PR's tree, lane-ratified (≤100, ruling 666). |
+| `stations` | 56 | 12,861 | **13,771** | ratified 13,771 — forge-mfv5.1.61: a turn-capped review chunk is partial, never a failed review (`review-partial.ts`); the reviewer is told its bound; integrate skips on a review resume; +69 measured on this PR's tree, lane-ratified (≤100, ruling 666). |
 | `forge-docs` | 3 | 344 | **352** | ratified 352 — introduced as a NEW ROW at G3 (the second factory; operator items 73/81), exact measured total, no headroom; see git history for detail. |
 | `apps/forge` | 38 | 8,559 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
 | `apps/studio` | 0 | 0 | — | the `git mv` of `forge-ui`; it quarries nothing from these four trees. |
 | `apps/docs` | 0 | 0 | — | the published docs site (R20), owner `apps/docs`; it quarries nothing and imports nothing from the product (`check-boundaries.mjs` rule `docs-app-imports-product`). Its content is pages, not production code: word ceilings (`check-docs-budget.mjs --strict`) bound it, not a LOC cap. |
-| **total** | **516** | **129,601** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
+| **total** | **516** | **129,027** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
 
 ## Three numbers that are findings, not targets
 
@@ -140,7 +140,7 @@ operator-ratified new cap — never a silent raise.
 | packages/flows/acceptance-check.ts | flows | rewritten | 67 **New file, forge-mfv5.1.43:** the falsifying check an operator-authored acceptance criterion carries (D-20 amended) — validate, label, tick. |
 | packages/flows/kickoff-add-work-item.ts | flows | rewritten | 289 **New file, forge-nk1y.12:** add a plan work item at the Kickoff gate (D-48); forge-nk1y.32: edit one added there in full, or delete it. |
 | packages/flows/scope-entry-worktree.ts | flows | rewritten | 73 **New file, forge-mfv5.1.52:** a submitted files_in_scope entry judged against the worktree at the Kickoff and send-back doors. |
-| packages/flows/operator-stop.ts | flows | rewritten | 205 |
+| packages/flows/operator-stop.ts | flows | rewritten | 175 |
 | packages/sessions/bridge-studio-sessions-affordance-shell.ts | sessions | rewritten | 376 |
 | packages/sessions/bridge-studio-sessions-affordances.ts | sessions | rewritten | 458 |
 | packages/sessions/bridge-studio-agent-capability.ts | sessions | verbatim | 110 |
@@ -275,7 +275,7 @@ operator-ratified new cap — never a silent raise.
 | apps/forge/bridge-http.ts | apps/forge | rewritten | 60 |
 | apps/forge/bridge-broadcast-log.ts | apps/forge | rewritten | 91 |
 | apps/forge/broadcast-coalescer.ts | apps/forge | rewritten | 77 |
-| packages/agents/ralph/claude-agent.ts | agents | verbatim | 575 |
+| packages/agents/ralph/claude-agent.ts | agents | verbatim | 544 |
 | packages/agents/ralph/runner.ts | agents | verbatim | 483 |
 | packages/agents/ralph/stop-conditions.ts | agents | verbatim | 747 |
 | packages/agents/ralph/gate-test-summary.ts | agents | rewritten | 54 **New file, forge-mfv5.1.38: parses the gate runner's own summary; zero executed tests is not a pass.** |
@@ -305,7 +305,7 @@ operator-ratified new cap — never a silent raise.
 | packages/sessions/kinds/fix-turn.ts | sessions | rewritten | 384 Row 164 (forge-8vfn.8.1.51, ruling 1904): wires the shared interval heartbeat ticker around its own stream loop, stopped in a `finally`. |
 | packages/sessions/kinds/fix-registry.ts | sessions | rewritten | 76 |
 | packages/knowledge/brain-paths.ts | knowledge | pruned | 188 |
-| packages/flows/claim-validator.ts | flows | verbatim | 397 |
+| packages/flows/claim-validator.ts | flows | verbatim | 396 |
 | apps/forge/cli.ts | apps/forge | pruned | 612 **Ceiling re-keyed +1 (M4-sessions s3 3b, T1 ruling 83):** the ruled manifest seam (ruling 81) threads an injected port through this file — three `package-layer-order` rows closed for it. Paid down as far as the file allows before the re-key: the ports contract was extracted to `kinds/architect-ports.ts` (which returned `kinds/architect.ts` to exactly 1,584, no raise), every added comment tightened, and stale runner paths corrected. Not a licence — the next edit measures against the new number. |
 | apps/forge/routes.ts | apps/forge | verbatim | 247 |
 | packages/sessions/kinds/architect-critic.ts | sessions | verbatim | 449 |
@@ -328,15 +328,15 @@ operator-ratified new cap — never a silent raise.
 | packages/flows/enqueue-develop-run.ts | flows | verbatim | 83 |
 | packages/flows/enqueue-flow-run.ts | flows | verbatim | 424 |
 | packages/flows/enqueue-plan-run.ts | flows | verbatim | 236 |
-| packages/agents/failure-classifier.ts | agents | verbatim | 769 |
+| packages/agents/failure-classifier.ts | agents | verbatim | 768 |
 | packages/flows/finalize-merged.ts | flows | verbatim | 507 |
 | packages/flows/fix-work-items.ts | flows | verbatim | 462 |
 | packages/flows/flow-artifacts.ts | flows | pruned | 485 |
-| packages/flows/flow-budgets.ts | flows | verbatim | 558 |
+| packages/flows/flow-budgets.ts | flows | verbatim | 366 |
 | packages/flows/flow-run-requests.ts | flows | verbatim | 408 |
-| packages/flows/flow-node-context.ts | flows | verbatim | 54 |
+| packages/flows/flow-node-context.ts | flows | verbatim | 49 |
 | packages/flows/flow-node-kind.ts | flows | verbatim | 57 |
-| packages/flows/flow-runner.ts | flows | rewritten | 795 |
+| packages/flows/flow-runner.ts | flows | rewritten | 626 |
 | packages/flows/flow-fanout.ts | flows | verbatim | 34 |
 | packages/flows/flow-accepts-class.ts | flows | rewritten | 34 |
 | packages/flows/flow-trigger.ts | flows | verbatim | 222 |
@@ -362,17 +362,17 @@ operator-ratified new cap — never a silent raise.
 | packages/agents/model-range.ts | agents | verbatim | 79 |
 | packages/agents/phase-agent.ts | agents | verbatim | 93 |
 | packages/stations/phases/adversarial-review-binding.ts | stations | verbatim | 180 |
-| packages/stations/phases/adversarial-review.ts | stations | verbatim | 743 |
+| packages/stations/phases/adversarial-review.ts | stations | verbatim | 742 |
 | packages/stations/phases/review-refusal.ts | stations | rewritten | 135 |
 | packages/stations/phases/review-input-scope.ts | stations | rewritten | 76 |
 | packages/agents/phases/agent-scope-guard.ts | agents | verbatim | 111 |
 | packages/flows/phases/closure.ts | flows | verbatim | 454 |
-| packages/stations/phases/executor-deps.ts | stations | verbatim | 337 |
+| packages/stations/phases/executor-deps.ts | stations | verbatim | 273 |
 | packages/stations/phases/pm-rejected-set.ts | stations | verbatim | 141 |
 | packages/sessions/session-write-fence.ts | sessions | verbatim | 300 |
 | packages/sessions/testing.ts | sessions | verbatim | 15 **M7-C 2026-09-25 (bead forge-8vfn.5.31) — the one test-only subpath: `tests/architect-ports-stub.ts`'s `stubArchitectManifestPorts`, three `kinds/architect-critic.ts` symbols, and three `turn-cost-rows.ts` symbols have no production consumer outside this package, only `apps/forge`/`scripts/stories` tests reach for them.** |
 | packages/stations/phases/cycle-id.ts | stations | rewritten | 12 |
-| packages/stations/phases/executor-table.ts | stations | verbatim | 721 |
+| packages/stations/phases/executor-table.ts | stations | verbatim | 670 |
 | packages/stations/phases/agent-skill-text.ts | stations | rewritten | 30 |
 | packages/forge-docs/skills/docs-integrate/SKILL.md | forge-docs | rewritten | 68 |
 | packages/forge-docs/skills/docs-review/SKILL.md | forge-docs | rewritten | 171 |
@@ -385,17 +385,17 @@ operator-ratified new cap — never a silent raise.
 | packages/stations/phases/dev-binding.ts | stations | verbatim | 310 |
 | packages/stations/phases/dev-cost-bound.ts | stations | verbatim | 88 |
 | packages/stations/phases/dev-work-items-restore.ts | stations | rewritten | 99 **New file, forge-mfv5.1.47:** a develop resume restores a lost work-item queue or refuses by name |
-| packages/stations/phases/dev-loop-keep.ts | stations | rewritten | 178 **New file, forge-mfv5.1.56:** an unmerged WI keeps its branch (dev-loop.kept) and a fix round whose fix WIs failed halts before integrate |
+| packages/stations/phases/dev-loop-keep.ts | stations | rewritten | 174 **New file, forge-mfv5.1.56:** an unmerged WI keeps its branch (dev-loop.kept) and a fix round whose fix WIs failed halts before integrate |
 | packages/stations/phases/review-partial.ts | stations | rewritten | 79 **New file, forge-mfv5.1.61:** a review chunk that reaches its turn cap is partial (the agent's early file or an orchestrator `unreviewed` finding), never a failed review |
-| packages/stations/phases/developer-loop.ts | stations | verbatim | 1447 |
+| packages/stations/phases/developer-loop.ts | stations | verbatim | 1441 |
 | packages/stations/phases/live-acceptance-env.ts | stations | verbatim | 75 |
 | packages/stations/phases/wi-quality-gate.ts | stations | verbatim | 208 |
 | packages/flows/phases/gitignored-creates.ts | flows | rewritten | 79 |
 | packages/flows/plan-gate-class-check.ts | flows | rewritten | 59 |
 | packages/stations/phases/pm-binding.ts | stations | verbatim | 380 |
-| packages/stations/phases/project-manager.ts | stations | verbatim | 716 |
+| packages/stations/phases/project-manager.ts | stations | verbatim | 707 |
 | packages/stations/phases/pm-acceptance-gate.ts | stations | rewritten | 183 |
-| packages/stations/phases/pm-set-repair.ts | stations | rewritten | 203 **New file, forge-mfv5.1.34 (D-49):** the PM's set validation as one list of named errors + the bounded repair turns; replaces `runPmAcceptanceRevise` and the validate/revise block of `project-manager.ts`. |
+| packages/stations/phases/pm-set-repair.ts | stations | rewritten | 202 **New file, forge-mfv5.1.34 (D-49):** the PM's set validation as one list of named errors + the bounded repair turns; replaces `runPmAcceptanceRevise` and the validate/revise block of `project-manager.ts`. |
 | packages/flows/phases/ralph-spec-lint.ts | flows | verbatim | 469 |
 | packages/stations/phases/reflector-binding.ts | stations | verbatim | 275 |
 | packages/stations/phases/reflector.ts | stations | verbatim | 537 |
@@ -457,7 +457,7 @@ operator-ratified new cap — never a silent raise.
 | packages/agents/run-agent.ts | agents | verbatim | 783 |
 | packages/agents/spawn-marker.ts | agents | verbatim | 313 |
 | packages/flows/run-model-derive.ts | flows | verbatim | 47 |
-| packages/flows/run-model-derive-status.ts | flows | verbatim | 518 |
+| packages/flows/run-model-derive-status.ts | flows | verbatim | 517 |
 | packages/flows/run-model-derive-cost.ts | flows | verbatim | 377 |
 | packages/flows/run-model-derive-lineage.ts | flows | verbatim | 133 |
 | packages/flows/run-model-derive-node-id.ts | flows | verbatim | 35 |
@@ -492,7 +492,7 @@ operator-ratified new cap — never a silent raise.
 | packages/library/studio/connection-readiness.ts | library | verbatim | 49 |
 | packages/agents/studio/connection-run-gate.ts | agents | verbatim | 71 |
 | packages/library/studio/connection-validate.ts | library | verbatim | 217 |
-| packages/agents/studio/agent-registry.ts | agents | verbatim | 257 |
+| packages/agents/studio/agent-registry.ts | agents | verbatim | 256 |
 | packages/agents/studio/validate-agent.ts | agents | rewritten | 261 |
 | packages/agents/studio/agent-usage.ts | agents | verbatim | 122 |
 | packages/agents/studio/derive.ts | agents | verbatim | 288 |
@@ -519,9 +519,9 @@ operator-ratified new cap — never a silent raise.
 | packages/library/studio/skill-package.ts | library | verbatim | 231 |
 | packages/library/studio/skill-registry.ts | library | verbatim | 43 |
 | packages/library/studio/skill-trust.ts | library | verbatim | 439 |
-| packages/agents/studio/skill-md-fidelity.ts | agents | verbatim | 214 |
+| packages/agents/studio/skill-md-fidelity.ts | agents | verbatim | 213 |
 | packages/library/studio/template-library.ts | library | verbatim | 596 |
-| packages/flows/studio/flow-registry.ts | flows | verbatim | 342 |
+| packages/flows/studio/flow-registry.ts | flows | verbatim | 340 |
 | packages/flows/studio/validate-flow.ts | flows | rewritten | 307 |
 | packages/flows/studio/flow-kickoff.ts | flows | rewritten | 137 |
 | packages/flows/studio/validate-triggers.ts | flows | verbatim | 429 |
@@ -571,7 +571,7 @@ operator-ratified new cap — never a silent raise.
 | packages/contracts/awaiting-kickoff.ts | contracts | rewritten | 95 **New file, forge-mfv5.1.25:** `isAwaitingKickoff`, the one Kickoff-gate rule. |
 | packages/contracts/run-view-types.ts | contracts | rewritten | 109 |
 | packages/contracts/runnable-source.ts | contracts | rewritten | 33 |
-| packages/contracts/studio-types.ts | contracts | verbatim | 691 |
+| packages/contracts/studio-types.ts | contracts | verbatim | 689 |
 | packages/contracts/demo-declaration.ts | contracts | rewritten | 194 |
 | packages/contracts/demo-outcome.ts | contracts | rewritten | 30 **New file, forge-nk1y.43: the demo capture's named outcome (`no-change` is a state, never a silent pass), shared by the integrate band and the verdict card.** |
 | packages/contracts/session-anchors.ts | contracts | rewritten | 31 New file (D-29 boundary fix, `studio-beyond-contracts` edge 3): pure transfer of `isPseudoProjectAnchor` / `COMMUNITY_REFRESH_PROJECT_ANCHOR` out of `packages/sessions/session-resolution.ts` (461 → 447, -14), so `apps/studio`'s own hand-kept mirror of both (`apps/studio/lib/session-shell-view.ts`) could be deleted and re-exported from here instead of held in step by a parity test. |
@@ -580,7 +580,7 @@ operator-ratified new cap — never a silent raise.
 | packages/factory/demo-api-capture.ts | factory | rewritten | 42 |
 | packages/factory/demo-planner.ts | factory | rewritten | 92 |
 | packages/factory/demo-portal-capture.ts | factory | rewritten | 124 **New file, forge-8vfn.31: portal capture — resolve the auth state by env var, run each tree's apply, record declared pages pinned to the declared origins.** |
-| packages/flows/index.ts | flows | verbatim | 139 |
+| packages/flows/index.ts | flows | verbatim | 137 |
 | packages/flows/demo-paths.ts | flows | verbatim | 75 |
 | packages/flows/phases/orchestrated-capture.ts | flows | verbatim | 474 |
 | packages/flows/pr.ts | flows | verbatim | 443 |
