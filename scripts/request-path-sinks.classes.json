@@ -507,7 +507,7 @@
   "class": "not-request-derived",
   "guard": null,
   "verified": "read",
-  "note": "Not a route: the brain-write lease every brain writer (reflector, KB drain/consolidate/brain-fix) takes"
+  "note": "Not a route: the brain-write lease every brain writer (reflector, KB drain, brain-fix) takes"
  },
  "packages/knowledge/bridge-studio-kbs.ts": {
   "class": "unguarded",

@@ -112,7 +112,7 @@ A request-path sink is a filesystem or process call, in a module reachable from 
 | `packages/knowledge/brain-lint-theme-paths.ts` | 9 | unclassified |  |  |  |
 | `packages/knowledge/brain-lint.ts` | 3 | accidentally-safe |  | read | no request field |
 | `packages/knowledge/brain-paths.ts` | 4 | unguarded | `resolveGuardedPath` | exec | `:id` on every `/api/studio/kbs/*` route |
-| `packages/knowledge/brain-write-lease.ts` | 8 | not-request-derived |  | read | Not a route: the brain-write lease every brain writer (reflector, KB drain/consolidate/brain-fix) takes |
+| `packages/knowledge/brain-write-lease.ts` | 8 | not-request-derived |  | read | Not a route: the brain-write lease every brain writer (reflector, KB drain, brain-fix) takes |
 | `packages/knowledge/bridge-studio-kb-routes-lifecycle.ts` | 3 | unclassified |  |  |  |
 | `packages/knowledge/bridge-studio-kb-routes-maintenance.ts` | 4 | unclassified |  |  |  |
 | `packages/knowledge/bridge-studio-kbs.ts` | 7 | unguarded |  | exec | `POST /api/studio/kbs/:id/guidance` |
