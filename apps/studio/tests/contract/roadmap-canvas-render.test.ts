@@ -532,3 +532,13 @@ test('forge-8vfn.7.6.18: a card whose claim the scheduler refused says so, and i
   // Control: nothing refused, nothing said.
   expect(render({ roadmap: oneInitiative({ ...card, ready: true, blockedClauses: undefined }), cycleGroups: [], initialSelectedId: card.initiativeId })).not.toMatch(/not contract-ready/i);
 });
+
+// The payload the route serves for an accepted claim: `blockedClauses` absent, pinned by
+// `bridge-studio-roadmap.test.ts` ("a claim the scheduler ACCEPTED carries no clauses").
+test.each(['in-flight', 'ready-for-review', 'done', 'failed'] as const)('a claimed initiative in %s shows no contract badge and no drawer line', (status) => {
+  const id = 'INIT-claimed';
+  const html = render({ roadmap: oneInitiative({ initiativeId: id, status }), cycleGroups: [], initialSelectedId: id });
+  expect(html, 'the drawer must be open for its line to be absent').toContain(`data-drawer-initiative="${id}"`);
+  expect(html).not.toContain('data-micro-badge="blocked-clauses"');
+  expect(html).not.toMatch(/not contract-ready/i);
+});

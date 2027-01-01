@@ -579,6 +579,30 @@ test('annotateManifest: replaces folded >- scalar without leaving continuation l
   }
 });
 
+test('manifestBlockedClauses: the empty value a successful claim writes reads back as no clauses, wherever the line sits', async () => {
+  const { annotateManifest } = await import('../../scheduler.ts');
+  const { manifestBlockedClauses } = await import('../../planned-initiatives.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'forge-annotate-'));
+  try {
+    const p = join(dir, 'INIT-2026-06-08-x.md');
+    // First claim: the key is appended, so the closing `---` follows it.
+    writeFileSync(p, '---\ninitiative_id: INIT-2026-06-08-x\nproject: demo\n---\n# body\n');
+    annotateManifest(p, { flow_version: '1', claim_blocked_clauses: '' });
+    assert.match(readFileSync(p, 'utf8'), /^claim_blocked_clauses: *\n---$/m, 'precondition: the key is last');
+    assert.deepEqual(manifestBlockedClauses(readFileSync(p, 'utf8')), []);
+
+    // Refused, then claimed: the key is rewritten in place, so another key follows it.
+    writeFileSync(p, '---\ninitiative_id: INIT-2026-06-08-x\nclaim_blocked_clauses: old\nproject: demo\n---\n# body\n');
+    annotateManifest(p, { claim_blocked_clauses: 'SKILLS,KB' });
+    assert.deepEqual(manifestBlockedClauses(readFileSync(p, 'utf8')), ['SKILLS', 'KB']);
+    annotateManifest(p, { claim_blocked_clauses: '' });
+    assert.match(readFileSync(p, 'utf8'), /^claim_blocked_clauses: *\nproject: demo$/m, 'precondition: a key follows');
+    assert.deepEqual(manifestBlockedClauses(readFileSync(p, 'utf8')), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // ---------------------------------------------------------------------------
 // w8-A1 Change 3: a deterministic PM failure (hidden coupling / invalid work
 // items) classifies TERMINAL — the same decomposition re-run repeats the

@@ -15,6 +15,7 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
+import { annotateManifest } from '../../../../packages/flows/scheduler.ts';
 import { startBridge } from '../../ui-bridge.ts';
 
 const PROJECT_ID = 'test-project';
@@ -545,6 +546,28 @@ test('roadmap: an initiative with no refusal carries no clauses and stays ready'
     a!.blockedClauses === undefined || a!.blockedClauses.length === 0,
     'and it carries no clause names',
   );
+});
+
+test('roadmap: a claim the scheduler ACCEPTED carries no clauses and stays ready, in every queue state after the claim', async () => {
+  const claimed = ['in-flight', 'ready-for-review', 'done', 'failed'].map((state) => {
+    const id = `INIT-CLAIMED-${state.toUpperCase()}`;
+    return { id, state, path: join(forgeRoot, '_queue', state, `${id}.md`) };
+  });
+  try {
+    for (const { id, path } of claimed) {
+      writeFileSync(path, makeManifest(id));
+      annotateManifest(path, { flow_version: '1', claim_blocked_clauses: '' }); // what `runOne` writes on a claim
+    }
+    const roadmap = await fetchRoadmap();
+    for (const { id, state } of claimed) {
+      const i = roadmap.initiatives.find((x) => x.initiativeId === id);
+      assert.ok(i, `${id} present in the roadmap`);
+      assert.equal(i!.blockedClauses, undefined, `${state}: nothing was refused, so no clause is named`);
+      assert.equal(i!.ready, true, `${state}: and nothing holds it back`);
+    }
+  } finally {
+    for (const { path } of claimed) rmSync(path, { force: true });
+  }
 });
 
 /**
