@@ -17,11 +17,11 @@ runtime:
 # R2-03-F2 — declares the existing per-work-item fan-out as a first-class
 # capability (was an implicit slug-restricted behaviour). Each item of the
 # `work-items` driving artifact runs in its own git worktree, each carrying its
-# own quality gate; concurrencyCap 1 = the current default (byte-compatible —
-# raised after soak, known-gaps §4.2). Of these keys only `concurrencyCap` is
-# consumed at runtime (R2-03-F4 threads it into the dev-loop dispatcher as the
-# default per-WI concurrency); the rest are declarative facts the descriptor
-# projects (`fanoutCapable`) and the BUILD-tab fanout gate reads.
+# own quality gate, one work item at a time: the dev loop has no concurrency
+# setting and awaits each work item before it starts the next, whatever
+# `concurrencyCap` says. Nothing reads these keys at run time: they are
+# declarative facts the descriptor projects (`fanoutCapable`) and the
+# BUILD-tab fanout gate reads.
 fanout:
   drivingArtifact: work-items
   concurrencyCap: 1

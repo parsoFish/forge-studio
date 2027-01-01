@@ -1,6 +1,5 @@
 /**
  * Tests for the new POST write endpoints in bridge-studio.ts (M3-4):
- *   POST /api/runs                         — start a planned run
  *   POST /api/runs/:id/resume              — resume a failed run
  *   POST /api/verdict                      — review verdict (approve)
  *   POST /api/plan-verdict                 — plan verdict (id guards)
@@ -139,8 +138,8 @@ after(async () => {
 // CSRF guard
 // ---------------------------------------------------------------------------
 
-test('POST /api/runs without CSRF header → 403', async () => {
-  const { status } = await post(bridgeUrl, '/api/runs', { initiativeId: 'INIT-2026-01-01-foo' }, true);
+test('POST /api/runs/:id/resume without CSRF header → 403', async () => {
+  const { status } = await post(bridgeUrl, '/api/runs/INIT-2026-01-01-foo/resume', {}, true);
   assert.equal(status, 403);
 });
 
@@ -150,53 +149,30 @@ test('POST /api/verdict without CSRF header → 403', async () => {
 });
 
 // ---------------------------------------------------------------------------
-// POST /api/runs — start a run
+// Two doors that are not there: a run starts from the roadmap card, a failed
+// one goes back through recovery, and a manifest enters the queue through the
+// architect.
 // ---------------------------------------------------------------------------
 
-test('POST /api/runs with invalid initiativeId → 400', async () => {
-  const { status, json } = await post(bridgeUrl, '/api/runs', { initiativeId: 'not-valid' });
-  assert.equal(status, 400);
-  assert.ok((json as Record<string, unknown>).error);
-});
-
-test('POST /api/runs with unknown initiativeId → 404', async () => {
-  const { status } = await post(bridgeUrl, '/api/runs', { initiativeId: 'INIT-2026-01-01-no-such' });
-  assert.equal(status, 404);
-});
-
-test('POST /api/runs with initiativeId already in pending → 200 already-pending', async () => {
-  const id = 'INIT-2026-01-01-already-pending';
-  writeFileSync(join(forgeRoot, '_queue', 'pending', `${id}.md`), makeManifest('/nonexistent', id));
-
-  const { status, json } = await post(bridgeUrl, '/api/runs', { initiativeId: id });
-  assert.equal(status, 200);
-  const b = json as Record<string, unknown>;
-  assert.equal(b.ok, true);
-  assert.ok(typeof b.note === 'string' && b.note.includes('pending'));
-});
-
-test('POST /api/runs with initiativeId in failed → moves to pending, 200', async () => {
-  const id = 'INIT-2026-01-01-from-failed';
+test('POST /api/runs and POST /api/initiatives are not routes: 404, and no manifest moves', async () => {
+  const id = 'INIT-2026-01-01-no-such-door';
   const failedPath = join(forgeRoot, '_queue', 'failed', `${id}.md`);
-  writeFileSync(failedPath, makeManifest('/nonexistent', id));
+  const manifest = makeManifest(join(forgeRoot, '_worktrees', id), id);
+  const headers = { 'content-type': 'application/json', 'x-forge-csrf': '1' };
+  const pending = (name: string): boolean => existsSync(join(forgeRoot, '_queue', 'pending', `${name}.md`));
 
-  const { status, json } = await post(bridgeUrl, '/api/runs', { initiativeId: id, origin: 'human-directed' });
-  assert.equal(status, 200);
-  const b = json as Record<string, unknown>;
-  assert.equal(b.ok, true);
-  assert.equal(b.runId, id);
+  writeFileSync(failedPath, manifest);
+  const runs = await fetch(`${bridgeUrl}/api/runs`, { method: 'POST', headers, body: JSON.stringify({ initiativeId: id }) });
+  assert.equal(runs.status, 404);
+  assert.ok(existsSync(failedPath), 'the manifest stays in failed/');
+  assert.equal(pending(id), false);
 
-  // Manifest must now be in pending, not in failed
-  assert.ok(existsSync(join(forgeRoot, '_queue', 'pending', `${id}.md`)));
-  assert.ok(!existsSync(failedPath));
-});
-
-test('POST /api/runs with initiativeId in-flight → 409', async () => {
-  const id = 'INIT-2026-01-01-in-flight';
-  writeFileSync(join(forgeRoot, '_queue', 'in-flight', `${id}.md`), makeManifest('/nonexistent', id));
-
-  const { status } = await post(bridgeUrl, '/api/runs', { initiativeId: id });
-  assert.equal(status, 409);
+  const ingestId = 'INIT-2026-01-01-no-such-ingest';
+  const ingest = await fetch(`${bridgeUrl}/api/initiatives`, {
+    method: 'POST', headers, body: JSON.stringify({ manifest: manifest.replaceAll(id, ingestId) }),
+  });
+  assert.equal(ingest.status, 404);
+  assert.equal(pending(ingestId), false);
 });
 
 // ---------------------------------------------------------------------------

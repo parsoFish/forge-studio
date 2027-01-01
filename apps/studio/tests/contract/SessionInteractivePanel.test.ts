@@ -642,7 +642,7 @@ test('C2-FIX-P04-3: the three kinds whose producers used to write NO pointer eac
   expect(agents).toContain('/projects/demo-project');
 
   const demo = render({ kind: 'demo', phase: 'locked', affordances: [], terminal: true, finalized: { kind: 'demo', id: 'demo-project', exists: true } } as never);
-  expect(demo).toContain('/projects/demo-project/showcase');
+  expect(demo).toContain('href="/projects/demo-project"');
 
   const kb = render({ kind: 'kb-cleanup', phase: 'applied', affordances: [], terminal: true, finalized: { kind: 'kb', id: 'forge-dev', exists: true } } as never);
   expect(kb).toContain('data-action="open-finalized"');

@@ -51,14 +51,14 @@ worktree_path:               # set by scheduler on claim
 
 On `forge serve` startup, the scheduler runs two sweeps over `in-flight/`:
 
-1. **Stale heartbeat** — heartbeat older than `staleHeartbeatMs` (default 5 min) → manifest moved back to `pending/`.
-2. **Missing worktree** — manifest's `worktree_path` no longer exists on disk → manifest moved back to `pending/`.
+1. **Stale heartbeat** — heartbeat older than `staleHeartbeatMs` (default 5 min) → manifest parked in `failed/`.
+2. **Missing worktree** — manifest's `worktree_path` no longer exists on disk → manifest parked in `failed/`.
 
-Both run again on a 5-min timer while the scheduler is up.
+Both run again on a 5-min timer while the scheduler is up. A parked manifest is never re-dispatched: Requeue or Resume in Studio is the only way back (D-05).
 
 ## Commands that touch `_queue/`
 
-- The **architect** (via Forge Studio) emits initiative manifests into `pending/`; `POST /api/runs` on the bridge enqueues a run from the UI.
+- The **architect** (via Forge Studio) emits initiative manifests into `pending/`; **Start development** on a roadmap card enqueues a run.
 - `forge serve [--once]` — the unattended scheduler: claims, advances, recovers.
 - Forge Studio reads `_queue/*` counts and `in-flight/*` for the live view (there is no `forge status` CLI — the UI is the operator surface, D-12).
 - The architect and reflector skills, plus the scheduler and the operator verdict gate, move manifests through the state machine as part of their normal operation.

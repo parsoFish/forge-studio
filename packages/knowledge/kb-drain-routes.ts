@@ -147,7 +147,7 @@ export async function handleKbRuns(
   const origin = allowedOrigin(req);
 
   // ---- GET /api/studio/kbs/:id/runs (W7-B2, knowledge-20) ------------------
-  // Every drain / consolidate / kb-cleanup run recorded for this KB — the
+  // Every drain / kb-cleanup run recorded for this KB — the
   // data source for the KB screen's RecentRuns widget. All names are
   // SERVER-enumerated directory listings (same class as findKbDrainRuns
   // above); the kbId only ever selects among them, never builds a path tail.

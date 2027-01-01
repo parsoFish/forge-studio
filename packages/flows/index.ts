@@ -100,7 +100,6 @@ export {
   appendOperatorStopEvents,
   operatorStopFilename,
   operatorStopPath,
-  readOperatorStopRequest,
   type OperatorStopRequest,
 } from './operator-stop.ts';
 

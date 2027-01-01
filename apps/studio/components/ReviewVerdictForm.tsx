@@ -10,8 +10,8 @@ import { WorkItemAuthoringFields } from './WorkItemAuthoringFields';
 
 /**
  * The review human moment — approve or add work items to a cycle's PR
- * after review. Lives on its own screen (`/review/[cycleId]`), mirroring the
- * architect plan screen; the inline dashboard box was retired. Approve =
+ * after review. Lives on the verdict page (`/artifact?type=verdict`): in the
+ * decision card, and as the plain form of a run that filed no demo. Approve =
  * rationale only; "add work items" = rationale + 1+ `GIVEN/WHEN/THEN` acceptance
  * criteria, plus an optional gate command and files in scope (forge-mfv5.1.28:
  * the row-5 `WorkItemAuthoringFields`, prefix `verdict`, no summary — the

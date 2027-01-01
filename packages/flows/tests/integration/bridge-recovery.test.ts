@@ -125,46 +125,25 @@ test('handleRecoveryRoutes: GET /api/recovery/<traversal> → 400 (id guard, no 
   });
 });
 
-test('handleRecoveryRoutes: POST /api/initiatives with an invalid manifest → 400', async () => {
+// The reader can REJECT (an oversize or malformed body); the arm must answer,
+// with the default options, and not propagate.
+test('handleRecoveryRoutes: POST /api/recovery/:id/requeue when readBody() REJECTS → the default requeue, never a throw', async () => {
   await withTmpAsync(async (root, queueRoot) => {
+    mkdirSync(join(queueRoot, 'pending'), { recursive: true });
+    seed(queueRoot, 'failed', ID, { project_repo_path: join(root, 'projects', 'gitpulse') });
     const { res, captured } = mockRes();
-    const body = { manifest: 'not a manifest' };
-    const handled = await handleRecoveryRoutes(mockReq('POST', '/api/initiatives', body), res, { forgeRoot: root, queueRoot, logsRoot: join(root, '_logs'), projectsRoot: join(root, 'projects'), readBody: async () => body }, '/api/initiatives', 'POST');
-    assert.equal(handled, true);
-    assert.equal(captured.status, 400);
-  });
-});
-
-test('handleRecoveryRoutes: POST /api/initiatives with a valid manifest → 201 + writes pending', async () => {
-  await withTmpAsync(async (root, queueRoot) => {
-    const { res, captured } = mockRes();
-    const body = { manifest: manifestText(ID, { project_repo_path: join(root, 'projects', 'gitpulse') }) };
-    const handled = await handleRecoveryRoutes(mockReq('POST', '/api/initiatives', body), res, { forgeRoot: root, queueRoot, logsRoot: join(root, '_logs'), projectsRoot: join(root, 'projects'), readBody: async () => body }, '/api/initiatives', 'POST');
-    assert.equal(handled, true);
-    assert.equal(captured.status, 201);
-    assert.ok(existsSync(join(queueRoot, 'pending', `${ID}.md`)), 'manifest written to pending/');
-  });
-});
-
-// M5-A (bead forge-8vfn.24): the arms take a PARSED body from `ctx.readBody()`
-// instead of calling the assembly's request reader themselves (T1 ruling 30).
-// The reader can still REJECT — an oversize or malformed body — and the arm must
-// answer 400, not propagate. Without the `.catch`, this test throws out of the
-// handler; with it, the response is the same 400 the direct `readJson(req)` path
-// produced. It is the reason the seam is safe to move, so it is asserted here.
-test('handleRecoveryRoutes: POST /api/initiatives when readBody() REJECTS → 400, never a throw', async () => {
-  await withTmpAsync(async (root, queueRoot) => {
-    const { res, captured } = mockRes();
+    const url = `/api/recovery/${ID}/requeue`;
     const handled = await handleRecoveryRoutes(
-      mockReq('POST', '/api/initiatives'), res,
+      mockReq('POST', url), res,
       {
         forgeRoot: root, queueRoot, logsRoot: join(root, '_logs'), projectsRoot: join(root, 'projects'),
         readBody: async () => { throw new Error('request body too large'); },
       },
-      '/api/initiatives', 'POST',
+      url, 'POST',
     );
     assert.equal(handled, true);
-    assert.equal(captured.status, 400);
+    assert.equal(captured.status, 200, JSON.stringify(captured.body));
+    assert.ok(existsSync(join(queueRoot, 'pending', `${ID}.md`)), 'the manifest is back in pending/');
   });
 });
 

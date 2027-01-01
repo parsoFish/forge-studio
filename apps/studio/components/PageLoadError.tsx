@@ -2,10 +2,9 @@
 
 /**
  * PageLoadError — the ONE page-level "this route's own read failed" state
- * (W7-FIX-A1, review-sweep A1-01 / A1-02 + the demo-showcase gate regression).
+ * (W7-FIX-A1, review-sweep A1-01 / A1-02).
  *
- * A detail route (`/agents/<id>`, `/projects/<id>`, `/flows/<id>`,
- * `/projects/<id>/showcase`) whose roster/definition read THREW knows
+ * A detail route (`/agents/<id>`, `/projects/<id>`, `/flows/<id>`) whose roster/definition read THREW knows
  * neither that the object exists nor that it does not. It must therefore
  * render neither the object (a blank builder for a real agent — A1-01) nor
  * the shared `NotFound` ("No project <id>" — A1-02) nor a plausible empty
@@ -37,7 +36,7 @@ import { FetchErrorState } from '@/components/FetchErrorState';
 import { MAIN_CONTENT_ID } from '@/lib/main-landmark';
 
 export type PageLoadErrorProps = {
-  /** The route's OWN `data-page` value (`agents`, `projects`, `flow-monitor`, `project-showcase`, …). */
+  /** The route's OWN `data-page` value (`agents`, `projects`, `flow-monitor`, …). */
   page: string;
   /** Extra root attributes the route always carries (`data-project-id`, `data-flow-id`, …). */
   rootAttrs?: Record<string, string>;

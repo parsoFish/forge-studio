@@ -64,8 +64,8 @@ process.env['PATH'] = forgeBinOnPath(FORGE_ROOT, process.env['PATH']); // 6.11.2
     // S9/DEC-6: the OPERATOR cycle-management + recovery verbs (cycle, enqueue,
     // metrics, review --inspect/--abandon, report, log, requeue) were RETIRED — the
     // UI/bridge is the sole operator surface. Their replacements are the bridge
-    // recovery routes (GET /api/recovery/:id, POST /api/recovery/:id/{abandon,requeue},
-    // POST /api/initiatives) + the run-detail UI. They fall through to unknown-command.
+    // recovery routes (GET /api/recovery/:id, POST /api/recovery/:id/{abandon,requeue})
+    // + the run-detail UI. They fall through to unknown-command.
     //
     // The following stay dispatchable but HIDDEN from `forge --help` — they are
     // INTERNAL spawn targets or AGENT/dev tools, NOT operator commands:

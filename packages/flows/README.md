@@ -16,7 +16,7 @@ Five baselined violations of that rule survive in `cycle.ts`,
 `finalize-merged.ts` and two tests — owned by M5-A, listed in `design.md`. The
 rule is the target, not a description of today.
 
-## API (141 values)
+## API (150 values)
 
 | run one flow — the station engine | `checkFlowTriggers` · `findFanOutViolations` · `flowPathForId` · `listFlowBandIds` · `loadFlowDefinition` · `loadStarterFlow` · `resolveNodeKind` · `runFlow` |
 | the cycle the develop flow runs | `CAPTURE_NONCE_ENV` · `MAX_COMMITTED_DEMO_MEDIA_BYTES` · `MAX_COMMITTED_DEMO_WEBM_BYTES` · `REFLECTION_LOST_EVENT` · `REFLECT_MODE_FILE` · `assertNonEmptyDelivery` · `buildDemoCaptureArgv` · `commitDevLoopBoundary` · `commitOrchestratedCaptureArtifacts` · `compileWorkItemSpecs` · `demoJsonWantsCapture` · `enforceDevLoopCloseInvariant` · `enforceFinalCiGate` · `generateCaptureNonce` · `openPrInline` · `preflightDemoCaptureCommands` · `preflightDemoCommands` · `projectRunPrefixes` · `preservingForgeScratch` · `promoteMergedToDone` · `rebaseForResume` · `recordBrainGateResult` · `resolveCostCeilingOverride` · `resolveDemoCaptureTimeoutMs` · `resumeSkipsPerWiWork` · `runClosure` · `runMergeBoundaryGate` · `runOrchestratorCommand` |
@@ -26,7 +26,7 @@ rule is the target, not a description of today.
 | serve and its daemon | `checkInitiativeDeps` · `clearOwnPidFile` · `clearPidFile` · `daemonPaths` · `decideAutoRetry` · `isAlive` · `markStopping` · `readPid` · `serve` · `spawnServeDetached` · `startServeLock` · `unmetBuildDeps` · `writePidFile` |
 | the run model the ui reads | `_resetRunListCacheForTest` · `buildAgentSlugToNodeId` · `buildNodeMapping` · `cachedListRuns` · `endMetaIndicatesFailure` · `eventToNodeId` · `summariseCycle` · `costByClass` |
 | git and pr mechanics | `add` · `assertLocalRemoteSynced` · `checkLocalRemoteSynced` · `finalizeMergedReadyForReview` · `mergePullRequest` · `rebasePreservedBranchOntoMain` |
-| artifacts, demo paths and budgets | `CostCeilingError` · `DEMO_JSON_BASENAME` · `DEMO_MD_BASENAME` · `OPERATOR_STOP_REASON` · `OperatorStopError` · `appendOperatorStopEvents` · `operatorStopFilename` · `operatorStopPath` · `readOperatorStopRequest` · `reviewFindingsJsonPath` · `reviewOutcomeJsonPath` · `validateReviewFindings` · `worktreeDemoDir` · `worktreeDemoJsonPath` · `worktreeDemoRelDir` · `writeReleaseJson` · `writeReviewFindingsJson` · `writeReviewOutcomeJson` |
+| artifacts, demo paths and budgets | `CostCeilingError` · `DEMO_JSON_BASENAME` · `DEMO_MD_BASENAME` · `OPERATOR_STOP_REASON` · `OperatorStopError` · `appendOperatorStopEvents` · `operatorStopFilename` · `operatorStopPath` · `reviewFindingsJsonPath` · `reviewOutcomeJsonPath` · `validateReviewFindings` · `worktreeDemoDir` · `worktreeDemoJsonPath` · `worktreeDemoRelDir` · `writeReleaseJson` · `writeReviewFindingsJson` · `writeReviewOutcomeJson` |
 | route factories the assembly plugs in | `applyPlanVerdict` · `applyReviewVerdict` · `handleRecoveryRoutes` · `handleStudioPostRoutes` |
 | the review-comments sidecar | `REVIEW_COMMENTS_MAX` · `reviewCommentsPath` · `readReviewComments` · `writeReviewComments` · `appendReviewComment` · `resolveComment` · `deleteComment` · `deriveVerdictFromComments` |
 | studio flow surface | `deriveFlowKickoff` · `validateFlow` · `validateArtifactRef` · `listFlowIds` · `serializeFlowDefinition` |

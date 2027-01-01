@@ -492,12 +492,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/app/projects/[id]/showcase/page.tsx",
-    "kind": "stem",
-    "cited": "demo-showcase",
-    "count": 1
-  },
-  {
     "file": "apps/studio/app/sessions/[kind]/[sessionId]/page.tsx",
     "kind": "stem",
     "cited": "views-session",
@@ -540,12 +534,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/components/PageLoadError.tsx",
-    "kind": "stem",
-    "cited": "demo-showcase",
-    "count": 1
-  },
-  {
     "file": "apps/studio/components/studio/agent-builder/ReadinessPanel.tsx",
     "kind": "path",
     "cited": "scripts/journeys/connections.mjs",
@@ -573,12 +561,6 @@
     "file": "apps/studio/components/studio/FlowRunDetail.tsx",
     "kind": "stem",
     "cited": "flows-run",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/components/studio/InitiativeDetail.tsx",
-    "kind": "stem",
-    "cited": "roadmap-dag-render.test",
     "count": 1
   },
   {
@@ -984,12 +966,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/regression/detail-pages-fail-closed-wiring.test.ts",
-    "kind": "stem",
-    "cited": "demo-showcase",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/regression/flow-builder-acts.test.ts",
     "kind": "path",
     "cited": "orchestrator/studio/validate.ts",
@@ -1270,12 +1246,6 @@
     "kind": "path",
     "cited": "studio/starters/project.json",
     "count": 1
-  },
-  {
-    "file": "dev/user-stories.md",
-    "kind": "stem",
-    "cited": "demo-showcase",
-    "count": 2
   },
   {
     "file": "dev/user-stories.md",

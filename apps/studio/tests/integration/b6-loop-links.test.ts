@@ -1,14 +1,10 @@
 /**
- * W7-B6 WI-5 — roadmap/showcase/ledger loop-closure pins
- * (projects-21/-22/-27/-33).
+ * W7-B6 WI-5 — roadmap/ledger loop-closure pins (projects-27/-33).
  *
  * Killed implementations, one per section:
  *  - a ledger that renders "—" for every date because it only reads a
  *    `startedAt` the cycles payload never carries (the cycleId EMBEDS the
  *    stamp), and `$0.00`/nothing for costs the cost route knows;
- *  - a showcase pinned to exactly one cycle with no way to browse or to
- *    leave (no run/artifact links), and a "TESTS 0" tile for a model that
- *    never captured test evidence;
  *  - a FAILED card wearing a green ✓ completion badge.
  *
  * RUN: npx vitest run lib/b6-loop-links.test.ts   (from forge-ui/)
@@ -18,10 +14,8 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { deriveProjectCycleLedgerRows, cycleIdEmbeddedIso } from '../../lib/project-cycle-ledger';
-import { listShowcaseCycleIds, deriveShowcaseStats } from '../../lib/project-showcase';
-import { loadShowcase } from '../../lib/showcase-load';
 import { RoadmapCanvas } from '../../components/studio/RoadmapCanvas';
-import type { Cycle, DemoModel, ProjectRoadmap } from '../../lib/bridge-client';
+import type { Cycle, ProjectRoadmap } from '../../lib/bridge-client';
 
 const cyc = (over: Partial<Cycle>): Cycle => ({
   cycleId: '2026-07-11T17-26-34_INIT-x',
@@ -53,45 +47,6 @@ test('ledger rows: when falls back to the cycleId-embedded stamp (no more em-das
 test('ledger rows: a cycle with NO fetched cost stays null (honest em dash) — never a fabricated 0', () => {
   const rows = deriveProjectCycleLedgerRows([cyc({})]);
   expect(rows[0].costUsd).toBeNull();
-});
-
-// ---- showcase (projects-21/-22) ---------------------------------------------
-
-test('listShowcaseCycleIds: every terminal cycle for the project, newest first; head = the derived pick', () => {
-  const ids = listShowcaseCycleIds(
-    [
-      cyc({ cycleId: '2026-07-01T00-00-00_INIT-old', status: 'done' }),
-      cyc({ cycleId: '2026-07-11T17-26-34_INIT-new', status: 'merged' }),
-      cyc({ cycleId: '2026-07-20T00-00-00_INIT-inflight', status: 'in-flight' }),
-      cyc({ cycleId: '2026-07-15T00-00-00_INIT-foreign', project: 'other' }),
-    ],
-    'gitpulse',
-  );
-  expect(ids).toEqual(['2026-07-11T17-26-34_INIT-new', '2026-07-01T00-00-00_INIT-old']);
-});
-
-test('loadShowcase honours a requested ELIGIBLE cycle; an unknown/foreign request falls back to the derived pick', async () => {
-  const cycles = [
-    cyc({ cycleId: '2026-07-01T00-00-00_INIT-old' }),
-    cyc({ cycleId: '2026-07-11T17-26-34_INIT-new' }),
-  ];
-  const fetched: string[] = [];
-  const fetchDemo = async (cycleId: string) => {
-    fetched.push(cycleId);
-    return null;
-  };
-  const picked = await loadShowcase({ cycles, projectId: 'gitpulse', fetchDemo, fetchReview: async () => null, requestedCycleId: '2026-07-01T00-00-00_INIT-old' });
-  expect(picked).toMatchObject({ kind: 'loaded', cycleId: '2026-07-01T00-00-00_INIT-old' });
-  const fallback = await loadShowcase({ cycles, projectId: 'gitpulse', fetchDemo, fetchReview: async () => null, requestedCycleId: 'not-eligible' });
-  expect(fallback).toMatchObject({ kind: 'loaded', cycleId: '2026-07-11T17-26-34_INIT-new' });
-  // The fetch ran with exactly the resolved ids — never the raw request.
-  expect(fetched).toEqual(['2026-07-01T00-00-00_INIT-old', '2026-07-11T17-26-34_INIT-new']);
-});
-
-test('deriveShowcaseStats: ABSENT testEvidence → null ("not captured"); present-but-empty → a real 0', () => {
-  const base: DemoModel = { title: 't', essence: 'e', project: 'p', diffStat: '', checkpoints: [] };
-  expect(deriveShowcaseStats(base, null).testEvidenceCount).toBeNull();
-  expect(deriveShowcaseStats({ ...base, testEvidence: [] } as DemoModel, null).testEvidenceCount).toBe(0);
 });
 
 // ---- failed-card badge (projects-33) ----------------------------------------

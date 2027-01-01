@@ -40,7 +40,7 @@ import yaml from 'js-yaml';
 import { reqString, reqObject, stringArray, optString } from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
-// Closed vocabularies (frozen — rows-as-data, mirrors TRIGGER_KINDS)
+// Closed vocabularies (frozen — rows-as-data)
 // ---------------------------------------------------------------------------
 
 /** The session stages, order significant (the session shell's tab/stepper
@@ -55,8 +55,8 @@ import { reqString, reqObject, stringArray, optString } from '@forge/kernel';
  *
  *  W6-CR-3 added an 8th token, 'community', mirroring 'authoring's own
  *  precedent, for the single-stage `community-refresh` session kind. That
- *  kind was retired in W8-B5b (superseded by the deterministic `forge
- *  community refresh` mechanism) and 'community' had no other consumer, so
+ *  kind was retired in W8-B5b (superseded by the deterministic
+ *  community refresh) and 'community' had no other consumer, so
  *  the vocabulary reverts to the 7 tokens above.
  *
  *  Moved to `@forge/contracts` (pure transfer, forge-8vfn M7-E boundary fix)
@@ -160,14 +160,12 @@ export type TurnStep = (typeof TURN_STEPS)[number]['id'];
  *  intent (that test pinned kb-cleanup's OWN phase table needing none, not a
  *  blanket freeze on this registry's size — see its updated comment).
  *
- *  W6-CR-3 added `commitRegistryDraft` alongside — it WAS dispatched via
- *  `turnSpec` (the `community-refresh` kind's `committing` phase), living in
- *  `FINALIZERS` too (`packages/sessions/interactive-finalizers.ts`) and therefore
- *  also in `DISPATCHABLE_FINALIZER_IDS` below, unlike
- *  `writeToRepoRoot`/`recordLockedDemo` immediately above. W8-B5b retired the
- *  `community-refresh` kind (superseded by the deterministic `forge
- *  community refresh` mechanism) and `commitRegistryDraft` with it, so this
- *  row is removed again. Typed `readonly`, as TURN_STYLES. */
+ *  This list is NOT a superset of what dispatches: a `turnSpec` row
+ *  validates against `FINALIZERS` (`packages/sessions/interactive-finalizers.ts`,
+ *  `DISPATCHABLE_FINALIZER_IDS` in session-kinds-validate.ts), and
+ *  `commitToCentralBrain`, project-brain's turnSpec finalizer, is registered
+ *  only there. These three rows are what a `panel.phases` row may name.
+ *  Typed `readonly`, as TURN_STYLES. */
 export const FINALIZER_IDS: readonly FinalizerIdRow[] = Object.freeze([
   Object.freeze({ id: 'copyStagingToLibrary' }),
   Object.freeze({ id: 'writeToRepoRoot' }),

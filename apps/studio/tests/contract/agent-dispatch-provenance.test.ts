@@ -62,19 +62,14 @@ beforeAll(() => {
 
 // The note is PHASE-derived by design (never a per-slug list), so every
 // roster skill declaring one of the three outside-the-flow-graph phases gets
-// it: changelog-semver + doc-updater declare `release-finalize` because they
-// are the sub-skills release-finalizer composes (its SKILL `skills:` list) —
-// the "dispatched by the approve→merge finalization chain" note is the
-// honest provenance for them too.
+// it.
 const EXPECT_NOTE = new Set([
   'release-finalizer',
-  'changelog-semver',
-  'doc-updater',
   'project-scoped-review',
   'reflector',
 ]);
 
-test('roster parity: exactly the finalization-chain trio + project-scoped-review + reflector get a dispatch-provenance note from their REAL declared phase', () => {
+test('roster parity: exactly release-finalizer + project-scoped-review + reflector get a dispatch-provenance note from their REAL declared phase', () => {
   // Guard the ground itself: each expected agent exists and declares a phase.
   for (const slug of EXPECT_NOTE) {
     expect(phases.has(slug), `skills/${slug}/SKILL.md declares a phase`).toBe(true);

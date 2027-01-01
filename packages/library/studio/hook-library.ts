@@ -35,8 +35,8 @@ import { reqString, optString, optBool, stringArray, oneOf, loadYaml } from '@fo
 import type { Finding } from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
-// F1 — the closed lifecycle-event registry (mirrors flow-trigger.ts's
-// TRIGGER_KINDS pattern: a fixed, exhaustive vocabulary checked at load time).
+// F1 — the closed lifecycle-event registry: a fixed, exhaustive vocabulary
+// checked at load time.
 // ---------------------------------------------------------------------------
 
 export const HOOK_LIFECYCLE_EVENTS = [

@@ -348,8 +348,8 @@ test('project_repo_path ACCEPTED: one trailing slash, and a directory literally 
 });
 
 // ---------------------------------------------------------------------------
-// Wire level: the r5 chain. POST /api/initiatives' body (parse + path-field
-// validation + writeManifest) then POST /api/recovery/:id/requeue (runRequeue).
+// Wire level: the r5 chain. Ingest (parse + path-field validation +
+// writeManifest) then POST /api/recovery/:id/requeue (runRequeue).
 // ---------------------------------------------------------------------------
 
 function escapeAndReturnManifest(w: World): { body: string; sentinel: string } {

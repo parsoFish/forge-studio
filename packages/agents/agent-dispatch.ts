@@ -4,7 +4,7 @@
  *
  * R2-01-F3 landed the `forge agent run` CLI over the four *interactive*
  * runners but deferred the deeper convergence + left non-interactive roster
- * agents (project-scoped-review, adversarial-review, doc-updater, the R4-02
+ * agents (project-scoped-review, adversarial-review, the R4-02
  * onboarding agent, …) with no run surface at all. This module is that
  * surface: resolve a def by slug, refuse the interactive agents (they keep
  * their bespoke session pages — architect / instructions / demo-builder /
@@ -106,9 +106,9 @@ export function resolveDispatchableAgent(slug: string, defs: AgentDefinition[]):
  * for wiring it are still undischarged AND are not dischargeable here:
  * `skills/architect/SKILL.md` declares no `surface:` at all and
  * `skills/project-brain-builder/SKILL.md` declares `surface: unattended`, so an
- * interactive-only host would refuse two of the four session kinds it was meant
+ * interactive-only host would refuse two of the session kinds it was meant
  * to admit; and the session-kind dispatch table's keys (`architect`, `instructions`,
- * `demo-builder`, `project-brain`) are session-kind ids, not agent slugs, so
+ * `demo-builder`) are session-kind ids, not agent slugs, so
  * there is no 1:1 roster lookup to perform in the first place. See the SPEC §5
  * amendment. `resolveDispatchableAgent` above — which HAS production callers and
  * enforces the boundary that actually matters — is left byte-for-byte untouched,

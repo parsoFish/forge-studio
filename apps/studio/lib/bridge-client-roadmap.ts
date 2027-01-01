@@ -14,8 +14,8 @@ import {
 import type { WorkItemSource } from './work-item-authoring.ts';
 
 /** W7-FIX-A1 (review): rides the shared classifier so a bridge-ANSWERED
- *  non-2xx carries its status (`BridgeReadError{status}`) — the showcase /
- *  project-page error states frame "the bridge refused (HTTP n)" vs "could not
+ *  non-2xx carries its status (`BridgeReadError{status}`) — the
+ *  project page's error state frames "the bridge refused (HTTP n)" vs "could not
  *  reach the bridge" honestly (library-13), never a plain Error with no status. */
 export async function fetchCycles(): Promise<CycleListSnapshot> {
   return bridgeReadOrThrow<CycleListSnapshot>('/api/cycles');

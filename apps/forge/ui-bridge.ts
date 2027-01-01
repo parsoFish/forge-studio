@@ -74,9 +74,7 @@ import { readJson } from './bridge-http.ts';
 import { safeDispatch } from './bridge-safe-dispatch.ts';
 import {
   type Cycle,
-  type LivenessReport,
   scanCyclesFromDisk,
-  computeLivenessReport,
   watchDirsFlat,
   watchProjectSubdirs,
 } from './bridge-cycle-scan.ts';
@@ -283,11 +281,6 @@ export async function startBridge(opts: BridgeOptions): Promise<{ url: string; c
   // behaviour change).
   const scanCycles = opts.scanCycles ?? ((): { live: Cycle[]; recent: Cycle[] } => scanCyclesFromDisk(logsRoot, queuePaths));
 
-  // Feature #8 — the derivation moved to `computeLivenessReport`
-  // (`./bridge-cycle-scan.ts`), parameterised on queuePaths instead of
-  // closing over it (feature move, no behaviour change).
-  const computeLiveness = (): LivenessReport => computeLivenessReport(queuePaths);
-
   const ensureTailFor = (cycleId: string): void => {
     if (tails.has(cycleId)) return;
     // Review round 1 (W7-B5): no client, no tail — the SAME rule
@@ -440,7 +433,6 @@ export async function startBridge(opts: BridgeOptions): Promise<{ url: string; c
       broadcastKindChanged,
       identity,
       scanCycles,
-      liveness: computeLiveness,
       logsRoot,
       forgeRoot,
       queueRoot: queuePaths.root,
@@ -534,8 +526,6 @@ type HttpContext = {
   /** M7-E row 205 — serve's read-only status, folded into GET /api/health. */
   getServeStatus: () => ServeSupervisorStatus;
   scanCycles: () => { live: Cycle[]; recent: Cycle[] };
-  /** Feature #8 — daemon-stall liveness across in-flight cycles. */
-  liveness: () => LivenessReport;
   logsRoot: string;
   forgeRoot: string;
   queueRoot: string;
@@ -647,17 +637,6 @@ async function handleHttp(
     sendJson(res, 200, ctx.scanCycles(), origin);
     return;
   }
-  // Feature #8 — daemon-stall liveness. The scheduler writes a `.heartbeat`
-  // file (mtime = last beat) alongside each in-flight manifest. The max age
-  // across in-flight cycles is the freshest signal that the daemon is making
-  // progress; when it exceeds a GENEROUS multiple of staleHeartbeatMs the UI
-  // surfaces a daemon-stalled state. forge does NOT hand-roll a watchdog — the
-  // OS supervisor (systemd / pm2) restarts `forge serve`; this endpoint only
-  // SURFACES the stall to the operator.
-  if (method === 'GET' && url === '/api/liveness') {
-    sendJson(res, 200, ctx.liveness(), origin);
-    return;
-  }
   // forge-4zk: the events/cost/work-item/artifact GET family carved to
   // `./bridge-cycle-data.ts` (feature move, no behaviour change).
   if (await handleCycleDataRoutes(req, res, { logsRoot: ctx.logsRoot, forgeRoot: ctx.forgeRoot }, url, method)) return;
@@ -666,7 +645,7 @@ async function handleHttp(
   if (await handleArchitect(req, res, ctx, url, method)) return;
   if (await handleReflect(req, res, ctx, url, method)) return;
   // ---- Studio read routes (M1-2) + write routes (M2-2) -------------------
-  // DEC-6 recovery surface (GET inspect + POST abandon/requeue/initiatives). GET is
+  // DEC-6 recovery surface (GET inspect + POST abandon/stop/requeue). GET is
   // read-only; the POSTs are gated by the x-forge-csrf guard above.
   if (await handleRecoveryRoutes(req, res, { forgeRoot: ctx.forgeRoot, queueRoot: ctx.queueRoot, logsRoot: ctx.logsRoot, projectsRoot: ctx.projectsRoot, readBody: () => readJson(req) }, url, method)) return;
   if (await handleStudioRoutes(req, res, {

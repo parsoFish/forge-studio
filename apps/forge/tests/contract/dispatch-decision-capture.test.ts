@@ -40,8 +40,8 @@
  * has resolved a band guard — is NOT pinned by this fixture, and cannot be
  * with zero production change. It is a module-private `const`, never
  * exported; nothing in `flow-runner.ts`'s public surface
- * (`runFlow`/`resolveNodeKind`/`flowPathForId`/`readOnDiskFlowVersion`/
- * `checkFlowVersionSeam`/`triggeredRunContextLine`) re-exposes it, and
+ * (`runFlow`/`resolveNodeKind`/`flowPathForId`/`rebasesAtEntry`)
+ * re-exposes it, and
  * `runFlow`'s own injectable seam (`FlowRunArgs.nodeExecutors`) is keyed by
  * `NodeKind` ('architect'|'review'|'agent'), a coarser grain than
  * `BandGuardId` — overriding it replaces `execAgent` wholesale rather than

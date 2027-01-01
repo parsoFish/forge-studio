@@ -1,6 +1,6 @@
 /**
  * forge-ler4 — the ONE lock a brain-writing turn takes, so the daemon's
- * reflector and a Studio KB job (drain/consolidate/`forge brain fix`) can
+ * reflector and a Studio KB job (drain/`forge brain fix`) can
  * never have their writes to the SAME `brain/` tree misattributed to each
  * other. Rationale, the race, and why `proper-lockfile` (reused, not new):
  * `design.md`'s "Brain-write lease (forge-ler4)" section.
@@ -154,7 +154,7 @@ export async function acquireBrainWriteLease(forgeRoot: string, opts: BrainWrite
   const pidFilePath = `${lockfilePath}${HOLDER_PID_SUFFIX}`;
   const contentionError = () =>
     new BrainWriteLeaseContentionError(
-      `brain-write-lease: brain/ is locked by another writer (${lockfilePath}) — the daemon's reflector or a Studio KB job (drain/consolidate/brain-fix) is mid-turn. Refused rather than risking a misattributed write; retry once it releases.`,
+      `brain-write-lease: brain/ is locked by another writer (${lockfilePath}) — the daemon's reflector or a Studio KB job (drain/brain-fix) is mid-turn. Refused rather than risking a misattributed write; retry once it releases.`,
     );
 
   if (heldByLiveHolder(lockfilePath, pidFilePath)) throw contentionError();

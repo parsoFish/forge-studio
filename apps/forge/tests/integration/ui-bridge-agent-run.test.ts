@@ -100,13 +100,6 @@ test('POST /api/agents/<slug>/run: an interactive agent is refused → 400', asy
 //     (creation-agent, demo-builder, instructions-creator)
 //     every one declares `library: false` — deliberately, as bridge-dispatched
 //     setup helpers — so none of them enters the roster.
-//   - `cruft-sweep` is `library: true` + `surface: interactive` but has NO
-//     runtime block, so `isStudioAgent` rejects it and it is not a roster
-//     member either. (An earlier pass in this lane re-pointed the test at
-//     cruft-sweep on exactly that misreading; the test then failed with
-//     `no runnable agent "cruft-sweep" in the roster` rather than the
-//     `is interactive` refusal it asserts. Recorded so the next person does
-//     not repeat it.)
 //
 // Verified live: `listAgentDefinitions('skills')` returns 11 defs and its
 // interactive membership is `[]`.

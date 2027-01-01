@@ -49,9 +49,9 @@ import type { FinalizerIdRow, SessionKindDescriptor, TurnSpecPhase } from './ses
  * (packages/sessions/interactive-runner.ts) resolves its `finalizer` id via
  * `resolveFinalizer`, which throws `InteractiveFinalizerError` at SPAWN TIME
  * for any id `FINALIZERS` does not carry. `FINALIZER_IDS` above is the
- * DESCRIPTIVE, SPEC §5 vocabulary (every finalizer the spec names, whether
- * or not it is wired to the primitive yet) — validating a `turnSpec` row
- * against that WIDER set would lint-approve `writeToRepoRoot`/
+ * DESCRIPTIVE vocabulary `panel.phases` rows draw from (it does not list
+ * `commitToCentralBrain`, which only a `turnSpec` row names) — validating a
+ * `turnSpec` row against that set would lint-approve `writeToRepoRoot`/
  * `recordLockedDemo`, both of which are real, but neither of which
  * `FINALIZERS` implements (demo/instructions never migrate onto `turnSpec`,
  * 2026-08-14 amendment §1) — a shared vocabulary must never lint-approve

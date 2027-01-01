@@ -22,7 +22,6 @@ import {
 } from '@/lib/bridge-client';
 import { groupCyclesByInitiative, type InitiativeGroup } from '@/lib/cycle-grouping';
 import { resolveDemoEntryHref } from '@/lib/demo-entry-view';
-import { showShowcaseEntry } from '@/lib/project-showcase';
 import { topoLevels } from '@/lib/dep-layout';
 import { StudioNav } from '@/components/StudioNav';
 import { SaveRefusal } from '@/components/studio/project-builder/SaveRefusal';
@@ -395,13 +394,6 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
 
   const skillItems = (catalog.skills ?? []) as Array<{ id: string; name: string; desc?: string }>;
 
-  // R4-14: gate the "open showcase →" affordance on this project actually
-  // having a merged|done cycle (honest gating — never offer a link the
-  // showcase page itself would then render empty for). `showShowcaseEntry`
-  // stays honest with the SAME deriver (`deriveShowcaseCycleId`) the
-  // showcase page's own load path calls.
-  const showcaseEntryVisible = showShowcaseEntry(projectCycles, id);
-
   // W7-C3 (crosscut-06): per-route tab title. Called BEFORE every early
   // return — a hook after one is both a React hook-order violation and, on
   // `/projects/new` (which returns just below), the reason that route kept
@@ -553,35 +545,8 @@ export default function ProjectBuilderPage({ params }: { params: { id: string } 
                 Feeds this project's RAW cycles through <ProjectCycleLedger>'s
                 shared deriveProjectCycleLedgerRows → HistoryLedger. */}
             <section data-page-section="cycle-ledger" data-section="project-cycle-ledger" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--faint)' }}>
-                  Cycle Ledger
-                </div>
-                {/* R4-14: gated entry to the demo showcase — visible ONLY once
-                    this project has a merged|done cycle (showShowcaseEntry),
-                    so the link is never offered for a project the showcase
-                    page would itself render empty for. */}
-                {showcaseEntryVisible && (
-                  <Link
-                    href={`/projects/${encodeURIComponent(id)}/showcase`}
-                    data-action="open-showcase"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      color: 'var(--c-project)',
-                      background: 'var(--panel)',
-                      border: '1px solid var(--line)',
-                      borderRadius: 'var(--radius-sm)',
-                      padding: '4px 10px',
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Open showcase →
-                  </Link>
-                )}
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--faint)' }}>
+                Cycle Ledger
               </div>
               <ProjectCycleLedger cycles={projectCycles} nowMs={Date.now()} costByCycleId={costByCycleId} pageSize={PROJECT_LEDGER_PAGE_SIZE} />
             </section>

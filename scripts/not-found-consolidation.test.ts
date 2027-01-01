@@ -28,7 +28,6 @@ const ID_PAGES = [
   'agents/[id]/page.tsx',
   'agents/[id]/run/[runId]/page.tsx',
   'projects/[id]/page.tsx',
-  'projects/[id]/showcase/page.tsx',
   'flows/[id]/page.tsx',
   'flows/[id]/run/[runId]/page.tsx',
   'skills/[id]/page.tsx',

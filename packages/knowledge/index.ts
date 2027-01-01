@@ -92,8 +92,8 @@ export { validateKb } from './studio/validate-kb.ts';
 export { knowledgeRoutes } from './routes.ts';
 
 // --- the fix-turn PORT (M4 ruling 86) ---------------------------------------
-// This package declares the shape of the brain-fix turn its drain and
-// consolidate loop dispatch; the real turn is supplied by the assembly
+// This package declares the shape of the brain-fix turn its drain
+// loop dispatches; the real turn is supplied by the assembly
 // (`apps/forge/brain-fix-turn.ts`), because knowledge is rank 2 and
 // `@forge/sessions` is rank 4. The port belongs on the public door for the
 // same reason the route table does: the host has to name it to inject it, and

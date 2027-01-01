@@ -30,8 +30,8 @@ import { runInteractiveTurn } from '@forge/sessions';
 import { loadSessionKinds, type SessionKindDescriptor } from '@forge/sessions';
 import { SESSION_KIND_RUNNERS } from '@forge/sessions';
 
-/** Every agent-id `forge agent run` accepts in its usage line — DERIVED from
- *  the dispatch table, never typed out. */
+/** The agent-ids `forge agent run` prints in its usage line — the bespoke
+ *  dispatch table's keys. A turnSpec kind is accepted too and is not listed. */
 const knownAgentIds = (): string[] => Object.keys(SESSION_KIND_RUNNERS);
 
 export async function cmdAgent(rest: string[], forgeRoot: string, deps?: AgentDispatchDeps): Promise<void> {
@@ -76,7 +76,7 @@ function findSessionKindDescriptor(agentId: string, forgeRoot: string): SessionK
  * SPEC §5 (R4-22 WI-5) — the "new road": a `turnSpec`-bearing session-kind
  * descriptor (by construction, one with NO bespoke dispatch row) drives the
  * generic `runInteractiveTurn` spine (`packages/sessions/interactive-runner.ts`,
- * R4-22 WI-3) instead of one of the 4 bespoke runners below. `args` is
+ * R4-22 WI-3) instead of one of the 3 bespoke runners below. `args` is
  * `cmdAgentRun`'s `rest.slice(1)` — `args[0]` is the session-id, the
  * remainder is flags — mirroring the bespoke skeleton's own `rest[1]` /
  * `rest.slice(2)` split one level up, reusing the same `--project` parsing

@@ -4,8 +4,8 @@
  * a manifest can carry and that reach a DESTRUCTIVE filesystem/git call
  * somewhere downstream (SEC-02, bd `forge-d1f`).
  *
- * THE DEFECT (reproduced live by T2): `POST /api/initiatives`
- * (`packages/flows/bridge-recovery.ts`) accepted a manifest whose frontmatter carried
+ * THE DEFECT (reproduced live by T2): `POST /api/initiatives`, an ingest
+ * route since deleted, accepted a manifest whose frontmatter carried
  * these four fields with ZERO validation (`validateManifest`,
  * `packages/flows/manifest.ts`, never checked them). `POST
  * /api/recovery/:id/requeue` then calls `runRequeue`
@@ -19,8 +19,8 @@
  * destroyed in the process.
  *
  * WHY GUARD AT THE WRITE POINT, NOT EVERY READ SITE: these four fields are
- * written ONCE, at ingest (`packages/flows/promote-manifests.ts`,
- * `packages/flows/bridge-recovery.ts`'s `POST /api/initiatives`), and then read
+ * written ONCE, at ingest, by the one production writer
+ * (`packages/flows/promote-manifests.ts`), and then read
  * UNCHECKED by roughly a dozen call sites downstream — `runRequeue`'s
  * `rmSync` + `git branch -D` / `push --delete`, the bridge's
  * approve/send-back verdict handlers, `packages/flows/requeue-resume.ts`'s

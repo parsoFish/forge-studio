@@ -5,8 +5,8 @@
  * removed the scheduler-lifecycle verbs (start/stop/pause/resume/status); S9
  * additionally retires the operator cycle-management + recovery verbs
  * (cycle · enqueue · metrics · preflight · review · report · log · demo · requeue) —
- * their replacements are the bridge routes (POST /api/runs, /api/verdict,
- * /api/recovery/:id, /api/initiatives) + the run-detail UI.
+ * their replacements are the bridge routes (/api/verdict, /api/recovery/:id)
+ * + the run-detail UI.
  *
  * These tests pin the trimmed surface:
  *   - every retired command hits the unknown-command path (exit 1) so a refactor

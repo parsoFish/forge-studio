@@ -37,7 +37,7 @@
  * LIMITATIONS, DISCLOSED (this ratchet does NOT cover these — a future pass
  * would need to extend it, not assume it already catches them):
  *   - Rule 4 only inspects `composition.skills`. It does not look at
- *     `composition.tools`, `composition.mcps`, or `materials`, nor at any
+ *     `composition.tools` or `composition.mcps`, nor at any
  *     prose-body instruction telling an agent to compose/invoke ingest.
  *   - Rule 4 only walks one level of `skills/<slug>/SKILL.md`; a nested
  *     `skills/<a>/<b>/SKILL.md` is not discovered.

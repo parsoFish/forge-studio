@@ -9,18 +9,8 @@
  * a failed fetch says NOTHING about whether the artifact exists"* — and
  * `FlowRunDetail.tsx:231` passed neither prop, so the panel returned `null`.
  *
- * THE REASON IT COULD NOT PASS THEM is `fetchReviewFindings`: it collapses a
- * 404, a 500 and a thrown fetch into the same `null`, so the page had nothing
- * to distinguish. `app/artifact/page.tsx:775-776` already derives exactly this
- * pair — `absent = doc === null && !failed`, `error = doc === null && failed` —
- * and its comment claims *"the same derivation the run page uses"*. It is not:
- * that page calls its OWN local `fetchJsonArtifactChecked` (`:324`, not
- * exported), and the run page's helper cannot answer the question. The comment
- * asserted a parity that never existed.
- *
- * So this adds the checked variant beside the old one rather than changing it —
- * `app/projects/[id]/showcase/page.tsx:107` passes `fetchReviewFindings` as a
- * port and must keep its shape.
+ * It could not: the page's reader collapsed a 404, a 500 and a thrown fetch
+ * into the same `null`. `fetchReviewFindingsChecked` keeps them apart.
  *
  * RUN: npx vitest run apps/studio/tests/regression/review-findings-checked.test.ts   (from apps/studio/)
  */

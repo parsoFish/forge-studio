@@ -130,7 +130,7 @@ export function emitDryBridgeSkip(
  * `sessionId`). `runId` doubles as the run's OWN `_logs/` directory NAME —
  * the exact string `deriveStandaloneRunState`/`GET /api/agents/runs/:runId`
  * (`apps/forge/ui-bridge.ts`) reads back. Every OTHER call site (architect/
- * instructions/demo-builder/project-brain/onboarding/authoring/kb-cleanup)
+ * instructions/demo-builder/project-brain/onboarding/authoring)
  * passes a session id whose own terminal state lives in `status.json`
  * (`writeSessionTerminalPhase`, `apps/forge/agent-run.ts`), not in an
  * events.jsonl any standalone-run deriver ever reads — so only THIS route

@@ -27,7 +27,7 @@ import { topoLevels } from '@/lib/dep-layout';
 import { InitiativeDetail, type RecoveryActionKind, type RecoveryActionResult } from './InitiativeDetail';
 
 // ---------------------------------------------------------------------------
-// Per-initiative trigger state — SAME two shapes RV-1's RoadmapDag carried
+// Per-initiative trigger state: the plan press and the start press of a card
 // (InitiativeDetail imports these two types from this file by name).
 // ---------------------------------------------------------------------------
 // W7-A3 (projects-32): `flowId` carries the flow the enqueue targeted so the

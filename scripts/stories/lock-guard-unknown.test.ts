@@ -322,7 +322,7 @@ describe('lockOrderVerdict — row 14: a null census or a truncated ancestry REF
       );
       assert.equal(v.ok, false, v.reason);
       assert.match(v.reason, /UNKNOWN, not "no"/);
-      assert.doesNotMatch(v.reason, /with-locks\.sh/, 'a truncated ancestry is a DIFFERENT fact from the ordinary unordered-launch message');
+      assert.doesNotMatch(v.reason, /`flock "\$FORGE_SUITE_LOCK" flock "\$FORGE_RUN_LOCK" <cmd>`/, 'a truncated ancestry is a DIFFERENT fact from the ordinary unordered-launch message');
     } finally {
       rmSync(runLock.dir, { recursive: true, force: true });
       rmSync(suiteLock.dir, { recursive: true, force: true });
@@ -345,7 +345,7 @@ describe('lockOrderVerdict — row 14: a null census or a truncated ancestry REF
         selfPids,
       );
       assert.equal(v.ok, false, v.reason);
-      assert.match(v.reason, /with-locks\.sh/, 'a genuinely-empty suite lock needs no ancestry at all');
+      assert.match(v.reason, /`flock "\$FORGE_SUITE_LOCK" flock "\$FORGE_RUN_LOCK" <cmd>`/, 'a genuinely-empty suite lock needs no ancestry at all');
     } finally {
       rmSync(runLock.dir, { recursive: true, force: true });
       rmSync(suiteLock.dir, { recursive: true, force: true });

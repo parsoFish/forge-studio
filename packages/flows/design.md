@@ -38,7 +38,7 @@ like when it is measured instead of assumed.
 
 The same rule produced the injection in `apps/forge/routes.ts`:
 `makeRouteTable(deps)` is built per bridge instance, and this package
-contributes route factories (`handleHookRoutes`, `handleRecoveryRoutes`,
+contributes route factories (`handleRecoveryRoutes`,
 `handleStudioPostRoutes`) rather than a router it owns.
 
 ## The flow IS the ordered path of stations
@@ -77,8 +77,8 @@ package door deliberately does not claim it.
 and the guarded-file route are the choke points. The rule that keeps this
 package out of the raw-fs guard's findings list is the one the guard states:
 a request-derived id rides as a **segment** under a trusted root and is never
-folded into the root. Bead 5.36 applied it to `idExistsInQueue` even though a
-`idToken()` slugify already made the site safe — because "safe because a
+folded into the root. The rule applies even where a slugify upstream already
+makes a site safe — because "safe because a
 function forty lines up says so" is an invariant held by a comment, and the
 guard should hold it instead.
 

@@ -24,7 +24,6 @@ allowed-tools: [Read, Grep, Glob, Bash, Write, Edit]
 disallowed-tools: [NotebookEdit, WebFetch, WebSearch, Task, Agent]
 budgets:
   maxBudgetUsd: 3
-materials: []
 ---
 
 # Creation-Agent

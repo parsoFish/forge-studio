@@ -470,9 +470,6 @@ export type KbDetail = {
   kb: Kb;
   graph: KbGraph;
   health: KbHealth;
-  /** W7-B2 (knowledge-29): pinned guidance notes awaiting an ingest pass —
-   *  file names under the KB's own `_guidance/`. Optional pre-W7. */
-  guidance?: Array<{ file: string; at: string }>;
 };
 
 export type CatalogItem = {
