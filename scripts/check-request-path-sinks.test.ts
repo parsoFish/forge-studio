@@ -627,8 +627,8 @@ test('5.34: the seed follows the host into apps/forge/ — a carve cannot empty 
 });
 
 test('5.34: a package that carves its routes is picked up with no edit to this script', () => {
-  // Kills: a scan list naming packages by hand — the shape that left
-  // dry-bridge-coverage blind to a carved packages/agents/routes.ts.
+  // Kills: a scan list naming packages by hand — the shape that once left a
+  // route scanner blind to a carved packages/agents/routes.ts.
   const root = mkdtempSync(join(tmpdir(), 'sinks-routes-'));
   try {
     mkdirSync(join(root, 'packages/newpkg'), { recursive: true });

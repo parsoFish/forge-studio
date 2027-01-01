@@ -67,7 +67,7 @@ function claimant(method: string, url: string): string | null {
   return hit === undefined ? null : hit.path;
 }
 
-test('the table is ordered, and every entry declares method, path, matcher and a dry classification', () => {
+test('the table is ordered, and every entry declares method, path and matcher', () => {
   const table = sessionsRoutes(noopDeps);
   assert.equal(table.length, 25, 'a route added or removed without updating this pin');
   assert.equal(claimant('GET', '/api/demo-builder/fragment/p/s/e'), null, 'the retired fragment route claims nothing');
@@ -84,7 +84,6 @@ test('the table is ordered, and every entry declares method, path, matcher and a
   for (const e of table) {
     assert.ok(e.method.length > 0 && e.path.startsWith('/api/'), `${e.path}: method + /api path`);
     assert.equal(typeof e.matches, 'function');
-    assert.ok(typeof e.dryClassification === 'string' && e.dryClassification.length > 0, `${e.path}: dry classification`);
   }
 });
 
@@ -99,8 +98,7 @@ test('the table is ordered, and every entry declares method, path, matcher and a
 
 // ---------------------------------------------------------------------------
 // The architect family, carved from `apps/forge/ui-bridge.ts`. One entry per URL — not
-// one entry for the family — so `dry-bridge-coverage` keeps a classification per
-// route, and so the query-string bug the host arms carried (`url === '/api/…'`
+// one entry for the family — so the query-string bug the host arms carried (`url === '/api/…'`
 // against a raw url, which 404s on `?x=1`) cannot come back: every matcher here
 // normalises for itself.
 // ---------------------------------------------------------------------------
@@ -161,19 +159,6 @@ for (const [method, url, path] of PROJECT_BRAIN_ROUTES) {
     assert.equal(claimant(method, `${url}?x=1`), path, 'a matcher that does not call pathOnly fails exactly here');
   });
 }
-
-test('approve and abandon are SEPARATE entries with different dry classifications', () => {
-  // They share one host arm and one handler, but approve spawns and abandon
-  // does not. A single entry would have to claim one classification for both,
-  // and dry-bridge-coverage would then be wrong about one of them.
-  const table = sessionsRoutes(noopDeps);
-  const approve = table.find((e) => e.path === '/api/project-brain/approve');
-  const abandon = table.find((e) => e.path === '/api/project-brain/abandon');
-  assert.ok(approve && abandon, 'both entries exist');
-  assert.equal(approve.dryClassification, 'stub-actions', 'approve spawns a turn');
-  assert.equal(abandon.dryClassification, 'exempt-local', 'abandon does not spawn');
-  assert.notEqual(approve.dryClassification, abandon.dryClassification, 'the split exists BECAUSE they differ');
-});
 
 const KICKOFF_ROUTES = [
   ['POST', '/api/studio/onboarding/start', '/api/studio/onboarding/start'],

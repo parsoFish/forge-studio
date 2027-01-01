@@ -117,7 +117,6 @@ export { agentsRoutes } from './routes.ts';
 export type { BandGuardId } from './agent-bands.ts';
 export type { StreamQueryFn } from './pinned-sdk-query.ts';
 export type { ModelTier, PhaseAgentSpec } from './phase-agent.ts';
-export type { AgentsRouteDeps } from './routes.ts';
 export type { SdkHooksOption } from './studio/hook-dispatch.ts';
 export type { AgentUsageIndex, AgentUsageKind } from './studio/agent-usage.ts';
 export type { LoopResult } from './ralph/runner.ts';

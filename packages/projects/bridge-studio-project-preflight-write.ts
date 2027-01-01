@@ -13,7 +13,7 @@
  * which launches a detached `forge preflight fix` agent turn — is
  * SESSIONS-owned (it mints an agent run the same way `POST
  * /api/studio/onboarding/start` does). Both halves stay ONE handler and ONE
- * `dryClassification: 'stub-actions'` route-table row (T1 rulings 27/29: no
+ * route-table row (T1 rulings 27/29: no
  * `matches` predicate may read the clause tier — that is server/body state,
  * not something a `(url) => boolean` can see); the split here is an
  * INJECTED DEPENDENCY, not a second row. `classifyPreflightFixAgentClause`
@@ -256,7 +256,7 @@ export function makePreflightWriteHandlers(deps: PreflightWriteDeps): {
       }
       sendJson(res, 200, {
         ok: true, resolution: 'user', route: 'preflight-fix', runId,
-        // R5-01-F1 stub-actions: only this user-tier branch spawns; the
+        // R5-01-F1: only this user-tier branch spawns; the
         // auto/agent-tier branches above return without a marker.
         ...dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/studio/projects/:id/preflight/fix-agent', runId),
       }, origin);

@@ -31,10 +31,10 @@ rather than importing what it needs.
 | scope and hooks | `takeScopeSnapshot` · `scopeViolations` · `sdkHooksForAgent` |
 | AGENTS.md and HTTP | `composeAgentsMd` · `agentsRoutes` |
 
-### Types (13)
+### Types (12)
 
 `BandGuardId` · `StreamQueryFn` · `ModelTier` ·
-`AgentsRouteDeps` · `AgentUsageIndex` · `AgentUsageKind` · `AgentInvocation` ·
+`AgentUsageIndex` · `AgentUsageKind` · `AgentInvocation` ·
 `QueryFn` · `ClaudeAgentOptions` · `ToolUseLiveDetail` · `GateRunInfo` ·
 `PhaseAgentSpec` · `SdkHooksOption`
 

@@ -368,7 +368,7 @@ test('approve when release finalisation fails: merge STILL fires (log-and-contin
 });
 
 // ---------------------------------------------------------------------------
-// R5-01-F1 — dry-bridge stub-actions on verdict-approve
+// R5-01-F1 — dry-bridge skips on verdict-approve
 // ---------------------------------------------------------------------------
 
 test('approve with FORGE_DRY_BRIDGE=1: skips release-finalize/merge/finalize-after-merge, verdict still records, run state still progresses', async () => {

@@ -6,10 +6,7 @@
  * Split out of `bridge-studio-kbs.ts` in M4 PR 4b.
  *
  * THE ONE-ROW DECISION lives here and is recorded on `handleKbMaintenance`:
- * two ops, one URL, one table row classified `stub-actions` (T1 ruling 29).
- * `cli/dry-bridge.ts`'s manifest KEEPS its two finer-grained op rows — it
- * CLASSIFIES, it does not DISPATCH — and the coverage test pairs this one
- * table row to both of them.
+ * two ops, one URL, one table row (T1 ruling 29).
  */
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { mkdirSync, readFileSync, openSync, closeSync } from 'node:fs';
@@ -144,13 +141,10 @@ export async function handleKbFixAgentStatus(
  * `(url) => boolean` and the body is a consumable stream, so `op` is not a
  * matcher-visible discriminator the way a path, method or query is.
  *
- * The row is classified `stub-actions`, which is what this handler actually
- * does under `FORGE_DRY_BRIDGE=1`: the inline `isDryBridge()` guard refuses
- * the one op that spawns (`fix-agent`) and `index` proceeds with its local
- * bookkeeping. `tests/contract/routes-table.test.ts` pins that guard
- * with a positive control in both directions, because a classification that
- * no longer matches the handler is exactly the declared-data-fails-open shape
- * this campaign exists to kill.
+ * Under `FORGE_DRY_BRIDGE=1` the inline `isDryBridge()` guard refuses the one
+ * op that spawns (`fix-agent`) and `index` proceeds with its local
+ * bookkeeping; `packages/knowledge/tests/integration/routes-dispatch.test.ts`
+ * pins both directions.
  *
  * Returns false for a non-matching URL (passthrough), never throws.
  */

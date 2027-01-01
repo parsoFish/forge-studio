@@ -7,8 +7,7 @@
  * claimable flow-run request (`packages/flows/flow-run-requests.ts`). There is
  * no dispatch and no agent spawn on this path — dispatch happens only in the
  * daemon's sweep, so `FORGE_ARCHITECT_NO_SPAWN` / dry-bridge hold structurally
- * for this trigger kind (see `cli/dry-bridge.ts`'s `exempt-local` row for this
- * route: staging a request file is not a real-acting operation).
+ * for this trigger kind: staging a request file is not a real-acting operation.
  *
  * Trust model: the bridge binds 0.0.0.0, so this route is LAN/internet
  * reachable the moment an operator exposes it — signature verification

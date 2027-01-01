@@ -201,7 +201,7 @@ export async function applyReviewVerdict(
     // (see the try/catch around the reviewer.verdict.send-back emit below) —
     // createLogger touches the filesystem (creates/opens the cycle's
     // events.jsonl) and must never block verdict application if that I/O
-    // fails. emitDryBridgeSkip itself already never throws (dry-bridge.ts),
+    // fails. emitDryBridgeSkip itself already never throws,
     // so only the logger's own construction needs guarding here.
     let dryBridgeLogger: EventLogger | null = null;
     if (dryBridgeActive) {

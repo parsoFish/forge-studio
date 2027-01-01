@@ -250,7 +250,7 @@ test('handleRecoveryRoutes: POST /api/recovery/<traversal>/stop → 400 (id guar
 });
 
 // dry-bridge classification (point 7c): `stop` never spawns/touches git in
-// EITHER mode, so it is classified `exempt-local` and must run identically
+// EITHER mode, so it must run identically
 // whether or not FORGE_DRY_BRIDGE is set — unlike abandon/requeue, which
 // `dry-bridge.test.ts` proves REFUSE under it.
 test(

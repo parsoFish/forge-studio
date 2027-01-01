@@ -16,7 +16,7 @@ package above kernel — `library`, `knowledge`, `projects`, `agents`,
 `sessions`, `flows`, `stations`, `factory`, and both apps — imports it
 directly.
 
-## API (171 values)
+## API (192 values)
 
 | the JSONL event log + cost accounting | `createLogger` · `bridgeCycleId` · `emitGroundFileChanges` · `writeProjectGroundFile` · `phasesWithIterationEvents` · `isAuthoritativeCostEvent` · `restatedSyntheticEventIds` · `costStreamFacts` · `countsTowardCost` · `sumAuthoritativeCostUsd` · `deriveSessionCostUsd` · `errorEndMetadata` · `endStartOnThrow` · `isPerWorkItemRow` |
 | the SDK tool-use fence | `toolFenceOptions` |
@@ -44,7 +44,7 @@ directly.
 | route-table shape + dispatcher | `dispatchRoute` |
 | safe URL-part percent-decoder | `decodeUrlPart` · `MalformedUrlEncodingError` |
 | HTTP response envelope | `allowedOrigin` · `sendJson` · `DispatchInFlight` · `Halted` · `sendIfDispatchRefused` · `sanitizeError` · `pathOnly` · `parseQuery` · `isText` · `stringList` |
-| dry-bridge gate + typed refusal | `DRY_BRIDGE_ENV` · `DRY_BRIDGE_LOG_BUCKET` · `isDryBridge` · `DRY_BRIDGE_ACTIONS` · `emitDryBridgeRefusal` · `refuseDryBridge` · `emitDryBridgeSkip` · `dryBridgeAgentTurnMarker` |
+| dry-bridge gate + typed refusal | `DRY_BRIDGE_ENV` · `DRY_BRIDGE_LOG_BUCKET` · `isDryBridge` · `emitDryBridgeRefusal` · `refuseDryBridge` · `emitDryBridgeSkip` · `dryBridgeAgentTurnMarker` |
 | log-cycle discovery + run-id charset gate | `listCycles` · `isSafeRunId` · `composeSafeRunId` · `refuseBareInitiativeRunId` |
 | package-owned discovery roots (flows/skills) | `flowRoots` · `skillRoots` · `resolveIdAcrossRoots` · `listIdsAcrossRoots` |
 | the FORGE_CLAUDE_CLI seam | `CLAUDE_CLI_ENV` · `ClaudeCliPathError` · `resolveClaudeCliPath` |
@@ -56,12 +56,12 @@ directly.
 | the one emergency halt record (D-03) | `haltPath` · `readHalt` · `writeHalt` · `releaseHalt` · `forgeQueueRoot` |
 | the dispatch claim every detached-agent spawn seam shares (row 206) | `claimDispatchSlot` · `releaseDispatchSlot` · `CLAIM_PLACEHOLDER_STALE_MS` · `newRunStamp` · `randomRunSuffix` |
 
-### Types (46)
+### Types (42)
 
 `BandExecutor` · `BandRegistry` · `ByteRange` · `CanUseTool` · `CaseFoldingProbe` ·
 `ClauseId` · `ClauseResult` · `CostStreamFacts` ·
 `DiscoveredProject` · `DryBridgeAction` · `DryBridgeRefusalInput` ·
-`DryBridgeStubAction` · `DryClassification` · `EnvAssertionMode` ·
+`DryBridgeStubAction` · `EnvAssertionMode` ·
 `EventLogEntry` · `EventLogger` · `EventType` · `Finding` · `ForgeConfig` ·
 `FrontmatterDoc` · `GhExec` · `GitIdentity` · `HookTemplateOrigin` ·
 `LoggerOptions` ·

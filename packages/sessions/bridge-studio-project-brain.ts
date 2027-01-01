@@ -7,10 +7,7 @@
  * `bridge-studio-session-helpers.ts`, host spawn/serve surface injected.
  *
  * `approve` and `abandon` share ONE arm (`url === '…/approve' || url === '…/abandon'`)
- * and therefore ONE handler — but they get their OWN table entries, because
- * their dry-bridge classifications genuinely differ: approve is `stub-actions`
- * (it spawns), abandon is `exempt-local` (it does not). Collapsing them into a
- * single entry would have to pick one classification and lie about the other.
+ * and therefore ONE handler behind two table entries; only approve spawns.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
@@ -300,7 +297,7 @@ export async function handleProjectBrainRoutes(
       }
       if (approve) ctx.spawnClaimedAgentTurn(ctx.forgeRoot, 'project-brain', body.project, body.sessionId);
       ctx.broadcastProjectBrainChanged();
-      // Only approve spawns — abandon is exempt-local and carries no marker.
+      // Only approve spawns — abandon carries no marker.
       sendJson(res, 200, { ok: true, ...(approve ? ctx.dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/project-brain/approve', body.sessionId) : {}) }, origin);
     } catch (err) {
       if (!sendIfDispatchRefused(res, err, origin)) sendJson(res, 500, { error: String(err) }, origin);

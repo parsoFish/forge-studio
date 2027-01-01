@@ -240,8 +240,7 @@ export function moveGatedManifestToFailed(
  * process boundary) and does not try to build one. It writes a flag file the
  * runner already polls at its existing clean-boundary checks (the SAME
  * mechanism the cost ceiling halts at — `flow-runner.ts`, SPEC §2
- * amendment). Pure filesystem write, so no dry-bridge refusal is needed
- * (`apps/forge/dry-bridge.ts` classifies this route `exempt-local`).
+ * amendment). Pure filesystem write, so no dry-bridge refusal is needed.
  *
  * GATED (ready-for-review): there is NO live agent at all — the cycle
  * already finished and is idle, waiting on the operator's PR merge. This is
@@ -319,9 +318,8 @@ export async function handleRecoveryRoutes(
   }
 
   // POST /api/recovery/:id/stop — non-destructive (M7 row 150, ruling 1774).
-  // exempt-local under the dry bridge: active writes a flag file, gated
-  // moves a manifest — neither spawns, neither touches git (dry-bridge.ts's
-  // HAND_ROUTE_CLASSIFICATION row for this route states the same).
+  // Runs for real under the dry bridge: active writes a flag file, gated
+  // moves a manifest — neither spawns, neither touches git.
   const stopMatch = url.match(/^\/api\/recovery\/([^/]+)\/stop$/);
   if (method === 'POST' && stopMatch) {
     const id = decodeUrlPart(stopMatch[1]);

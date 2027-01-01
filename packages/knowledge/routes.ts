@@ -19,27 +19,6 @@
  * CARVED: every knowledge route. `handleStudioKbRoutes` is DELETED, along
  * with `apps/forge/ui-bridge.ts`'s import of it; nothing dispatches these
  * routes but this table.
- *
- * `dryClassification` — three provenances, stated separately because they are
- * NOT the same kind of claim:
- *   · The drain POSTs and `POST /api/studio/kbs` are carried from
- *     `apps/forge/dry-bridge.ts` VERBATIM, all `exempt-local` there.
- *   · The GETs are NOT in that table and never were — it is a mutating-route
- *     table. They are `exempt-local` here by CONSTRUCTION, not by lookup:
- *     each reads on-disk state and nothing else — no spawn, no remote call,
- *     no write — so running them for real under a dry bridge is safe. If one
- *     ever grows a spawn, this value becomes wrong and the route must gain a
- *     real `dry-bridge.ts` row.
- *   · `POST /api/studio/kbs/:id/maintenance` is ONE row classified
- *     `stub-actions`, and it is the only entry in this table whose
- *     classification is a JUDGEMENT rather than a copy. See its own comment
- *     below; the short version is T1 ruling 29 — `op` is a BODY field, and a
- *     discriminator `matches: (url) => boolean` cannot read is not one the
- *     table can split on.
- *
- * The field is non-optional in `RouteEntry` because a carved route that lost
- * its classification would be a route that SPAWNS under `FORGE_DRY_BRIDGE=1`;
- * the contract test asserts every entry carries one.
  */
 import { pathOnly, type RouteContext, type RouteTable } from '@forge/kernel';
 
@@ -149,7 +128,6 @@ export function knowledgeRoutes(deps: KnowledgeRouteDeps): RouteTable<KnowledgeR
     method: 'GET',
     path: '/api/studio/kbs',
     matches: (url) => pathOf(url) === '/api/studio/kbs',
-    dryClassification: 'exempt-local',
     handler: handleKbList,
   },
   {
@@ -158,36 +136,30 @@ export function knowledgeRoutes(deps: KnowledgeRouteDeps): RouteTable<KnowledgeR
     // MUST precede the bare `:id` GET, which would capture `resolve-node` as
     // a kb id — the hazard the source recorded at bridge-studio-kbs.ts:1177.
     matches: (url) => m.resolveNode.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbResolveNode,
   },
   {
     method: 'GET',
     path: '/api/studio/kbs/:id/nodes/:nodeId',
     matches: (url) => m.node.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbNode,
   },
   {
     method: 'GET',
     path: '/api/studio/kbs/:id',
     matches: (url) => m.one.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbGet,
   },
   {
     method: 'POST',
     path: '/api/studio/kbs',
     matches: (url) => pathOf(url) === '/api/studio/kbs',
-    // dry-bridge.ts:265 — 'creates a local KB directory'.
-    dryClassification: 'exempt-local',
     handler: handleKbCreate,
   },
   {
     method: 'GET',
     path: '/api/studio/kbs/:id/fix-agent/:runId',
     matches: (url) => m.fixAgent.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbFixAgentStatus,
   },
   {
@@ -200,17 +172,9 @@ export function knowledgeRoutes(deps: KnowledgeRouteDeps): RouteTable<KnowledgeR
     // unlike a path, method or query, `op` is not something this table can
     // split on.
     //
-    // `stub-actions` is the honest value, MEASURED not assumed — it is what
-    // the handler does under `FORGE_DRY_BRIDGE=1`: `op=fix-agent` (the one op
-    // that spawns) is refused by the inline `isDryBridge()` guard, and
-    // `op=index` proceeds in full — all local.
-    //
-    // `BRIDGE_ROUTE_CLASSIFICATION` KEEPS its two finer-grained op rows
-    // (fix-agent → refuse, the local ops → exempt-local): it CLASSIFIES, it does not
-    // DISPATCH. The coverage test pairs this one table row to both of them.
-    // `tests/contract/routes-table.test.ts` pins the guard with a positive
-    // control in both directions.
-    dryClassification: 'stub-actions',
+    // Under `FORGE_DRY_BRIDGE=1` the handler refuses `op=fix-agent` (the one op
+    // that spawns) and lets `op=index` proceed, all local;
+    // `packages/knowledge/tests/integration/routes-dispatch.test.ts` pins both.
     handler: handleKbMaintenance,
   },
   {
@@ -219,42 +183,36 @@ export function knowledgeRoutes(deps: KnowledgeRouteDeps): RouteTable<KnowledgeR
     // MUST precede `drain/:runId`, which also matches this URL with
     // runId === 'cancel'.
     matches: (url) => m.drainCancel.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbDrainCancel,
   },
   {
     method: 'GET',
     path: '/api/studio/kbs/:id/active-job',
     matches: (url) => m.activeJob.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbActiveJob,
   },
   {
     method: 'GET',
     path: '/api/studio/kbs/:id/runs',
     matches: (url) => m.runs.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbRuns,
   },
   {
     method: 'GET',
     path: '/api/studio/kbs/:id/drain/:runId',
     matches: (url) => m.drainRun.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbDrainRun,
   },
   {
     method: 'POST',
     path: '/api/studio/kbs/:id/drain',
     matches: (url) => m.drain.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbDrainStart,
   },
   {
     method: 'GET',
     path: '/api/studio/kbs/:id/drain',
     matches: (url) => m.drain.test(pathOf(url)),
-    dryClassification: 'exempt-local',
     handler: handleKbDrainStatus,
   },
 ];

@@ -25,7 +25,7 @@
  * would double-count cost into CostTracker. In caller mode the caller also
  * owns harness-safety — parity: the phase pipelines never carried an env
  * suppression check of their own; suppression is each entry point's
- * responsibility (dry-bridge stub-actions on the bridge routes, the daemon
+ * responsibility (the dry-bridge guards on the bridge routes, the daemon
  * guard + NO_SPAWN-aware harnesses on the scheduler path). The env
  * suppression check below guards the self-lifecycle paths exactly as
  * before.
@@ -104,11 +104,7 @@ function assertConnectionsReady(def: AgentDefinition, ctx: RunContext): void {
 
 /**
  * Harness-safety env vars that suppress a real SDK spawn (R5-01 dry-bridge
- * seam). SSOT for the dry-bridge predicate is `cli/dry-bridge.ts`
- * (`isDryBridge` / `DRY_BRIDGE_ENV`) — this module reads `process.env`
- * directly rather than importing that CLI module, to avoid an
- * orchestrator → cli reverse import (no existing orchestrator/ module
- * exports an equivalent spawn-suppression predicate).
+ * seam), read from `process.env` directly.
  */
 const FORGE_DRY_BRIDGE_ENV = 'FORGE_DRY_BRIDGE';
 const FORGE_ARCHITECT_NO_SPAWN_ENV = 'FORGE_ARCHITECT_NO_SPAWN';

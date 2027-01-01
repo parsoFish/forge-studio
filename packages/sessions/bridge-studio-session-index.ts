@@ -323,10 +323,7 @@ export function sortAndCapSessionIndexRows(
  * the /sessions page + Home's active-sessions strip. No path segments
  * (distinguishes it from `GET /api/studio/sessions/:kind/:id`,
  * bridge-studio-sessions.ts's single-session route — that regex requires
- * exactly two further path segments, this route requires none). Read-only —
- * covered by BRIDGE_ROUTE_CLASSIFICATION's blanket `{method:'GET',
- * route:'*'}` row (cli/dry-bridge.ts); no per-route table entry is needed
- * for a GET.
+ * exactly two further path segments, this route requires none). Read-only.
  *
  * `?active=1` filters to non-terminal rows only — the shape the /sessions
  * page and Home strip both request (operator-locked: in-flight sessions

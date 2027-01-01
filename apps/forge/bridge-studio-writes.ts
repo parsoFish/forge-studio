@@ -49,10 +49,9 @@ import { flowRoots, resolveIdAcrossRoots, skillRoots } from '@forge/kernel';
 import { resolveGuardedPath, guardedFile, guardedWriteFile, claimDispatchSlot, releaseDispatchSlot } from '@forge/kernel';
 import { isTurnAlive } from '@forge/sessions';
 import type { AgentDefinition, FlowDefinition } from '@forge/contracts';
-import { SLUG_RE, isReservedId } from '@forge/kernel';
+import { SLUG_RE, isDryBridge, isReservedId } from '@forge/kernel';
 import { validateFlow } from '@forge/flows';
 import { defaultConfigPath, loadConfig, resolveProjectsDir } from '@forge/kernel';
-import { isDryBridge } from './dry-bridge.ts';
 import { cachedListRuns } from '@forge/flows';
 import {
   sendJson,

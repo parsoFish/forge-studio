@@ -6,7 +6,7 @@ Spec §3.1 gives this package the Skill and Artifact kinds. What it does **not**
 
 ## The public API
 
-These 54 values and 13 types are exported from `index.ts`, plus one documented test-only subpath (below), and nothing else is. The list is not curated: it is the set other packages, `apps/` and the legacy tree actually import, measured across the repo. `contract.test.ts` parses this table and fails if the index and this file disagree, so neither can drift alone.
+These 53 values and 12 types are exported from `index.ts`, plus one documented test-only subpath (below), and nothing else is. The list is not curated: it is the set other packages, `apps/` and the legacy tree actually import, measured across the repo. `contract.test.ts` parses this table and fails if the index and this file disagree, so neither can drift alone.
 
 | symbol | kind | what it is for |
 |---|---|---|
@@ -71,7 +71,6 @@ These 54 values and 13 types are exported from `index.ts`, plus one documented t
 | `communitySkillsFromRegistry` | value | the community registry's skills, as the palette sees them |
 | `lintCommunityIndex` | value | registry rows whose vendored package disagrees with the index |
 | `libraryRoutes` | value | this package's HTTP routes, assembled by `apps/forge/routes.ts` |
-| `LibraryRouteDeps` | type | the injected deps `libraryRoutes` needs to build its table |
 | `runFinalize` | value | land an authoring session's staged package into the library |
 | `AuthoringSessionPort` | type | the authoring-session shape sessions injects and library consumes |
 | `AgentFacts` | type | what a composing agent's materials look like, for prompt assembly |

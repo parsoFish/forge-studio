@@ -77,8 +77,7 @@ export * from './url-decode.ts';
 /** Content-type by file extension (one table) and `Range` header resolution for served files. */
 export * from './served-file.ts';
 /** The dry-bridge env gate and the typed 409 refusal — the two pieces five
- *  packages consumed and could previously reach only by importing `cli/`.
- *  The route classification table itself stays in `cli/dry-bridge.ts`. */
+ *  packages consumed and could previously reach only by importing `cli/`. */
 export * from './dry-bridge.ts';
 /** `_logs/` cycle discovery and the run-id charset gate — moved down from
  *  `flows` and `agents` so a rank-2 package can reach them (ruling 57). */

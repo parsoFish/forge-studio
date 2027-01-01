@@ -90,7 +90,6 @@ export { validateKb } from './studio/validate-kb.ts';
 
 // --- the HTTP route table ---------------------------------------------------
 export { knowledgeRoutes } from './routes.ts';
-export type { KnowledgeRouteDeps } from './routes.ts';
 
 // --- the fix-turn PORT (M4 ruling 86) ---------------------------------------
 // This package declares the shape of the brain-fix turn its drain and

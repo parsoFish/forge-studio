@@ -20,14 +20,14 @@
  * Harness: FORGE_DRY_BRIDGE=1 (not FORGE_ARCHITECT_NO_SPAWN) — chosen
  * DELIBERATELY over the sibling ui-bridge-agent-run.test.ts's NO_SPAWN-only
  * harness, because NO_SPAWN-only suppression is silent (dryBridgeAgentTurnMarker
- * returns `{}` and emits nothing — cli/dry-bridge.ts L312-314), which would
+ * returns `{}` and emits nothing), which would
  * make "no spawn was attempted" on a refusal path untestable except by
  * trusting absence — exactly what immutable-gates forbids ("assert the
  * suppression/no-spawn record rather than trusting absence"). Under
  * FORGE_DRY_BRIDGE=1, a genuine dispatch attempt is a REAL, checkable
  * artifact: the 200 response body carries `dryBridge:{skipped:['agent-turn']}`
  * and a `dry-bridge.skip` event lands in `_logs/_dry-bridge/events.jsonl`
- * (cli/dry-bridge.ts `dryBridgeAgentTurnMarker`/`DRY_BRIDGE_LOG_BUCKET`,
+ * (`@forge/kernel`'s `dryBridgeAgentTurnMarker`/`DRY_BRIDGE_LOG_BUCKET`,
  * already-shipped, unrelated to this WI). Every refusal test below checks
  * this record did NOT grow — a mechanism-grounded negative, not vacuous
  * absence-trusting — and the "success" tests below independently prove the
@@ -52,7 +52,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { startBridge } from '../../ui-bridge.ts';
-import { DRY_BRIDGE_LOG_BUCKET } from '../../dry-bridge.ts';
+import { DRY_BRIDGE_LOG_BUCKET } from '@forge/kernel';
 import {
   MAX_MATERIALS_COUNT, MAX_MATERIAL_BYTES, MAX_MATERIALS_TOTAL_BYTES,
 } from '@forge/agents/testing';

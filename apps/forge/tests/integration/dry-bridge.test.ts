@@ -1,11 +1,12 @@
 /**
- * Tests for cli/dry-bridge.ts — the R5-01-F1 dry-bridge seam.
+ * Tests for the R5-01-F1 dry-bridge seam: the env gate and the typed refusal.
  *
  * Motivated by the 2026-07-16 incident: the Studio bridge self-merged a forge
  * PR with the operator's real gh token during a ui:journey harness run.
- * FORGE_DRY_BRIDGE=1 makes every real-acting bridge route refuse (or, for the
- * verdict-approve special case, stub out only the real-acting sub-steps)
- * instead of silently doing nothing OR silently doing the real thing.
+ * FORGE_DRY_BRIDGE=1 makes every real-acting bridge route refuse (or stub out
+ * only the real-acting sub-steps) instead of silently doing nothing OR silently
+ * doing the real thing. Each route's own refusal is pinned where the route is
+ * tested; DECISIONS.md D-28 names those tests.
  */
 
 import { test } from 'node:test';
@@ -19,13 +20,9 @@ import { tmpdir } from 'node:os';
 import {
   DRY_BRIDGE_ENV,
   isDryBridge,
-  BRIDGE_ROUTE_CLASSIFICATION,
-  HAND_ROUTE_CLASSIFICATION,
-  deriveCarvedRouteClassification,
   refuseDryBridge,
   DRY_BRIDGE_LOG_BUCKET,
-  DRY_BRIDGE_ACTIONS,
-} from '../../dry-bridge.ts';
+} from '@forge/kernel';
 
 // ---------------------------------------------------------------------------
 // isDryBridge()
@@ -60,140 +57,6 @@ test('isDryBridge() defaults to reading process.env when called with no argument
     if (prior === undefined) delete process.env[DRY_BRIDGE_ENV];
     else process.env[DRY_BRIDGE_ENV] = prior;
   }
-});
-
-// ---------------------------------------------------------------------------
-// BRIDGE_ROUTE_CLASSIFICATION — the coverage table (data, not prose)
-// ---------------------------------------------------------------------------
-
-test('BRIDGE_ROUTE_CLASSIFICATION is a non-empty array of well-typed rows', () => {
-  assert.ok(Array.isArray(BRIDGE_ROUTE_CLASSIFICATION));
-  assert.ok(BRIDGE_ROUTE_CLASSIFICATION.length > 20, 'expected broad route coverage');
-  const validClass = new Set(['refuse', 'stub-actions', 'exempt-local', 'read-only']);
-  // DRY_BRIDGE_ACTIONS is the RUNTIME source of truth DryBridgeAction is
-  // derived from (packages/kernel/dry-bridge.ts) — never a hand-copied set,
-  // which is exactly how 'spawn-hook' silently drifted out of one before.
-  const validAction: ReadonlySet<string> = new Set(DRY_BRIDGE_ACTIONS);
-  for (const row of BRIDGE_ROUTE_CLASSIFICATION) {
-    assert.ok(row.method, `row missing method: ${JSON.stringify(row)}`);
-    assert.ok(row.route, `row missing route: ${JSON.stringify(row)}`);
-    assert.ok(validClass.has(row.classification), `bad classification: ${JSON.stringify(row)}`);
-    assert.ok(row.reason && row.reason.length > 0, `row missing reason: ${JSON.stringify(row)}`);
-    if (row.classification === 'refuse') {
-      assert.ok(row.action && validAction.has(row.action), `refuse row missing/bad action: ${JSON.stringify(row)}`);
-    }
-  }
-});
-
-test('BRIDGE_ROUTE_CLASSIFICATION has no duplicate method+route pairs', () => {
-  const seen = new Set<string>();
-  for (const row of BRIDGE_ROUTE_CLASSIFICATION) {
-    const key = `${row.method} ${row.route}`;
-    assert.ok(!seen.has(key), `duplicate route entry: ${key}`);
-    seen.add(key);
-  }
-});
-
-function classify(method: string, route: string): (typeof BRIDGE_ROUTE_CLASSIFICATION)[number] | undefined {
-  return BRIDGE_ROUTE_CLASSIFICATION.find((r) => r.method === method && r.route === route);
-}
-
-test('verdict routes are stub-actions, not full refuse', () => {
-  assert.equal(classify('POST', '/api/verdict')?.classification, 'stub-actions');
-});
-
-test('recovery abandon/requeue, runs resume, PUT project are refuse', () => {
-  assert.equal(classify('POST', '/api/recovery/:id/abandon')?.classification, 'refuse');
-  assert.equal(classify('POST', '/api/recovery/:id/abandon')?.action, 'git-remote');
-  assert.equal(classify('POST', '/api/recovery/:id/requeue')?.classification, 'refuse');
-  assert.equal(classify('POST', '/api/runs/:id/resume')?.classification, 'refuse');
-  assert.equal(classify('PUT', '/api/studio/projects/:id')?.classification, 'refuse');
-  assert.equal(classify('PUT', '/api/studio/projects/:id')?.action, 'git-remote');
-});
-
-test('reflect answer is stub-actions (bookkeeping proceeds; only the reflector rerun is skipped)', () => {
-  const row = classify('POST', '/api/reflect/:cycleId/answer');
-  assert.equal(row?.classification, 'stub-actions');
-  assert.equal(row?.action, 'spawn-agent');
-  assert.equal(row?.guard, undefined, 'suppression is inline (dryBridgeAgentTurnMarker), not a spawn-helper mkdir/spawn pair');
-});
-
-test('KB maintenance op=fix-agent is refuse/spawn-agent; op=index is exempt-local', () => {
-  const fixAgent = classify('POST', '/api/studio/kbs/:id/maintenance (op=fix-agent)');
-  assert.equal(fixAgent?.classification, 'refuse');
-  assert.equal(fixAgent?.action, 'spawn-agent');
-  const rest = classify('POST', '/api/studio/kbs/:id/maintenance (op=index)');
-  assert.equal(rest?.classification, 'exempt-local');
-});
-
-test('the NO_SPAWN-guarded spawn routes are stub-actions via the spawn-helper mechanism (never a 409)', () => {
-  // Instructions and demo-builder spawn only through the generic affordance
-  // route, which classifies itself at its own table entry.
-  const spawnRoutes: Array<[string, string]> = [
-    ['POST', '/api/architect/start'],
-    ['POST', '/api/architect/answer'],
-    ['POST', '/api/plan-verdict'],
-    ['POST', '/api/project-brain/brief'],
-    ['POST', '/api/project-brain/approve'],
-    ['POST', '/api/studio/projects/:id/preflight/fix-agent'],
-  ];
-  for (const [method, route] of spawnRoutes) {
-    const row = classify(method, route);
-    assert.ok(row, `missing classification row for ${method} ${route}`);
-    assert.equal(row?.classification, 'stub-actions', `${method} ${route} — session bookkeeping proceeds, spawn is skipped explicitly`);
-    assert.equal(row?.guard, 'spawn-helper', `${method} ${route} suppression lives inside the spawn helper, not a route-level 409`);
-  }
-});
-
-test('all GET routes are represented as read-only', () => {
-  const row = classify('GET', '*');
-  assert.equal(row?.classification, 'read-only');
-});
-
-// ---------------------------------------------------------------------------
-// bead forge-8vfn.5.30 — HAND_ROUTE_CLASSIFICATION must not duplicate a
-// carved RouteEntry.dryClassification; every carved RouteEntry must still be
-// represented in the assembled BRIDGE_ROUTE_CLASSIFICATION. Both directions
-// are asserted against `deriveCarvedRouteClassification([])` — called with
-// an EMPTY hand-rows list so every carved route surfaces regardless of what
-// HAND_ROUTE_CLASSIFICATION currently contains, independent of the
-// production dedup this exercises.
-// ---------------------------------------------------------------------------
-
-test('HAND_ROUTE_CLASSIFICATION carries no row that duplicates a carved RouteEntry.dryClassification', () => {
-  const everyCarvedRoute = deriveCarvedRouteClassification([]);
-  const offenders: string[] = [];
-  for (const row of HAND_ROUTE_CLASSIFICATION) {
-    // A row stating `action` or `guard` carries information no RouteEntry
-    // field can express, and an ` (op=...)`-suffixed route is a body-field
-    // sub-classification finer than any one RouteEntry — both are legitimate
-    // hand rows, not duplicates.
-    if (row.action !== undefined || row.guard !== undefined) continue;
-    if (row.route.includes(' (op=')) continue;
-    const dup = everyCarvedRoute.find((d) => d.method === row.method && d.route === row.route);
-    if (dup) {
-      offenders.push(
-        `${row.method} ${row.route} is hand-written in HAND_ROUTE_CLASSIFICATION but exactly duplicates a ` +
-          `RouteEntry.dryClassification ('${dup.classification}', ${dup.reason}) — derive it instead of hand-declaring it.`,
-      );
-    }
-  }
-  assert.deepEqual(offenders, [], `hand rows duplicating a carved RouteEntry:\n${offenders.join('\n')}`);
-});
-
-test('every carved RouteEntry.dryClassification is represented in BRIDGE_ROUTE_CLASSIFICATION', () => {
-  const everyCarvedRoute = deriveCarvedRouteClassification([]);
-  assert.ok(everyCarvedRoute.length > 30, `expected broad RouteEntry coverage, got ${everyCarvedRoute.length}`);
-  const offenders: string[] = [];
-  for (const d of everyCarvedRoute) {
-    const found = BRIDGE_ROUTE_CLASSIFICATION.some(
-      (r) => r.method === d.method && r.route === d.route && r.classification === d.classification,
-    );
-    if (!found) {
-      offenders.push(`${d.method} ${d.route} (dryClassification=${d.classification}) has no matching row in BRIDGE_ROUTE_CLASSIFICATION`);
-    }
-  }
-  assert.deepEqual(offenders, [], `unrepresented carved routes:\n${offenders.join('\n')}`);
 });
 
 // ---------------------------------------------------------------------------

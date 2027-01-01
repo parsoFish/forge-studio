@@ -559,7 +559,7 @@ test('POST /api/plan-verdict concurrent double-approve → exactly one 200 (stat
 // ---------------------------------------------------------------------------
 // R5-01-F1: FORGE_DRY_BRIDGE alone (without FORGE_ARCHITECT_NO_SPAWN) must
 // suppress the already-NO_SPAWN-guarded spawn helper — but never silently:
-// the spawn routes are classified stub-actions, so the 200 body carries an
+// the spawn routes stub the spawn, so the 200 body carries an
 // explicit `dryBridge: { skipped: ['agent-turn'] }` marker. This module sets
 // FORGE_ARCHITECT_NO_SPAWN=1 at load time (top of file) for every other test
 // here; this one test deliberately unsets it to prove the dry-bridge seam is
@@ -597,7 +597,7 @@ test('R5-01-F1: FORGE_DRY_BRIDGE=1 alone suppresses the architect spawn (local s
     const sid5 = '2026-05-29T16-00-00';
     const dir5 = seedVerdictSession(sid5);
     const res = await postApprove(sid5);
-    // The route is stub-actions (never a 409) — approve still succeeds and
+    // The route never answers a 409 — approve still succeeds and
     // local state still advances; only the spawn underneath is suppressed,
     // and the response says so.
     assert.equal(res.status, 200);

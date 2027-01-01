@@ -235,7 +235,7 @@ export async function applyPlanVerdict(
       }
     }
     ctx.broadcastArchitectChanged();
-    // R5-01-F1 stub-actions: approve/revise spawn a turn (reject never does),
+    // R5-01-F1: approve/revise spawn a turn (reject never does),
     // so only those kinds carry the dry-bridge agent-turn marker.
     const dryMarker = kind === 'reject' ? {} : dryBridgeAgentTurnMarker(ctx.logsRoot, '/api/plan-verdict', sessionId);
     sendJson(res, 200, { ok: true, kind, ...dryMarker }, origin);

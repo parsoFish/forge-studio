@@ -1,30 +1,12 @@
 /**
- * Dry-bridge: the env gate and the typed refusal every package needs.
+ * Dry-bridge (`FORGE_DRY_BRIDGE=1`): the env gate and the event shapes every
+ * package needs to keep a real-acting route from acting — the "is it on"
+ * predicate, the 409-plus-event refusal, the per-skip event and the agent-turn
+ * marker. Motivated by the 2026-07-16 incident: the Studio bridge merged a
+ * forge PR with the operator's real gh token during a harness run.
  *
- * `BRIDGE_ROUTE_CLASSIFICATION` stays in `apps/forge/dry-bridge.ts`, where it
- * belongs: it is a table ABOUT the bridge's own routes, and the coverage guard
- * reads it there. Everything that is an EVENT SHAPE lives here — the "is it on"
- * predicate, the 409-plus-event refusal, the per-skip `stub-actions` event and
- * the agent-turn marker.
- *
- * M5-A, bead forge-8vfn.24 — AMENDMENT. This header used to say the per-skip
- * events and the agent-turn marker stayed with the table. They did, and the
- * consequence was measured: `packages/flows` and `packages/projects` could only
- * reach them by importing the ASSEMBLY, which is five `package-to-assembly`
- * boundary rows (handoff F3) for three functions that emit JSONL exactly the way
- * `emitDryBridgeRefusal` beside them already does. The table is a fact about
- * routes; these three are facts about the event log. The split now follows that
- * line rather than the file they happened to be written in.
- *
- * Both are kernel-shaped by kernel's own charter — "the facts every other
- * package needs and none of them owns". Neither drags anything down:
- * `createLogger` and `sendJson` already live here.
- *
- * `cli/dry-bridge.ts` re-exports all of it, so its own legacy callers and the
- * classification table are untouched, and the coverage guard — which finds
- * `refuseDryBridge(res, origin, {route: '…'})` CALL SITES by regex over the
- * dispatch files' source text, never by import specifier — cannot tell the
- * difference. That was checked against the guard, not assumed.
+ * A route enforces it at its own handler, and its package's test drives that
+ * handler under the env var (D-28 names the tests).
  */
 import type { ServerResponse } from 'node:http';
 
@@ -36,8 +18,8 @@ import { sendJson } from './http-envelope.ts';
 export const DRY_BRIDGE_ENV = 'FORGE_DRY_BRIDGE';
 
 /** Shared JSONL bucket for refusal events and the spawn families' agent-turn
- *  skip events (no natural per-cycle id exists at those points — e.g.
- *  scheduler start/stop, an architect session). */
+ *  skip events (no natural per-cycle id exists at those points — e.g. an
+ *  architect session). */
 export const DRY_BRIDGE_LOG_BUCKET = '_dry-bridge';
 
 /** True iff dry-bridge mode is active. Reads `process.env` by default;
@@ -46,22 +28,12 @@ export function isDryBridge(env: Record<string, string | undefined> = process.en
   return env[DRY_BRIDGE_ENV] === '1';
 }
 
-/** The real-world reach a `refuse` route would have had. A RUNTIME array,
- *  not a type-only union — `DryBridgeAction` is derived from it — so a
- *  consumer that needs to validate a value against every member (the
- *  `BRIDGE_ROUTE_CLASSIFICATION` shape test) reads the real source of truth
- *  instead of hand-copying it, which is exactly how `spawn-hook`
- *  (forge-6gv.8.1) silently drifted out of a hand-written copy the moment it
- *  was added here: a type has no runtime shape a test can read, so nothing
- *  forced the two to agree. Kept as a closed set for the same reason the
- *  classification table is closed: a new kind of reach should force a
- *  decision, not be absorbed by an existing label. `spawn-hook` is distinct
- *  from `spawn-agent`: it spawns a real subprocess (a hook's own bash script
- *  via `runHookScriptAsync`), not an SDK agent turn — absorbing it into
- *  `spawn-agent` would misdescribe the 409's own reach to an operator
- *  reading the refusal. */
-export const DRY_BRIDGE_ACTIONS = ['spawn-agent', 'spawn-hook', 'git-remote', 'daemon', 'network'] as const;
-export type DryBridgeAction = (typeof DRY_BRIDGE_ACTIONS)[number];
+/** The real-world reach a refused route would have had: the 409 body's
+ *  `action`. A closed set, so a new kind of reach forces a decision instead of
+ *  being absorbed by an existing label. `spawn-hook` is distinct from
+ *  `spawn-agent`: it spawns a real subprocess (a hook's own bash script via
+ *  `runHookScriptAsync`), not an SDK agent turn. */
+export type DryBridgeAction = 'spawn-agent' | 'spawn-hook' | 'git-remote' | 'network';
 
 export type DryBridgeRefusalInput = {
   /** For HTTP routes the route path; for non-HTTP spawn paths a stable
@@ -106,14 +78,14 @@ export function refuseDryBridge(res: ServerResponse, origin: string, input: DryB
 }
 
 // ---------------------------------------------------------------------------
-// emitDryBridgeSkip — the stub-actions per-skip event
+// emitDryBridgeSkip — the per-skip event
 // ---------------------------------------------------------------------------
 
-/** The real-acting sub-steps a `stub-actions` route can individually skip in
- *  dry-bridge mode. The first three are `applyReviewVerdict`'s approve chain —
- *  exactly the actions that self-merged the PR on 2026-07-16. `agent-turn` is
- *  the spawn families' suppressed SDK-agent/runner turn (architect,
- *  instructions, project-brain, demo-builder, preflight-fix). */
+/** The real-acting sub-steps a route can individually skip in dry-bridge
+ *  mode. The first three are `applyReviewVerdict`'s approve chain — exactly
+ *  the actions that self-merged the PR on 2026-07-16. `agent-turn` is the
+ *  spawn families' suppressed SDK-agent/runner turn (architect, instructions,
+ *  project-brain, demo-builder, preflight-fix). */
 export type DryBridgeStubAction = 'release-finalize' | 'merge-pr' | 'finalize-after-merge' | 'agent-turn';
 
 /**
@@ -147,7 +119,7 @@ export function emitDryBridgeSkip(
 }
 
 // ---------------------------------------------------------------------------
-// dryBridgeAgentTurnMarker — the stub-actions marker for the spawn families
+// dryBridgeAgentTurnMarker — the marker for the spawn families
 // ---------------------------------------------------------------------------
 
 /**
@@ -158,9 +130,8 @@ export function emitDryBridgeSkip(
  * `sessionId`). `runId` doubles as the run's OWN `_logs/` directory NAME —
  * the exact string `deriveStandaloneRunState`/`GET /api/agents/runs/:runId`
  * (`apps/forge/ui-bridge.ts`) reads back. Every OTHER call site (architect/
- * instructions/demo-builder/project-brain/onboarding/authoring/kb-cleanup —
- * see `BRIDGE_ROUTE_CLASSIFICATION` in `apps/forge/dry-bridge.ts`) passes a
- * session id whose own terminal state lives in `status.json`
+ * instructions/demo-builder/project-brain/onboarding/authoring/kb-cleanup)
+ * passes a session id whose own terminal state lives in `status.json`
  * (`writeSessionTerminalPhase`, `apps/forge/agent-run.ts`), not in an
  * events.jsonl any standalone-run deriver ever reads — so only THIS route
  * gets the extra write below.
@@ -168,13 +139,13 @@ export function emitDryBridgeSkip(
 const STANDALONE_DISPATCH_ROUTE = '/api/agents/:slug/run';
 
 /**
- * For the spawn-route families (classification 'stub-actions', guard
- * 'spawn-helper'): when dry-bridge is active, emit one `dry-bridge.skip`
- * agent-turn event and return the `dryBridge` fragment to spread into the
- * route's 200 body. When inactive — including under
- * FORGE_ARCHITECT_NO_SPAWN-only, whose legacy silent-skip semantics stay
- * byte-identical — returns `{}` and emits nothing. Call exactly once per
- * response, only on branches that would have spawned.
+ * For the spawn-route families, whose spawn is suppressed inside the spawn
+ * helper: when dry-bridge is active, emit one `dry-bridge.skip` agent-turn
+ * event and return the `dryBridge` fragment to spread into the route's 200
+ * body. When inactive — including under FORGE_ARCHITECT_NO_SPAWN-only, whose
+ * legacy silent-skip semantics stay byte-identical — returns `{}` and emits
+ * nothing. Call exactly once per response, only on branches that would have
+ * spawned.
  *
  * bead forge-8nw / forge-720 — beyond the shared-bucket skip event above,
  * a standalone dispatch (`STANDALONE_DISPATCH_ROUTE`) ALSO gets a terminal

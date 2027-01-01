@@ -46,13 +46,10 @@
  * `realpathSync` walk, not waved through because the joined string merely
  * LOOKS contained.
  *
- * DRY-BRIDGE. Both routes are `exempt-local` in `cli/dry-bridge.ts`'s
- * `BRIDGE_ROUTE_CLASSIFICATION` — dry-run writes nothing at all (a POST only
- * because the app-type override arrives as a body, the same shape
- * `/api/studio/agents/:slug/instructions-draft` already carries that
- * classification for); apply commits ONLY to the local `forge-studio`
- * branch via `withStudioWrite`/`commitStudioChange` (no push — the same
- * shape `preflight/fix-auto` already carries `exempt-local` for).
+ * DRY-BRIDGE. Both routes run for real: dry-run writes nothing at all (a POST
+ * only because the app-type override arrives as a body); apply commits ONLY to
+ * the local `forge-studio` branch via `withStudioWrite`/`commitStudioChange`
+ * (no push).
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resolve } from 'node:path';

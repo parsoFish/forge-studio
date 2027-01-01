@@ -182,8 +182,7 @@ export async function handleKickoffRoutes(
       }
       // No dry-bridge marker either: R4-17 pin 5 item 3's marker said "the
       // agent dispatch was skipped", and this route no longer has one to skip
-      // (row 202). The brief's write carries the marker with the dispatch, and
-      // apps/forge/dry-bridge.ts classifies this route `exempt-local`.
+      // (row 202). The brief's write carries the marker with the dispatch.
       sendJson(res, 200, { ok: true, sessionId, runId, project }, origin);
     } catch (err) {
       sendJson(res, 500, { error: sanitizeError(err) }, origin);

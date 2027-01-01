@@ -16,8 +16,7 @@
  * host.
  *
  * Each arm keeps its own `if` rather than becoming five separate exported
- * functions: the table in `routes.ts` carries one ENTRY per route (so
- * `dry-bridge-coverage` still sees a classification per URL), and each entry
+ * functions: the table in `routes.ts` carries one ENTRY per route, and each entry
  * delegates here — the shape `handleStudioSessionsRoutes` already set in PR 4a.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';

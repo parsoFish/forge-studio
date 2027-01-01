@@ -37,29 +37,6 @@
  * gives a table that matches while the handler declines: the request 404s
  * with nothing red, which is the same silent shape this carve exists to
  * remove.
- *
- * `dryClassification` — two provenances, stated separately because they are
- * NOT the same kind of claim:
- *   · A row carried VERBATIM from `cli/dry-bridge.ts`'s
- *     `BRIDGE_ROUTE_CLASSIFICATION`, with that table's line cited in the
- *     entry's comment. Nineteen of the twenty-two non-GET routes are
- *     these (the three residue routes included, at `:304` `:305` `:306`).
- *   · A route with no row there is `exempt-local` BY CONSTRUCTION, with the
- *     reason stated: it reads on-disk state and nothing else — no spawn, no
- *     remote call, no write. All twelve GETs are these; that table is
- *     mutating-route-focused (68 POST rows against 2 GET) and
- *     `dry-bridge-coverage.test.ts` skips GET candidates by design.
- *
- * ONE ROUTE THIS CARVE UN-BLINDED. `POST /api/studio/agents/:slug/instructions-draft`
- * is a mutating route `cli/dry-bridge.ts` had NEVER classified — not because it
- * was exempt but because `dry-bridge-coverage.test.ts` derives its candidates by
- * reading `url === '<literal>'` / `url.match(/…/)` arms, and this arm compared
- * against a module CONST instead (`INSTRUCTIONS_DRAFT_ROUTE_RE`). Stating
- * method and path as DATA here is what made it visible.
- *
- * `dryClassification` is non-optional in `RouteEntry` because a carved route
- * that lost its classification would be a route that acts for real under
- * `FORGE_DRY_BRIDGE=1`; the contract test asserts every entry carries one.
  */
 import type { AgentFacts } from './studio/agent-facts.ts';
 import { createCatalogHandler, CATALOG_URL } from './bridge-studio-catalog.ts';
@@ -169,9 +146,6 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'GET',
     path: CATALOG_URL,
     matches: (url) => pathOf(url) === CATALOG_URL,
-    // exempt-local BY CONSTRUCTION: reads on-disk catalog/registry/skill/hook
-    // state only — no spawn, no remote, no write.
-    dryClassification: 'exempt-local',
     handler: handleCatalog,
   },
   // ---- bridge-studio-skills.ts (6 routes, was :105 :122 :273 :360 :420 :473)
@@ -179,44 +153,36 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'GET',
     path: '/api/studio/skills',
     matches: (url) => pathOf(url) === '/api/studio/skills',
-    // exempt-local BY CONSTRUCTION: lists the on-disk skill library.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleSkillsList(req, res, ctx, url, method, agentFacts),
   },
   {
     method: 'POST',
     path: '/api/studio/skills',
     matches: (url) => pathOf(url) === '/api/studio/skills',
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:260, verbatim
     handler: handleSkillCreate,
   },
   {
     method: 'POST',
     path: '/api/studio/skills/:id/approve',
     matches: (url) => SKILL_APPROVE_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:262, verbatim
     handler: handleSkillApprove,
   },
   {
     method: 'PUT',
     path: '/api/studio/skills/:id',
     matches: (url) => SKILL_ID_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:252, verbatim
     handler: (req, res, ctx, url, method) => handleSkillUpdate(req, res, ctx, url, method, agentFacts),
   },
   {
     method: 'DELETE',
     path: '/api/studio/skills/:id',
     matches: (url) => SKILL_ID_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:253, verbatim
     handler: (req, res, ctx, url, method) => handleSkillDelete(req, res, ctx, url, method, agentFacts),
   },
   {
     method: 'GET',
     path: '/api/studio/skills/:id',
     matches: (url) => SKILL_ID_RE.test(pathOf(url)),
-    // exempt-local BY CONSTRUCTION: reads one on-disk SKILL.md.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleSkillDetail(req, res, ctx, url, method, agentFacts),
   },
 
@@ -227,67 +193,55 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'GET',
     path: '/api/studio/hooks',
     matches: (url) => pathOf(url) === '/api/studio/hooks',
-    // exempt-local BY CONSTRUCTION: lists on-disk hook packages + the ledger.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleHooksList(req, res, ctx, url, method, agentFacts),
   },
   {
     method: 'POST',
     path: '/api/studio/hooks',
     matches: (url) => pathOf(url) === '/api/studio/hooks',
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:263, verbatim
     handler: handleHookCreate,
   },
   {
     method: 'POST',
     path: '/api/studio/hooks/:id/approve',
     matches: (url) => HOOK_APPROVE_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:264, verbatim
     handler: handleHookApprove,
   },
   {
     method: 'POST',
     path: '/api/studio/hooks/:id/override',
     matches: (url) => HOOK_OVERRIDE_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:265, verbatim
     handler: handleHookOverride,
   },
   {
     method: 'POST',
     path: '/api/studio/hooks/:id/revoke-approval',
     matches: (url) => HOOK_REVOKE_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:256, verbatim
     handler: handleHookRevokeApproval,
   },
   {
-    // forge-6gv.8.1: spawns a real subprocess — see apps/forge/dry-bridge.ts's
-    // HAND_ROUTE_CLASSIFICATION row (action: 'spawn-hook').
+    // forge-6gv.8.1: spawns a real subprocess; refused under a dry bridge.
     method: 'POST',
     path: '/api/studio/hooks/:id/test-fire',
     matches: (url) => HOOK_TEST_FIRE_RE.test(pathOf(url)),
-    dryClassification: 'refuse',
     handler: handleHookTestFire,
   },
   {
     method: 'PUT',
     path: '/api/studio/hooks/:id',
     matches: (url) => HOOK_ID_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:254, verbatim
     handler: handleHookUpdate,
   },
   {
     method: 'DELETE',
     path: '/api/studio/hooks/:id',
     matches: (url) => HOOK_ID_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:255, verbatim
     handler: (req, res, ctx, url, method) => handleHookDelete(req, res, ctx, url, method, agentFacts),
   },
   {
     method: 'GET',
     path: '/api/studio/hooks/:id',
     matches: (url) => HOOK_ID_RE.test(pathOf(url)),
-    // exempt-local BY CONSTRUCTION: reads one on-disk hook package.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleHookDetail(req, res, ctx, url, method, agentFacts),
   },
 
@@ -296,37 +250,30 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'POST',
     path: '/api/studio/templates',
     matches: (url) => pathOf(url) === '/api/studio/templates',
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:257, verbatim
     handler: (req, res, ctx, url, method) => handleTemplateCreate(req, res, ctx, url, method),
   },
   {
     method: 'PUT',
     path: '/api/studio/templates/:id',
     matches: (url) => TEMPLATE_ID_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:258, verbatim
     handler: (req, res, ctx, url, method) => handleTemplatePut(req, res, ctx, url, method, flowSource),
   },
   {
     method: 'DELETE',
     path: '/api/studio/templates/:id',
     matches: (url) => TEMPLATE_ID_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:259, verbatim
     handler: (req, res, ctx, url, method) => handleTemplateDeleteRoute(req, res, ctx, url, method, flowSource),
   },
   {
     method: 'GET',
     path: '/api/studio/templates',
     matches: (url) => pathOf(url) === '/api/studio/templates',
-    // exempt-local BY CONSTRUCTION: lists on-disk template files.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleTemplatesList(req, res, ctx, url, method, flowSource),
   },
   {
     method: 'GET',
     path: '/api/studio/templates/:id',
     matches: (url) => TEMPLATE_ID_RE.test(pathOf(url)),
-    // exempt-local BY CONSTRUCTION: reads one on-disk template file.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleTemplateDetail(req, res, ctx, url, method, flowSource),
   },
 
@@ -335,11 +282,8 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'POST',
     path: '/api/studio/agents/:slug/instructions-draft',
     matches: (url) => INSTRUCTIONS_DRAFT_ROUTE_RE.test(pathOf(url)),
-    // cli/dry-bridge.ts, added by THIS carve — the arm compared against
-    // INSTRUCTIONS_DRAFT_ROUTE_RE, a const the coverage scanner cannot read.
     // Composes a draft from the request body and confirms the agent exists via
     // a guarded SKILL.md existence check; writes nothing at all.
-    dryClassification: 'exempt-local',
     handler: handleStudioInstructionsRoutes,
   },
 
@@ -348,32 +292,25 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'GET',
     path: '/api/studio/connections',
     matches: (url) => pathOf(url) === '/api/studio/connections',
-    // exempt-local BY CONSTRUCTION: lists the on-disk connection catalog.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleConnectionsList(req, res, ctx, url, method, agentFacts),
   },
   {
     method: 'POST',
     path: '/api/studio/connections/:id/probe',
     matches: (url) => PROBE_RE.test(pathOf(url)),
-    // cli/dry-bridge.ts:266, verbatim — and note its reason: this probe is
     // DELIBERATELY never suppressed under a dry bridge (D3, readiness stays real).
-    dryClassification: 'exempt-local',
     handler: handleConnectionsProbe,
   },
   {
     method: 'POST',
     path: '/api/studio/connections/:id/install',
     matches: (url) => CONNECTION_INSTALL_RE.test(pathOf(url)),
-    dryClassification: 'stub-actions', // cli/dry-bridge.ts:189, verbatim
     handler: handleConnectionsInstall,
   },
   {
     method: 'GET',
     path: '/api/studio/connections/:id',
     matches: (url) => CONNECTION_DETAIL_RE.test(pathOf(url)),
-    // exempt-local BY CONSTRUCTION: reads one on-disk connection definition.
-    dryClassification: 'exempt-local',
     handler: (req, res, ctx, url, method) => handleConnectionsDetail(req, res, ctx, url, method, agentFacts),
   },
 
@@ -382,42 +319,34 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'GET',
     path: '/api/studio/community',
     matches: (url) => pathOf(url) === '/api/studio/community',
-    // exempt-local BY CONSTRUCTION: reads the on-disk registry + index.
-    dryClassification: 'exempt-local',
     handler: handleCommunityList,
   },
   {
     method: 'GET',
     path: '/api/studio/community/registry/items/:id',
     matches: (url) => REGISTRY_ROW_RE.test(pathOf(url)),
-    // exempt-local BY CONSTRUCTION: reads one on-disk registry row. The POST /
-    // PUT / DELETE forms of this same URL are carved below, in
+    // The POST / PUT / DELETE forms of this same URL are carved below, in
     // bridge-studio-community-crud.ts — different methods, so no contention.
-    dryClassification: 'exempt-local',
     handler: handleCommunityRegistryItem,
   },
   {
     method: 'POST',
     path: '/api/studio/community/refresh',
     matches: (url) => pathOf(url) === '/api/studio/community/refresh',
-    // cli/dry-bridge.ts:121, verbatim — the ONLY non-exempt library route: a
-    // real third-party network call made with the operator's GH_TOKEN.
-    dryClassification: 'refuse',
+    // A real third-party network call made with the operator's GH_TOKEN; refused
+    // under a dry bridge.
     handler: handleCommunityRefresh,
   },
   {
     method: 'POST',
     path: '/api/studio/community/:kind/:id/install',
     matches: (url) => COMMUNITY_INSTALL_RE.test(pathOf(url)),
-    dryClassification: 'stub-actions', // cli/dry-bridge.ts:198, verbatim
     handler: handleCommunityInstall,
   },
   {
     method: 'GET',
     path: '/api/studio/community/:kind/:id',
     matches: (url) => COMMUNITY_DETAIL_RE.test(pathOf(url)),
-    // exempt-local BY CONSTRUCTION: reads one on-disk community item.
-    dryClassification: 'exempt-local',
     handler: handleCommunityDetail,
   },
 
@@ -428,21 +357,18 @@ export function libraryRoutes(deps: LibraryRouteDeps): RouteTable<LibraryRouteCo
     method: 'POST',
     path: '/api/studio/community/registry/items',
     matches: (url) => pathOf(url) === '/api/studio/community/registry/items',
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:304, verbatim
     handler: handleCommunityRegistryItemCreate,
   },
   {
     method: 'PUT',
     path: '/api/studio/community/registry/items/:id',
     matches: (url) => REGISTRY_ROW_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:305, verbatim
     handler: handleCommunityRegistryItemUpdate,
   },
   {
     method: 'DELETE',
     path: '/api/studio/community/registry/items/:id',
     matches: (url) => REGISTRY_ROW_RE.test(pathOf(url)),
-    dryClassification: 'exempt-local', // cli/dry-bridge.ts:306, verbatim
     handler: handleCommunityRegistryItemDelete,
   },
   ];

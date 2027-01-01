@@ -106,4 +106,4 @@ export { demoProcessChanged } from './bridge-studio-project-onboard.ts';
 export { loadProjectsWithMeta } from './project-roster.ts';
 
 // --- the HTTP route table ---------------------------------------------------
-export { projectsRoutes, type ProjectsRouteDeps } from './routes.ts';
+export { projectsRoutes } from './routes.ts';

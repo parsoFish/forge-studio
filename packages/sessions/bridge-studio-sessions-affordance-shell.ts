@@ -68,9 +68,7 @@ export type AffordanceRouteContext = StudioContext & {
    *  host owns request policy (the 1 MiB cap, CSRF); this package never
    *  reaches into `cli/` for a body reader. */
   readBody: () => Promise<unknown>;
-  /** `cli/dry-bridge.ts`'s turn marker, injected for the same reason
-   *  `spawnAgentTurn` is: host machinery, and its kernel move is only
-   *  half-done (see `SessionHostSurface`'s own note). */
+  /** The dry bridge's turn marker, injected from the host like `spawnAgentTurn`. */
   dryBridgeAgentTurnMarker: (logsRoot: string, route: string, sessionId: string) => Record<string, unknown>;
   authoringSession: AuthoringSessionPort;
   /** Injected from `apps/forge/ui-bridge.ts` — see this file's header for why this
@@ -258,9 +256,8 @@ export function answersCapReason(answers: readonly { question: string; answer: s
 // `POST /api/instructions/brief`, `apps/forge/ui-bridge.ts:3310`), a parity gap
 // this batch has otherwise been careful to close. ONE shared helper (not
 // four repeated `...dryBridgeAgentTurnMarker(...)` call sites) — `route` is
-// a fixed, literal identifier for this generic dispatch point (mirrors
-// `BRIDGE_ROUTE_CLASSIFICATION`'s own `:id`-style placeholder convention,
-// `cli/dry-bridge.ts` — documentation, not a router pattern), never the
+// a fixed, literal identifier for this generic dispatch point
+// (documentation, not a router pattern), never the
 // bespoke route name a given call happens to mirror, so the emitted
 // `dry-bridge.skip` event names what ACTUALLY handled the request.
 // ---------------------------------------------------------------------------

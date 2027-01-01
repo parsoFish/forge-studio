@@ -66,30 +66,6 @@
  * (or `/contract-reset/apply`) suffix the `:id` pattern's `[^/]+` cannot
  * match (no further `/`), so their table position is unconstrained by the
  * ordering rule this header otherwise devotes most of its space to.
- *
- * `dryClassification` — TWO provenances, same distinction `knowledge`'s table
- * draws for the same reason:
- *   · The five ORIGINAL MUTATING rows (`preflight/fix-auto`,
- *     `preflight/fix-agent`, `create`, onboard-POST, and the `:id` PUT row) are
- *     carried from `cli/dry-bridge.ts`'s `BRIDGE_ROUTE_CLASSIFICATION`
- *     VERBATIM — see each row's own comment for its exact source line and
- *     reason string. The two new contract-reset rows are classified the SAME
- *     way — a verbatim `dry-bridge.ts` row each, added alongside them in the
- *     same PR that adds this table's own rows — for exactly the reason
- *     `BRIDGE_ROUTE_CLASSIFICATION`'s own coverage guard exists: a table row
- *     with no dry-bridge counterpart is a route that spawns/writes unclassified.
- *   · The seven GET rows are NOT in that table and never were — it is a
- *     mutating-route table. They are `exempt-local` here by CONSTRUCTION, not
- *     by lookup: each reads on-disk state (or, for the two starters routes
- *     and the roster, in-memory/config state) and nothing else — no spawn, no
- *     remote call, no write — so running them for real under a dry bridge is
- *     safe. If one ever grows a spawn, this value becomes wrong and the route
- *     must gain a real `dry-bridge.ts` row.
- *
- * The field is non-optional in `RouteEntry` because a carved route that lost
- * its classification would be a route that SPAWNS under `FORGE_DRY_BRIDGE=1`;
- * `tests/contract/routes-table.test.ts` and `apps/forge/tests/contract/dry-bridge-coverage.test.ts`
- * both assert every entry carries one.
  */
 import { pathOnly, type RouteContext, type RouteTable } from '@forge/kernel';
 import type { AgentDefinition, FlowDefinition } from '@forge/contracts';
@@ -227,49 +203,42 @@ export function projectsRoutes(deps: ProjectsRouteDeps): RouteTable<RouteContext
       method: 'GET',
       path: '/api/studio/starters',
       matches: (url) => m.starters.test(pathOnly(url)),
-      dryClassification: 'exempt-local',
       handler: startersHandler,
     },
     {
       method: 'GET',
       path: '/api/studio/projects/starters',
       matches: (url) => m.projectStarters.test(pathOnly(url)),
-      dryClassification: 'exempt-local',
       handler: handleProjectsStarters,
     },
     {
       method: 'GET',
       path: '/api/studio/projects',
       matches: (url) => m.list.test(pathOnly(url)),
-      dryClassification: 'exempt-local',
       handler: listHandler,
     },
     {
       method: 'GET',
       path: '/api/studio/projects/:id/preflight',
       matches: (url) => m.preflight.test(pathOnly(url)),
-      dryClassification: 'exempt-local',
       handler: handleProjectPreflight,
     },
     {
       method: 'GET',
       path: '/api/studio/projects/:id/repo-status',
       matches: (url) => m.repoStatus.test(pathOnly(url)),
-      dryClassification: 'exempt-local',
       handler: handleProjectRepoStatus,
     },
     {
       method: 'GET',
       path: '/api/studio/projects/:id/preflight/fix-agent/:runId',
       matches: (url) => m.preflightFixAgentStatus.test(pathOnly(url)),
-      dryClassification: 'exempt-local',
       handler: handleProjectPreflightFixAgentStatus,
     },
     {
       method: 'GET',
       path: '/api/studio/projects/:id/contract-stages',
       matches: (url) => m.contractStages.test(pathOnly(url)),
-      dryClassification: 'exempt-local',
       handler: handleProjectContractStages,
     },
 
@@ -278,43 +247,32 @@ export function projectsRoutes(deps: ProjectsRouteDeps): RouteTable<RouteContext
       method: 'POST',
       path: '/api/studio/projects/:id/preflight/fix-auto',
       matches: (url) => m.preflightFixAuto.test(pathOnly(url)),
-      // dry-bridge.ts:219 — 'local git commit to forge-studio branch, no push'.
-      dryClassification: 'exempt-local',
       handler: handleProjectPreflightFixAuto,
     },
     {
       method: 'POST',
       path: '/api/studio/projects/:id/preflight/fix-agent',
       matches: (url) => m.preflightFixAgent.test(pathOnly(url)),
-      // dry-bridge.ts:172 — 'spawnPreflightFix — marker on the user-tier spawn
-      // branch (auto/agent-tier branches never spawn)'. ONE row for a route
-      // whose real discriminator (clause resolution tier) is server/body
-      // state a `matches` predicate cannot see — see this file's header and
+      // ONE row for a route whose real discriminator (clause resolution tier)
+      // is server/body state a `matches` predicate cannot see — see this
+      // file's header and
       // `bridge-studio-project-preflight-write.ts`'s (T1 rulings 27/29).
-      dryClassification: 'stub-actions',
       handler: handleProjectPreflightFixAgent,
     },
     {
       method: 'POST',
       path: '/api/studio/projects/:id/contract-reset',
       matches: (url) => m.contractReset.test(pathOnly(url)),
-      // dry-bridge.ts (added alongside this row) — computes the drift report
-      // from the request body's optional appType; writes nothing at all, no
-      // spawn, no remote (a POST only because the app-type override arrives
-      // as a body — the same shape /api/studio/agents/:slug/
-      // instructions-draft already carries this classification for).
-      dryClassification: 'exempt-local',
+      // Computes the drift report from the request body's optional appType and
+      // writes nothing: a POST only because the override arrives as a body.
       handler: handleProjectContractResetDryRun,
     },
     {
       method: 'POST',
       path: '/api/studio/projects/:id/contract-reset/apply',
       matches: (url) => m.contractResetApply.test(pathOnly(url)),
-      // dry-bridge.ts (added alongside this row) — applyContractReset commits
-      // ONLY to the local forge-studio branch via withStudioWrite /
-      // commitStudioChange (no push) — the same shape preflight/fix-auto
-      // above already carries this classification for.
-      dryClassification: 'exempt-local',
+      // Commits ONLY to the local forge-studio branch via withStudioWrite /
+      // commitStudioChange (no push).
       handler: handleProjectContractResetApply,
     },
     {
@@ -324,26 +282,20 @@ export function projectsRoutes(deps: ProjectsRouteDeps): RouteTable<RouteContext
       // reserve it — see this file's header.
       path: '/api/studio/projects/create',
       matches: (url) => m.create.test(pathOnly(url)),
-      // dry-bridge.ts:221 — 'greenfield create (R4-03): local template
-      // scaffold + brain seed, no spawn/remote'.
-      dryClassification: 'exempt-local',
       handler: handleProjectsCreate,
     },
     {
       method: 'POST',
       path: '/api/studio/projects',
       matches: (url) => pathOnly(url) === PROJECTS,
-      // dry-bridge.ts:220 — 'onboard: local git init + file scaffolds only'.
-      dryClassification: 'exempt-local',
       handler: handleProjectsOnboard,
     },
     {
       method: 'PUT',
       path: '/api/studio/projects/:id',
       matches: (url) => m.id.test(pathOnly(url)),
-      // dry-bridge.ts:133 — 'the durable save merges + pushes via
-      // saveProjectRepo after the local .forge/project.json write'.
-      dryClassification: 'refuse',
+      // Merges + pushes via saveProjectRepo after the local .forge/project.json
+      // write; refused under a dry bridge.
       handler: handleProjectPut,
     },
   ];

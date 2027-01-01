@@ -53,9 +53,8 @@
  * immutable-gates forbids ("assert the suppression/no-spawn record rather
  * than trusting absence"). This suite runs under `FORGE_DRY_BRIDGE=1` (not
  * `FORGE_ARCHITECT_NO_SPAWN`), because NO_SPAWN-only suppression is silent
- * (`dryBridgeAgentTurnMarker` returns `{}` and emits nothing —
- * cli/dry-bridge.ts), whereas under DRY_BRIDGE a genuine dispatch attempt is
- * a REAL, checkable artifact: the response carries
+ * (`dryBridgeAgentTurnMarker` returns `{}` and emits nothing), whereas under
+ * DRY_BRIDGE a genuine dispatch attempt is a REAL, checkable artifact: the response carries
  * `dryBridge:{skipped:['agent-turn']}` and a `dry-bridge.skip` event lands in
  * `_logs/_dry-bridge/events.jsonl` (mirrors the sibling
  * apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts's identical technique — reused
@@ -185,7 +184,7 @@ import { tmpdir } from 'node:os';
 import { startBridge } from '../../ui-bridge.ts';
 import { buildAgentDispatchArgs } from '../../bridge-agent-dispatch.ts';
 import { cmdAgentDispatch, parseAgentDispatchArgs } from '../../agent-dispatch-cmd.ts';
-import { DRY_BRIDGE_LOG_BUCKET } from '../../dry-bridge.ts';
+import { DRY_BRIDGE_LOG_BUCKET } from '@forge/kernel';
 import { runAgent } from '@forge/agents';
 import { MAX_KICKOFF_COST_CEILING_USD, DEFAULT_KICKOFF_COST_CEILING_USD } from '@forge/kernel';
 import { listAgentDefinitions } from '@forge/agents';

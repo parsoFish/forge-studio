@@ -175,7 +175,7 @@ export function makeOnboardHandlers(deps: OnboardDeps): {
   // ---- POST /api/studio/projects/create (greenfield, R4-03) ----------------
   // Scaffold a NEW project from a framework template (studio/starters/projects/
   // <app-type>/) + seed the central brain, then preflight. Local file ops only
-  // (no spawn, no git-remote) — exempt-local under dry-bridge, like onboard.
+  // (no spawn, no git-remote), so it runs for real under dry-bridge, like onboard.
   async function handleProjectsCreate(
     req: IncomingMessage,
     res: ServerResponse,
