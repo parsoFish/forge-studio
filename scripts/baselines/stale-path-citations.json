@@ -564,12 +564,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/components/studio/InitiativeDetail.tsx",
-    "kind": "stem",
-    "cited": "roadmap-dag-render.test",
-    "count": 1
-  },
-  {
     "file": "apps/studio/components/studio/ProjectArchitectEntry.tsx",
     "kind": "stem",
     "cited": "views-projects",
