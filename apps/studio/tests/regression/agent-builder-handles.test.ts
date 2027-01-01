@@ -91,7 +91,6 @@ vi.mock('@/lib/studio-client', async (importOriginal) => ({
     { id: 'dev', name: 'Developer', purpose: 'write code' },
   ]),
   fetchStudioProjects: vi.fn(async () => [{ id: 'mdtoc', name: 'mdtoc' }]),
-  fetchStandingTriggers: vi.fn(async () => []),
   saveAgent: vi.fn(),
   deleteAgent: vi.fn(),
   requestInstructionsDraft: vi.fn(),

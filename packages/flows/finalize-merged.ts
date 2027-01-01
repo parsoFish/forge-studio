@@ -249,7 +249,7 @@ function pruneMergedWorktrees(
 /**
  * Default per-cycle finalize: closure confirms+aligns+moves, then — on a
  * confirmed merge — fires the merged flow's declared `on: merged` triggers
- * through the generic FlowTrigger path. The SINGLE source of "merge fires
+ * through `fireFlowTriggers`. The SINGLE source of "merge fires
  * reflect" is forge-develop's `{on: merged, target: {kind: agent, ref:
  * reflector}}` declaration in its flow.yaml (R4-09-F1 standalone-reflect
  * cutover), resolved here through the registry band guard — NOT a hardcoded
@@ -278,13 +278,10 @@ function makeDefaultFinalizeOne(
       { id: flowId, triggers: loadFlowTriggers(flowId) },
       'merged',
       {
-        // R2-08 (forge-f9g fix, W8-A1): opt this inline dispatch INTO
-        // fireFlowTriggers' scope gate — the choke point the flow-complete
-        // staging path reaches via drainFlowRunRequests, which this inline
-        // path structurally never touches. `input.project` is the manifest's
-        // own project binding (threaded above); `?? null` keeps the key
-        // present (opted in) even when it's unresolved, so a scoped trigger
-        // fails closed rather than silently dispatching.
+        // D-10: `input.project` is the manifest's own project binding
+        // (threaded above), the event project fireFlowTriggers checks each
+        // trigger's `projects:` scope against. Unresolved is `null`, so a
+        // scoped trigger fails closed rather than silently dispatching.
         eventProject: input.project ?? null,
         onFire: (t) =>
           logger.emit({
@@ -468,11 +465,11 @@ export async function finalizeMergedReadyForReview(deps: FinalizeDeps): Promise<
       // dir the cycle used; fall back to the latest matching dir for legacy
       // manifests that never persisted one.
       const logger = createLogger(cycleId, logsRoot);
-      // R2-08 (forge-f9g fix, W8-A1): thread the manifest's own `project`
-      // binding through — `makeDefaultFinalizeOne` reads `input.project` as
-      // the event project for its `on: merged` scope check (fireFlowTriggers'
-      // opt-in gate). `m.project` is a required manifest field (manifest.ts);
-      // `?? null` only guards a legacy/malformed manifest that somehow lost it.
+      // Thread the manifest's own `project` binding through —
+      // `makeDefaultFinalizeOne` reads `input.project` as the event project
+      // for its `on: merged` scope check (D-10). `m.project` is a required
+      // manifest field (manifest.ts); `?? null` only guards a malformed
+      // manifest that somehow lost it.
       const input: CycleInput = {
         initiativeId,
         manifestPath: inFlightPath,

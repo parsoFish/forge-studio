@@ -1,13 +1,11 @@
 /**
- * R2-04-F1 (D-23) — the generic per-flow claimable enqueue.
+ * The generic per-flow claimable enqueue.
  *
- * Generalizes the "start development" trigger (enqueue-develop-run.ts, now a
- * delegate) so ANY target flow can be enqueued from a trigger: locate the
- * initiative's manifest across the queue, guard the states a run must never
- * disturb, repoint the manifest at the target flow, and drop it into
- * `_queue/pending/` so the scheduler claims it. This is the dispatch half of
- * the produce→stage→drain→dispatch trigger pipeline — and the enqueue path
- * operator-authored flows use for `on: flow-complete` chaining.
+ * Generalizes "start development" (enqueue-develop-run.ts, now a delegate) so
+ * an operator can start ANY target flow: locate the initiative's manifest
+ * across the queue, guard the states a run must never disturb, repoint the
+ * manifest at the target flow, and drop it into `_queue/pending/` so the
+ * scheduler claims it.
  *
  * DEC-2 lineage: the run threads the SAME `cycle_id` the source flow minted
  * (or mints one if absent), so cost / roadmap / metrics roll up under ONE
@@ -47,14 +45,8 @@ import { isCanonicalInitiativeId } from './initiative-id.ts';
 export { isRunnableSource, DEVELOP_FLOW_ID } from '@forge/contracts';
 import { DEVELOP_FLOW_ID } from '@forge/contracts';
 
-/** Matches studio flow-id slugs; a path-traversal guard on the flow ref.
- *  EXPORTED (W8-F5, bead forge-6gv.23): this guard used to live at ONE of the
- *  three consumers of a `TriggerTarget.ref`. The widened SEC-04 scan scope
- *  showed the other two — `stageFlowRunRequest` (ref → the staged filename) and
- *  `mintTriggeredInitiative` (ref → `studio/flows/<ref>/flow.yaml`, and from
- *  there into projectRepoPath/artDir) — folded the same value into a path with
- *  no guard at all. One rule, three consumers; never a second regex. */
-export const FLOW_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** Matches studio flow-id slugs; a path-traversal guard on the flow ref. */
+const FLOW_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type EnqueueFlowRunStatus =
   | 'enqueued'
@@ -102,7 +94,8 @@ export type EnqueueFlowRunResult = {
  * Locate an initiative's manifest across the queue and, when it is in a
  * runnable state, repoint it at `flowId` + make it claimable.
  *
- * - `pending` / `done` / `failed` → repoint + move to `pending` (`enqueued`).
+ * - `pending` / `failed` → repoint + move to `pending` (`enqueued`).
+ * - `done` → a shipped initiative is never re-run (`already-done`).
  * - `in-flight` / `merged` → a cycle is running or finalizing; never disturb
  *   (`already-running`).
  * - `ready-for-review` with the SAME flow_id as the target → that flow is
@@ -110,16 +103,15 @@ export type EnqueueFlowRunResult = {
  *   sibling (`already-running`). A DIFFERENT flow's manifest there is a
  *   hand-off state (e.g. forge-architect finalised with no review node) and IS
  *   runnable — fall through.
- * - a source manifest whose `flow_id` differs from the target, without
- *   `confirmRepoint` → `repoint-requires-confirm` (W8-A3 / `flows-37`).
+ * - a source manifest whose `flow_id` differs from the target, without a
+ *   matching `confirmRepointFrom` → `repoint-requires-confirm` (W8-A3 / `flows-37`).
  *   Nothing is written; the queued manifest is untouched.
  * - forge-develop only: no decomposition evidence → `not-planned`
  *   (known-gaps §9 / D-20 rider — see enqueue-develop-run.ts).
  * - absent / malformed ids → `not-found`.
  * - a filesystem failure while writing → `error` (message in `detail`).
  *
- * Never throws — defence in depth; callers (the trigger drain, the bridge)
- * report per-item.
+ * Never throws — defence in depth; the bridge reports per-item.
  */
 export function enqueueFlowRun(initiativeId: string, flowId: string, opts: EnqueueFlowRunOpts = {}): EnqueueFlowRunResult {
   // forge-nk1y.12: a move OUT of ready-for-review holds the manifest lock (Kickoff-gate add, verdict); held → named refusal.
@@ -135,7 +127,6 @@ export function enqueueFlowRun(initiativeId: string, flowId: string, opts: Enque
 
 type EnqueueFlowRunOpts = {
     queueRoot?: string;
-    allowFinishedSource?: boolean;
     /**
      * COMPARE-AND-SWAP. The flow the operator was SHOWN and confirmed moving
      * this initiative OFF. The enqueue proceeds only if the manifest is still
@@ -145,7 +136,7 @@ type EnqueueFlowRunOpts = {
      * Adversarial review round 3, S2-3 — and it is the cure for the CLASS, not
      * for a call site. `confirmRepoint: boolean` was an unconditional override
      * carrying no evidence of what was confirmed, so (a) every client's
-     * snapshot could go stale under a poll, a chained trigger or a second tab
+     * snapshot could go stale under a poll or a second tab
      * and still authorise a move off a flow the operator was never shown, and
      * (b) a caller that never asked anything could send `true`. A named source
      * flow cannot do either: a control that forgets to ask has nothing to send,
@@ -153,16 +144,9 @@ type EnqueueFlowRunOpts = {
      */
     confirmRepointFrom?: string;
     /**
-     * Unconditional override, for the ONE caller that repoints by design and
-     * has no operator to ask: the trigger drain's flow-complete chaining, where
-     * every hop moves the initiative to the next flow. No operator-facing route
-     * forwards this — they forward `confirmRepointFrom`.
-     */
-    confirmRepoint?: boolean;
-    /**
      * Source flows this caller has standing authority to repoint FROM, because
      * the transition is the designed lifecycle and its surface states it.
-     * Narrow on purpose: a blanket `confirmRepoint: true` default on a delegate
+     * Narrow on purpose: a blanket confirm-everything default on a delegate
      * re-opens `flows-37` through that delegate's own route (adversarial review
      * round 1, S1-1 — `POST /api/develop/start` batches N initiative ids on one
      * click and the roadmap carries no flow id to disclose).
@@ -170,8 +154,7 @@ type EnqueueFlowRunOpts = {
     allowRepointFrom?: readonly string[];
     /** Absolute forge install root — resolves the target flow's `flow.yaml`
      *  for the class-accepts check. Defaults to this module's own on-disk
-     *  location (two levels up), the same convention
-     *  `mint-triggered-initiative.ts` uses. */
+     *  location (two levels up). */
     forgeRoot?: string;
 };
 
@@ -213,15 +196,12 @@ function enqueueFlowRunUnlocked(initiativeId: string, flowId: string, opts: Enqu
     return { status: 'not-found', initiativeId };
   }
 
-  // W7-FIX-A3 (round-2 finding 6): a SHIPPED manifest is not an operator run
-  // source. `done/` stays a legitimate source for the trigger drain's
-  // flow-complete chaining (`allowFinishedSource: true` — that's how a
-  // finished develop run chains onto reflect), but every operator-initiated
-  // enqueue (`POST /api/flows/:id/run`, `POST /api/develop/start`) must refuse
-  // it rather than yank the merged manifest back out and re-run it. Keyed on
-  // the resolved SOURCE, so a live `pending/` copy still wins over a stale
-  // `done/` one.
-  if (!opts.allowFinishedSource && sourcePath === join(paths.done, file)) {
+  // W7-FIX-A3 (round-2 finding 6): a SHIPPED manifest is not a run source.
+  // Every enqueue (`POST /api/flows/:id/run`, `POST /api/develop/start`)
+  // refuses it rather than yank the merged manifest back out and re-run it.
+  // Keyed on the resolved SOURCE, so a live `pending/` copy still wins over a
+  // stale `done/` one.
+  if (sourcePath === join(paths.done, file)) {
     return {
       status: 'already-done',
       initiativeId,
@@ -311,15 +291,13 @@ function enqueueFlowRunUnlocked(initiativeId: string, flowId: string, opts: Enqu
   //
   // A blanket refusal is NOT available: it would refuse every candidate the
   // picker can legitimately offer. The contract is an EXPLICIT confirmation
-  // that DEFAULTS CLOSED. Two callers hold standing authority instead:
-  //   · the trigger drain's flow-complete chaining, which repoints on every hop
-  //     by design (`confirmRepoint: true`);
-  //   · the architect→develop hand-off, and ONLY from `forge-architect`
-  //     (`allowRepointFrom`). A blanket default on that delegate is what review
-  //     round 1 found re-opening flows-37: `POST /api/develop/start` takes a
-  //     BATCH of ids from a roadmap that carries no flow id to disclose, so an
-  //     initiative queued under an authored flow was taken by one click on a
-  //     button that never named it.
+  // that DEFAULTS CLOSED. One caller holds standing authority instead: the
+  // architect→develop hand-off, and ONLY from `forge-architect`
+  // (`allowRepointFrom`). A blanket default on that delegate is what review
+  // round 1 found re-opening flows-37: `POST /api/develop/start` takes a
+  // BATCH of ids from a roadmap that carries no flow id to disclose, so an
+  // initiative queued under an authored flow was taken by one click on a
+  // button that never named it.
   //
   // Ordered AFTER the develop `not-planned` precondition (review round 1, S3-7):
   // asking the operator to confirm a move that the very next check refuses is a
@@ -331,7 +309,7 @@ function enqueueFlowRunUnlocked(initiativeId: string, flowId: string, opts: Enqu
     const staleConfirmation =
       opts.confirmRepointFrom !== undefined && opts.confirmRepointFrom !== currentFlowId;
 
-    if (!opts.confirmRepoint && !preAuthorised && !confirmedFromThisFlow) {
+    if (!preAuthorised && !confirmedFromThisFlow) {
       return {
         status: 'repoint-requires-confirm',
         initiativeId,

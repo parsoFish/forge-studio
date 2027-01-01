@@ -145,7 +145,7 @@ function resolveConfiguredProjectsRoot(forgeRoot: string): string {
  * guard checks against the root that caller actually used. Callers holding NO
  * snapshot omit it and self-resolve exactly as before, so no existing
  * behaviour changes: `writeManifest`'s short-lived callers
- * (`promote-manifests`, `mint-triggered-initiative`), the `runRequeue` CLI,
+ * (`promote-manifests`), the `runRequeue` CLI,
  * and `drain-fix-loop`/`finalize-merged`. The last two are NOT short-lived —
  * `packages/flows/scheduler.ts:526,549` calls them on every pass of the
  * `forge serve` forever loop — but they cache no root either: each call

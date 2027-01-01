@@ -268,7 +268,6 @@ function makeMockDeps(tracker: { calls: string[] }): TestDeps {
     assertNonEmptyDelivery: (_outcome, _id, _wt, _logger) => { /* no-op */ },
     enforceFinalCiGate: (_input, _logger) => { /* no-op */ },
     rebaseForResume: (_input, _logger) => { tracker.calls.push('rebaseForResume'); },
-    enqueueFlowRun: (_flowId, _opts) => { /* no-op */ },
   };
 }
 

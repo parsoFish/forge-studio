@@ -36,9 +36,8 @@ import {
 
 // D-34's four change classes as a runtime list, imported rather than
 // hand-copied — same SSOT `@forge/factory/class-profiles.ts` reads
-// (`CHANGE_CLASSES`, `packages/flows/manifest.ts`). Both `accepts` (below)
-// and a trigger's `class` (parseFlowTrigger) are checked against this ONE
-// list, never a second copy of the four names.
+// (`CHANGE_CLASSES`, `packages/flows/manifest.ts`). `accepts` (below) is
+// checked against this ONE list, never a second copy of the four names.
 import { CHANGE_CLASSES } from '../manifest.ts';
 
 /**
@@ -90,14 +89,6 @@ function parseFlowTrigger(raw: unknown, file: string, index: number): FlowTrigge
     throw new Error(`${file}: triggers[${index}] must be a mapping`);
   }
   const t = raw as Record<string, unknown>;
-  // R2-04 (D-23): the `target: {kind, ref}` shape replaced the legacy
-  // `flow: <id>` key one-shot — fail loud on a stale declaration rather than
-  // guessing (no back-compat parsing; the seed files migrated in the same change).
-  if ('flow' in t && !('target' in t)) {
-    throw new Error(
-      `${file}: triggers[${index}] uses the retired "flow:" key — declare "target: { kind: flow, ref: <id> }" (D-23)`,
-    );
-  }
   const rawTarget = t['target'];
   if (rawTarget === null || typeof rawTarget !== 'object' || Array.isArray(rawTarget)) {
     throw new Error(`${file}: triggers[${index}].target must be a mapping { kind, ref }`);
@@ -111,39 +102,11 @@ function parseFlowTrigger(raw: unknown, file: string, index: number): FlowTrigge
     on: reqString(t, 'on', file),
     target: { kind, ref: reqString(tt, 'ref', file) },
   };
-  // Per-kind config blocks — parsed leniently here (shape coherence is the
-  // `trigger-*` lint family's job, so authoring surfaces get findings, not throws).
-  if (typeof t['schedule'] === 'string') out.schedule = t['schedule'];
-  if (t['concurrency'] === 'allow' || t['concurrency'] === 'forbid' || t['concurrency'] === 'replace') {
-    out.concurrency = t['concurrency'];
-  }
-  if (t['webhook'] !== null && typeof t['webhook'] === 'object' && !Array.isArray(t['webhook'])) {
-    const w = t['webhook'] as Record<string, unknown>;
-    out.webhook = {
-      id: typeof w['id'] === 'string' ? w['id'] : '',
-      // Preserve the raw provider string (do NOT coerce a typo to 'github') so
-      // the `trigger-webhook` provider-enum lint can actually reach + reject an
-      // invalid value; a non-string becomes '' (also lint-rejected).
-      provider: (typeof w['provider'] === 'string' ? w['provider'] : '') as 'github' | 'gitea' | 'gitlab',
-      events: Array.isArray(w['events'])
-        ? (w['events'] as unknown[]).filter(
-            (e): e is 'push' | 'release' | 'pull_request' | 'issues' =>
-              e === 'push' || e === 'release' || e === 'pull_request' || e === 'issues',
-          )
-        : [],
-      secretEnv: typeof w['secretEnv'] === 'string' ? w['secretEnv'] : '',
-      ...(typeof w['secretEnvPrevious'] === 'string' ? { secretEnvPrevious: w['secretEnvPrevious'] } : {}),
-      sources: Array.isArray(w['sources'])
-        ? (w['sources'] as unknown[]).filter((s): s is string => typeof s === 'string')
-        : [],
-    };
-  }
-  // R4-09-F3: reflect mode. Preserve the raw string (do NOT coerce) so the
-  // `trigger-mode` enum lint can reach + reject an invalid value.
+  // `on` and `mode` keep their raw strings (never coerced) so the
+  // `trigger-kind` and `trigger-mode` lints can reach + reject a bad value.
   if (typeof t['mode'] === 'string') out.mode = t['mode'] as FlowTrigger['mode'];
-  // R2-08-F1 (D-10 amendment): `projects:` — fail LOUD on a malformed
-  // declaration rather than silently coercing it away, unlike the lenient
-  // per-kind blocks above. A silently-dropped/mis-shaped scope is exactly the
+  // `projects:` (D-10) — fail LOUD on a malformed declaration rather than
+  // silently coercing it away. A silently-dropped/mis-shaped scope is exactly the
   // declared-data-fails-open antipattern this field exists to prevent, so
   // this one throws at load instead of leaving it for lint to catch later.
   // Absent stays absent (unscoped) — never defaulted to `[]` here.
@@ -165,18 +128,7 @@ function parseFlowTrigger(raw: unknown, file: string, index: number): FlowTrigge
     }
     out.projects = projects;
   }
-  // agent-complete only (R2-08-F2): preserve the raw string (do NOT coerce a
-  // non-string away) so the `trigger-agent-complete` lint can reach + reject
-  // a missing/malformed value rather than it silently meaning "fires for all".
-  if (typeof t['agent'] === 'string') out.agent = t['agent'];
   if (typeof t['note'] === 'string') out.note = t['note'];
-  // Seam F6 half 1 (D-34): preserve the raw string (do NOT
-  // coerce a bad value away) so `mintTriggeredInitiative` — the one reader
-  // that has both this row AND the flow's `accepts` list in hand — can reach
-  // and refuse it by name. Membership in `accepts` cannot be checked here:
-  // `accepts` is parsed by the caller (`loadFlowDefinition`) after every
-  // trigger row.
-  if (typeof t['class'] === 'string') out.class = t['class'] as ManifestClass;
   return out;
 }
 

@@ -75,16 +75,14 @@ only a widened/corrected TYPE:
   claim a guarantee the parser doesn't enforce. `apps/studio/tests/unit/monitor-layout.test.ts`'s
   `makeRun()` fixture is real, typed, in-repo proof: its work items omit `costUsd` and
   compile today against the (correctly) optional studio field.
-- **`Run.trigger.kind: string`, not `TriggerKindId`.** The flows-side `deriveTrigger`
-  (`packages/flows/run-model.ts`) only ever reaches this field through an unchecked
-  `manifest.trigger_kind as TriggerKindId` / `firing.on as TriggerKindId` cast — never a
-  runtime check against `TRIGGER_KINDS` — and real manifests/firing events carry values
-  (`'schedule'`) outside that shipped-kind union. Multiple in-repo test fixtures
+- **`Run.trigger.kind: string`, not a closed union.** The flows-side `deriveTrigger`
+  (`packages/flows/run-model.ts`) copies the `on` value of the run's own
+  `finalize.trigger-firing` event without a runtime check, and multiple in-repo test fixtures
   (`apps/studio/tests/unit/flow-ledger.test.ts`, `apps/studio/tests/integration/agent-ledger.test.ts`,
   `apps/studio/tests/contract/studio-client.test.ts`'s own `Required<Run>` field-parity pin)
   construct `trigger: { kind: 'schedule', … }` as real `Run` values today. Typing this field
-  as `TriggerKindId` would make those constructions — which the wire genuinely produces —
-  a compile error, which is the opposite of what a shared "wire-honest" type is for.
+  as a closed union would make those constructions a compile error, which is the opposite of
+  what a shared "wire-honest" type is for.
 
 The alternative to all three — narrowing studio's parse/tests to match the server's naive
 type instead — was rejected: it would either fabricate values the wire cannot promise

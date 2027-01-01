@@ -6,9 +6,7 @@
  * ONE pure predicate, used by every door that starts a run of an initiative
  * on a flow (`enqueue-flow-run.ts`'s `enqueueFlowRun`, `claim-validator.ts`'s
  * `validateClaimable`) — never re-derived independently at either site, so
- * the rule cannot drift between doors. `mint-triggered-initiative.ts` reads
- * `flow.accepts` directly (it is DERIVING the class, not checking a manifest
- * against it) and does not call this function.
+ * the rule cannot drift between doors.
  */
 import type { FlowDefinition } from '@forge/contracts';
 import type { ManifestClass } from '@forge/contracts';

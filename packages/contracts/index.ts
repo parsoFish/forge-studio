@@ -135,15 +135,6 @@ function scopeEntryFault(e: string): string | null {
   return null;
 }
 
-// ── Trigger payloads (D-23) ──
-
-/** The owner/repo regex — strict-charset validator for a GitHub-shaped
- *  `"owner/name"` full name. The SAME object every repo-shaped field is
- *  validated against, never a hand-copied equivalent (`packages/flows/
- *  trigger-payload.ts`'s webhook extraction, `packages/projects/
- *  project-config.ts`'s declared-repo field). */
-export const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
-
 // ── Session stages ──
 
 /**
@@ -189,30 +180,6 @@ export type ContractStageRow = {
   readonly bytes: number | null;
 };
 
-// ── Trigger kinds (D-23) ──
-
-/**
- * The trigger-kind registry. `status: 'reserved'` rows are vocabulary-reserved:
- * the parser accepts them so nobody squats different semantics on the id, and
- * flow validation rejects them until the owning runtime ships. No stubs.
- */
-export const TRIGGER_KINDS = [
-  { id: 'flow-complete', origin: 'platform', status: 'shipped', fires: 'lifecycle' },
-  { id: 'agent-complete', origin: 'platform', status: 'shipped', fires: 'lifecycle' },
-  { id: 'merged', origin: 'ootb', status: 'shipped', fires: 'lifecycle' },
-  { id: 'pr-merged', origin: 'ootb', status: 'shipped', fires: 'external' },
-  { id: 'issue-raised', origin: 'ootb', status: 'shipped', fires: 'external' },
-  { id: 'manual', origin: 'platform', status: 'reserved', fires: 'operator' },
-  { id: 'cron', origin: 'platform', status: 'shipped', fires: 'temporal' },
-  { id: 'webhook', origin: 'platform', status: 'shipped', fires: 'external' },
-  { id: 'feed', origin: 'platform', status: 'reserved', fires: 'external' },
-] as const;
-
-export type TriggerKindId = (typeof TRIGGER_KINDS)[number]['id'];
-export const TRIGGER_KIND_IDS: readonly TriggerKindId[] = TRIGGER_KINDS.map((k) => k.id);
-export const SHIPPED_TRIGGER_KIND_IDS: readonly TriggerKindId[] = TRIGGER_KINDS.filter(
-  (k) => k.status === 'shipped',
-).map((k) => k.id);
 
 // ── Agent bands (SPEC §1) ──
 

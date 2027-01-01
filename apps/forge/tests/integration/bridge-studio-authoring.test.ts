@@ -204,7 +204,7 @@ before(async () => {
   );
 
   // W7-B4 review findings 6/7 fixtures: `trigger-target-flow` is named by
-  // `trigger-source-flow`'s flow-complete trigger (its delete must 409), and
+  // `trigger-source-flow`'s trigger (its delete must 409), and
   // `broken-flow` is an AUTHORED flow whose yaml no longer parses (its delete
   // must still work — a corrupted flow that cannot be removed from Studio is
   // stuck forever).
@@ -225,7 +225,7 @@ before(async () => {
         nodes: [{ id: 'work', agent: 'binder-agent' }],
         edges: [],
         triggers: fid === 'trigger-source-flow'
-          ? [{ on: 'flow-complete', target: { kind: 'flow', ref: 'trigger-target-flow' } }]
+          ? [{ on: 'merged', target: { kind: 'flow', ref: 'trigger-target-flow' } }]
           : [],
       }),
       'utf8',

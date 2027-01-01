@@ -16,7 +16,6 @@ import {
 } from './queue.ts';
 import * as worktree from './worktree.ts';
 import type { PhaseWiring } from './phase-wiring.ts';
-import { stopAllCronTriggers } from './cron-triggers.ts';
 import { parseManifest as parseFullManifest } from './manifest.ts';
 import { DEVELOP_FLOW_ID } from './enqueue-develop-run.ts';
 import { defaultConfigPath, forgeQueueRoot, loadConfig, resolveProjectsDir } from '@forge/kernel';
@@ -25,8 +24,6 @@ import { runOne, makeProgressTee } from './scheduler-run-one.ts';
 import {
   runFinalizeSweep,
   runDrainSweep,
-  runFlowTriggerSweep,
-  runCronSync,
   runRecoverySweep,
   announceRecovery,
   recoveryLogsRoot,
@@ -101,10 +98,6 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
   // D-20: at startup, drain any review work-items appended while the daemon
   // was down (the operator sent back; the cycle must re-run them in place).
   await runDrainSweep(opts.phaseWiring, cfg.queueRoot);
-  // Stage C: dispatch any flow-trigger run-requests staged while down.
-  runFlowTriggerSweep();
-  // R2-04 (D-23): arm the cron triggers declared across studio/flows/*.
-  runCronSync();
 
   const inFlight = new Map<string, Promise<void>>();
   let stop = false;
@@ -174,7 +167,6 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
   if (cfg.mode === 'once') {
     await tick();
     await Promise.allSettled(inFlight.values());
-    stopAllCronTriggers();
     return;
   }
 
@@ -226,9 +218,7 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
     runRecoverySweep(cfg, (filename) => inFlight.has(filename));
     // F-W5-7: also re-confirm ready-for-review cycles the operator has merged,
     // then (D-20) drain any review work-items appended since the last sweep.
-    void runFinalizeSweep(opts.phaseWiring).then(() => runDrainSweep(opts.phaseWiring, cfg.queueRoot)).then(() => runCronSync());
-    // Stage C: dispatch any flow-trigger run-requests (on:complete chaining).
-    runFlowTriggerSweep();
+    void runFinalizeSweep(opts.phaseWiring).then(() => runDrainSweep(opts.phaseWiring, cfg.queueRoot));
   }, cfg.recoverIntervalMs);
 
   console.log(
@@ -251,7 +241,6 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
     if (idleTimer) clearInterval(idleTimer);
     process.off('SIGINT', onSignal);
     process.off('SIGTERM', onSignal);
-    stopAllCronTriggers();
   }
 
   if (inFlight.size > 0) {

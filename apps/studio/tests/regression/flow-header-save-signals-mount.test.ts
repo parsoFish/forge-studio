@@ -3,8 +3,7 @@
  * forge-8vfn.5.12 — T2 gap-close: the post-save state transitions this bead's
  * fix drives (`setLintState('clean')`, `setSavedKb`) are real `onClick` ->
  * `useSaveState` -> `setState` commits, not derivable from a single static
- * render. `renderToStaticMarkup` (this directory's usual tool, see
- * ../contract/flow-header-render.test.ts's header) proves the FIRST frame
+ * render. `renderToStaticMarkup` (this directory's usual tool) proves the FIRST frame
  * only. This file opts into jsdom + a real `createRoot`/`act` mount, driving
  * the product's own door (`[data-action="save-flow"]`) — the same pattern
  * ./agent-builder-handles.test.ts established for the identical class of gap.

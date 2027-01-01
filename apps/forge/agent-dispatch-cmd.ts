@@ -19,15 +19,6 @@ import {
 } from '@forge/agents';
 import { defaultConfigPath, loadConfig, resolveProjectsDir } from '@forge/kernel';
 import { skillRoots } from '@forge/kernel';
-// M7-E boundary fix: the on:agent-complete trigger scan that used to run
-// INSIDE `dispatchAgentRun` (packages/agents/agent-dispatch.ts) moved here —
-// this is `dispatchAgentRun`'s one production caller, and the assembly is
-// where a package (agents, rank 4) may not import flows (rank 6) but the
-// composition of the two is legal. See `loadFlowRosterBestEffort` and its
-// call site below.
-import { listFlowIds, loadFlowDefinition, fireAgentCompleteTriggers } from '@forge/flows';
-import { flowRoots, resolveIdAcrossRoots, normalizeProjectId } from '@forge/kernel';
-import type { FlowDefinition } from '@forge/contracts';
 
 /**
  * R4-17, D7 — writes the TERMINAL phase (`complete`/`failed`) into
@@ -320,34 +311,6 @@ export type AgentDispatchDeps = {
 };
 
 /**
- * Best-effort flow-roster load for the `fireAgentCompleteTriggers` scan
- * below — mirrors `cron-triggers.ts`'s `scanDeclaredCronTriggers`: a flow
- * whose `flow.yaml` fails to load is skipped rather than aborting the whole
- * scan (one broken flow definition must not block every other watcher).
- *
- * M7-E boundary fix: moved here (from `packages/agents/agent-dispatch.ts`)
- * along with the trigger-firing call in `cmdAgentDispatch` below — see that
- * module's doc for why.
- */
-function loadFlowRosterBestEffort(forgeRoot: string): Array<Pick<FlowDefinition, 'id' | 'triggers'>> {
-  const root = resolve(forgeRoot);
-  const roots = flowRoots(root);
-  const out: Array<Pick<FlowDefinition, 'id' | 'triggers'>> = [];
-  for (const flowId of listFlowIds(root)) {
-    // SEAM F1: search every flow root directly via kernel (not `@forge/
-    // flows`' `flowPathForId` — this file's boundary edge to `flow-runner.ts`
-    // is not baselined, unlike its existing edge to `flow-registry.ts`).
-    const path = resolveIdAcrossRoots(roots, flowId, ['flow.yaml'])?.path ?? join(roots[0], flowId, 'flow.yaml');
-    try {
-      out.push(loadFlowDefinition(path));
-    } catch {
-      /* skip a broken flow.yaml — it must not block other flows' watchers */
-    }
-  }
-  return out;
-}
-
-/**
  * `forge agent dispatch <slug> --run-id <id> [--project <name>] [--input k=v]
  * [--session-dir <abs>] [--cost-ceiling-usd <usd>]` — the generic
  * standalone-run path for a NON-interactive roster agent (R2-01-F3 dispatch
@@ -472,31 +435,6 @@ export async function cmdAgentDispatch(rest: string[], forgeRoot: string, deps?:
     } catch (err) {
       // The run itself succeeded; its edits stay dirty, where the Save refusal names them.
       console.error(`forge agent dispatch: committing ${out.slug}'s edits to forge-studio failed — they remain uncommitted: ${err instanceof Error ? err.message : String(err)}`);
-    }
-    // R2-08-F2, M7-E boundary fix: on a real (non-suppressed) completion,
-    // fire every declared `on: agent-complete` watcher for this slug — the
-    // ONE production standalone-agent completion site (moved here from
-    // `dispatchAgentRun` itself; see that function's doc). A firing failure
-    // must never fail the dispatch itself: caught and surfaced via
-    // `console.error`, never silently swallowed.
-    if (!result.suppressed) {
-      const forgeRootResolved = resolve(forgeRoot);
-      try {
-        await fireAgentCompleteTriggers(loadFlowRosterBestEffort(forgeRootResolved), out.slug, {
-          queueRoot: join(forgeRootResolved, '_queue'),
-          // N1 (round-4): `project.name` is a raw operator/request-supplied
-          // directory name (e.g. this CLI's `--project` value, or the
-          // bridge's `body.project` — both checked against `existsSync`,
-          // never against `discoverProjects`' normalized ids), so it is run
-          // through the SAME `normalizeProjectId` `discoverProjects` uses —
-          // lint and dispatch must read identical evidence (rule 2).
-          ...(project ? { eventProject: normalizeProjectId(project.name) } : {}),
-        });
-      } catch (err) {
-        console.error(
-          `forge agent dispatch: firing on:agent-complete triggers for "${out.slug}" failed (agent run itself already succeeded — not failing it): ${err instanceof Error ? err.message : String(err)}`,
-        );
-      }
     }
     if (result.suppressed) {
       console.log(`agent dispatch: ${out.slug} run ${out.runId} — spawn suppressed (dry-bridge / no-spawn seam)`);

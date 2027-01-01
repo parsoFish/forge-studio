@@ -167,16 +167,6 @@ export type ProjectConfig = {
    */
   releaseProcess?: ReleaseConfig;
   /**
-   * R2-08-F3 — the project's `owner/name` GitHub full name, the repo→project
-   * mapping declaration `resolveProjectIdForRepo` reads for the `pr-merged` /
-   * `issue-raised` project-event trigger kinds. Optional — absent means this
-   * project can never match a project-event trigger (fail-closed; no
-   * auto-discover / directory-name fallback anywhere). Validated by the SAME
-   * `REPO_RE` `packages/flows/trigger-payload.ts` uses to extract a payload's
-   * repo — never a second, hand-copied regex.
-   */
-  repo?: string;
-  /**
    * The curated app-type template id (`listProjectStarters`) this project was
    * scaffolded from — e.g. `"cli"`. Written by `scaffoldGreenfieldProject`
    * at creation time and never inferred from disk afterward (ruling 38 fix c,

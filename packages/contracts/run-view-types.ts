@@ -95,11 +95,10 @@ export type Run = {
   reviewRound?: number;               // completed adversarial-review passes this cycle (forge-8vfn.8.1.23)
   flowLineage: string[];             // the seed flows this run traversed
   /**
-   * What started this run — derived, never stored/authored. `kind` is a bare
-   * `string`, not `TriggerKindId`: real manifests and flow-firing events
-   * carry values (e.g. `'schedule'`) outside that shipped-kind union, and
-   * `deriveTrigger` (`@forge/flows`) only ever reaches this field through an
-   * unchecked `as TriggerKindId` cast — see `design.md`.
+   * The trigger this run fired — derived from its own `finalize.trigger-firing`
+   * event, never stored/authored. `kind` is a bare `string`: the event carries
+   * the declaration's raw `on:` value, and client fixtures construct other
+   * values (e.g. `'schedule'`) — see `design.md`.
    */
   trigger?: {
     kind: string;

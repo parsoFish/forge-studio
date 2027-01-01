@@ -5,7 +5,6 @@
 
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { createLogger, isSafeSegment, readHalt } from '@forge/kernel';
 import { getPaths, recover, type QueuePaths, type RecoveryResult } from './queue.ts';
@@ -13,8 +12,6 @@ import * as worktree from './worktree.ts';
 import { finalizeMergedReadyForReview } from './finalize-merged.ts';
 import { drainPendingFixWorkItems } from './drain-fix-loop.ts';
 import type { PhaseWiring } from './phase-wiring.ts';
-import { drainFlowRunRequests } from './flow-run-requests.ts';
-import { syncCronTriggers } from './cron-triggers.ts';
 import { emitOrchestratorEvent } from './orchestrator-event.ts';
 import { strandedFailureClassification } from './requeue-resume.ts';
 
@@ -62,50 +59,6 @@ export async function runDrainSweep(
     }
   } catch {
     /* sweep is best-effort — never throw out of setInterval */
-  }
-}
-
-/**
- * Stage C flow-trigger sweep: dispatch any flow-run requests staged by an
- * `on: complete` trigger (repoint the source initiative at the target flow +
- * make it claimable). Best-effort — never throws out of the timer. No seed flow
- * declares an `on: complete` trigger today, so this is usually a no-op.
- */
-export function runFlowTriggerSweep(): void {
-  try {
-    const forgeRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-    for (const r of drainFlowRunRequests({ forgeRoot, notify: (m) => console.log(`[serve] ${m}`) })) {
-      if (r.status === 'dispatched') {
-        console.log(`[serve] flow-trigger dispatched ${r.target?.kind}:${r.target?.ref}${r.sourceInitiativeId ? ` on ${r.sourceInitiativeId}` : ' (originated)'}`);
-      } else if (r.status === 'error') {
-        console.error(`[serve] flow-trigger ${r.target?.kind}:${r.target?.ref} failed: ${r.detail}`);
-      }
-    }
-  } catch {
-    /* sweep is best-effort — never throw out of the timer */
-  }
-}
-
-/**
- * R2-04 (D-23): sync the scheduler's armed cron triggers against every
- * flow's declared `on: cron` set (stop what's no longer declared, arm what's
- * newly declared). Best-effort, mirroring the other sweeps — a broken flow or
- * an invalid schedule is reported inside `syncCronTriggers` via `notify` and
- * must never throw out of the startup path or the recover-timer tick. A fire
- * only ever stages a claimable flow-run request (never dispatches, never
- * spawns); `onFire` is the in-process nudge that re-runs the flow-trigger
- * drain sweep promptly instead of waiting for the next poll.
- */
-export function runCronSync(): void {
-  try {
-    const forgeRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-    syncCronTriggers({
-      forgeRoot,
-      notify: (m) => console.log(`[serve] ${m}`),
-      onFire: () => runFlowTriggerSweep(),
-    });
-  } catch {
-    /* sweep is best-effort — never throw out of setInterval or startup */
   }
 }
 

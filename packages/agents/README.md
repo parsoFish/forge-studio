@@ -147,10 +147,7 @@ prompt, run it). Its CLI wrapper `agent-dispatch-cmd.ts` (`cmdAgentDispatch`)
 and the interactive turn verb `agent-run.ts` (`cmdAgent`/`cmdAgentRun`)
 live in `apps/forge/`: both compose this package with
 `@forge/sessions` and `@forge/flows`, which is the assembly's job, not this
-one-door package's. `agent-dispatch.ts` no longer fires `on: agent-complete`
-triggers itself — `cmdAgentDispatch` does that immediately after
-`dispatchAgentRun` returns, since firing them needs `@forge/flows` (rank 6),
-above this package's rank. A band-guard agent runs only through the flow that
+one-door package's. A band-guard agent runs only through the flow that
 carries its band. `ralph/` is the multi-iteration
 loop. `studio/` is the Agent kind — loader, derivation, usage index, hook
 dispatch. `routes.ts` plus

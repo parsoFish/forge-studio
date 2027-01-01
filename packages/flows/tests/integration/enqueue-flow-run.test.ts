@@ -1,5 +1,5 @@
 /**
- * Tests for packages/flows/enqueue-flow-run.ts (R2-04-F1 / D-23).
+ * Tests for packages/flows/enqueue-flow-run.ts.
  *
  * The generic per-flow claimable enqueue: locate an initiative's manifest
  * across the queue, guard the states a run must never disturb, repoint it at
@@ -201,9 +201,7 @@ test('enqueueFlowRun: a stale resume_from is cleared when re-enqueueing for a fr
 // bolted the rule onto `POST /api/flows/:id/run` as a pre-check, which left
 // the sibling operator route (`POST /api/develop/start` → enqueueDevelopRun →
 // here) yanking a `done/` manifest back out and re-running it. The rule lives
-// on this primitive now: `done/` is a source ONLY for a caller that says so
-// (`allowFinishedSource: true` — the trigger drain's flow-complete chaining,
-// which legitimately re-runs a finished initiative on the NEXT flow).
+// on this primitive now: `done/` is never a source.
 // ---------------------------------------------------------------------------
 
 test('enqueueFlowRun: a manifest whose ONLY source is done/ → already-done; the done manifest is untouched and nothing is enqueued', () => {
@@ -219,20 +217,6 @@ test('enqueueFlowRun: a manifest whose ONLY source is done/ → already-done; th
     const paths = getPaths(queueRoot);
     assert.equal(readFileSync(donePath, 'utf8'), before, 'the done manifest is byte-unchanged');
     assert.equal(existsSync(join(paths.pending, 'INIT-2026-06-21-toc.md')), false, 'nothing enqueued');
-  });
-});
-
-test('enqueueFlowRun: allowFinishedSource re-runs a done manifest (the trigger drain\'s flow-complete chaining is unchanged)', () => {
-  withTmp((queueRoot) => {
-    const donePath = seed(queueRoot, 'done', manifest({ phase: 'done' }));
-
-    const result = enqueueFlowRun('INIT-2026-06-21-toc', 'retro-flow', { queueRoot, allowFinishedSource: true });
-
-    assert.equal(result.status, 'enqueued');
-    const paths = getPaths(queueRoot);
-    const onDisk = parseManifest(readFileSync(join(paths.pending, 'INIT-2026-06-21-toc.md'), 'utf8'));
-    assert.equal(onDisk.flow_id, 'retro-flow');
-    assert.equal(existsSync(donePath), false, 'claimed out of done/ exactly as before');
   });
 });
 

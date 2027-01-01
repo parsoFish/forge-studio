@@ -22,11 +22,6 @@
  * agent, or a real session-entry link (or an explicit no-entry-point state,
  * never a fabricated href) for an interactive one.
  *
- * R6-01 WI-4 adds one more read-only block to the SAME panel: the standing
- * triggers that already target this agent (`StandingTriggers.tsx`, fed by the
- * parent page's `GET /api/triggers` fetch) — provenance an operator needs
- * before deciding whether to dispatch by hand.
- *
  * The client-side cost-ceiling gate (`../../../lib/run-panel-view.ts`) is a
  * CONVENIENCE MIRROR of the server's own check — the server remains the
  * authority and re-validates it regardless of what this component does.
@@ -59,8 +54,6 @@ import {
   resolveCostCeilingForDispatch,
   resolveCeilingFieldValue,
 } from '@/lib/run-panel-view';
-import { StandingTriggers } from './StandingTriggers';
-import type { StandingTrigger } from '@/lib/standing-triggers';
 import { ActivityLog } from '@/components/studio/ActivityLog';
 import { useCycleEvents } from '@/lib/use-cycle-events';
 import { disabledAttrs } from '@/lib/disabled-reason';
@@ -75,7 +68,7 @@ import { deriveRunGating, runStateOf } from '@/lib/run-panel-gating';
 // far down normal flow", not a new pattern.
 //
 // W8-F4 (ON-8, hostile re-verification): the panel grows (project picker,
-// ceiling, standing triggers, a live run's log) — putting the
+// ceiling, a live run's log) — putting the
 // scroll bound on this ROOT (the previous shape of this constant) meant the
 // dispatch control rendered INSIDE the panel's own scroll region, reachable
 // only by scrolling past four form blocks first. A `paddingTop: 4000`
@@ -115,7 +108,7 @@ const RUN_PANEL_STYLE: CSSProperties = {
 };
 
 /** The panel's ONE scroll region — every block that can grow (the form, the
- *  live run log, standing triggers) renders inside this, never the dispatch
+ *  live run log) renders inside this, never the dispatch
  *  controls. Owns the padding `RUN_PANEL_STYLE` gave up (the root is now a
  *  pure layout box). See `RUN_PANEL_STYLE`'s comment for why this split
  *  exists. */
@@ -175,16 +168,6 @@ type Props = {
    *  `blockedMessage` — rendered as links to `/connections/<id>` so the
    *  operator can go fix them, instead of hunting for the route by hand. */
   unreadyConnectionIds?: string[];
-  /** R6-01 WI-4: the FULL unfiltered `GET /api/triggers` roster, fetched by
-   *  the parent page and threaded down whole — filtering to this agent
-   *  happens in `StandingTriggers` itself, never at a call site.
-   *
-   *  Optional because the pinned `lib/run-panel-render.test.ts` constructs
-   *  this component without it; absent renders the honest empty state rather
-   *  than throwing. The real caller (app/agents/[id]/page.tsx) ALWAYS passes
-   *  it — an absent prop here would silently understate an agent's wiring,
-   *  so it must not become a normal way to mount this panel. */
-  standingTriggers?: StandingTrigger[];
   /** Ruling 401 (M6) — called with the minted run id the moment a standalone
    *  dispatch RESOLVES, so the parent page can re-read the agent's own run
    *  history. Measured on story S5 beat 12 (`data-ledger-count: expected "1",
@@ -224,7 +207,6 @@ export function RunPanel({
   sessionEntryHref = null,
   standaloneBlockedReason = null,
   unreadyConnectionIds = [],
-  standingTriggers = [],
   onRunDispatched,
   onRunSettled,
 }: Props) {
@@ -353,20 +335,12 @@ export function RunPanel({
   // dependency cleanly re-subscribes.
   const events = useCycleEvents(runId ?? '');
 
-  // R6-01 WI-4: what already starts this agent WITHOUT an operator is a fact
-  // about the agent, not about its dispatchability — so it renders on BOTH
-  // branches below, including the interactive early return. (`reflector`,
-  // the one agent a standing trigger targets today, declares `surface: both`
-  // → `interactive: false`, so it takes the main branch; an interactive agent
-  // must not lose the list to an early return regardless.)
-  const standingTriggersList = <StandingTriggers agentSlug={slug} triggers={standingTriggers} />;
-
   if (interactive) {
     return (
       // W8-F4 review round 1: this branch gets the SAME split as the
       // dispatchable one. It previously put its own primary control — the
       // "Go to session" link, this branch's entire reason to exist — inside
-      // the scroll region along with the standing-triggers list. Nothing was
+      // the scroll region. Nothing was
       // broken today (the link happens to render first), and that is exactly
       // the state the dispatchable branch was in before the block of content
       // above it grew. Gating one of two branches is this wave's most
@@ -374,7 +348,6 @@ export function RunPanel({
       <section data-component="run-panel" data-section="agent-run" data-run-dispatchable="false" style={RUN_PANEL_STYLE}>
         <div data-run-panel-body style={RUN_PANEL_BODY_STYLE}>
           <h3 style={{ margin: '0 0 6px', fontSize: 13 }}>Run</h3>
-          {standingTriggersList}
         </div>
         <div data-run-panel-actions style={RUN_PANEL_ACTIONS_STYLE}>
           {sessionEntryHref ? (
@@ -596,8 +569,6 @@ export function RunPanel({
             )}
           </div>
         )}
-
-        {standingTriggersList}
 
         {/* W6-B7: the shared live thinking/working drawer — mounted only once
             a run actually exists (no cycle id to subscribe to before then). */}

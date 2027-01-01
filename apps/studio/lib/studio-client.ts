@@ -17,7 +17,6 @@
  * walkthrough found behind every pillar's false zero-state.
  */
 
-import { Cron } from 'croner';
 import { bridgeFetch } from './bridge-client';
 import { readBridgeJsonWithin } from './bridge-read-deadline';
 import { finiteNumberOr, normalizePhaseMeta } from './run-cost-guards';
@@ -27,11 +26,6 @@ import {
   BridgeReadError,
   type BridgeReadResult,
 } from './bridge-result';
-// R6-01 WI-4: the standing-trigger wire type + its boundary validation live
-// in their own module (with the agent-selection rule they belong to); this
-// module only adds the fetch. The import is one-way — standing-triggers.ts
-// never imports back from here.
-import { parseStandingTriggers, type StandingTrigger } from './standing-triggers';
 // R4-12-F1: the project-page "contract buildout" checklist reads the same rows
 // the session-shell's contract-buildout artifact does — REUSE that row type +
 // its parser (session-client.ts's exported `parseContractStageRow`), never a
@@ -205,241 +199,21 @@ export type FlowEdge = {
   artifact?: string;
 };
 
-/** R2-04 (D-23): what a trigger starts. `agent` targets are the R4-09
- *  standalone-reflect extension — schema-accepted, but not authorable in the
- *  UI yet (the kind selector below always builds `{kind:'flow', ref}`). */
+/** What a trigger starts. */
 export type TriggerTarget = { kind: 'flow' | 'agent'; ref: string };
 
 /**
- * `pull_request`/`issues` (R2-08-F3) back `on: pr-merged` / `on: issue-raised`
- * and are GitHub-only in practice (packages/flows/bridge-hooks.ts never resolves either
- * header for gitea/gitlab); `push`/`release` back `on: webhook`. Mirrors
- * orchestrator/studio/types.ts's `WebhookTriggerConfig.events` element union
- * verbatim — forge-ui cannot import orchestrator TS directly (see this
- * file's header convention).
- */
-export type WebhookEventName = 'push' | 'release' | 'pull_request' | 'issues';
-
-/** R2-04 (D-22): a webhook trigger's receive/trust config. Secrets are
- *  env-var NAMES — the values live in the operator's environment, never in
- *  flow.yaml or this client. */
-export type WebhookTriggerConfig = {
-  id: string;
-  provider: 'github' | 'gitea' | 'gitlab';
-  events: Array<WebhookEventName>;
-  secretEnv: string;
-  secretEnvPrevious?: string;
-  sources: string[];
-};
-
-/**
- * R2-04 (D-23): a declared trigger row — mirrors
- * orchestrator/studio/types.ts's server shape verbatim (the `flow: string`
- * shape this replaced was a pre-registry skew; every consumer now reads
- * `target.ref`, never a top-level `.flow`).
+ * A declared trigger row — mirrors `@forge/contracts`' `FlowTrigger`. `on` is
+ * `merged`, the one kind that fires; rows are declared in flow.yaml and the
+ * flow builder shows and removes them.
  */
 export type FlowTrigger = {
   on: string;
   target: TriggerTarget;
-  /** cron only: a croner-parseable pattern. */
-  schedule?: string;
-  /** cron only: K8s-style overrun policy. Default `forbid`; `replace` is enum-reserved. */
-  concurrency?: 'allow' | 'forbid' | 'replace';
-  /** webhook only. */
-  webhook?: WebhookTriggerConfig;
-  /** agent-complete only: the source agent slug whose completion fires this row
-   *  (packages/flows/studio/validate-triggers.ts's trigger-agent-complete check
-   *  requires this be non-empty — an absent agent never means "fires for all"). */
-  agent?: string;
+  mode?: 'interactive' | 'automated';
+  projects?: string[];
   note?: string;
 };
-
-/**
- * R2-04 (D-23): the shipped trigger kinds authorable in the UI today.
- * Mirrors packages/flows/flow-trigger.ts's `SHIPPED_TRIGGER_KIND_IDS` — the
- * server-side SSOT (registry rows-as-data). forge-ui cannot import
- * orchestrator TS directly, so this is a hand-kept mirror; keep it in
- * lockstep with the registry when a new kind ships (or one is retired).
- * All 7 shipped ids today: flow-complete, agent-complete, merged, pr-merged,
- * issue-raised, cron, webhook. `manual` | `feed` are registry-reserved (no
- * runtime yet) and intentionally absent — FlowHeader's kind selector must
- * never offer them.
- */
-export const SHIPPED_TRIGGER_KINDS = [
-  'flow-complete',
-  'agent-complete',
-  'merged',
-  'pr-merged',
-  'issue-raised',
-  'cron',
-  'webhook',
-] as const;
-export type ShippedTriggerKind = (typeof SHIPPED_TRIGGER_KINDS)[number];
-
-/**
- * zyc review finding 1: the `on:` kinds that carry the `webhook:` config
- * block. `pr-merged` / `issue-raised` (R2-08-F3, D-10's amendment) reuse
- * the SAME `webhook:` shape `on: webhook` uses — own `on:` value, never a
- * sub-event under `on: webhook` — so `packages/flows/bridge-hooks.ts`'s
- * `findWebhookTrigger` (which scans every flow for a trigger whose
- * `webhook.id === hookId`, regardless of which of the three kinds declared
- * it) can resolve a delivery for them. Mirrors
- * packages/flows/studio/validate-triggers.ts's `WEBHOOK_FAMILY_KIND_IDS`
- * verbatim (forge-ui cannot import orchestrator TS directly — see this
- * file's header convention).
- */
-export const WEBHOOK_FAMILY_TRIGGER_KINDS: readonly ShippedTriggerKind[] = ['webhook', 'pr-merged', 'issue-raised'];
-
-/**
- * zyc review finding 1: `pr-merged` / `issue-raised` are GitHub-only by
- * ruled design (`packages/flows/bridge-hooks.ts`'s `resolveEventName` only maps
- * `pull_request`/`issues` under `provider === 'github'` — gitea/gitlab stay
- * schema-reserved with zero stub handlers for those two kinds). `webhook`
- * keeps all 3 shipped providers (push/release ARE shipped for gitea/gitlab).
- * Mirrors validate-triggers.ts's `WEBHOOK_PROVIDERS_BY_KIND` verbatim — kept
- * `Partial` (never widened to a total `Record`) so a lookup for a
- * non-webhook-family kind honestly returns `undefined`, not a fabricated
- * empty/default list.
- */
-export const WEBHOOK_PROVIDERS_BY_KIND: Readonly<
-  Partial<Record<ShippedTriggerKind, readonly WebhookTriggerConfig['provider'][]>>
-> = {
-  webhook: ['github', 'gitea', 'gitlab'],
-  'pr-merged': ['github'],
-  'issue-raised': ['github'],
-};
-
-/**
- * zyc review finding 1: each webhook-family kind accepts only its OWN event
- * name — never a shared set, or `on: webhook` could declare
- * `events: [pull_request]` (a header bridge-hooks.ts never resolves for that
- * kind). Mirrors validate-triggers.ts's `WEBHOOK_EVENTS_BY_KIND` verbatim.
- */
-export const WEBHOOK_EVENTS_BY_KIND: Readonly<
-  Partial<Record<ShippedTriggerKind, readonly WebhookEventName[]>>
-> = {
-  webhook: ['push', 'release'],
-  'pr-merged': ['pull_request'],
-  'issue-raised': ['issues'],
-};
-
-/** Client-side cron syntax check (UX only) — same croner engine as the
- *  server's `trigger-cron` lint (packages/flows/studio/validate-flow.ts), which
- *  remains authoritative on save. Empty/blank counts as invalid (nothing to
- *  add yet), not a thrown error. */
-export function isValidCronSchedule(schedule: string): boolean {
-  if (!schedule.trim()) return false;
-  try {
-    new Cron(schedule, { paused: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Inputs FlowHeader's per-kind trigger fields collect, fed to
- *  `buildTriggerDeclaration`. */
-export type TriggerBuilderFields = {
-  targetId: string;
-  /** cron only. */
-  schedule?: string;
-  /** cron only; default `forbid` when omitted. */
-  concurrency?: 'allow' | 'forbid';
-  /** webhook-family only (webhook / pr-merged / issue-raised). */
-  webhookId?: string;
-  webhookProvider?: 'github' | 'gitea' | 'gitlab';
-  webhookEvents?: Array<WebhookEventName>;
-  webhookSecretEnv?: string;
-  /** webhook-family only — comma-separated `owner/repo` list, split here. */
-  webhookSources?: string;
-  /** agent-complete only: the source agent slug whose completion fires this trigger. */
-  agentSlug?: string;
-};
-
-/**
- * Build a `FlowTrigger` declaration from FlowHeader's kind selector + its
- * per-kind fields. Pure — no DOM — so it's unit-testable without mounting the
- * component (studio-client.test.ts). Returns `null` when the kind's required
- * fields are incomplete; FlowHeader keeps "+ add" disabled in that case, but
- * this re-validates rather than trusting the caller.
- *
- * The target is always `{kind:'flow', ref: fields.targetId}` for every kind —
- * agent targets are not authorable yet (R4-09; the request shape is schema-
- * ready per D-23, just not reachable from this UI).
- */
-export function buildTriggerDeclaration(
-  kind: ShippedTriggerKind,
-  fields: TriggerBuilderFields,
-): FlowTrigger | null {
-  if (!fields.targetId) return null;
-  const target: TriggerTarget = { kind: 'flow', ref: fields.targetId };
-  if (kind === 'cron') {
-    const schedule = fields.schedule?.trim();
-    if (!schedule) return null;
-    return { on: kind, target, schedule, concurrency: fields.concurrency ?? 'forbid' };
-  }
-  // zyc review finding 1: `pr-merged` / `issue-raised` reuse the SAME
-  // `webhook:` config block `on: webhook` does (WEBHOOK_FAMILY_TRIGGER_KINDS
-  // above) — before this fix only `kind === 'webhook'` reached this branch,
-  // so a pr-merged/issue-raised trigger fell through to the generic
-  // `{on, target}` fallback below with NO webhook block: authorable in the
-  // UI, but packages/flows/bridge-hooks.ts's `findWebhookTrigger` can only resolve a
-  // delivery by scanning for `trigger.webhook.id === hookId` — a row with no
-  // webhook block can never be addressed by any hook URL, permanently dead.
-  if (WEBHOOK_FAMILY_TRIGGER_KINDS.includes(kind)) {
-    const sources = (fields.webhookSources ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-    const events = fields.webhookEvents ?? [];
-    if (!fields.webhookId || !fields.webhookProvider || !fields.webhookSecretEnv) return null;
-    if (sources.length === 0 || events.length === 0) return null;
-    return {
-      on: kind,
-      target,
-      webhook: {
-        id: fields.webhookId,
-        provider: fields.webhookProvider,
-        events,
-        secretEnv: fields.webhookSecretEnv,
-        sources,
-      },
-    };
-  }
-  if (kind === 'agent-complete') {
-    const agent = fields.agentSlug?.trim();
-    if (!agent) return null;
-    return { on: kind, target, agent };
-  }
-  return { on: kind, target };
-}
-
-/**
- * zyc review finding 2 (guard-asymmetry): whether `existing` already
- * declares the SAME trigger identity as `(kind, targetRef[, forAgent])`.
- * FlowHeader's add-dedup and its target-flow dropdown filter both need this
- * "already declared" test and had drifted to two independently-written
- * (on,target)-only comparisons — silently excluding a valid SECOND
- * `agent-complete` row aimed at the same target flow with a DIFFERENT
- * source agent (the server has always supported this:
- * `packages/flows/flow-trigger.ts`'s `fireAgentCompleteTriggers` matches each
- * row independently by `trigger.agent === completedAgentSlug`, so two rows
- * differing only in `agent` are two genuinely distinct, both-real triggers).
- * A single shared definition here means both call sites can never drift
- * apart again.
- *
- * Every OTHER kind stays (on,target)-only: their dispatch never
- * differentiates a second identity (a second `flow-complete`/`cron`/
- * `webhook`/… row at the same target IS a real duplicate), so widening the
- * compare for them would silently allow one through.
- */
-export function isSameTriggerIdentity(
-  existing: Pick<FlowTrigger, 'on' | 'target' | 'agent'>,
-  kind: string,
-  targetRef: string,
-  forAgent: string,
-): boolean {
-  if (existing.on !== kind || existing.target.ref !== targetRef) return false;
-  if (kind === 'agent-complete') return (existing.agent ?? '') === forAgent;
-  return true;
-}
 
 /** Stage C — per-flow kickoff kind; drives which launch surface the UI renders. */
 export type FlowKickoff = {
@@ -1006,24 +780,6 @@ export function deriveKbBandOptions(
   if (kind !== 'flow') return null;
   const bound = flows.find((f) => f.id === ref);
   return bound?.bands ?? [];
-}
-
-/**
- * R6-01 WI-4 — fetch every standing trigger declared across the whole flow
- * roster (`GET /api/triggers`, a pure read).
- *
- * Shares this module's read convention exactly like `fetchStudioFlows`/
- * `fetchStudioProjects` (W7-A1): a bridge that is unreachable or refuses
- * THROWS `BridgeReadError` — a caller's `Promise.all` rejects and renders the
- * shared failure state rather than a false empty roster.
- *
- * The rows are validated at this boundary (`parseStandingTriggers`) rather
- * than cast, because they are rendered inside the agent page's React tree —
- * an unvalidated malformed row would throw during render.
- */
-export async function fetchStandingTriggers(): Promise<StandingTrigger[]> {
-  const body = await studioRead<{ triggers?: unknown }>('/api/triggers');
-  return parseStandingTriggers(body.triggers);
 }
 
 /**

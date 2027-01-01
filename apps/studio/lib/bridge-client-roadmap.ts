@@ -60,11 +60,9 @@ export async function fetchWorkItem(cycleId: string, wiId: string): Promise<Work
 
 /**
  * W6-RV-1: forge-ui cannot import `orchestrator/` TypeScript directly in
- * production code (the same constraint `SHIPPED_TRIGGER_KINDS` documents for
- * itself in `./studio-client.ts`), so this mirrors `packages/flows/work-item.ts`'s
+ * production code, so this mirrors `packages/flows/work-item.ts`'s
  * `WORK_ITEM_STATUSES` as a runtime array (not just a re-typed literal union)
- * so `./wi-status-parity.test.ts` can pin it against that SSOT — follows the
- * same precedent as `SHIPPED_TRIGGER_KINDS` / `./trigger-kind-parity.test.ts`.
+ * so `./wi-status-parity.test.ts` can pin it against that SSOT.
  * Keep in lockstep by hand; the parity test goes red the moment either drifts.
  */
 export const WI_STATUSES = ['pending', 'in-progress', 'complete', 'failed'] as const;

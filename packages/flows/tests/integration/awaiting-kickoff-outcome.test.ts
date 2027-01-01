@@ -58,7 +58,6 @@ async function run(writeWorkItems: boolean): Promise<string> {
     const out = await runFlow({
       flow: flow(), input, logger: createLogger('cyc-kickoff', join(tmp, '_logs')), executor,
       projectGate: { runPreflight: never('runPreflight') }, runClosure: never('runClosure'), rebaseForResume: never('rebaseForResume'),
-      enqueueFlowRun: () => ({ status: 'enqueued', initiativeId: INIT }),
     });
     return out.cycleOutcome;
   } finally {

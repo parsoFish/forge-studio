@@ -161,17 +161,8 @@ test('flows-37: confirmRepoint:true performs the repoint the operator asked for'
 });
 
 // ---------------------------------------------------------------------------
-// The two callers that legitimately repoint, and the proof each opt-in is a
-// real parameter rather than a hard-coded bypass
+// The one caller that legitimately repoints without asking
 // ---------------------------------------------------------------------------
-
-test('flows-37: the trigger drain\'s flow-complete chaining still repoints on every hop (it opts in explicitly)', () => {
-  withTmp((queueRoot) => {
-    seed(queueRoot, 'done', manifest({ flow_id: 'forge-develop', phase: 'done' }));
-    const result = enqueueFlowRun(INIT, 'retro-flow', { queueRoot, allowFinishedSource: true, confirmRepoint: true });
-    assert.equal(result.status, 'enqueued', 'chaining is unchanged — that is what a flow-complete trigger IS');
-  });
-});
 
 test('flows-37: the architect→develop hand-off enqueues without a flag — that transition IS what the roadmap button means', () => {
   withTmp((queueRoot) => {

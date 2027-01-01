@@ -122,37 +122,11 @@ export type FlowNode = {
 export type FlowEdge = { from: string; to: string; artifact: string };
 
 /**
- * R2-04 (D-23): what a trigger starts. `flow` targets have a claimable
- * enqueue today; `agent` targets are the R4-09 standalone-reflect extension —
- * schema + lint accept them, the drain's dispatcher throws until R4-09 wires
- * the standalone-agent dispatch (the request is retained, never dropped).
+ * What a trigger starts. `finalize-merged.ts` dispatches an `agent` target
+ * whose def declares the `reflection-close` band; any other target is logged
+ * as unhandled, never run.
  */
 export type TriggerTarget = { kind: 'flow' | 'agent'; ref: string };
-
-/**
- * R2-04 (D-22): a webhook trigger's receive/trust config. Secrets are
- * env-var NAMES (the values live in the operator's environment, never in
- * flow.yaml). `sources` is a mandatory repo-full-name allowlist checked
- * AFTER signature verification (scoping, not the trust root).
- */
-export type WebhookTriggerConfig = {
-  /** Endpoint slug: POST /api/hooks/<id>. Unique across flows (lint). */
-  id: string;
-  /** github/gitea share the X-Hub-Signature-256 HMAC scheme; gitlab is a static token header. */
-  provider: 'github' | 'gitea' | 'gitlab';
-  /**
-   * `pull_request`/`issues` (R2-08-F3) back the `on: pr-merged` /
-   * `on: issue-raised` kinds and are GitHub-only in practice (the bridge
-   * never resolves either header for gitea/gitlab — no grounded payload
-   * shape); `push`/`release` back `on: webhook`.
-   */
-  events: Array<'push' | 'release' | 'pull_request' | 'issues'>;
-  /** Env-var NAME holding the shared secret (^[A-Z][A-Z0-9_]*$). */
-  secretEnv: string;
-  /** Optional previous-secret env-var name — rotation via verifyWithFallback. */
-  secretEnvPrevious?: string;
-  sources: string[];
-};
 
 /**
  * R4-09-F3: the mode a reflect-agent target runs in. `interactive` (default)
@@ -165,42 +139,23 @@ export const TRIGGER_MODES = ['interactive', 'automated'] as const;
 export type TriggerMode = (typeof TRIGGER_MODES)[number];
 
 /**
- * R2-04 (D-23): a declared trigger row. `on` must be a registry kind
- * (packages/flows/flow-trigger.ts TRIGGER_KINDS); per-kind config blocks are
- * lint-enforced (`trigger-shape`): `schedule`/`concurrency` only on cron,
- * `webhook` only on webhook, `mode` only on a merged agent (reflect) target.
+ * A declared trigger row. `on` must be `merged` — the one kind that fires
+ * (packages/flows/flow-trigger.ts `FLOW_TRIGGER_EVENTS`); the parser keeps the
+ * raw string so the `trigger-kind` lint can reject any other value.
  */
 export type FlowTrigger = {
   on: string;
   target: TriggerTarget;
-  /** cron only: a croner-parseable pattern. */
-  schedule?: string;
-  /** cron only: K8s-style overrun policy. Default `forbid`; `replace` is enum-reserved. */
-  concurrency?: 'allow' | 'forbid' | 'replace';
-  /** webhook only. */
-  webhook?: WebhookTriggerConfig;
-  /** R4-09-F3: reflect-agent (on:merged) only. Absent ⇒ interactive. */
+  /** Reflect-agent target only. Absent ⇒ interactive. */
   mode?: TriggerMode;
   /**
-   * R2-08-F1 (D-10 amendment): kind-independent per-project scoping.
-   * Absent ⇒ unscoped (fires for any resolved project — the pre-existing
-   * behaviour). A declared `[]` ⇒ scoped to nothing. The two states are NEVER
-   * collapsed into each other — `loadFlowDefinition` preserves the
-   * distinction and `drainFlowRunRequests` enforces it.
+   * Per-project scoping (D-10). Absent ⇒ unscoped (fires for any project).
+   * A declared `[]` ⇒ scoped to nothing. The two states are NEVER collapsed
+   * into each other — `loadFlowDefinition` preserves the distinction and
+   * `fireFlowTriggers` enforces it.
    */
   projects?: string[];
-  /**
-   * agent-complete only (R2-08-F2): the source agent slug whose completion
-   * fires this row, matched by strict identity (never prefix/substring).
-   * Absent is a lint error (`trigger-agent-complete`) — it must never mean
-   * "fires for all".
-   */
-  agent?: string;
   note?: string;
-  /** Seam F6: required only when the target flow accepts >1 class —
-   *  `mintTriggeredInitiative` reads it (as staged `triggerClass`) to
-   *  resolve the minted manifest's class. */
-  class?: ManifestClass;
 };
 
 // Stage C — per-flow kickoff. Declares which launch surface the UI renders for a

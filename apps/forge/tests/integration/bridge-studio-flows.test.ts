@@ -943,14 +943,14 @@ test('[security] version is always positive integer after write (monotonic)', as
 // ---------------------------------------------------------------------------
 
 /** A minimal valid flow.yaml body for PUT-creating a fresh flow, with one
- *  `on: flow-complete` trigger whose `projects:` this test controls. */
+ *  `on: merged` trigger whose `projects:` this test controls. */
 function makeScopedTriggerBody(projects: unknown): Record<string, unknown> {
   return {
     goal: 'Round-3 addendum: PUT-route projects: shape/membership validation.',
     nodes: [{ id: 'architect', agent: 'test-agent' }, { id: 'review', gate: 'human' }],
     edges: [{ from: 'architect', to: 'review', artifact: 'PLAN.md' }],
     triggers: [
-      { on: 'flow-complete', target: { kind: 'agent', ref: 'test-agent' }, projects },
+      { on: 'merged', target: { kind: 'flow', ref: 'forge-develop' }, projects },
     ],
   };
 }

@@ -40,9 +40,9 @@ export type ManifestPhase = 'pending' | 'in-flight' | 'ready-for-review' | 'merg
  * Defaults to `architect` when absent (back-compat for manifests authored
  * before this field existed — NOT a feature flag, just a schema default).
  */
-/** `triggered` = born from an external trigger fire (cron/webhook — D-22). */
+/** `triggered` has no producer: nothing mints an initiative from a trigger. It stays a value the parser reads. */
 export type InitiativeOrigin = 'architect' | 'human-directed' | 'triggered';
-/** The four change classes (D-34), shared by `FlowDefinition.accepts`/`FlowTrigger.class` (seam F6). */
+/** The four change classes (D-34), named by `FlowDefinition.accepts` (seam F6). */
 export type ManifestClass = 'code' | 'docs' | 'config' | 'infra';
 export type InitiativeManifest = {
   initiative_id: string;       // INIT-<YYYY-MM-DD>-<slug>
@@ -53,8 +53,7 @@ export type InitiativeManifest = {
    * derivation every surface uses (W7-A4 / W7-FIX-A4): this field when
    * present, else the body's first level-1 `# ` heading, else the
    * initiative id — never a `##` section heading. Every manifest PRODUCER
-   * writes it (`buildManifest` from `DraftInitiative.title`,
-   * `mintTriggeredInitiative` from the trigger + flow), so it is absent only
+   * writes it (`buildManifest` from `DraftInitiative.title`), so it is absent only
    * on hand-authored manifests or ones written before W7-FIX-A4. Exposed
    * here (rather than re-parsing frontmatter a second time downstream) so a
    * polled endpoint like the roadmap builder never parses the same manifest
@@ -227,20 +226,4 @@ export type InitiativeManifest = {
    * alongside `architect_cost_usd` in the cycle's architect end event.
    */
   architect_duration_ms?: number;
-  /**
-   * R2-08-F4 (D-10 amendment): trigger provenance for a MINTED run
-   * (cron / webhook / agent-complete origination only — chaining and merged
-   * dispatch never mint a manifest, so their provenance is derived instead
-   * from the run's own `*.trigger-firing` event; see run-model.ts). Persisted
-   * ONCE at mint time (`mintTriggeredInitiative`) from the staged
-   * `FlowRunRequest` that minted this run — never authored, never re-derived
-   * from `body` prose. `trigger_kind`/`trigger_source` are always written
-   * together (both absent, or both present); `trigger_scope` is present only
-   * when the firing event resolved to a project — absent means unresolved
-   * (the run model reports that as `scope: null`, never a fabricated
-   * default).
-   */
-  trigger_kind?: string;
-  trigger_source?: string;
-  trigger_scope?: string;
 };

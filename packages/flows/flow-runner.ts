@@ -21,7 +21,7 @@
  *     `runClosure`, and NO PR is opened;
  *   - the `ProjectGate` port (SPEC.md §6) — declared here, threaded onto the
  *     node context, never imported;
- *   - `on: flow-complete` trigger dispatch and the synthetic architect events.
+ *   - the synthetic architect events.
  *
  * The architect node is a marker: its PLAN gate is satisfied before the queue
  * picks the run up (the architect ran out-of-cycle via the UI), so the runner
@@ -29,7 +29,7 @@
  * proceeds.
  */
 
-import { resolve, basename, dirname } from 'node:path';
+import { resolve, dirname } from 'node:path';
 import type { EventLogEntry, EventLogger } from '@forge/kernel';
 import { type ClosureResult, type CycleInput, type CycleOutcome, type ReviewerOutcome } from './cycle-context.ts';
 import type { FlowDefinition, FlowNode, AgentDefinition } from '@forge/contracts';
@@ -39,7 +39,6 @@ import { CostTracker, type CeilingSource } from './flow-budgets.ts';
 // one is a strictly lower rank, so the carve-in costs no boundary row.
 import { listArtifactTemplates } from '@forge/library';
 import { listAgentDefinitions } from '@forge/agents';
-import { normalizeProjectId } from '@forge/kernel';
 import { resolveBandGuard } from '@forge/agents';
 // §15.6: FORGE_ROOT via `@forge/agents` is a re-export detour —
 // it type-checks and it is the wrong owner. Kernel is the owner.
@@ -47,8 +46,6 @@ import { FORGE_ROOT } from '@forge/kernel';
 import { flowRoots, resolveIdAcrossRoots, skillRoots } from '@forge/kernel';
 import { findFanOutViolations } from './flow-fanout.ts';
 import { assertInboundArtifacts, type ArtifactContract } from './flow-artifacts.ts';
-import { fireFlowTriggers } from './flow-trigger.ts';
-import { stageFlowRunRequest } from './flow-run-requests.ts';
 import { readOperatorStopRequest, OperatorStopError } from './operator-stop.ts';
 
 import type { PhaseExecutor, ProjectGate } from '@forge/kernel';
@@ -116,42 +113,6 @@ function topoSort(flow: FlowDefinition): string[] {
 }
 
 
-/**
- * Stage C — flow-TRIGGER enqueue (declarative `flow.triggers[]`, `on: complete`,
- * fired on terminal success). Stages a CLAIMABLE flow-run request into
- * `_queue/flow-runs/` (carrying the source initiative), which the scheduler's
- * drain repoints at the target flow. Lives outside `_queue/pending/` so the
- * initiative claim never mis-reads it.
- *
- * NOTE (S7): the operator-driven "start development" path does NOT go through
- * here — it threads a real initiative + cycle_id via `enqueue-develop-run.ts`
- * (behind `POST /api/develop/start`). This path covers auto-chaining BETWEEN
- * flows. No seed flow declares an `on: complete` trigger today (reflect fires on
- * `merged`, via finalize-merged), so the drain has no live consumer yet.
- */
-function defaultEnqueueFlowRun(
-  flowId: string,
-  opts: {
-    origin: 'trigger';
-    triggeredBy: string;
-    sourceInitiativeId?: string;
-    targetKind?: 'flow' | 'agent';
-    projects?: string[];
-    eventProject?: string;
-  },
-): void {
-  stageFlowRunRequest({
-    target: { kind: opts.targetKind ?? 'flow', ref: flowId },
-    origin: opts.origin,
-    triggeredBy: opts.triggeredBy,
-    sourceInitiativeId: opts.sourceInitiativeId,
-    // R2-08-F1: absent stays absent — never coerce `undefined` to `[]`.
-    ...(opts.projects !== undefined ? { projects: opts.projects } : {}),
-    ...(opts.eventProject !== undefined ? { eventProject: opts.eventProject } : {}),
-  });
-}
-
-
 // ---------------------------------------------------------------------------
 // runFlow
 // ---------------------------------------------------------------------------
@@ -207,12 +168,6 @@ export type FlowRunArgs = {
    * name it has no business resuming a cycle.
    */
   rebaseForResume: (input: CycleInput, logger: EventLogger) => void;
-  /**
-   * Stage a triggered flow run. Injectable because the trigger tests assert the
-   * call, not its side effect on disk. It is NOT part of the phase set: staging
-   * a request is the runner's own act, and the port carries phases only.
-   */
-  enqueueFlowRun?: typeof defaultEnqueueFlowRun;
   /**
    * Optional per-run cost ceiling (USD) that OVERRIDES the flow's own
    * `costCeilingUsd` for this run. Resolved by the caller (cycle.ts) from
@@ -327,7 +282,6 @@ export async function runFlow({
   projectGate,
   runClosure,
   rebaseForResume,
-  enqueueFlowRun = defaultEnqueueFlowRun,
   costCeilingUsd,
   costCeilingSource,
   priorSpendEvents,
@@ -544,54 +498,9 @@ export async function runFlow({
     }
   }
 
-  // Fire `on: flow-complete` triggers on terminal SUCCESS only — failures exit
-  // via throw before reaching here, and forge-8vfn.5.20 closes the THIRD way
-  // out: `state.terminateEarly` (execDemo on a red merge-boundary gate,
-  // execOnboardPreflight on a red contract) breaks the walk above and routes
-  // the manifest to `ready-for-review` via `runClosure` — a parked, unshippable
-  // branch, not a completed one. Firing here would stage a downstream run
-  // against exactly that branch. Through the generic declaration-driven path.
-  // `on: merged` triggers — e.g. forge-develop's reflect trigger — are NOT
-  // fired here regardless: the develop flow terminates at `ready-for-review`
-  // (PR open), before the operator merges, so finalize-merged fires those
-  // post-merge.
-  if (!state.terminateEarly) await fireFlowTriggers(flow, 'flow-complete', {
-    onFire: (trigger) => {
-      logger.emit({
-        initiative_id: input.initiativeId,
-        phase: 'orchestrator',
-        skill: 'flow-runner',
-        event_type: 'log',
-        input_refs: [],
-        output_refs: [],
-        message: 'flow-runner.trigger-firing',
-        metadata: { on: trigger.on, target: trigger.target, source_flow: flow.id },
-      });
-    },
-    dispatch: (trigger) => {
-      // R2-08-F1 (D-10 amendment; N2, round-4 correction): carry the
-      // trigger's own `projects:` declaration + a resolved `eventProject`
-      // onto EVERY staged request UNCONDITIONALLY — including `projects: []`.
-      // `drainFlowRunRequests` is the ONE enforcement point (rule 2); a
-      // fire-time filter made its `skipped-out-of-scope` status unreachable
-      // for this kind and turned an out-of-scope event into a silent drop —
-      // no staged file, no notify, no result row — forbidden by rule 3.
-      // `eventProject` is normalized via the SAME `normalizeProjectId`
-      // `discoverProjects` uses (N1, round-4): a raw `basename()` diverges
-      // from the normalized ids `forge studio lint` validates `projects:`
-      // against, so a project directory like `My_Project` would lint-validate
-      // fine but never dispatch-match.
-      const eventProject = normalizeProjectId(basename(input.projectRepoPath));
-      enqueueFlowRun(trigger.target.ref, {
-        origin: 'trigger',
-        triggeredBy: flow.id,
-        sourceInitiativeId: input.initiativeId,
-        targetKind: trigger.target.kind,
-        ...(trigger.projects !== undefined ? { projects: trigger.projects } : {}),
-        eventProject,
-      });
-    },
-  });
+  // A flow's `on: merged` triggers — forge-develop's reflect trigger — are not
+  // fired here: the develop flow terminates at `ready-for-review` (PR open),
+  // before the operator merges, so finalize-merged fires them post-merge.
 
   // Bead forge-mfv5.1.25: no closure ran, the walk did not stop early, and the
   // run left work items (the same evidence `enqueue-flow-run.ts` reads) — a

@@ -17,7 +17,7 @@ A flow is the ordered path of stations that turns work into a result. Use **Flow
 
 ## What a flow contains
 
-A station is one step of the flow, and each station runs exactly one agent. A gate is a station marked as a human gate: the run pauses there until you decide. Stations are joined by edges that carry an artifact from one station to the next. A station whose agent supports it can fan out into one run per work item. A flow can also declare triggers, so another flow completing, a merge or a schedule starts it.
+A station is one step of the flow, and each station runs exactly one agent. A gate is a station marked as a human gate: the run pauses there until you decide. Stations are joined by edges that carry an artifact from one station to the next. A station whose agent supports it can fan out into one run per work item. A flow can also declare a `merged` trigger, which runs an agent once the flow's pull request is merged.
 
 ## Build a flow
 
@@ -41,7 +41,7 @@ Open the flow and read the **Launched from** badge in the builder; it shows how 
 - *Queued initiative.* On the **MONITOR** tab, pick an initiative and press **Start Run**. If it is queued under another flow, Studio asks you to confirm moving it.
 - *Idea.* The flow starts at the architect; enter your idea in the box on the monitor.
 - *Planned initiative.* Open the project, pick the initiative and start development from its roadmap.
-- *Trigger only.* The flow has no manual launch; it runs when its trigger fires.
+- *Trigger only.* The flow has no manual launch, so Studio cannot start it.
 
 You can also press **Run a flow** in a project.
 

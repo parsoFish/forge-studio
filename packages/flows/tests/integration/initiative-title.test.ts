@@ -5,8 +5,8 @@
  *
  * Rule: an initiative's display title comes from manifest METADATA — the
  * frontmatter `title:` — which every manifest PRODUCER now writes
- * (`buildManifest` in architect-runner.ts from `DraftInitiative.title`;
- * `mintTriggeredInitiative` from the trigger + flow). Only when a manifest
+ * (`buildManifest` in architect-runner.ts from `DraftInitiative.title`).
+ * Only when a manifest
  * carries no frontmatter title (hand-authored / pre-W7 manifests) does the
  * derivation fall back to the body's first level-1 `# ` heading — NEVER a
  * `##`+ section heading — and only then to the `initiative_id`. Every
@@ -29,15 +29,13 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { initiativeTitle, parseManifest, serializeManifest } from '../../manifest.ts';
 import { aggregateRun } from '../../run-model.ts';
 import { buildManifest, type ArchitectStatus, type DraftInitiative } from '@forge/sessions';
-import { mintTriggeredInitiative } from '../../mint-triggered-initiative.ts';
-import type { FlowRunRequest } from '../../flow-run-requests.ts';
 
 const INIT_ID = 'INIT-2026-08-14-betterado-gap-registry';
 
@@ -130,35 +128,6 @@ test('W7A4-01: buildManifest (the architect producer) threads DraftInitiative.ti
   // the fallback chain still applies rather than serializing `title: "  "`.
   const blank = buildManifest({ ...draft, title: '   ' }, ARCHITECT_STATUS, '2026-08-19', '2026-08-19T00:00:00.000Z');
   assert.equal(blank.title, undefined, 'a blank draft title is absent, never a whitespace string');
-});
-
-test('W7A4-01: mintTriggeredInitiative (the trigger producer) writes a human `title:` naming the flow + trigger, never the raw INIT id', () => {
-  const root = mkdtempSync(join(tmpdir(), 'initiative-title-mint-'));
-  try {
-    const flowDir = join(root, 'studio', 'flows', 'tick');
-    mkdirSync(flowDir, { recursive: true });
-    writeFileSync(join(flowDir, 'flow.yaml'), [
-      'id: tick', 'name: Nightly tick', 'version: 1', 'goal: A trigger-originated flow test fixture.',
-      'project: someproj', 'kb: null', 'costCeilingUsd: 10', 'origin: seed', 'accepts: [code]',
-      'nodes:', '  - { id: dev, agent: developer-ralph }', 'edges: []', 'triggers: []', '',
-    ].join('\n'));
-    mkdirSync(join(root, 'projects', 'someproj'), { recursive: true });
-    const req: FlowRunRequest = {
-      target: { kind: 'flow', ref: 'tick' },
-      origin: 'cron',
-      triggeredBy: 'cron:nightly',
-      createdAt: new Date().toISOString(),
-    };
-    const result = mintTriggeredInitiative(req, { forgeRoot: root, queueRoot: join(root, '_queue'), logsRoot: join(root, '_logs') });
-    assert.equal(result.status, 'minted', JSON.stringify(result));
-    const written = parseManifest(readFileSync(join(root, '_queue', 'pending', `${result.initiativeId}.md`), 'utf8'));
-    assert.ok(written.title && written.title.trim().length > 0, 'a triggered manifest carries a title');
-    assert.notEqual(initiativeTitle(written), written.initiative_id, 'the display title is not the raw INIT id');
-    assert.match(initiativeTitle(written), /tick/, 'the title names the target flow');
-    assert.match(initiativeTitle(written), /cron/, 'the title names the trigger origin');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
 });
 
 test('run-model: run.initiative is the SAME derivation — id when no title, title when present, never "Summary"', () => {

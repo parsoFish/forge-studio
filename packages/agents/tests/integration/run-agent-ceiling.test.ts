@@ -38,7 +38,7 @@
  *     bridge ceiling test).
  * PLACEMENT RATIFIED (round 2): `MAX_KICKOFF_COST_CEILING_USD` lives in
  * `./config.ts`, alongside the established `DEFAULT_*`/`MAX_*` policy-bound
- * cluster (`DEFAULT_TRIGGERED_RUN_COST_BUDGET_USD`, …)
+ * cluster (`DEFAULT_REVIEW_MAX_SEND_BACK_ROUNDS`, …)
  * rather than in `./run-agent.ts` (round-1's initial guess) — both the
  * kickoff default and its ceiling are run-level policy, not runAgent's own
  * concern; splitting them across two modules would leave `run-agent.ts`

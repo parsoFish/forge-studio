@@ -144,9 +144,6 @@ function makeInertDeps(tracker: { calls: string[] }): TestDeps {
     rebaseForResume: () => {
       /* no-op */
     },
-    enqueueFlowRun: () => {
-      tracker.calls.push('enqueueFlowRun');
-    },
   };
 }
 

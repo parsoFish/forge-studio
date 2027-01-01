@@ -10,14 +10,12 @@
  * roadmap card's WI done/total micro-badge arithmetic in RoadmapCanvas.tsx —
  * 'complete' counts toward done, 'failed' counts in the total but not done).
  * forge-ui cannot import orchestrator/ TypeScript directly in PRODUCTION
- * code (the same constraint SHIPPED_TRIGGER_KINDS documents for itself in
- * ./studio-client.ts), so the mirror is a hand-copied literal there — this
+ * code, so the mirror is a hand-copied literal there — this
  * TEST file is allowed to import the real SSOT directly (vitest resolves the
  * explicit-.ts-extension export with zero extra config; the module is inert
  * at load time), so the pin stays true as the SSOT changes rather than
  * needing a synchronized manual update on both sides every time a status is
- * added or retired. Follows apps/studio/tests/contract/trigger-kind-parity.test.ts's exact
- * precedent (SHIPPED_TRIGGER_KIND_IDS vs SHIPPED_TRIGGER_KINDS).
+ * added or retired.
  *
  * RUN: npx vitest run lib/wi-status-parity.test.ts   (from forge-ui/)
  */

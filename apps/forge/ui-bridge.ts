@@ -51,7 +51,6 @@ import { sessionIsReadable } from '@forge/sessions';
 // This file's line COUNT is held constant across the carve on purpose: 18 audited
 // rows in `scripts/check-raw-fs-guarded.mjs` are keyed to `ui-bridge.ts:<line>`.
 import { handleRecoveryRoutes } from '@forge/flows';
-import { handleHookRoutes } from '@forge/flows';
 import {
   handleStudioPostRoutes,
   type StudioPostContext,
@@ -623,16 +622,6 @@ async function handleHttp(
     res.end();
     return;
   }
-
-  // ---- Webhook receipts (R2-04, D-22) ---------------------------------
-  // POST /api/hooks/:hookId is called by EXTERNAL services (github/gitea/
-  // gitlab), never by the Studio browser client — a webhook delivery cannot
-  // carry the x-forge-csrf header (that header exists to defeat CROSS-ORIGIN
-  // forgery from a browser; a server-to-server webhook is neither same-origin
-  // nor a browser fetch). Its trust boundary is signature/token verification
-  // (packages/flows/webhook-verify.ts), not the CSRF header, so this route is
-  // dispatched — and therefore EXEMPT — BEFORE the anti-CSRF guard below runs.
-  if (await handleHookRoutes(req, res, { forgeRoot: ctx.forgeRoot, queueRoot: ctx.queueRoot, logsRoot: ctx.logsRoot }, url, method)) return;
 
   // Anti-CSRF: every state-changing request must carry the custom header.
   // A non-safelisted header cannot be sent cross-origin without a preflight;

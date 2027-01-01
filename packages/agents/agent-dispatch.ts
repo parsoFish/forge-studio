@@ -152,17 +152,6 @@ const NO_PROJECT_BOUND_MESSAGE = 'agent-dispatch.no-project-bound';
  * primitive. Returns the run result (or the suppressed marker under the
  * dry-bridge / no-spawn seam). Throws on an unknown/interactive slug or an
  * unsafe runId before any I/O.
- *
- * NOTE (M7-E boundary fix): this function used to also fire every declared
- * `on: agent-complete` watcher for `def.slug` on a real (non-suppressed)
- * completion, via `@forge/flows`' `fireAgentCompleteTriggers`. That call —
- * and the `loadFlowRosterBestEffort` helper it needed — moved to
- * `apps/forge/agent-dispatch-cmd.ts`'s `cmdAgentDispatch`, the ONE production
- * caller of this function: agents (rank 4) may not import flows (rank 6), and
- * the assembly, which already imports both, is the natural place to compose
- * "a standalone run completed" with "scan the flow roster and stage a
- * request". `cmdAgentDispatch` performs the identical scan + fire immediately
- * after this function returns, gated on the same `!result.suppressed` check.
  */
 export async function dispatchAgentRun(opts: DispatchAgentRunOpts): Promise<DispatchAgentRunResult> {
   if (!opts.runId) throw new Error('dispatchAgentRun: runId is required');
@@ -210,8 +199,5 @@ export async function dispatchAgentRun(opts: DispatchAgentRunOpts): Promise<Disp
     ...(opts.queryFn ? { queryFn: opts.queryFn } : {}),
     ...(opts.kickoffCeilingUsd !== undefined ? { kickoffCeilingUsd: opts.kickoffCeilingUsd } : {}),
   });
-  // The on:agent-complete trigger scan used to happen HERE — see this
-  // function's module doc (M7-E boundary fix) for why it now happens in
-  // `cmdAgentDispatch` instead, immediately after this call returns.
   return { runId: opts.runId, slug: def.slug, result };
 }

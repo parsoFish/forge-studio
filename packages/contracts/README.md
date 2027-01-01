@@ -1,7 +1,7 @@
 # @forge/contracts
 
 Browser-safe types and constants only — the studio object model, the manifest
-and run-view shapes, and the small vocabulary constants (trigger kinds, agent
+and run-view shapes, and the small vocabulary constants (agent
 bands, spend ceilings, work-item statuses) every other package and the UI
 share. It is the bottom rank of the allow-graph:
 
@@ -11,7 +11,7 @@ Rank 0: it imports no other forge package, and it is the ONE package
 `apps/studio` may import — anything a browser-bundled component needs has to
 be reachable from here or it cannot reach the browser at all.
 
-## API (49 values)
+## API (45 values)
 
 | flow trigger & kickoff vocabulary | `TRIGGER_MODES` · `FLOW_KICKOFF_KINDS` |
 | artifact-template vocabulary | `ARTIFACT_KINDS` |
@@ -28,8 +28,6 @@ be reachable from here or it cannot reach the browser at all.
 | pseudo-project session anchors | `COMMUNITY_REFRESH_PROJECT_ANCHOR` · `isPseudoProjectAnchor` |
 | work-item status vocabulary | `WORK_ITEM_STATUSES` |
 | work-item id patterns (`WI-`/`UWI-`, the split-suffix rule) + numeric stem; the one natural id order and a set's leaf work items (forge-mfv5.1.36); the one-relative-path rule for a scope entry submitted at the Kickoff gate (forge-nk1y.32) | `WORK_ITEM_ID_PATTERN` · `WORK_ITEM_FILE_PATTERN` · `DEV_WORK_ITEM_ID_PATTERN` · `devWorkItemIdStem` · `compareWorkItemIds` · `leafWorkItemIds` · `scopeEntryErrors` |
-| trigger payloads — the owner/repo full-name validator | `REPO_RE` |
-| trigger-kind registry (D-23) | `TRIGGER_KINDS` · `TRIGGER_KIND_IDS` · `SHIPPED_TRIGGER_KIND_IDS` |
 | onboarding session-stage vocabulary | `SESSION_STAGES` |
 | agent-band / guard vocabulary (SPEC §1) | `BAND_GUARD_IDS` · `TOGGLE_GUARD_IDS` · `PLATFORM_GUARD_IDS` |
 | spend ceilings | `DEFAULT_KICKOFF_COST_CEILING_USD` · `MAX_KICKOFF_COST_CEILING_USD` |
@@ -60,7 +58,7 @@ be reachable from here or it cannot reach the browser at all.
 `ReadinessCheck` · `ReadinessCheckId` · `ReadinessClause` · `ReleaseConfig` · `ReleaseStep` ·
 `ReleaseStepKind` · `ReleaseStepPhase` · `RouteExtraction` · `Run` ·
 `RunPhaseMeta` · `RunPhaseStatus` · `RunStatus` · `SessionStage` ·
-`TriggerKindId` · `TriggerMode` · `TriggerTarget` · `WebhookTriggerConfig` ·
+`TriggerMode` · `TriggerTarget` ·
 `WorkItemStatus`
 
 `design.md` documents two of the above in more depth: why `runnable-source.ts`'s

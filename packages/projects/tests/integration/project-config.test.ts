@@ -26,9 +26,7 @@
  * case — testProcess.ci/acceptance shape, M2 fields, artifactRoot,
  * releaseProcess field validation, timeoutMs, flat-key
  * migration rejection, derivation equality), `project-config-sidecar.test.ts`
- * (the `.forge/quality_gate_cmd` single-sourcing interplay),
- * `project-config-repo.test.ts` (pre-existing — `repo:`/`REPO_RE` field
- * validation).
+ * (the `.forge/quality_gate_cmd` single-sourcing interplay).
  */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

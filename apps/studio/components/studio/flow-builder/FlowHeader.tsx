@@ -7,26 +7,15 @@
  *   - Editable flow name input
  *   - Goal textarea + data-goal-set warning when empty
  *   - Project + KB selects
- *   - Trigger chips + kind selector (all 7 shipped kinds — flow-complete,
- *     agent-complete, merged, pr-merged, issue-raised, cron, webhook —
- *     R2-04-F4/forge-zyc) with per-kind fields, target-flow picker shared by all
+ *   - Trigger chips (the flow's declared `on: merged` triggers; removable)
  *   - Save button → calls onSave() (parent PUT); handles 423 edit-lock
  *
  * Props receive the current header state; parent owns the state (FlowBuilder).
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  fetchStudioKbs,
-  buildTriggerDeclaration,
-  isValidCronSchedule,
-  SHIPPED_TRIGGER_KINDS,
-  WEBHOOK_FAMILY_TRIGGER_KINDS,
-  WEBHOOK_PROVIDERS_BY_KIND,
-  WEBHOOK_EVENTS_BY_KIND,
-  isSameTriggerIdentity,
-} from '@/lib/studio-client';
-import type { Flow, Kb, FlowTrigger, ShippedTriggerKind, WebhookEventName } from '@/lib/studio-client';
+import { fetchStudioKbs } from '@/lib/studio-client';
+import type { Flow, Kb, FlowTrigger } from '@/lib/studio-client';
 import { SaveStatus } from '@/components/SaveStatus';
 import { useSaveState } from '@/lib/useSaveState';
 import { FlowSaveFindings, type FlowSaveFinding, type FlowSaveLintState } from './FlowSaveFindings';
@@ -155,66 +144,6 @@ export function FlowHeader({
     return r;
   });
 
-  // R2-04-F4/forge-zyc: the operator chooses a trigger kind (data-field=
-  // "trigger-kind", all 7 SHIPPED_TRIGGER_KINDS — flow-complete,
-  // agent-complete, merged, pr-merged, issue-raised, cron, webhook; the
-  // registry-reserved kinds manual/feed are never offered) and a target flow
-  // (data-field="trigger-target", shared by every kind — this closes the
-  // "merged trigger unauthorable" gap). Per-kind extra fields (schedule/
-  // concurrency, webhook block, agent-complete's agent slug) layer on top.
-  const [triggerKind, setTriggerKind] = useState<ShippedTriggerKind>(SHIPPED_TRIGGER_KINDS[0]);
-  const [triggerTarget, setTriggerTarget] = useState('');
-  const [cronSchedule, setCronSchedule] = useState('');
-  const [cronConcurrency, setCronConcurrency] = useState<'allow' | 'forbid'>('forbid');
-  const [webhookId, setWebhookId] = useState('');
-  const [webhookProvider, setWebhookProvider] = useState<'github' | 'gitea' | 'gitlab'>('github');
-  const [webhookEvents, setWebhookEvents] = useState<WebhookEventName[]>([]);
-  const [webhookSecretEnv, setWebhookSecretEnv] = useState('');
-  const [webhookSources, setWebhookSources] = useState('');
-  const [agentSlug, setAgentSlug] = useState('');
-
-  // Client-side only (UX) — packages/flows/studio/validate-flow.ts's trigger-cron
-  // check (same croner engine) is authoritative on save.
-  const cronScheduleInvalid =
-    triggerKind === 'cron' && cronSchedule.trim().length > 0 && !isValidCronSchedule(cronSchedule);
-
-  const pendingTrigger = buildTriggerDeclaration(triggerKind, {
-    targetId: triggerTarget,
-    schedule: cronSchedule,
-    concurrency: cronConcurrency,
-    webhookId,
-    webhookProvider,
-    webhookEvents,
-    webhookSecretEnv,
-    webhookSources,
-    agentSlug,
-  });
-  const canAddTrigger = pendingTrigger !== null && !cronScheduleInvalid;
-
-  const addTrigger = useCallback(() => {
-    if (!pendingTrigger || !canAddTrigger) return;
-    // zyc review finding 2: dedup by trigger IDENTITY, not raw (on,target) —
-    // an agent-complete row's identity also carries `agent` (two rows may
-    // legitimately share a target with a DIFFERENT source agent; the server
-    // fires each independently, packages/flows/flow-trigger.ts's
-    // fireAgentCompleteTriggers). Every other kind stays (on,target)-only —
-    // isSameTriggerIdentity is the ONE shared definition this callback and
-    // the target-flow dropdown filter below both use, so they can't drift
-    // apart again.
-    if (state.triggers.some((t) => isSameTriggerIdentity(t, pendingTrigger.on, pendingTrigger.target.ref, pendingTrigger.agent ?? ''))) return;
-    onChange({ ...state, triggers: [...state.triggers, pendingTrigger] });
-    setTriggerTarget('');
-    if (triggerKind === 'cron') { setCronSchedule(''); setCronConcurrency('forbid'); }
-    if (WEBHOOK_FAMILY_TRIGGER_KINDS.includes(triggerKind)) {
-      setWebhookId(''); setWebhookProvider('github'); setWebhookEvents([]); setWebhookSecretEnv(''); setWebhookSources('');
-    }
-    if (triggerKind === 'agent-complete') { setAgentSlug(''); }
-  }, [pendingTrigger, canAddTrigger, state, onChange, triggerKind]);
-
-  const toggleWebhookEvent = useCallback((ev: WebhookEventName) => {
-    setWebhookEvents((prev) => (prev.includes(ev) ? prev.filter((e) => e !== ev) : [...prev, ev]));
-  }, []);
-
   const removeTrigger = useCallback((i: number) => {
     onChange({
       ...state,
@@ -226,21 +155,6 @@ export function FlowHeader({
 
   // forge-8vfn.5.12: the PERSISTED kb — see `savedKb`'s declaration above.
   const persistedKb = savedKb === undefined ? (flows.find((f) => f.id === flowId)?.kb ?? '') : savedKb;
-
-  // Chip label's kind phrase, e.g. "on merged →", "cron 0 3 * * * →",
-  // "webhook myproj-push →" — the target-flow name is rendered separately.
-  // `pr-merged`/`issue-raised`/`agent-complete` each get their own honest
-  // phrase (TRIGGER_KINDS carries no display-text field, so the fallback is
-  // the row's own `id`: "on pr-merged →" etc — never the generic "on
-  // complete →", which would mislabel a GitHub-receipt kind as a completion
-  // event, or make an agent-complete chip indistinguishable from a flow one).
-  const triggerKindPhrase = (tr: FlowTrigger): string => {
-    if (tr.on === 'cron') return `cron ${tr.schedule ?? ''} →`;
-    if (tr.on === 'webhook') return `webhook ${tr.webhook?.id ?? ''} →`;
-    if (tr.on === 'merged') return 'on merged →';
-    if (tr.on === 'flow-complete') return 'on complete →';
-    return `on ${tr.on} →`;
-  };
 
   return (
     <div
@@ -509,8 +423,7 @@ export function FlowHeader({
           ))}
         </select>
 
-        {/* Triggers (R2-04-F4/forge-zyc: kind selector + per-kind fields; the
-            target-flow select is shared by every shipped kind). */}
+        {/* Triggers: the flow's declared rows, read from its flow.yaml. */}
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' as const, color: 'var(--faint)', marginLeft: 8 }}>Triggers</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {state.triggers.map((tr, i) => (
@@ -530,7 +443,7 @@ export function FlowHeader({
                 color: 'var(--violet)',
               }}
             >
-              <span style={{ color: 'var(--faint)', fontSize: 11 }}>{triggerKindPhrase(tr)}</span>
+              <span style={{ color: 'var(--faint)', fontSize: 11 }}>{`on ${tr.on} →`}</span>
               <span style={{ fontFamily: 'var(--font-display)', fontSize: 12 }}>{flowName(tr.target.ref)}</span>
               <button
                 onClick={() => removeTrigger(i)}
@@ -543,186 +456,6 @@ export function FlowHeader({
               </button>
             </span>
           ))}
-
-          {/* Kind selector — every SHIPPED kind, one <option> per entry
-              (mirrors packages/flows/flow-trigger.ts's SHIPPED_TRIGGER_KIND_IDS,
-              the SSOT; forge-ui cannot import orchestrator TS directly). */}
-          <select
-            value={triggerKind}
-            onChange={(e) => {
-              const nextKind = e.target.value as ShippedTriggerKind;
-              setTriggerKind(nextKind);
-              setTriggerTarget('');
-              // zyc review finding 1: pr-merged/issue-raised are GitHub-only
-              // and accept exactly one event id each
-              // (WEBHOOK_PROVIDERS_BY_KIND / WEBHOOK_EVENTS_BY_KIND, mirrors
-              // validate-triggers.ts) — clamp a value carried over from a
-              // prior kind selection so state never sits on an option the
-              // new kind's selects/checkboxes no longer render (a mismatched
-              // -but-invisible stale value would otherwise reach
-              // buildTriggerDeclaration unconstrained).
-              if (WEBHOOK_FAMILY_TRIGGER_KINDS.includes(nextKind)) {
-                const allowedProviders = WEBHOOK_PROVIDERS_BY_KIND[nextKind] ?? [];
-                if (!allowedProviders.includes(webhookProvider)) {
-                  setWebhookProvider((allowedProviders[0] ?? 'github') as 'github' | 'gitea' | 'gitlab');
-                }
-                const allowedEvents = WEBHOOK_EVENTS_BY_KIND[nextKind] ?? [];
-                setWebhookEvents((prev) => prev.filter((ev) => allowedEvents.includes(ev)));
-              }
-            }}
-            data-field="trigger-kind"
-            style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-body)', fontSize: 12, padding: '3px 8px', cursor: 'pointer' }}
-          >
-            {SHIPPED_TRIGGER_KINDS.map((k) => (
-              <option key={k} value={k}>{k}</option>
-            ))}
-          </select>
-
-          {/* Target flow — shared by every kind (a cron/webhook/agent-complete
-              trigger fires a flow just like flow-complete/merged do; B3: the
-              operator chooses WHICH flow, no longer hardcoded to the first). */}
-          <select
-            value={triggerTarget}
-            onChange={(e) => setTriggerTarget(e.target.value)}
-            data-field="trigger-target"
-            style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-body)', fontSize: 12, padding: '3px 8px', cursor: 'pointer' }}
-          >
-            <option value="">trigger a flow…</option>
-            {/* zyc review finding 2: same isSameTriggerIdentity the add-dedup
-                above uses — an agent-complete row's identity also carries
-                `agent`, so a target already used by one agent-complete row
-                must NOT be hidden from the dropdown when authoring a SECOND
-                row for a different agent. */}
-            {flows.filter((f) => f.id !== flowId && !state.triggers.some((t) => isSameTriggerIdentity(t, triggerKind, f.id, agentSlug.trim()))).map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
-            ))}
-          </select>
-
-          {/* agent-complete — the source agent slug whose completion fires
-              this trigger (packages/flows/studio/validate-triggers.ts's
-              trigger-agent-complete check requires this be non-empty). */}
-          {triggerKind === 'agent-complete' && (
-            <input
-              type="text"
-              value={agentSlug}
-              onChange={(e) => setAgentSlug(e.target.value)}
-              placeholder="agent slug"
-              data-field="trigger-agent-slug"
-              style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12, padding: '3px 8px', width: 110 }}
-            />
-          )}
-
-          {/* cron — schedule + overrun concurrency policy. */}
-          {triggerKind === 'cron' && (
-            <>
-              <input
-                type="text"
-                value={cronSchedule}
-                onChange={(e) => setCronSchedule(e.target.value)}
-                placeholder="0 3 * * *"
-                data-field="trigger-schedule"
-                data-schedule-invalid={cronScheduleInvalid ? 'true' : 'false'}
-                style={{ background: 'var(--bg-2)', border: `1px solid ${cronScheduleInvalid ? 'var(--red)' : 'var(--line)'}`, borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12, padding: '3px 8px', width: 110 }}
-              />
-              <select
-                value={cronConcurrency}
-                onChange={(e) => setCronConcurrency(e.target.value as 'allow' | 'forbid')}
-                data-field="trigger-concurrency"
-                style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-body)', fontSize: 12, padding: '3px 8px', cursor: 'pointer' }}
-              >
-                <option value="forbid">forbid</option>
-                <option value="allow">allow</option>
-              </select>
-            </>
-          )}
-
-          {/* webhook family (webhook / pr-merged / issue-raised) — receive/
-              trust config; the endpoint is derived read-only display, not
-              editable. zyc review finding 1: pr-merged/issue-raised reuse
-              this SAME block (own `on:` value, D-09's amendment) — before
-              this fix only `on: webhook` rendered it, so a pr-merged/
-              issue-raised trigger had NO way to declare the webhook.id
-              packages/flows/bridge-hooks.ts's findWebhookTrigger needs to route a
-              delivery, making it authorable-but-permanently-dead. Provider
-              options + event checkboxes are constrained PER KIND
-              (WEBHOOK_PROVIDERS_BY_KIND / WEBHOOK_EVENTS_BY_KIND, mirrors
-              validate-triggers.ts) so an operator can never pick a
-              provider/event combination that kind's server-side receiver can
-              never resolve. */}
-          {WEBHOOK_FAMILY_TRIGGER_KINDS.includes(triggerKind) && (
-            <>
-              <input
-                type="text"
-                value={webhookId}
-                onChange={(e) => setWebhookId(e.target.value)}
-                placeholder="hook id"
-                data-field="webhook-id"
-                style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12, padding: '3px 8px', width: 100 }}
-              />
-              <select
-                value={webhookProvider}
-                onChange={(e) => setWebhookProvider(e.target.value as 'github' | 'gitea' | 'gitlab')}
-                data-field="webhook-provider"
-                style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-body)', fontSize: 12, padding: '3px 8px', cursor: 'pointer' }}
-              >
-                {(WEBHOOK_PROVIDERS_BY_KIND[triggerKind] ?? []).map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-              {(WEBHOOK_EVENTS_BY_KIND[triggerKind] ?? []).map((ev) => (
-                <label key={ev} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--faint)' }}>
-                  <input
-                    type="checkbox"
-                    checked={webhookEvents.includes(ev)}
-                    onChange={() => toggleWebhookEvent(ev)}
-                    data-field="webhook-events"
-                    data-event-value={ev}
-                  />
-                  {ev}
-                </label>
-              ))}
-              <input
-                type="text"
-                value={webhookSecretEnv}
-                onChange={(e) => setWebhookSecretEnv(e.target.value)}
-                placeholder="SECRET_ENV_NAME"
-                data-field="webhook-secret-env"
-                style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12, padding: '3px 8px', width: 140 }}
-              />
-              <input
-                type="text"
-                value={webhookSources}
-                onChange={(e) => setWebhookSources(e.target.value)}
-                placeholder="owner/repo, owner/repo2"
-                data-field="webhook-sources"
-                style={{ background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', color: 'var(--text)', fontFamily: 'var(--font-mono)', fontSize: 12, padding: '3px 8px', width: 170 }}
-              />
-              {webhookId && (
-                <span data-hook-url={`/api/hooks/${webhookId}`} style={{ fontSize: 11, color: 'var(--faint)', fontFamily: 'var(--font-mono)' }}>
-                  /api/hooks/{webhookId}
-                </span>
-              )}
-            </>
-          )}
-
-          <button
-            onClick={addTrigger}
-            disabled={!canAddTrigger}
-            style={{
-              background: 'transparent',
-              border: '1px solid transparent',
-              color: canAddTrigger ? 'var(--dim)' : 'var(--faint)',
- fontFamily: 'var(--font-display)',
-              fontSize: 12,
-              fontWeight: 600,
-              padding: '3px 10px',
-              borderRadius: 'var(--radius-sm)',
-            cursor: canAddTrigger ? 'pointer' : 'not-allowed',
-            }}
-            data-action="add-trigger"
-          >
-            + add
-          </button>
         </div>
         </div>
       </details>
