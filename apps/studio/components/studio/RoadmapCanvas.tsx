@@ -2,7 +2,7 @@
 
 /**
  * RoadmapCanvas — a project's roadmap: one ordered list of initiative cards
- * (`roadmapOrder`) beside the detail drawer.
+ * (`roadmapOrder`), one page at a time (D-46), beside the detail drawer.
  *
  * A card never expands in place (`data-initiative-collapsed="true"` always).
  * Pressing it selects the initiative and opens the drawer, which hosts
@@ -11,6 +11,7 @@
 
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import type {
   ProjectRoadmap,
@@ -109,6 +110,14 @@ export function roadmapOrder(initiatives: readonly RoadmapInitiative[]): Roadmap
     || levelById.get(a.initiativeId)! - levelById.get(b.initiativeId)!);
 }
 
+/** Cards per page; "show more" reveals the next. Open work sorts first, so page 1 is what can move. */
+export const ROADMAP_PAGE_SIZE = 20;
+
+/** How many pages it takes to show this initiative (1 when it is not in the list). */
+function pagesToShow(ordered: readonly RoadmapInitiative[], id: string | undefined): number {
+  return Math.max(1, Math.ceil((ordered.findIndex((i) => i.initiativeId === id) + 1) / ROADMAP_PAGE_SIZE));
+}
+
 export function RoadmapCanvas({
   roadmap,
   cycleGroups,
@@ -124,13 +133,19 @@ export function RoadmapCanvas({
   const initiatives = roadmap.initiatives;
   const ordered = useMemo(() => roadmapOrder(initiatives), [initiatives]);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? null);
+  const [shownPages, setShownPages] = useState(() => pagesToShow(ordered, initialSelectedId));
+  const shown = ordered.slice(0, ROADMAP_PAGE_SIZE * shownPages);
   const listRef = useRef<HTMLOListElement | null>(null);
 
-  // A "Depends on" chip in the drawer may name a card that is off screen.
+  // A "Depends on" chip in the drawer may name a card that is off screen, or on
+  // a page not shown yet: render that page before scrolling to the card.
   const selectAndShow = useCallback((id: string) => {
-    setSelectedId(id);
+    flushSync(() => {
+      setSelectedId(id);
+      setShownPages((n) => Math.max(n, pagesToShow(ordered, id)));
+    });
     listRef.current?.querySelector(`[data-initiative-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, []);
+  }, [ordered]);
 
   return (
     <div
@@ -138,19 +153,32 @@ export function RoadmapCanvas({
       data-initiative-count={initiatives.length}
       style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}
     >
-      <ol ref={listRef} style={{ flex: 1, minWidth: 0, margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {ordered.map((init) => (
-          <li key={init.initiativeId}>
-            <RoadmapCard
-              initiative={init}
-              plan={planByInitiative?.[init.initiativeId] ?? IDLE_PLAN}
-              develop={developByInitiative?.[init.initiativeId] ?? IDLE_DEVELOP}
-              selected={init.initiativeId === selectedId}
-              onSelect={setSelectedId}
-            />
-          </li>
-        ))}
-      </ol>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+        <ol ref={listRef} style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {shown.map((init) => (
+            <li key={init.initiativeId}>
+              <RoadmapCard
+                initiative={init}
+                plan={planByInitiative?.[init.initiativeId] ?? IDLE_PLAN}
+                develop={developByInitiative?.[init.initiativeId] ?? IDLE_DEVELOP}
+                selected={init.initiativeId === selectedId}
+                onSelect={setSelectedId}
+              />
+            </li>
+          ))}
+        </ol>
+        {shown.length < ordered.length && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            data-action="roadmap-show-more"
+            onClick={() => setShownPages((n) => n + 1)}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            Show more ({ordered.length - shown.length} more)
+          </button>
+        )}
+      </div>
 
       <RoadmapDrawer
         selectedId={selectedId}
