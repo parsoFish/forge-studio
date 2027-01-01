@@ -210,13 +210,13 @@ runner**.
   title, stages, artifact kind, and a `turnSpec` phase table. `runInteractiveTurn`
   reads `status.phase`, looks up the phase row, runs the declared step, and
   advances to `next`. There is no per-kind runner.
-- **Closed vocabularies with total lookups.** `style`, `step`, finalizer id and
-  schema id each resolve against a deep-frozen vocabulary; an unknown value is
+- **Closed vocabularies with total lookups.** `style`, `step` and finalizer id
+  each resolve against a deep-frozen vocabulary; an unknown value is
   rejected naming the offending value **and** the allowed set.
 - **Loading is structural; validation is semantic.** `loadSessionKinds` parses
   and validates nothing semantic; all semantic enforcement lives in
   `validateSessionKinds`.
-- **Affordances are derived, never authored.** A structured interview phase
+- **Affordances are derived, never authored.** An interview phase
   yields a question form; an `awaiting-*` phase yields a verdict affordance; a
   staging `writes:` yields a staged-file review. One authored field; the surface
   falls out of it.
@@ -235,7 +235,6 @@ runner**.
 
 **enforced by:** `packages/sessions/tests/contract/session-kinds-vocab.test.ts` ·
 `packages/sessions/tests/contract/session-kinds-affordances.test.ts` ·
-`packages/sessions/tests/contract/session-kinds-containment.test.ts` ·
 `packages/sessions/tests/regression/session-kinds-kinddir-kernel-predicate.test.ts` ·
 `packages/sessions/tests/regression/interactive-session-cancel-sticky.test.ts`.
 
