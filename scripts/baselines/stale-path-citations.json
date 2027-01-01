@@ -1530,12 +1530,6 @@
     "count": 1
   },
   {
-    "file": "packages/agents/tests/contract/pinned-sdk-query.enforce.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
     "file": "packages/agents/tests/contract/skill-md-prose-migration.test.ts",
     "kind": "path",
     "cited": "orchestrator/instructions-runner.ts",
@@ -3378,39 +3372,9 @@
     "count": 1
   },
   {
-    "file": "scripts/lib/journey-assertions.mjs",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-assertions.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/journey-assertions.mjs",
-    "kind": "stem",
-    "cited": "sessions-index",
-    "count": 1
-  },
-  {
-    "file": "scripts/lib/post-run-boundary.mjs",
-    "kind": "stem",
-    "cited": "e2e-journey",
-    "count": 1
-  },
-  {
     "file": "scripts/no-live-tree-plants.test.ts",
     "kind": "path",
     "cited": "packages/kernel/__assembly_probe__.ts",
-    "count": 1
-  },
-  {
-    "file": "scripts/post-run-boundary.test.ts",
-    "kind": "stem",
-    "cited": "e2e-journey",
     "count": 1
   },
   {

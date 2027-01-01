@@ -35,7 +35,7 @@
   "packages/stations/phases/developer-loop.ts": 1441,
   "packages/flows/tests/integration/run-model.test.ts": 1460,
   "packages/flows/tests/integration/wi-spec-compile.test.ts": 1059,
-  "packages/flows/tests/regression/manifest-path-fields.test.ts": 977,
+  "packages/flows/tests/regression/manifest-path-fields.test.ts": 974,
   "packages/kernel/tests/unit/path-guard.test.ts": 876,
   "packages/library/tests/integration/community-index.test.ts": 931,
   "packages/library/tests/integration/community-install.test.ts": 815,
@@ -43,6 +43,5 @@
   "packages/library/tests/integration/hook-scan.test.ts": 1317,
   "packages/library/tests/integration/skill-library.test.ts": 1775,
   "scripts/check-raw-fs-guarded.mjs": 1346,
-  "scripts/check-raw-fs-guarded.test.ts": 1031,
-  "scripts/verify-cycle.mjs": 1193
+  "scripts/check-raw-fs-guarded.test.ts": 1031
 }
