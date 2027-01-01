@@ -233,12 +233,6 @@
   "verified": "exec",
   "note": "`manifest.cycle_id`"
  },
- "packages/flows/flow-run-requests.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": null,
-  "note": "Narrative mention only in the retired audit; no per-file classification was recorded."
- },
  "packages/flows/flow-runner.ts": {
   "class": "other",
   "guard": null,
@@ -268,12 +262,6 @@
   "guard": null,
   "verified": null,
   "note": "`manifestPath`"
- },
- "packages/flows/mint-triggered-initiative.ts": {
-  "class": "other",
-  "guard": null,
-  "verified": "exec",
-  "note": "`PUT /api/studio/flows/:id` body `project` → background flow-trigger sweep → minted manifest's `project` / `project_repo_path`"
  },
  "packages/flows/operator-stop.ts": {
   "class": "not-request-derived",

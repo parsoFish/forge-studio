@@ -144,12 +144,6 @@ packages/flows/flow-artifacts.ts existsSync 3
 packages/flows/flow-artifacts.ts mkdirSync 1
 packages/flows/flow-artifacts.ts readdirSync 1
 packages/flows/flow-artifacts.ts writeFileSync 1
-packages/flows/flow-run-requests.ts existsSync 2
-packages/flows/flow-run-requests.ts mkdirSync 1
-packages/flows/flow-run-requests.ts readdirSync 2
-packages/flows/flow-run-requests.ts readFileSync 2
-packages/flows/flow-run-requests.ts rmSync 5
-packages/flows/flow-run-requests.ts writeFileSync 1
 packages/flows/forge-requeue.ts execFileSync 4
 packages/flows/forge-requeue.ts existsSync 7
 packages/flows/forge-requeue.ts readFileSync 1
@@ -163,9 +157,6 @@ packages/flows/manifest.ts existsSync 6
 packages/flows/manifest.ts mkdirSync 1
 packages/flows/manifest.ts readFileSync 10
 packages/flows/manifest.ts writeFileSync 7
-packages/flows/mint-triggered-initiative.ts existsSync 1
-packages/flows/mint-triggered-initiative.ts mkdirSync 1
-packages/flows/mint-triggered-initiative.ts writeFileSync 1
 packages/flows/operator-stop.ts appendFileSync 1
 packages/flows/operator-stop.ts existsSync 2
 packages/flows/operator-stop.ts mkdirSync 1
@@ -663,8 +654,7 @@ packages/stations/phases/developer-loop.ts existsSync 1
 packages/stations/phases/developer-loop.ts unlinkSync 1
 packages/stations/phases/executor-deps.ts readFileSync 1
 packages/stations/phases/executor-table.ts execFileSync 1
-packages/stations/phases/executor-table.ts existsSync 1
-packages/stations/phases/executor-table.ts readFileSync 3
+packages/stations/phases/executor-table.ts readFileSync 1
 packages/stations/phases/gate-feedback.ts execFileSync 1
 packages/stations/phases/gate-feedback.ts existsSync 3
 packages/stations/phases/gate-feedback.ts mkdirSync 2

@@ -204,12 +204,6 @@
     "count": 1
   },
   {
-    "file": "apps/forge/tests/integration/bridge-studio-triggers.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/types.ts",
-    "count": 1
-  },
-  {
     "file": "apps/forge/tests/integration/bridge-studio-write.test.ts",
     "kind": "path",
     "cited": "cli/skill-md-path-guard.ts",
@@ -452,12 +446,6 @@
   {
     "file": "apps/forge/tests/unit/flow-runner.test.ts",
     "kind": "path",
-    "cited": "studio/registry.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/unit/flow-runner.test.ts",
-    "kind": "path",
     "cited": "studio/validate.test.ts",
     "count": 1
   },
@@ -571,12 +559,6 @@
   },
   {
     "file": "apps/studio/components/studio/agent-builder/RunView.tsx",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/components/studio/agent-builder/StandingTriggers.tsx",
     "kind": "path",
     "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
@@ -780,12 +762,6 @@
     "count": 2
   },
   {
-    "file": "apps/studio/lib/standing-triggers.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
-    "count": 1
-  },
-  {
     "file": "apps/studio/lib/status-colors.ts",
     "kind": "stem",
     "cited": "wi-status",
@@ -795,7 +771,7 @@
     "file": "apps/studio/lib/studio-client.ts",
     "kind": "path",
     "cited": "orchestrator/studio/types.ts",
-    "count": 4
+    "count": 2
   },
   {
     "file": "apps/studio/tests/contract/bridge-transport-guard.test.ts",
@@ -873,12 +849,6 @@
     "file": "apps/studio/tests/contract/SessionInteractivePanel.test.ts",
     "kind": "path",
     "cited": "cli/bridge-studio-affordances.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/studio/tests/contract/standing-triggers-render.test.ts",
-    "kind": "path",
-    "cited": "docs/forge-ui-dom-and-harness.md",
     "count": 1
   },
   {
@@ -1341,7 +1311,7 @@
     "file": "dev/user-stories.md",
     "kind": "stem",
     "cited": "flows-author",
-    "count": 4
+    "count": 2
   },
   {
     "file": "dev/user-stories.md",
@@ -1782,51 +1752,15 @@
     "count": 1
   },
   {
-    "file": "packages/flows/tests/integration/agent-complete-trigger.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/agent-dispatch.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/agent-complete-trigger.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/validate.test.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/flow-trigger-projects.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/types.ts",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/flow-trigger-projects.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/validate.test.ts",
-    "count": 1
-  },
-  {
     "file": "packages/flows/tests/integration/initiative-title.test.ts",
     "kind": "stem",
     "cited": "architect-runner",
     "count": 1
   },
   {
-    "file": "packages/flows/tests/integration/mint-triggered-initiative.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/registry.test.ts",
-    "count": 1
-  },
-  {
     "file": "packages/flows/tests/integration/orchestrated-capture.test.ts",
     "kind": "stem",
     "cited": "developer-loop.gate-events.test",
-    "count": 1
-  },
-  {
-    "file": "packages/flows/tests/integration/trigger-provenance.test.ts",
-    "kind": "path",
-    "cited": "studio/registry.ts",
     "count": 1
   },
   {
@@ -2650,12 +2584,6 @@
     "kind": "path",
     "cited": "orchestrator/cli.ts",
     "count": 2
-  },
-  {
-    "file": "packages/projects/project-config.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/registry.ts",
-    "count": 1
   },
   {
     "file": "packages/projects/project-preflight-read.ts",
