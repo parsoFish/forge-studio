@@ -296,8 +296,8 @@ export async function runOne(
       }
     }
 
-    // Record the flow version at claim time (edit-lock seam, SPEC §2).
-    // If the on-disk flow version changes mid-run the runner warns (M4 will enforce).
+    // Record the flow version at claim time: the manifest's note of which
+    // definition this run started on. Nothing re-reads it during the run.
     annotateManifest(manifestPath, { flow_version: String(claimCheck.flowVersion), claim_blocked_clauses: '' });
 
     const branch = `forge/${manifest.initiativeId}`;
