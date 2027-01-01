@@ -18,7 +18,7 @@
   "apps/studio/app/agents/[id]/page.tsx": 894,
   "apps/studio/app/artifact/page.tsx": 1332,
   "apps/studio/app/flows/[id]/page.tsx": 969,
-  "apps/studio/app/projects/[id]/page.tsx": 1320,
+  "apps/studio/app/projects/[id]/page.tsx": 1120,
   "apps/studio/components/studio/RoadmapCanvas.tsx": 867,
   "apps/studio/lib/session-client.ts": 1195,
   "apps/studio/lib/studio-client.ts": 1723,
