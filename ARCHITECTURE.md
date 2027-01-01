@@ -311,7 +311,7 @@ The three built-in node-kind executors:
 - `execReview` — `openPrInline` then `runClosure`.
 - `execAgent` — the generic F1 `runAgent` path (R2-01-F2); resolves a declared band hook or `loopStrategy:'ralph'` first (PM/dev/reflector all land here — see the amendment above), else runs a bare one-shot `runAgent` spawn for a library agent.
 
-Budget helpers (`packages/flows/flow-budgets.ts`): `CostTracker` (cost-ceiling check at every clean node boundary), `WedgeDetector` (per-node heartbeat/progress watch, race via `raceWithWedge`), `RateLimitGate` (gates spawn on rate-limit backoff).
+Budget helpers (`packages/flows/flow-budgets.ts`): `CostTracker` (cost-ceiling check at every clean node boundary).
 
 ### Swappable seams
 

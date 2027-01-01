@@ -43,7 +43,7 @@ platform bakes execution machinery only: executors, gates, budgets, guards.
   loop). The two strategies are two code paths chosen by a declared field, never
   by which agent it happens to be.
 - **Budgets are declared numbers.** `budgets.maxTurns`, `maxBudgetUsd`,
-  `maxBudgetUsdShare`, `wedgeKillMs` resolve generically. A cost cap is never a
+  `maxBudgetUsdShare` resolve generically. A cost cap is never a
   constant hand-coded per agent.
 - **Capabilities are composed, not restated.** Shared capabilities are skills the
   agent invokes; a capability lives in one skill, not once per agent.
@@ -89,9 +89,7 @@ interprets it.
   state, manifest, `events.jsonl` and the artifacts directory. Read-only; there
   is no second write path for run state.
 - **Budgets and safety live in the runner.** Flow `costCeilingUsd` warns at 70%
-  and stops at a clean node boundary at 100%, never mid-write. Per-node
-  `wedgeKillMs` kills through a concurrent timer, emits `phase.wedge-killed`, and
-  classifies the node resumable.
+  and stops at a clean node boundary at 100%, never mid-write.
 - **Gates are server-verified.** Approval and send-back arrive through the gate
   endpoint. **No auto-approve code path exists**.
 - **Definitions are immutable while running.** A flow with in-flight runs is
@@ -105,7 +103,6 @@ interprets it.
 - A hardcoded station sequence beside the flow engine. No parallel old and new
   implementations survive a cutover.
 - A gate that reports no checks counting as a pass. Never merge on absence of red.
-- Resuming a node not flagged `resumable`.
 
 **enforced by:** `packages/flows/tests/integration/claim-validator.test.ts` ·
 `packages/flows/tests/unit/cost-ceiling-binds.test.ts` ·
