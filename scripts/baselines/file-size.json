@@ -20,7 +20,7 @@
   "apps/studio/app/flows/[id]/page.tsx": 960,
   "apps/studio/app/projects/[id]/page.tsx": 1079,
   "apps/studio/lib/session-client.ts": 1195,
-  "apps/studio/lib/studio-client.ts": 1723,
+  "apps/studio/lib/studio-client.ts": 1720,
   "apps/studio/tests/contract/session-shell-view.test.ts": 802,
   "apps/studio/tests/contract/studio-client.test.ts": 961,
   "apps/studio/tests/integration/agent-ledger.test.ts": 1205,
