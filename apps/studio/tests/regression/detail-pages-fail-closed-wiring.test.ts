@@ -1,5 +1,5 @@
 /**
- * W7-FIX-A1 (A1-01 / A1-02 + the demo-showcase gate regression) — WIRING
+ * W7-FIX-A1 (A1-01 / A1-02) — WIRING
  * pins for the detail routes whose reads went fail-closed in W7-A1
  * (`studioRead*` THROW `BridgeReadError`) while their `load()` kept the
  * pre-conversion `try { … } finally { setReady(true) }` shape — no `catch`.
@@ -9,9 +9,6 @@
  *   - /agents/<id>        → a blank builder for a real agent (A1-01);
  *   - /projects/<id>      → NotFound "No project <id>" (A1-02);
  *   - /flows/<id>         → NotFound "No flow <id>" (A1-02);
- *   - /projects/<id>/showcase → the honest EMPTY state for a bridge failure
- *     (and, since W7-A4, NotFound for a not-yet-listed project — the beat's
- *     zero-cycle fixture project was never registered, so it never settled).
  *   - /artifact (W8-A2, crosscut-08) → "Artifact not yet produced" for a
  *     PLAN.html that was sitting on disk the whole time — a down bridge
  *     fabricated an ABSENCE claim, not just a not-found.
@@ -22,8 +19,7 @@
  * for the standing reason). So, like `knowledge-page-empty-state-wiring.
  * test.ts`, this file pins the WIRING in the source text; the rendered
  * error state itself is pinned with a REAL render test at
- * `page-load-error-render.test.ts`, and the showcase's empty/error split is
- * pinned in `showcase-load.test.ts`/`project-showcase.test.ts`.
+ * `page-load-error-render.test.ts`.
  *
  * Kills: a `load()` with no `catch`; a `catch` that maps a failure to
  * `{kind:'empty'}`/`null`; a page that renders NotFound while `loadError` is
@@ -83,7 +79,6 @@ const read = (rel: string): string => readFileSync(resolve(__dirname, '..', '..'
 const AGENT = read('app/agents/[id]/page.tsx');
 const PROJECT = read('app/projects/[id]/page.tsx');
 const FLOW = read('app/flows/[id]/page.tsx');
-const SHOWCASE = read('app/projects/[id]/showcase/page.tsx');
 const ARTIFACT = read('app/artifact/page.tsx');
 
 /** The three primitives every fail-closed detail page must wire. */
@@ -185,24 +180,6 @@ describe('/flows/[id] (A1-02)', () => {
   });
 });
 
-describe('/projects/[id]/showcase (demo-showcase gate regression)', () => {
-  test('wires the fail-closed primitives under data-page="project-showcase"', () => {
-    expectFailClosedPrimitives(SHOWCASE, 'project-showcase');
-  });
-  test('a bridge failure is an ERROR state — the catch never fabricates the honest EMPTY state', () => {
-    expect(SHOWCASE).not.toMatch(/catch[\s\S]{0,200}setResult\(\{ kind: 'empty' \}\)/);
-    expect(SHOWCASE).not.toContain('degrade to the honest empty state');
-  });
-  test('project-known is derived from the (fail-closed) roster exactly — no "empty roster = bridge unreachable" fail-open', () => {
-    expect(SHOWCASE).not.toMatch(/roster\.length === 0 \? null/);
-    expect(SHOWCASE).toMatch(/const known = roster\.some\(\(p\) => p\.id === id\);\s*setProjectKnown\(known\);/);
-  });
-  test('the NotFound branch is gated on a SUCCESSFUL roster read — and a definitive not-found short-circuits BEFORE the cycles/demo reads (a later read failure never turns a not-found into a retryable error)', () => {
-    expect(SHOWCASE).toMatch(/if \(ready && !loadError && projectKnown === false\)/);
-    expect(SHOWCASE).toMatch(/const known = roster\.some\(\(p\) => p\.id === id\);[\s\S]{0,500}if \(!known\) \{[\s\S]{0,120}return;\s*\}\s*const snapshot = await fetchCycles\(\);/);
-  });
-});
-
 describe('/artifact (W8-A2, crosscut-08)', () => {
   test('wires the fail-closed primitives under data-page="artifact"', () => {
     expectFailClosedPrimitives(ARTIFACT, 'artifact');
@@ -279,7 +256,6 @@ const COMPLIANT_PAGES = [
   'app/artifact/page.tsx',
   'app/flows/[id]/page.tsx',
   'app/projects/[id]/page.tsx',
-  'app/projects/[id]/showcase/page.tsx',
 ].sort();
 
 /** Legitimately fail-closed via a DIFFERENT, equally-strict wiring test —
@@ -450,7 +426,6 @@ test('every COMPLIANT page is a real file this suite actually reads (no stale en
     'app/agents/[id]/page.tsx',
     'app/projects/[id]/page.tsx',
     'app/flows/[id]/page.tsx',
-    'app/projects/[id]/showcase/page.tsx',
     'app/artifact/page.tsx',
   ]);
   for (const p of COMPLIANT_PAGES) expect(readPaths.has(p), p).toBe(true);

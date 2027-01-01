@@ -324,8 +324,7 @@ function FinalizedLink({ finalized }: { finalized: { kind: string; id: string; e
     : finalized.kind === 'community-registry' ? '/community'
     // W7-C2 T1 review (P0-4) — the three kinds whose producers previously
     // wrote no pointer at all. Each names the object's own home page.
-    : finalized.kind === 'agents-md' ? `/projects/${encodeURIComponent(finalized.id)}`
-    : finalized.kind === 'demo' ? `/projects/${encodeURIComponent(finalized.id)}/showcase`
+    : finalized.kind === 'agents-md' || finalized.kind === 'demo' ? `/projects/${encodeURIComponent(finalized.id)}`
     : finalized.kind === 'kb' ? '/knowledge'
     : null;
   const label =
