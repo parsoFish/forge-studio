@@ -30,9 +30,9 @@ file reaches its package at M3:
 
 | disposition | meaning | count |
 |---|---|---|
-| `verbatim` | moves unchanged | 347 |
+| `verbatim` | moves unchanged | 345 |
 | `pruned` | moves, with a part that belongs elsewhere dropped on the way | 4 |
-| `rewritten` | **cannot** move without a behaviour change; stays where it is until rewritten | 164 |
+| `rewritten` | **cannot** move without a behaviour change; stays where it is until rewritten | 163 |
 | `deleted` | not carried forward | 0 |
 
 ## Per-file 800-line ratchet — ratified raises
@@ -54,12 +54,12 @@ operator-ratified new cap — never a silent raise.
 
 | package | files | quarried LOC | cap | note |
 |---|---|---|---|---|
-| `contracts` | 10 | 1,815 | **1,887** | ratified 1,887 — forge-mfv5.1.39: `Run.roundHalt`, the halted fix round the run page and the verdict card name; +2 measured on main 1,885, lane-ratified (≤100, ruling 666). |
-| `kernel` | 41 | 6,469 | **5,896** | ratified 5,896 — forge-nk1y.42: `run-prefix.ts` (`demoMeans.run` validation + the tree's own pyproject commands) and the in-tree-first checkpoint head resolver; +98 measured on main 5,798 after trimming its comments 122 → 98, lane-ratified (≤100, ruling 666). |
-| `library` | 60 | 16,167 | **16,992** | ratified 16,992 — +65: installCommunityHookPackage/installSkillPackage adopt stage-then-rename, G2 staged community install (forge-8vfn.8.5.2); see git history for prior raises. |
+| `contracts` | 10 | 1,799 | **1,887** | ratified 1,887 — forge-mfv5.1.39: `Run.roundHalt`, the halted fix round the run page and the verdict card name; +2 measured on main 1,885, lane-ratified (≤100, ruling 666). |
+| `kernel` | 40 | 6,368 | **5,896** | ratified 5,896 — forge-nk1y.42: `run-prefix.ts` (`demoMeans.run` validation + the tree's own pyproject commands) and the in-tree-first checkpoint head resolver; +98 measured on main 5,798 after trimming its comments 122 → 98, lane-ratified (≤100, ruling 666). |
+| `library` | 60 | 16,166 | **16,992** | ratified 16,992 — +65: installCommunityHookPackage/installSkillPackage adopt stage-then-rename, G2 staged community install (forge-8vfn.8.5.2); see git history for prior raises. |
 | `projects` | 54 | 11,588 | **10,337** | ratified 10,337 — forge-8vfn.31: `demoMeans.portal` (`demo-portal.ts`) and the `portal-before-after` plan form; +94 measured on this PR's tree after a read for slack (−8), lane-ratified (≤100, ruling 666). |
 | `knowledge` | 41 | 11,600 | **12,978** | ratified 12,978 — forge-nk1y.28: the brain-write lease lives under `_logs/`, is released on the bridge's exit, and a starting bridge reaps a dead holder's lock (`reapDeadBrainWriteLease`); +60 measured on main 12,918, lane-ratified (≤100, ruling 666) |
-| `agents` | 38 | 10,536 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted; the cap ratchets down to the measured tree. |
+| `agents` | 36 | 9,608 | **11,072** | ratified 11,072 — the standalone band runner and the gemini and aider adapters are deleted; the cap ratchets down to the measured tree. |
 | `sessions` | 64 | 20,094 | **21,308** | ratified 21,308 — forge-mfv5.1.32: the demo-builder lock writes demoMeans.commands (`withCaptureCommands`); +11 measured on main 21,297 (after #1204), lane-ratified (≤100, ruling 666). |
 | `flows` | 92 | 24,627 | **26,657** | ratified 26,657 — forge-mfv5.1.62: Requeue re-classifies a failure from its log, a superseded fix WI is resolved, a failed drain round with nothing pending lands in failed/; +31 measured after a read for slack, lane-ratified (≤100, ruling 666). |
 | `factory` | 18 | 3,419 | **2,297** | ratified 2,297 — F3 re-attribution of the station executor to `stations` (operator ruling items 81/83); see git history for prior raises. |
@@ -68,7 +68,7 @@ operator-ratified new cap — never a silent raise.
 | `apps/forge` | 38 | 8,554 | **800** | the spec states "CLI router + bridge host (≤800 lines)". The quarried total is 10,089 — a 9,289-line debt, all four files marked pruned or rewritten. This cap is a TARGET the move must reach, not a baseline. R4 row 205 (forge-8vfn.8.5.54): 8,041 → 8,366 (+325) for the Studio serve supervisor and its exit sequencing, ratified at the measured figure by T1 1973mu (operator veto open until merge, handoff Q35); `flows` +21 net (cap 24,918) in the same PR. |
 | `apps/studio` | 0 | 0 | — | the `git mv` of `forge-ui`; it quarries nothing from these four trees. |
 | `apps/docs` | 0 | 0 | — | the published docs site (R20), owner `apps/docs`; it quarries nothing and imports nothing from the product (`check-boundaries.mjs` rule `docs-app-imports-product`). Its content is pages, not production code: word ceilings (`check-docs-budget.mjs --strict`) bound it, not a LOC cap. |
-| **total** | **515** | **128,074** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
+| **total** | **512** | **127,028** |  | F3 (operator ruling, items 81/83): +2 files / +150 lines — `class-profile-port.ts` and `stations/index.ts`, the only genuinely new content in an otherwise pure `factory → stations` transfer (10,905 lines moved, re-attributed, no change to this total). |
 
 ## Three numbers that are findings, not targets
 
@@ -214,7 +214,6 @@ operator-ratified new cap — never a silent raise.
 | packages/knowledge/kb-read-policy.ts | knowledge | verbatim | 91 |
 | packages/knowledge/kb-sites.ts | knowledge | verbatim | 110 |
 | packages/flows/manifest-path-guard.ts | flows | verbatim | 337 |
-| packages/agents/materials-staging.ts | agents | verbatim | 192 |
 | packages/flows/metrics.ts | flows | verbatim | 138 |
 | packages/projects/preflight-fix-auto.ts | projects | verbatim | 201 |
 | packages/projects/preflight-resolve.ts | projects | verbatim | 75 |
@@ -280,14 +279,14 @@ operator-ratified new cap — never a silent raise.
 | packages/agents/ralph/gate-test-summary.ts | agents | rewritten | 54 **New file, forge-mfv5.1.38: parses the gate runner's own summary; zero executed tests is not a pass.** |
 | packages/agents/ralph/branch-diff.ts | agents | rewritten | 75 **New file, forge-mfv5.1.52:** the branch diff and the one scope matcher the required-paths gate and the autocommit sweep share (moved out of stop-conditions.ts). |
 | packages/agents/agent-bands.ts | agents | verbatim | 76 |
-| packages/agents/agent-dispatch.ts | agents | verbatim | 372 |
+| packages/agents/agent-dispatch.ts | agents | verbatim | 217 |
 | packages/agents/dispatch-terminal.ts | agents | verbatim | 194 |
 | packages/agents/routes.ts | agents | rewritten | 118 |
-| packages/agents/bridge-agents-run-state.ts | agents | rewritten | 430 |
+| packages/agents/bridge-agents-run-state.ts | agents | rewritten | 428 |
 | packages/agents/bridge-agents-history-rows.ts | agents | rewritten | 531 |
 | packages/agents/bridge-agents-runs.ts | agents | rewritten | 240 |
-| packages/agents/bridge-agents-slug.ts | agents | rewritten | 567 |
-| packages/agents/bridge-agents-studio.ts | agents | rewritten | 629 |
+| packages/agents/bridge-agents-slug.ts | agents | rewritten | 320 |
+| packages/agents/bridge-agents-studio.ts | agents | rewritten | 581 |
 | apps/forge/agent-dispatch-cmd.ts | apps/forge | rewritten | 526 |
 | packages/agents/find-session-project.ts | agents | verbatim | 35 |
 | packages/agents/agents-md-compose.ts | agents | verbatim | 116 |
@@ -471,7 +470,7 @@ operator-ratified new cap — never a silent raise.
 | packages/flows/resume-branch.ts | flows | rewritten | 70 **New file, forge-mfv5.1.47:** a resume settles its initiative branch from origin, never main (D-06) |
 | packages/agents/skill-path.ts | agents | verbatim | 239 |
 | packages/agents/stream-deadline.ts | agents | verbatim | 132 |
-| packages/agents/testing.ts | agents | verbatim | 12 **M7-C 2026-09-25 (bead forge-8vfn.5.31) — the one test-only subpath: `studio/materials.ts`'s exports, `DEFAULT_IDLE_DEADLINE_MS`, `DispatchAgentRunOpts`/`DispatchAgentRunResult` have no production consumer outside this package, only `apps/forge`/`packages/sessions` tests reach for them.** |
+| packages/agents/testing.ts | agents | verbatim | 11 **M7-C 2026-09-25 (bead forge-8vfn.5.31) — the one test-only subpath: `DEFAULT_IDLE_DEADLINE_MS`, `DispatchAgentRunOpts`/`DispatchAgentRunResult` have no production consumer outside this package, only `apps/forge`/`packages/sessions` tests reach for them.** |
 | packages/library/studio/artifact-registry.ts | library | verbatim | 151 |
 | packages/library/studio/catalog-registry.ts | library | verbatim | 73 |
 | packages/library/studio/community-index.ts | library | verbatim | 740 |
@@ -491,10 +490,10 @@ operator-ratified new cap — never a silent raise.
 | packages/library/studio/connection-readiness.ts | library | verbatim | 49 |
 | packages/agents/studio/connection-run-gate.ts | agents | verbatim | 71 |
 | packages/library/studio/connection-validate.ts | library | verbatim | 217 |
-| packages/agents/studio/agent-registry.ts | agents | verbatim | 256 |
-| packages/agents/studio/validate-agent.ts | agents | rewritten | 261 |
+| packages/agents/studio/agent-registry.ts | agents | verbatim | 243 |
+| packages/agents/studio/validate-agent.ts | agents | rewritten | 217 |
 | packages/agents/studio/agent-usage.ts | agents | verbatim | 122 |
-| packages/agents/studio/derive.ts | agents | verbatim | 288 |
+| packages/agents/studio/derive.ts | agents | verbatim | 267 |
 | packages/agents/studio/hook-dispatch.ts | agents | verbatim | 544 |
 | packages/library/studio/hook-library.ts | library | verbatim | 535 |
 | packages/library/studio/hook-package.ts | library | verbatim | 502 |
@@ -502,11 +501,10 @@ operator-ratified new cap — never a silent raise.
 | packages/library/studio/hook-approval-ledger.ts | library | verbatim | 368 |
 | packages/library/studio/hook-scan.ts | library | verbatim | 524 |
 | packages/library/studio/hook-fire-summary.ts | library | verbatim | 75 |
-| packages/library/studio/instructions-draft.ts | library | verbatim | 152 |
+| packages/library/studio/instructions-draft.ts | library | verbatim | 151 |
 | packages/library/studio/library-validate.ts | library | verbatim | 245 |
 | packages/knowledge/studio/kb-descriptor.ts | knowledge | verbatim | 206 |
 | packages/knowledge/studio/validate-kb.ts | knowledge | rewritten | 33 |
-| packages/agents/studio/materials.ts | agents | verbatim | 194 |
 | packages/sessions/studio/session-kinds.ts | sessions | verbatim | 545 |
 | packages/sessions/studio/session-kinds-validate.ts | sessions | rewritten | 612 |
 | packages/sessions/studio/session-kinds-affordances.ts | sessions | rewritten | 148 |
@@ -518,7 +516,7 @@ operator-ratified new cap — never a silent raise.
 | packages/library/studio/skill-package.ts | library | verbatim | 231 |
 | packages/library/studio/skill-registry.ts | library | verbatim | 43 |
 | packages/library/studio/skill-trust.ts | library | verbatim | 439 |
-| packages/agents/studio/skill-md-fidelity.ts | agents | verbatim | 213 |
+| packages/agents/studio/skill-md-fidelity.ts | agents | verbatim | 202 |
 | packages/library/studio/template-library.ts | library | verbatim | 596 |
 | packages/flows/studio/flow-registry.ts | flows | verbatim | 340 |
 | packages/flows/studio/validate-flow.ts | flows | rewritten | 307 |
@@ -565,12 +563,12 @@ operator-ratified new cap — never a silent raise.
 | skills/release-finalizer/SKILL.md | flows | verbatim | 89 |
 | apps/forge/index.ts | apps/forge | verbatim | 8 |
 | packages/agents/index.ts | agents | verbatim | 128 |
-| packages/contracts/index.ts | contracts | verbatim | 328 |
+| packages/contracts/index.ts | contracts | verbatim | 323 |
 | packages/contracts/project-readiness.ts | contracts | rewritten | 61 |
 | packages/contracts/awaiting-kickoff.ts | contracts | rewritten | 95 **New file, forge-mfv5.1.25:** `isAwaitingKickoff`, the one Kickoff-gate rule. |
 | packages/contracts/run-view-types.ts | contracts | rewritten | 109 |
 | packages/contracts/runnable-source.ts | contracts | rewritten | 33 |
-| packages/contracts/studio-types.ts | contracts | verbatim | 689 |
+| packages/contracts/studio-types.ts | contracts | verbatim | 678 |
 | packages/contracts/demo-declaration.ts | contracts | rewritten | 194 |
 | packages/contracts/demo-outcome.ts | contracts | rewritten | 30 **New file, forge-nk1y.43: the demo capture's named outcome (`no-change` is a state, never a silent pass), shared by the integrate band and the verdict card.** |
 | packages/contracts/session-anchors.ts | contracts | rewritten | 31 New file (D-29 boundary fix, `studio-beyond-contracts` edge 3): pure transfer of `isPseudoProjectAnchor` / `COMMUNITY_REFRESH_PROJECT_ANCHOR` out of `packages/sessions/session-resolution.ts` (461 → 447, -14), so `apps/studio`'s own hand-kept mirror of both (`apps/studio/lib/session-shell-view.ts`) could be deleted and re-exported from here instead of held in step by a parity test. |
@@ -591,7 +589,7 @@ operator-ratified new cap — never a silent raise.
 | packages/kernel/gh-identity.ts | kernel | verbatim | 111 |
 | packages/kernel/ids.ts | kernel | verbatim | 136 |
 | packages/kernel/event-cost.ts | kernel | verbatim | 158 |
-| packages/kernel/index.ts | kernel | verbatim | 118 |
+| packages/kernel/index.ts | kernel | verbatim | 113 |
 | packages/kernel/checkpoint-command.ts | kernel | rewritten | 125 **New file, forge-8vfn.30.9: the one checkpoint-command head resolver (in-tree first: run prefix, contained package.json bin, then PATH for system tools only — forge-nk1y.42) shared by the pre-claim check and the capture spawn.** |
 | packages/kernel/run-prefix.ts | kernel | rewritten | 58 **New file, forge-nk1y.42: `demoMeans.run` validation (no shell, no absolute path, no `..`, never the head itself) and the tree's own pyproject commands.** |
 | packages/kernel/init.ts | kernel | verbatim | 82 |
@@ -599,8 +597,7 @@ operator-ratified new cap — never a silent raise.
 | packages/kernel/tool-fence.ts | kernel | rewritten | 94 **Written for bead `forge-a9o9` (T1 rulings 670/691) — deny-by-default tool access, with no enumeration anywhere. Here rather than beside `makeToolEventSink` in `agents` because the spawn paths that need it span `sessions`, `agents` and `factory`, and the kernel is the only layer all three already stand on; `spawn-env.ts` next door settled the same class for env vars.** |
 | packages/kernel/path-guard.ts | kernel | verbatim | 790 |
 | packages/kernel/session-dir.ts | kernel | verbatim | 47 |
-| packages/kernel/case-folding-probe.ts | kernel | rewritten | 94 **M7-C 2026-09-25, T2 review follow-up (ruling 666) — the one `detectVolumeCaseFolding`/`CaseFoldingProbe`/`CASE_PROBE_PREFIX` mechanism, consolidated down from verbatim-copied duplicates in `packages/agents/materials-staging.ts` (forge-qn8) and library's skill staging (forge-gp4, since deleted). `rewritten`, not `verbatim`: the two source copies' docstrings differed (materials vs skill wording) and were merged into one kernel-level doc; the mechanism itself (create-marker/stat/compare/cleanup) is unchanged. See QUARRY.md's `kernel`/`agents`/`library` cap-table notes for the measured line deltas.** |
-| packages/kernel/guarded-scan.ts | kernel | rewritten | 71 |
+| packages/kernel/guarded-scan.ts | kernel | rewritten | 69 |
 | packages/kernel/ports.ts | kernel | verbatim | 71 |
 | packages/kernel/spawn-env.ts | kernel | verbatim | 323 |
 | packages/kernel/claude-cli-path.ts | kernel | verbatim | 126 |

@@ -90,7 +90,6 @@ export const EXPLICIT_MODULES = [
   'packages/projects/project-create.ts',
   'packages/stations/reflector-rerun.ts',
   'packages/flows/review-comments.ts',
-  'packages/kernel/case-folding-probe.ts',
   'packages/library/instruction-seed-match.ts',
   'packages/projects/preflight-gate.ts',
   'packages/agents/spawn-marker.ts',

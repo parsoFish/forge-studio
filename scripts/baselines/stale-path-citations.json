@@ -272,37 +272,13 @@
   {
     "file": "apps/forge/tests/integration/ui-bridge-agent-history.test.ts",
     "kind": "path",
-    "cited": "scripts/e2e-journey.mjs",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-history.test.ts",
-    "kind": "path",
     "cited": "scripts/journeys/agents.mjs",
-    "count": 4
+    "count": 1
   },
   {
     "file": "apps/forge/tests/integration/ui-bridge-agent-run-ceiling.test.ts",
     "kind": "path",
     "cited": "orchestrator/cli.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.test.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/integration/ui-bridge-agent-run-materials.test.ts",
-    "kind": "stem",
-    "cited": "agent-run.test",
     "count": 1
   },
   {
@@ -489,12 +465,6 @@
     "file": "apps/forge/tests/unit/studio-lint.test.ts",
     "kind": "path",
     "cited": "orchestrator/studio/session-kinds.test.ts",
-    "count": 1
-  },
-  {
-    "file": "apps/forge/tests/unit/studio-lint.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/studio/validate.test.ts",
     "count": 1
   },
   {
@@ -1008,12 +978,6 @@
     "count": 1
   },
   {
-    "file": "apps/studio/tests/integration/run-view-render.test.ts",
-    "kind": "path",
-    "cited": "orchestrator/agent-dispatch.ts",
-    "count": 1
-  },
-  {
     "file": "apps/studio/tests/integration/session-artifact-view.test.ts",
     "kind": "stem",
     "cited": "knowledge-page-kb-maintenance.test",
@@ -1494,12 +1458,6 @@
     "count": 1
   },
   {
-    "file": "packages/agents/bridge-agents-slug.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard",
-    "count": 2
-  },
-  {
     "file": "packages/agents/bridge-agents-studio.ts",
     "kind": "path",
     "cited": "cli/studio-path-guard.ts",
@@ -1521,12 +1479,6 @@
     "file": "packages/agents/failure-classifier.ts",
     "kind": "path",
     "cited": "docs/adr/429-quota.md",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/materials-staging.ts",
-    "kind": "stem",
-    "cited": "studio-path-guard",
     "count": 1
   },
   {
@@ -1629,12 +1581,6 @@
     "file": "packages/agents/tests/contract/skill-md-prose-migration.test.ts",
     "kind": "path",
     "cited": "tests/README.md",
-    "count": 1
-  },
-  {
-    "file": "packages/agents/tests/integration/agent-dispatch-wiring.test.ts",
-    "kind": "path",
-    "cited": "cli/studio-path-guard.test.ts",
     "count": 1
   },
   {
