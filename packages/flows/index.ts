@@ -97,16 +97,14 @@ export { finalizeMergedReadyForReview } from './finalize-merged.ts';
 // ---- Artifacts, demo paths and budgets -------------------------------------
 export { type NotReviewedPath, type PartialChunk, type ReviewFinding, type ReviewFindingsRecord, type ReviewFindingsExpectation, type ReviewOutcomeRecord, reviewFindingsJsonPath, reviewOutcomeJsonPath, validateReviewFindings, writeReleaseJson, writeReviewFindingsJson, writeReviewOutcomeJson } from './flow-artifacts.ts';
 export { DEMO_JSON_BASENAME, DEMO_MD_BASENAME, worktreeDemoDir, worktreeDemoJsonPath, worktreeDemoRelDir } from './demo-paths.ts';
-export { CostCeilingError, WedgeDetector, WedgeKillError } from './flow-budgets.ts';
+export { CostCeilingError } from './flow-budgets.ts';
 export {
   OPERATOR_STOP_REASON,
   OperatorStopError,
   appendOperatorStopEvents,
-  describeNodeAbort,
   operatorStopFilename,
   operatorStopPath,
   readOperatorStopRequest,
-  wedgeKillRunnerError,
   type OperatorStopRequest,
 } from './operator-stop.ts';
 

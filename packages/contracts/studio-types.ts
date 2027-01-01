@@ -54,7 +54,6 @@ export type AgentRuntime = {
 };
 
 export type AgentBudgets = {
-  wedgeKillMs?: number;
   /**
    * One-shot spawn caps (R4-01-F2, SPEC §1), `runAgent`'s `'one-shot'` path
    * only — the Ralph loop's per-iteration caps are its own. Effective cap:
@@ -124,7 +123,6 @@ export type FlowNode = {
   agent?: string; // agent slug; optional iff gate present (gate-only node)
   gate?: string; // human gate id
   fanOut?: string; // upstream artifact name driving runtime multiplicity
-  resumable?: boolean;
   // Canvas layout (J3). Persisted so a hand-arranged flow survives a
   // reload; absent ⇒ the builder autolayouts (Kahn). Pure presentation — the
   // flow engine ignores them.

@@ -470,9 +470,8 @@ export function deriveStopOnBudget(
  * not because anything broke. Derived — nothing is stored (the
  * `derive-status-dont-store-it` convention this file's `deriveStopOnBudget`
  * doc already names) — from the runner's own `flow.operator-stop` log event
- * (`flow-runner.ts`'s node-boundary check, `executor-table.ts`'s
- * `runWithWedge` on a live-turn abort), which fires at the exact instant
- * `OperatorStopError` is thrown/aborted-into. Its one call sites always
+ * (`flow-runner.ts`'s node-boundary check), which fires at the exact instant
+ * `OperatorStopError` is thrown. Its one call sites always
  * request the halt, so this event firing is synonymous with the flow having
  * stopped via an operator request.
  */

@@ -19,11 +19,10 @@
  *   3. Zero-gate non-disposable flow.
  *      → terminal: true   — caught by validateFlow as a zero-gate error (same path).
  *
- * Edit-lock version seam (M3-6 minimal):
+ * Flow version at claim:
  *   The flow version at claim time is returned in ClaimValidationResult.flowVersion.
- *   The scheduler annotates the manifest with `flow_version` so mid-run changes can
- *   be detected (a warning is logged when the on-disk version differs at any point
- *   after claim — the full edit-lock UX is M4).
+ *   The scheduler annotates the manifest with `flow_version`, the record of which
+ *   definition the run started on.
  */
 
 import { existsSync, realpathSync } from 'node:fs';

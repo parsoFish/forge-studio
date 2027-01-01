@@ -176,7 +176,6 @@ type ChunkOutcome =
 
 type ReviewOpts = {
   queryFn?: StreamQueryFn;
-  signal?: AbortSignal;
   classProfiles?: ClassProfilePort;
   agentDef: AgentDefinition; // seam F4: the executing node's own def, no fallback
   // 8.1.30 — test-injection, mirrors RunContext.heartbeatTimers.
@@ -540,7 +539,7 @@ async function reviewInitiative(
             logger, // forge-8vfn.8.1.10: lets runAgent root the spawn marker at this pipeline's own logger, not <FORGE_ROOT>/_logs.
             turnSink: toolSink,
             ...(opts.heartbeatTimers !== undefined ? { heartbeatTimers: opts.heartbeatTimers } : {}),
-            streamGuard: { label: def.slug, signal: opts.signal },
+            streamGuard: { label: def.slug },
             bindings: { initiative: { id: input.initiativeId, costBudgetUsd: input.costBudgetUsd } },
             ...(ceilingUsd !== undefined ? { kickoffCeilingUsd: ceilingUsd } : {}),
             queryFn: opts.queryFn,

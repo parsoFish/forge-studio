@@ -54,7 +54,7 @@ export function extractPlanJson(reply: string): unknown {
 
 export function createDemoPlanner(opts: { queryFn?: StreamQueryFn } = {}): DemoPlannerPort {
   return {
-    async plan(def, input, logger, signal) {
+    async plan(def, input, logger) {
       const env = process.env;
       if (!opts.queryFn && (env.FORGE_DRY_BRIDGE === '1' || env.FORGE_ARCHITECT_NO_SPAWN === '1')) {
         return { ok: false, reason: 'spawn-suppressed', detail: env.FORGE_DRY_BRIDGE === '1' ? 'FORGE_DRY_BRIDGE' : 'FORGE_ARCHITECT_NO_SPAWN' };
@@ -70,7 +70,7 @@ export function createDemoPlanner(opts: { queryFn?: StreamQueryFn } = {}): DemoP
           systemPrompt: `# ${def.slug} skill contract\n\n${readFileSync(def.path, 'utf8')}`,
           lifecycle: 'caller',
           logger,
-          streamGuard: { label: def.slug, signal },
+          streamGuard: { label: def.slug },
           bindings: { initiative: { id: input.initiativeId } },
           queryFn: opts.queryFn,
           onMessage: (msg) => {

@@ -10,10 +10,8 @@
  *   F. Spin-guard — second refusal for the same initiative is still refused but
  *      the Set is idempotent (no duplicate logging side-effect in production)
  *
- * Version seam:
+ * Flow version:
  *   G. ok result carries the flow version
- *   H. readOnDiskFlowVersion reads the version field from a flow.yaml on disk
- *   I. checkFlowVersionSeam logs a warning when the version changed, skips when unchanged
  *
  * Scheduler integration (light):
  *   J. claim.refused event structure (emitted by emitClaimRefusedEvent via scheduler)
@@ -33,7 +31,6 @@ import {
   NON_TERMINAL_RECHECK_MS,
   type ClaimValidationResult,
 } from '../../claim-validator.ts';
-import { readOnDiskFlowVersion, checkFlowVersionSeam } from '../../flow-runner.ts';
 import { SCRATCH_PATHS } from '@forge/projects';
 import { plantDefinition } from '../test-fixtures/claim-project.ts';
 
@@ -382,109 +379,6 @@ test('validateClaimable ok result: flowVersion matches flow.yaml version field',
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-// ---------------------------------------------------------------------------
-// H. readOnDiskFlowVersion reads version from flow.yaml
-// ---------------------------------------------------------------------------
-
-test('readOnDiskFlowVersion: reads version field correctly', () => {
-  const root = tmpDir();
-  try {
-    const flowPath = join(root, 'flow.yaml');
-    writeFileSync(flowPath, 'id: my-flow\nname: My Flow\nversion: 7\ngoal: test\n');
-    const v = readOnDiskFlowVersion(flowPath);
-    assert.equal(v, 7);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('readOnDiskFlowVersion: returns null for non-existent path', () => {
-  const v = readOnDiskFlowVersion('/absolutely/does/not/exist/flow.yaml');
-  assert.equal(v, null);
-});
-
-test('readOnDiskFlowVersion: returns null when version field missing', () => {
-  const root = tmpDir();
-  try {
-    const flowPath = join(root, 'flow.yaml');
-    writeFileSync(flowPath, 'id: my-flow\nname: My Flow\ngoal: test\n');
-    const v = readOnDiskFlowVersion(flowPath);
-    assert.equal(v, null);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-// ---------------------------------------------------------------------------
-// I. checkFlowVersionSeam logs warning when version changed
-// ---------------------------------------------------------------------------
-
-test('checkFlowVersionSeam: no log when version unchanged', () => {
-  const root = tmpDir();
-  try {
-    const flowPath = join(root, 'flow.yaml');
-    writeFileSync(flowPath, 'id: f\nname: F\nversion: 1\ngoal: g\n');
-
-    const logs: string[] = [];
-    const stubLogger = {
-      emit(partial: { message?: string }): import('@forge/kernel').EventLogEntry {
-        if (partial.message) logs.push(partial.message);
-        return {} as import('@forge/kernel').EventLogEntry;
-      },
-    };
-
-    // Stub flow with the same version as on disk (1)
-    const flow = { id: 'f', version: 1, path: flowPath } as Parameters<typeof checkFlowVersionSeam>[0];
-    checkFlowVersionSeam(flow, 1, 'INIT-vsame', stubLogger as Parameters<typeof checkFlowVersionSeam>[3]);
-
-    assert.equal(logs.length, 0, 'no log when version is unchanged');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('checkFlowVersionSeam: logs warning when version changed', () => {
-  const root = tmpDir();
-  try {
-    const flowPath = join(root, 'flow.yaml');
-    // On disk: version 2
-    writeFileSync(flowPath, 'id: f\nname: F\nversion: 2\ngoal: g\n');
-
-    const logs: string[] = [];
-    const stubLogger = {
-      emit(partial: { message?: string }): import('@forge/kernel').EventLogEntry {
-        if (partial.message) logs.push(partial.message);
-        return {} as import('@forge/kernel').EventLogEntry;
-      },
-    };
-
-    // Runner started with version 1, on-disk is now 2
-    const flow = { id: 'f', version: 1, path: flowPath } as Parameters<typeof checkFlowVersionSeam>[0];
-    checkFlowVersionSeam(flow, 1, 'INIT-vchanged', stubLogger as Parameters<typeof checkFlowVersionSeam>[3]);
-
-    assert.equal(logs.length, 1, 'should emit one warning');
-    assert.equal(logs[0], 'flow.version-changed-during-run');
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test('checkFlowVersionSeam: no log when flow.path is missing (test stubs)', () => {
-  const logs: string[] = [];
-  const stubLogger = {
-    emit(partial: { message?: string }): import('@forge/kernel').EventLogEntry {
-      if (partial.message) logs.push(partial.message);
-      return {} as import('@forge/kernel').EventLogEntry;
-    },
-  };
-
-  // No path field → check is skipped
-  const flow = { id: 'f', version: 1 } as Parameters<typeof checkFlowVersionSeam>[0];
-  checkFlowVersionSeam(flow, 1, 'INIT-nopath', stubLogger as Parameters<typeof checkFlowVersionSeam>[3]);
-
-  assert.equal(logs.length, 0, 'no log when no path');
 });
 
 // ---------------------------------------------------------------------------

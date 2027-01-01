@@ -144,7 +144,6 @@ function validateAgentDocument(doc: FrontmatterDoc): AgentDefinition {
       ? (rawBudgets as Record<string, unknown>)
       : {};
   const budgets: AgentBudgets = {
-    wedgeKillMs: optNumber(budgetsRaw, 'wedgeKillMs'),
     maxTurns: optNumber(budgetsRaw, 'maxTurns'),
     maxBudgetUsd: optNumber(budgetsRaw, 'maxBudgetUsd'),
     maxBudgetUsdShare: optNumber(budgetsRaw, 'maxBudgetUsdShare'),

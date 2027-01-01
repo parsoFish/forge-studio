@@ -220,7 +220,7 @@ export async function serve(opts: { mode: RunMode; phaseWiring: PhaseWiring } & 
 
   // F-08 / D-05: periodic crash-recovery sweep. The startup sweep above
   // catches state from prior crashes; this catches a manifest no live runOne
-  // of THIS process owns (a wedged own run is the flow's wedge-kill's, never a sweep's).
+  // of THIS process owns (a wedged own run is never a sweep's).
   // Cleared at shutdown so the process can exit cleanly.
   const recoverTimer = setInterval(() => {
     runRecoverySweep(cfg, (filename) => inFlight.has(filename));

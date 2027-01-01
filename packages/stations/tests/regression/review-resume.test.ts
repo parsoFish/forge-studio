@@ -22,7 +22,7 @@ import { join } from 'node:path';
 import { classifyCycleFailure, loadAgentDefinition } from '@forge/agents';
 import { createLogger, FORGE_ROOT, type EventLogEntry } from '@forge/kernel';
 import type { CycleInput, NodeExecContext, NodeRunState } from '@forge/flows';
-import { WedgeDetector, resumeSkipsPerWiWork } from '@forge/flows';
+import { resumeSkipsPerWiWork } from '@forge/flows';
 import type { AgentDefinition } from '@forge/contracts';
 
 import { createPhaseExecutor } from '../../phases/executor-table.ts';
@@ -35,9 +35,8 @@ function makeCtx(node: { id: string; agent: string }, agents: Map<string, AgentD
   return {
     node, nodeId: node.id, kind: 'agent',
     projectGate: { runPreflight: () => { throw new Error('unexpected preflight call in this fixture'); } },
-    input, nodeLogger, costLogger: nodeLogger,
-    wedgeDetector: new WedgeDetector({ wedgeKillMs: undefined, nodeId: node.id }),
-    nodeBudget: undefined, state, agents, inboundArtifacts: [],
+    input, nodeLogger,
+    state, agents, inboundArtifacts: [],
   };
 }
 

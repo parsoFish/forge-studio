@@ -102,7 +102,7 @@ export type CycleInput = {
    *   - `'integrate'` — D-06 (successor develop flow, R4-10-F6): crash / env-failure
    *     recovery when every WI is already `complete`. Skips the architect, PM, and
    *     per-WI dev-loop (the WI commits already exist on the branch) and resumes at
-   *     the `integrate` node — the post-develop band's `resumable` re-entry point — then
+   *     the `integrate` node — the post-develop band's re-entry point — then
    *     adversarial-review/verdict. Set by `forge requeue --resume-from=integrate`.
    *     (Was `'demo'` pre-rename, forge-8vfn.6.10.18; `'unifier'` pre-cutover.)
    *   - `'develop'` — D-20: review send-back re-entry. PM rebases onto

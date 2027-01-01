@@ -68,10 +68,9 @@ function parseFlowNode(raw: unknown, file: string, index: number): FlowNode {
   const agent = optString(n, 'agent');
   const gate = optString(n, 'gate');
   const fanOut = optString(n, 'fanOut');
-  const resumable = optBool(n, 'resumable');
   const x = optNumber(n, 'x');
   const y = optNumber(n, 'y');
-  return { id, agent, gate, fanOut, resumable, x, y };
+  return { id, agent, gate, fanOut, x, y };
 }
 
 function parseFlowEdge(raw: unknown, file: string, index: number): FlowEdge {
@@ -309,12 +308,11 @@ export function serializeFlowDefinition(def: FlowDefinition): string {
   out['accepts'] = rest.accepts;
   if (rest.review !== undefined) out['review'] = { lenses: rest.review.lenses };
   if (rest.disposable !== undefined) out['disposable'] = rest.disposable;
-  out['nodes'] = rest.nodes.map(({ id, agent, gate, fanOut, resumable, x, y }) => {
+  out['nodes'] = rest.nodes.map(({ id, agent, gate, fanOut, x, y }) => {
     const n: Record<string, unknown> = { id };
     if (agent !== undefined) n['agent'] = agent;
     if (gate !== undefined) n['gate'] = gate;
     if (fanOut !== undefined) n['fanOut'] = fanOut;
-    if (resumable !== undefined) n['resumable'] = resumable;
     if (typeof x === 'number') n['x'] = Math.round(x);
     if (typeof y === 'number') n['y'] = Math.round(y);
     return n;

@@ -4,8 +4,7 @@
  * (presence-based, the same convention every flag file in this package
  * uses), `OperatorStopError`'s message
  * signature (`failure-classifier.ts` scans for the literal `operator-stop:`
- * prefix), `describeNodeAbort` (the wedge-kill/operator-stop message
- * disambiguator `developer-loop.ts` uses at both its abort sites), and
+ * prefix), and
  * `appendOperatorStopEvents` (the GATED-run half `bridge-recovery.ts` uses,
  * with no live runner to emit the event itself).
  */
@@ -19,12 +18,10 @@ import {
   OPERATOR_STOP_REASON,
   OperatorStopError,
   appendOperatorStopEvents,
-  describeNodeAbort,
   operatorStopFilename,
   operatorStopPath,
   readOperatorStopRequest,
 } from '../../operator-stop.ts';
-import { WedgeKillError } from '../../flow-budgets.ts';
 
 function withTmpDir(fn: (dir: string) => void): void {
   const dir = mkdtempSync(join(tmpdir(), 'forge-operator-stop-'));
@@ -68,25 +65,6 @@ test('OperatorStopError: message carries the operator-stop: prefix failure-class
   assert.match(err.message, /resumable/i);
   assert.match(err.message, /worktree and branch are kept/i);
   assert.equal(err.name, 'OperatorStopError');
-});
-
-test('describeNodeAbort: an OperatorStopError reason overrides the wedge-kill fallback text', () => {
-  const controller = new AbortController();
-  controller.abort(new OperatorStopError());
-  assert.match(describeNodeAbort(controller.signal, 'wedge-kill: node aborted'), /^operator-stop:/);
-});
-
-test(
-  'describeNodeAbort: a WedgeKillError reason keeps the caller\'s own fallback text ' +
-    '(never mislabelled operator-stop)',
-  () => {
-  const controller = new AbortController();
-  controller.abort(new WedgeKillError('dev', Date.now(), 50, Date.now() + 100));
-  assert.equal(describeNodeAbort(controller.signal, 'wedge-kill: node aborted'), 'wedge-kill: node aborted');
-});
-
-test('describeNodeAbort: an undefined signal keeps the caller\'s own fallback text', () => {
-  assert.equal(describeNodeAbort(undefined, 'wedge-kill: node aborted'), 'wedge-kill: node aborted');
 });
 
 test(

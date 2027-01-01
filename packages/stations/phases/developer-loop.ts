@@ -240,10 +240,6 @@ export async function runDeveloperLoop(
   logger: EventLogger,
   // Seam F4: the executing node's own agent def. REQUIRED — no fallback.
   agentDef: AgentDefinition,
-  // R2-03-F4: the flow node's wedge-kill signal, now CHAINED into each per-WI
-  // Ralph iteration (claude-agent.ts `externalSignal`) so a wedge-kill cancels
-  // the in-flight per-item CLI subprocesses, not just the outer phase promise.
-  signal?: AbortSignal,
   // The one port (operator ruling, items 81/83): optional, because this station must
   // build with no factory installed; refuses by name below the moment it needs a profile.
   classProfiles?: ClassProfilePort,
@@ -565,8 +561,6 @@ export async function runDeveloperLoop(
         })(),
         maxTurnsPerIteration: DEV_LIVE_MAX_TURNS_PER_ITERATION,
         queryFn: tallyingQueryFn,
-        // R2-03-F4: chain the node wedge-kill into this WI's Ralph iterations.
-        ...(signal ? { externalSignal: signal } : {}),
       },
       // Studio observability sub-gap #2: emit each assistant reasoning block
       // as a log event so the operator UI can show live "thinking" per WI hex.
@@ -599,7 +593,7 @@ export async function runDeveloperLoop(
     // F-44: bounded retry on transient agent-subprocess crash only; forge-mfv5.1.60: never under an operator stop.
     const { runnerError, stoppedByOperator } = await runWithCrashRetry({
       logger, initiativeId: input.initiativeId, parentEventId: wiStart.event_id, skill: agentDef.slug, workItemId: wi.work_item_id, specPath,
-      signal, operatorStopRequested: input.operatorStopRequested, maxRetries: DEV_AGENT_CRASH_MAX_RETRIES, backoffMs: DEV_AGENT_CRASH_BACKOFF_MS, sleep,
+      operatorStopRequested: input.operatorStopRequested, maxRetries: DEV_AGENT_CRASH_MAX_RETRIES, backoffMs: DEV_AGENT_CRASH_BACKOFF_MS, sleep,
       attempt: async () => {
         // re-review #1: captured by the gate's onRun each run; read by the
         // runner's gateErrored predicate to stop early on a broken gate.

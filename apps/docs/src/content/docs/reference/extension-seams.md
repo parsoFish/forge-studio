@@ -52,7 +52,7 @@ Flow `flow.yaml`:
 | `costCeilingUsd` | number | required | The flow's ceiling. |
 | `origin` | string | required | `seed`, `starter` or `operator`. |
 | `accepts` | list | required, non-empty | Change classes: `code`, `docs`, `config`, `infra`. |
-| `nodes` | list | required | `id`, plus `agent` or `gate`, optional `fanOut`, `resumable`. |
+| `nodes` | list | required | `id`, plus `agent` or `gate`, optional `fanOut`. |
 | `edges` | list | required | `from`, `to`, `artifact` (a markdown artifact). |
 | `triggers` | list | required, may be `[]` | `on`, `target`, and per-kind fields. |
 

@@ -30,7 +30,7 @@ accepts: [code, docs, config, infra]
 # post-develop fix loop — integrate AC-miss, verdict send-back — re-dispatches the ONE
 # develop executor via orchestrator-band re-entry (resume_from:'develop',
 # drain-fix-loop.ts); the flow stays a DAG as data (no back-edges). The integrate node
-# is `resumable` — it is the resume target once dev's per-WI commits are on the
+# is the resume target once dev's per-WI commits are on the
 # branch. `execUnifier`/the `developer-unifier` slug stay in the registry until
 # R4-01-F4 retires them, but are no longer on this flow.
 #
@@ -41,7 +41,7 @@ accepts: [code, docs, config, infra]
 # events in the shared cycle log (not from this static topology hint).
 nodes:
   - { id: dev, agent: developer-ralph }
-  - { id: integrate, agent: demo-agent, resumable: true }
+  - { id: integrate, agent: demo-agent }
   - { id: adversarial-review, agent: adversarial-review }
   - { id: review, gate: verdict }
 edges:

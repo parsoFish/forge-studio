@@ -857,13 +857,13 @@ test('(RED) GET /api/studio/flows: a flow with NO band-guard nodes carries bands
 
 test('[security] flows have no exec-command fields — no command injection surface', () => {
   // FlowDefinition fields: id, name, version, goal, project, kb, costCeilingUsd,
-  // origin, disposable, nodes (id/agent/gate/fanOut/resumable), edges (from/to/artifact),
+  // origin, disposable, nodes (id/agent/gate/fanOut), edges (from/to/artifact),
   // triggers (on/flow). None accept arbitrary shell commands.
   // This test is a documentation-level guard: enumerate the field names and assert
   // that none of the command-like keys exist.
   const commandLikeKeys = ['cmd', 'command', 'exec', 'shell', 'run', 'script'];
   const flowTopLevelKeys = ['id', 'name', 'version', 'goal', 'project', 'kb', 'costCeilingUsd', 'origin', 'accepts', 'disposable', 'nodes', 'edges', 'triggers', 'path'];
-  const nodeKeys = ['id', 'agent', 'gate', 'fanOut', 'resumable'];
+  const nodeKeys = ['id', 'agent', 'gate', 'fanOut'];
   const edgeKeys = ['from', 'to', 'artifact'];
   const triggerKeys = ['on', 'flow'];
 

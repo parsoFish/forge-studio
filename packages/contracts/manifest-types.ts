@@ -138,7 +138,7 @@ export type InitiativeManifest = {
    *   - `'integrate'` — D-06 (successor develop flow, R4-10-F6): crash / env-failure
    *     recovery when every WI is already `complete`. Skips architect/PM/per-WI
    *     dev-loop and resumes at the `integrate` node — the post-develop band that is
-   *     the flow's declared `resumable` re-entry point (dev→integrate→review) — reusing
+   *     the flow's re-entry point (dev→integrate→review) — reusing
    *     the completed per-WI commits. Set by `forge requeue --resume-from=integrate`.
    *     (Was `'demo'` pre-rename, forge-8vfn.6.10.18; `'unifier'` pre-cutover.)
    *   - `'develop'` — D-20: review send-back re-entry. The PM phase

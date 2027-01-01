@@ -18,12 +18,12 @@ import { runFlowT, type TestDeps, type TestDepsPartial, type EnqueueFlowRun, typ
 import { stageFlowRunRequest, listFlowRunRequests, drainFlowRunRequests } from '@forge/flows';
 import { writeWorkItem, readWorkItemsFromDir, type WorkItem } from '@forge/flows';
 import { parseManifest } from '@forge/flows';
-import { WedgeKillError, CostCeilingError } from '@forge/flows';
+import { CostCeilingError } from '@forge/flows';
 import { loadFlowDefinition } from '@forge/flows';
 import type { FlowDefinition } from '@forge/contracts';
 import type { CycleInput } from '@forge/flows';
 import { discoverProjects, type EventLogger } from '@forge/kernel';
-import type { AgentBudgets, AgentDefinition } from '@forge/contracts';
+import type { AgentDefinition } from '@forge/contracts';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -457,8 +457,8 @@ describe('flow-runner with real forge-develop.yaml (R4-10-F1 successor topology)
       'forge-develop must have a dev node (developer-ralph)',
     );
     assert.ok(
-      flow.nodes.some((n) => n.agent === 'demo-agent' && n.resumable === true),
-      'forge-develop must have a resumable integrate node (the unifier successor — R4-10-F1)',
+      flow.nodes.some((n) => n.agent === 'demo-agent'),
+      'forge-develop must have an integrate node (the unifier successor — R4-10-F1)',
     );
     assert.ok(
       flow.nodes.some((n) => n.agent === 'adversarial-review'),
@@ -640,11 +640,7 @@ describe('flow-runner with real forge-develop.yaml (R4-10-F1 successor topology)
   });
 });
 
-// ---------------------------------------------------------------------------
-// Test 6: Wedge-kill race — raceWithWedge integration
-// ---------------------------------------------------------------------------
-
-/** Minimal flow with just pm node — keeps wedge-kill tests focused. */
+/** Minimal flow with just pm node. */
 function makePmOnlyFlow(): FlowDefinition {
   return {
     id: 'pm-only',
@@ -663,136 +659,6 @@ function makePmOnlyFlow(): FlowDefinition {
     path: '/fake/pm-only.yaml',
   };
 }
-
-describe('flow-runner wedge-kill race', () => {
-  it('rejects with WedgeKillError when executor hangs and wedge timer fires', async () => {
-    const flow = makePmOnlyFlow();
-    const input = makeInput();
-    const logger = makeLogger();
-
-    let capturedSignal: AbortSignal | undefined;
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async (_inp, nodeLogger, _def, sig) => {
-        capturedSignal = sig;
-        // Emit a heartbeat to seed the WedgeDetector (starts the progress clock).
-        nodeLogger.emit({
-          initiative_id: input.initiativeId,
-          phase: 'project-manager',
-          skill: 'project-manager',
-          event_type: 'agent_heartbeat',
-          input_refs: [],
-          output_refs: [],
-        });
-        // Hang until the signal fires (best-effort cancel via raceWithWedge).
-        // Using signal-aware hang so the Node.js process can exit after the race.
-        return new Promise<void>((resolve) => {
-          if (sig?.aborted) { resolve(); return; }
-          sig?.addEventListener('abort', () => resolve(), { once: true });
-        });
-      },
-      // No-ops for the close-contract helpers (pm-only flow doesn't need them)
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-    };
-
-    // wedgeKillMs: 50ms — poll fires at 100ms, by which time 100ms > 50ms → kill fires.
-    const nodeBudgets = new Map<string, AgentBudgets>([
-      ['pm', { wedgeKillMs: 50 }],
-    ]);
-
-    await assert.rejects(
-      () => runFlowT({ flow, input, logger, deps, nodeBudgets }),
-      (err: unknown) => {
-        assert.ok(err instanceof WedgeKillError, `expected WedgeKillError, got ${String(err)}`);
-        assert.strictEqual(err.nodeId, 'pm');
-        return true;
-      },
-    );
-
-    // The abort signal must have been fired (best-effort SDK cancel).
-    assert.ok(capturedSignal !== undefined, 'signal must be passed to executor');
-    assert.ok(capturedSignal!.aborted, 'signal must be aborted after wedge kill');
-
-    // phase.wedge-killed event must appear in the logger.
-    const events = (logger as ReturnType<typeof makeLogger>).events as Array<{ message?: string }>;
-    assert.ok(
-      events.some((e) => e.message === 'phase.wedge-killed'),
-      'logger must contain a phase.wedge-killed event',
-    );
-  });
-
-  it('completes normally when executor makes tool progress within the window', async () => {
-    const flow = makePmOnlyFlow();
-    const input = makeInput();
-    const logger = makeLogger();
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async (_inp, nodeLogger, _def, _sig) => {
-        // Heartbeat → tool progress → resolve after short delay.
-        nodeLogger.emit({
-          initiative_id: input.initiativeId,
-          phase: 'project-manager',
-          skill: 'project-manager',
-          event_type: 'agent_heartbeat',
-          input_refs: [],
-          output_refs: [],
-        });
-        nodeLogger.emit({
-          initiative_id: input.initiativeId,
-          phase: 'project-manager',
-          skill: 'project-manager',
-          event_type: 'tool_use',
-          input_refs: [],
-          output_refs: [],
-        });
-        // Resolve within the 50ms window — tool progress reset the clock.
-        await new Promise<void>((r) => setTimeout(r, 20));
-      },
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-    };
-
-    const nodeBudgets = new Map<string, AgentBudgets>([
-      ['pm', { wedgeKillMs: 50 }],
-    ]);
-
-    // Must NOT throw — tool progress reset the clock so wedge never fires.
-    await assert.doesNotReject(
-      () => runFlowT({ flow, input, logger, deps, nodeBudgets }),
-    );
-  });
-
-  it('passes undefined signal to executor when wedgeKillMs is not set', async () => {
-    const flow = makePmOnlyFlow();
-    const input = makeInput();
-    const logger = makeLogger();
-
-    let capturedSignal: AbortSignal | undefined | 'not-called' = 'not-called';
-
-    const deps: TestDepsPartial = {
-      runProjectManager: async (_inp, _logger, _def, sig) => {
-        capturedSignal = sig;
-      },
-      commitDevLoopBoundary: () => { /* no-op */ },
-      enforceDevLoopCloseInvariant: () => { /* no-op */ },
-      assertNonEmptyDelivery: () => { /* no-op */ },
-      enforceFinalCiGate: () => { /* no-op */ },
-      rebaseForResume: () => { /* no-op */ },
-    };
-
-    // No nodeBudgets → wedgeDetector.active === false → no race, signal is undefined.
-    await runFlowT({ flow, input, logger, deps });
-
-    assert.strictEqual(capturedSignal, undefined, 'signal must be undefined when wedgeKillMs is not set');
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Test 6: Trigger firing (M3-5)
@@ -1406,7 +1272,7 @@ describe('flow-runner fan-out enforcement (G6)', () => {
       // fanOut:'work-items' declaration can never be satisfied.
       nodes: [
         { id: 'dev', agent: 'developer-ralph', fanOut: 'work-items' },
-        { id: 'unifier', agent: 'developer-unifier', resumable: true },
+        { id: 'unifier', agent: 'developer-unifier' },
       ],
       edges: [{ from: 'dev', to: 'unifier', artifact: 'wi-branches' }],
     };

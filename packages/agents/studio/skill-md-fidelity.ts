@@ -58,7 +58,6 @@ function projectAgentFrontmatter(def: AgentDefinition): Record<string, unknown> 
 
   // Omit budgets keys that are undefined
   const budgets: Record<string, unknown> = {};
-  if (def.budgets.wedgeKillMs !== undefined) budgets['wedgeKillMs'] = def.budgets.wedgeKillMs;
   if (def.budgets.maxTurns !== undefined) budgets['maxTurns'] = def.budgets.maxTurns;
   if (def.budgets.maxBudgetUsd !== undefined) budgets['maxBudgetUsd'] = def.budgets.maxBudgetUsd;
   if (def.budgets.maxBudgetUsdShare !== undefined)

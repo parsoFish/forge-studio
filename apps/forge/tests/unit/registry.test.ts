@@ -110,7 +110,7 @@ nodes:
   - { id: architect, agent: architect, gate: plan }
   - { id: pm, agent: project-manager }
   - { id: dev, agent: developer-ralph, fanOut: work-items }
-  - { id: unifier, agent: developer-unifier, resumable: true }
+  - { id: unifier, agent: developer-unifier }
   - { id: review, gate: verdict }
   - { id: reflect, agent: reflector }
 edges:
@@ -988,10 +988,8 @@ describe('loadFlowDefinition', () => {
     assert.ok(dev);
     assert.equal(dev.fanOut, 'work-items');
 
-    // resumable node
     const unifier = flow.nodes.find((n) => n.id === 'unifier');
     assert.ok(unifier);
-    assert.equal(unifier.resumable, true);
 
     // gate-only node (no agent)
     const review = flow.nodes.find((n) => n.id === 'review');
@@ -2006,7 +2004,6 @@ describe('serializeAgentDefinition empty budgets round-trip', () => {
 
     // All budget fields should be undefined → deepEqual {}
     assert.deepEqual(original.budgets, {
-      wedgeKillMs: undefined,
       maxTurns: undefined,
       maxBudgetUsd: undefined,
       maxBudgetUsdShare: undefined,

@@ -16,7 +16,7 @@
  * Resume modes (D-06) PRESERVE the worktree + branch instead of wiping
  * them, so the resumed cycle runs against the salvaged per-WI work:
  *   - `--resume-from=integrate` re-enters at the post-develop `integrate` node (the
- *     successor develop flow's `resumable` re-entry point, R4-10-F6).
+ *     successor develop flow's re-entry point, R4-10-F6).
  *
  * N7 (plan 2.9): when no explicit resume flag is given, the requeue INFERS
  * the resume position from the prior failure classification + the preserved

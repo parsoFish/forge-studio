@@ -15,15 +15,10 @@
  *   - the D-09 inbound-artifact guard, with the reflection-close exemption
  *     (that node's `verdict` is produced out of band by the human gate);
  *   - budgets and safety (SPEC §2): `costCeilingUsd` warns at 70% and stops
- *     at a CLEAN NODE BOUNDARY at 100%, never mid-write; per-node `wedgeKillMs`
- *     races a concurrent timer so a hung executor is killed even if it never
- *     returns; the rate-limit gate waits before a spawn and records `resetsAt`
- *     when an executor throws one;
+ *     at a CLEAN NODE BOUNDARY at 100%, never mid-write;
  *   - early termination (R4-10-F2): when a node sets `terminateEarly` the walk
  *     STOPS, the manifest routes to `ready-for-review` through the injected
- *     `runClosure`, and NO PR is opened. That call is deliberately outside the
- *     node's try/catch, so a closure failure is never reclassified as the
- *     node's rate-limit error;
+ *     `runClosure`, and NO PR is opened;
  *   - the `ProjectGate` port (SPEC.md §6) — declared here, threaded onto the
  *     node context, never imported;
  *   - `on: flow-complete` trigger dispatch and the synthetic architect events.
@@ -35,11 +30,10 @@
  */
 
 import { resolve, basename, dirname } from 'node:path';
-import { readFileSync } from 'node:fs';
 import type { EventLogEntry, EventLogger } from '@forge/kernel';
 import { type ClosureResult, type CycleInput, type CycleOutcome, type ReviewerOutcome } from './cycle-context.ts';
-import type { FlowDefinition, FlowNode, AgentBudgets, AgentDefinition } from '@forge/contracts';
-import { CostTracker, WedgeDetector, RateLimitGate, type CeilingSource } from './flow-budgets.ts';
+import type { FlowDefinition, FlowNode, AgentDefinition } from '@forge/contracts';
+import { CostTracker, type CeilingSource } from './flow-budgets.ts';
 // §15.43: all three were reached through `orchestrator/studio/registry.ts`,
 // which only re-exports them. Imported from their real owners instead — every
 // one is a strictly lower rank, so the carve-in costs no boundary row.
@@ -192,8 +186,7 @@ export type FlowRunArgs = {
   /**
    * Close the run when a node asks to terminate early (R4-10-F2). It is the
    * RUNNER's act, not a station's — the walk stops here — so it stays outside
-   * the port and outside the node's try/catch, where a closure failure keeps
-   * being classified as itself and never as the node's rate-limit error. The
+   * the port. The
    * runner imports no phase, so it is injected: `@forge/factory`'s
    * `defaultRunClosure` is the shipped one, injected through `phase-wiring.ts` (D-32).
    */
@@ -220,18 +213,6 @@ export type FlowRunArgs = {
    * a request is the runner's own act, and the port carries phases only.
    */
   enqueueFlowRun?: typeof defaultEnqueueFlowRun;
-  /**
-   * Optional per-node agent budget overrides keyed by node id.
-   * Used to supply wedgeKillMs for wedge detection without requiring a full
-   * agent registry query inside the runner. Falls back to undefined (no
-   * wedge detection) when absent.
-   */
-  nodeBudgets?: Map<string, AgentBudgets>;
-  /**
-   * Injectable rate-limit gate. Default: a fresh RateLimitGate (no wait).
-   * Inject a shared gate across calls to preserve recorded resetsAt across retries.
-   */
-  rateLimitGate?: RateLimitGate;
   /**
    * Optional per-run cost ceiling (USD) that OVERRIDES the flow's own
    * `costCeilingUsd` for this run. Resolved by the caller (cycle.ts) from
@@ -265,119 +246,6 @@ function wrapLoggerForCost(logger: EventLogger, tracker: CostTracker): EventLogg
     },
   };
 }
-
-/**
- * Wrap the logger so every emitted event feeds the WedgeDetector.
- * Heartbeat events advance the detector's heartbeat clock;
- * tool_use / file_change / test_run events reset the progress clock.
- */
-function wrapLoggerForWedge(
-  logger: EventLogger,
-  detector: WedgeDetector,
-  getNow: () => number,
-): EventLogger {
-  return {
-    ...logger,
-    emit(partial) {
-      const entry = logger.emit(partial);
-      const t = getNow();
-      // Read event_type from the partial (the caller's input) so this wrapper
-      // works with any EventLogger implementation, including test stubs that
-      // only return { event_id } from emit().
-      const et = partial.event_type;
-      if (et === 'agent_heartbeat') {
-        detector.onHeartbeat(t);
-      } else if (et === 'tool_use' || et === 'file_change' || et === 'test_run') {
-        detector.onToolProgress(t);
-      }
-      return entry;
-    },
-  };
-}
-
-/** True if an error message carries a rate-limit signature. */
-function isRateLimitError(err: unknown): boolean {
-  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-  return (
-    msg.includes('rate_limit') ||
-    msg.includes('rate-limit') ||
-    msg.includes('429') ||
-    msg.includes('usage limit') ||
-    msg.includes('overloaded')
-  );
-}
-
-/**
- * Extract a resetsAt timestamp (ms) from a rate-limit error if the SDK
- * or error message carries one. Returns null when not parseable.
- *
- * The Claude SDK does not currently expose a structured resetsAt on
- * rate-limit errors — this function is the extension point for when it does.
- * For now it returns null (gate falls back to conservative backoff in callers).
- */
-function extractResetsAt(_err: unknown): number | null {
-  // TODO: when the Claude SDK surfaces resetsAt on RateLimitError, read it here.
-  // For now, use a conservative 60s backoff so the gate still protects spawns.
-  return Date.now() + 60_000;
-}
-
-
-// ---------------------------------------------------------------------------
-// Edit-lock version seam (SPEC §2, M3-6 minimal)
-// ---------------------------------------------------------------------------
-
-/**
- * Synchronously re-read the flow version from disk using a lightweight regex.
- * Returns null when the path is unavailable or the version field cannot be parsed.
- * Exported for tests.
- */
-export function readOnDiskFlowVersion(flowPath: string): number | null {
-  try {
-    const content = readFileSync(flowPath, 'utf8');
-    const m = content.match(/^version:\s*(\d+)/m);
-    if (!m) return null;
-    const v = parseInt(m[1], 10);
-    return isNaN(v) ? null : v;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Check the on-disk flow version against the version the runner started with.
- * Emits a `flow.version-changed-during-run` warning when they differ.
- * Full edit-lock enforcement (refusing in-flight mutations) is M4.
- * Exported for tests.
- */
-export function checkFlowVersionSeam(
-  flow: FlowDefinition,
-  startVersion: number,
-  initiativeId: string,
-  logger: EventLogger,
-): void {
-  if (!flow.path) return; // no path — test stub or seed flow
-  const currentVersion = readOnDiskFlowVersion(flow.path);
-  if (currentVersion === null) return; // unreadable — skip
-  if (currentVersion !== startVersion) {
-    logger.emit({
-      initiative_id: initiativeId,
-      phase: 'orchestrator',
-      skill: 'flow-runner',
-      event_type: 'log',
-      input_refs: [flow.path],
-      output_refs: [],
-      message: 'flow.version-changed-during-run',
-      metadata: {
-        flow_id: flow.id,
-        start_version: startVersion,
-        current_version: currentVersion,
-        note: 'M3 seam: full edit-lock enforcement is M4',
-      },
-    });
-  }
-}
-
-
 
 // ---------------------------------------------------------------------------
 // runFlow
@@ -436,7 +304,7 @@ export function rebasesAtEntry(input: Pick<CycleInput, 'resumeFrom' | 'reusesPre
  * With `input.resumeFrom === 'integrate'`, the dev node then runs but
  * self-no-ops the per-WI work (toRun=[], still emitting its start/end
  * {resumed:true} events so the dev hex resolves complete), and the
- * `integrate` node (declared `resumable`) is the resume target — the DAG walk
+ * `integrate` node is the resume target — the DAG walk
  * re-enters the post-develop band (integrate → adversarial-review → verdict)
  * against the preserved (now rebased) branch without rebuilding any WI.
  *
@@ -460,8 +328,6 @@ export async function runFlow({
   runClosure,
   rebaseForResume,
   enqueueFlowRun = defaultEnqueueFlowRun,
-  nodeBudgets,
-  rateLimitGate: injectedGate,
   costCeilingUsd,
   costCeilingSource,
   priorSpendEvents,
@@ -501,8 +367,6 @@ export async function runFlow({
   // attribution apply as to any node's event — never by adding to a total.
   for (const entry of priorSpendEvents ?? []) costTracker.noteEvent(entry);
 
-  const rateLimitGate = injectedGate ?? new RateLimitGate();
-
   // M0-A Task 1: give the dev-loop node a way to consult the ceiling at a
   // WORK-ITEM boundary — before a WI's worktree is created — instead of only
   // at the next clean NODE boundary (costTracker.checkCeiling, below). Build
@@ -539,8 +403,7 @@ export async function runFlow({
   const order = topoSort(flow);
   const nodeById = new Map<string, FlowNode>(flow.nodes.map((n) => [n.id, n]));
 
-  // Wrap the logger once for cost tracking. Node-level wedge wrapping happens
-  // per-node below so each node gets a fresh WedgeDetector.
+  // Wrap the logger once for cost tracking; every node emits through it.
   const costLogger = wrapLoggerForCost(logger, costTracker);
 
   // Row 167 (ruling 1916) + forge-mfv5.1.37: entry rebase, ONCE, before the
@@ -585,25 +448,7 @@ export async function runFlow({
     if (!node) continue; // defensive
 
     const kind = requireNodeKind(flow.id, node, agents);
-
-    // M3-3: Rate-limit gate — before every node spawn, wait if a prior
-    // rate-limit recorded a resetsAt. No-op when nothing is recorded.
-    await rateLimitGate.waitIfNeeded();
-
-    // M3-6 edit-lock version seam: check at each node boundary whether the
-    // on-disk flow version has changed since claim time. Logs a warning;
-    // full enforcement is M4.
-    checkFlowVersionSeam(flow, flow.version, input.initiativeId, costLogger);
-
-    // M3-3: Per-node wedge detector. Each node gets a fresh detector so the
-    // clock starts from the first event seen within that node's execution.
-    const nodeBudget = nodeBudgets?.get(nodeId);
-    const wedgeDetector = new WedgeDetector({
-      wedgeKillMs: nodeBudget?.wedgeKillMs,
-      nodeId,
-    });
-    // Wrap costLogger with wedge tracking for this node's execution.
-    const nodeLogger = wrapLoggerForWedge(costLogger, wedgeDetector, () => Date.now());
+    const nodeLogger = costLogger;
 
     const inboundArtifacts = flow.edges.filter((e) => e.to === nodeId).map((e) => e.artifact);
 
@@ -614,9 +459,6 @@ export async function runFlow({
       projectGate,
       input,
       nodeLogger,
-      costLogger,
-      wedgeDetector,
-      nodeBudget,
       state,
       agents,
       inboundArtifacts,
@@ -654,21 +496,10 @@ export async function runFlow({
       });
     }
 
-    try {
-      // The port, and nothing else. The runner does not know which phase this
-      // node is — only that the injected executor runs it and reports the run's
-      // outcome as of this node (SPEC.md §2 Station).
-      state.cycleOutcome = await executor.run(nodeId, ctx);
-    } catch (err) {
-      // M3-3: Rate-limit recording — if the executor threw a rate-limit error,
-      // record the resetsAt so the next spawn will wait. Then rethrow so the
-      // scheduler's auto-retry machinery handles the actual retry.
-      if (isRateLimitError(err)) {
-        const resetsAt = extractResetsAt(err);
-        if (resetsAt !== null) rateLimitGate.recordRateLimit(resetsAt);
-      }
-      throw err;
-    }
+    // The port, and nothing else. The runner does not know which phase this
+    // node is — only that the injected executor runs it and reports the run's
+    // outcome as of this node (SPEC.md §2 Station).
+    state.cycleOutcome = await executor.run(nodeId, ctx);
 
     // R4-10-F2: a node (execIntegrate, on a red merge-boundary full-suite gate)
     // requested early termination — the branch is not shippable, so STOP the
@@ -678,8 +509,8 @@ export async function runFlow({
     // R4-10-F2: a node (execIntegrate on a red merge-boundary gate, execOnboardPreflight
     // on a red contract) asked to terminate. The branch is not shippable, so STOP
     // the walk (no integrate, no adversarial review, no verdict, NO PR) and route the
-    // manifest to ready-for-review via closure. One branch, run once, outside the
-    // node's try: the walk ends here, so nothing can call it twice.
+    // manifest to ready-for-review via closure. One branch, run once: the walk
+    // ends here, so nothing can call it twice.
     if (state.terminateEarly) {
       state.reviewerOutcome = 'ready-for-review';
       const closure = await runClosure(input, nodeLogger, 'ready-for-review');

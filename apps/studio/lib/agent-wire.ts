@@ -195,7 +195,6 @@ export function parseBudgets(raw: unknown): AgentBudgets | undefined {
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const b = raw as Record<string, unknown>;
   return {
-    ...(typeof b['wedgeKillMs'] === 'number' ? { wedgeKillMs: b['wedgeKillMs'] } : {}),
     ...(typeof b['maxTurns'] === 'number' ? { maxTurns: b['maxTurns'] } : {}),
     ...(typeof b['maxBudgetUsd'] === 'number' ? { maxBudgetUsd: b['maxBudgetUsd'] } : {}),
     ...(typeof b['maxBudgetUsdShare'] === 'number' ? { maxBudgetUsdShare: b['maxBudgetUsdShare'] } : {}),

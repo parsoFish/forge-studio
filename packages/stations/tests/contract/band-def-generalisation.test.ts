@@ -50,7 +50,6 @@ import { loadAgentDefinition } from '@forge/agents';
 import type { AgentDefinition } from '@forge/contracts';
 import { createLogger } from '@forge/kernel';
 import type { NodeExecContext, NodeRunState } from '@forge/flows';
-import { WedgeDetector } from '@forge/flows';
 import type { StreamQueryFn } from '@forge/agents';
 import { testClassProfilePort } from '../test-fixtures/class-profile-port-fixture.ts';
 import {
@@ -138,9 +137,6 @@ function makeCtx(overrides: {
     projectGate: { runPreflight: () => { throw new Error('unexpected preflight call in this fixture'); } },
     input: overrides.input,
     nodeLogger: overrides.nodeLogger,
-    costLogger: overrides.nodeLogger,
-    wedgeDetector: new WedgeDetector({ wedgeKillMs: undefined, nodeId }),
-    nodeBudget: undefined,
     state,
     agents: overrides.agents,
     inboundArtifacts: [],
@@ -184,7 +180,7 @@ test('execAgent: a non-canonical def declaring review-band routes to the review 
     const executor = createPhaseExecutor({
       classProfiles: testClassProfilePort(),
       deps: {
-        runAdversarialReview: (input, nodeLogger, resolvedDef, signal) =>
+        runAdversarialReview: (input, nodeLogger, resolvedDef) =>
           realRunAdversarialReview(
             {
               initiativeId: input.initiativeId,
@@ -195,7 +191,7 @@ test('execAgent: a non-canonical def declaring review-band routes to the review 
               changeClass: 'code',
             },
             nodeLogger,
-            { queryFn, classProfiles: testClassProfilePort(), agentDef: resolvedDef, signal },
+            { queryFn, classProfiles: testClassProfilePort(), agentDef: resolvedDef },
           ),
       },
     });
@@ -327,8 +323,8 @@ test('execAgent: a non-canonical def declaring wi-contract routes to the PM band
     const executor = createPhaseExecutor({
       classProfiles: testClassProfilePort(),
       deps: {
-        runProjectManager: (input, nodeLogger, resolvedDef, signal) =>
-          realRunProjectManager(input, nodeLogger, { queryFn, classProfiles: testClassProfilePort(), agentDef: resolvedDef, signal }),
+        runProjectManager: (input, nodeLogger, resolvedDef) =>
+          realRunProjectManager(input, nodeLogger, { queryFn, classProfiles: testClassProfilePort(), agentDef: resolvedDef }),
       },
     });
 
