@@ -169,6 +169,21 @@ test('REAL non-suppressed install, shadowed npm exits ZERO: top-level "ok" must 
   }
 });
 
+test('FORGE_DRY_BRIDGE=1 alone runs no npm: the confirmed install answers suppressed', async () => {
+  writeMcpCatalog('dry-mcp');
+  const shadow = shadowFakeNpm(0); // a guard that let this through would answer installed:true
+  process.env.FORGE_DRY_BRIDGE = '1'; // shadow.restore() puts the prior value back
+  try {
+    const res = await postJson(`${bridgeUrl}/api/studio/community/mcp/dry-mcp/install`, { confirm: true });
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { suppressed?: unknown; installed?: unknown };
+    assert.equal(body.suppressed, true);
+    assert.equal(body.installed, undefined, 'no install ran');
+  } finally {
+    shadow.restore();
+  }
+});
+
 test('REAL non-suppressed install: the response shape mirrors bridge-studio-connections.ts\'s honest failure shape (ok/installed/argv/probe all present)', async () => {
   writeMcpCatalog('shape-check-mcp');
   const shadow = shadowFakeNpm(1);
