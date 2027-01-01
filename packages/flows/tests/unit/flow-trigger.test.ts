@@ -124,6 +124,26 @@ test('(RED) [forge-f9g] an unresolved event project against a declared scope fai
   assert.deepEqual(skips, ['reflect']);
 });
 
+test('a caller that omits eventProject is still gated: a declared scope dispatches nothing and reports the skip', async () => {
+  const dispatched: string[] = [];
+  const skips: Array<{ ref: string; reason: string }> = [];
+  // No `eventProject` key at all — not `eventProject: undefined`. The gate does
+  // not depend on the caller mentioning the key.
+  const fired = await fireFlowTriggers(
+    flow([scopedTrigger('merged', 'reflect', ['a'])]),
+    'merged',
+    {
+      dispatch: (tr) => { dispatched.push(tr.target.ref); },
+      onSkip: (tr, reason) => { skips.push({ ref: tr.target.ref, reason }); },
+    },
+  );
+  assert.deepEqual(dispatched, [], 'a declared scope must not dispatch when the caller names no event project');
+  assert.deepEqual(fired, [], 'the skipped trigger must not be pushed onto fired');
+  assert.deepEqual(skips, [
+    { ref: 'reflect', reason: 'event project unresolved against declared scope [a]' },
+  ]);
+});
+
 test('(RED) [forge-f9g] projects: [] never fires regardless of the event project', async () => {
   const dispatched: string[] = [];
   await fireFlowTriggers(
