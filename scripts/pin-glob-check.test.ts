@@ -14,10 +14,9 @@
  * session that found this, and it holds the three waits that `6.11.17` exists to
  * fix — editable without the pin noticing.
  *
- * This closes the mechanism rather than that instance. It is deliberately NOT
- * `pin-reconcile.sh`'s job: that script never re-globs and never adds a path, on
+ * This closes the mechanism rather than that instance. It never adds a path, on
  * purpose, because a re-glob that ADOPTS silently is how a pin quietly grows to
- * cover whatever appeared. This one only ever REFUSES, and an amendment adds the
+ * cover whatever appeared. It only ever REFUSES, and an amendment adds the
  * file — a human decision, recorded, exactly as `M5-B.amend-1.md` was.
  */
 import { test } from 'node:test';

@@ -374,8 +374,7 @@ test('declaring nothing is not a pass — it is refused, so the check cannot be 
 });
 
 /**
- * The escape exists, and it is a STATEMENT rather than a silence — the shape
- * argued for `merge-slot.sh`'s `PIN_GATE_LOG` hole. A run that requires nothing
+ * The escape exists, and it is a STATEMENT rather than a silence. A run that requires nothing
  * says so and the line lands in the log; landing this as a hard refusal with no
  * escape would block every lane that has not wired a declaration yet, and a
  * precondition introduced as an outage is one that gets removed.
