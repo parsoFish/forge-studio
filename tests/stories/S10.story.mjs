@@ -326,7 +326,7 @@ export default {
       //
       // Run 6 reached here and died on `start-work-develop` being present but
       // DISABLED, carrying the product's own reason: "the ready initiatives are
-      // not planned yet — Plan first" (`lib/start-work-view.ts:88-95`). A PLAN
+      // not planned yet — Plan first" (the start-work bar, since deleted). A PLAN
       // AND AN INITIATIVE ARE TWO DIFFERENT OBJECTS. Approving the Architect's
       // plan is what MINTS the initiative — run 6's session ended
       // `"phase": "committed"` and produced exactly one manifest — and planning

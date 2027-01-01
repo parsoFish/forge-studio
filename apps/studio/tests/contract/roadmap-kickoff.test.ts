@@ -20,7 +20,6 @@ import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { RoadmapCanvas, type RoadmapCanvasProps } from '@/components/studio/RoadmapCanvas';
-import { isStartEligible } from '@/lib/start-work-view';
 import { queueStatusToColor, queueStatusLabel, ROADMAP_TONE_COLOR } from '@/lib/roadmap-status-color';
 import { STATUS_COLOR } from '@/lib/status-colors';
 import { deriveInitiativeLinkage, describePostCommit } from '@/lib/architect-plan-view';
@@ -87,11 +86,6 @@ test('the kickoff card carries no completion date and no ✓', () => {
   const card = cardOf(renderCanvas(), KICKOFF.initiativeId);
   expect(card).not.toContain('data-completed-at');
   expect(card).not.toContain('✓');
-});
-
-test('a kickoff card is start-eligible; a ready-for-review card is not', () => {
-  expect(isStartEligible(KICKOFF)).toBe(true);
-  expect(isStartEligible({ ...KICKOFF, status: 'ready-for-review' })).toBe(false);
 });
 
 test('the drawer of a kickoff card offers Start development, enabled, for that initiative', () => {
