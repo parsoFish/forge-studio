@@ -21,7 +21,7 @@ silently guessing a default profile.
 the integrate band asks it how to show a change and validates the answer by
 name; with none bound the band keeps the checkpoints it derives.
 
-## API (11 values)
+## API (12 values)
 
 | the station executor | `createPhaseExecutor` · `createProjectGate` · `defaultRunClosure` · `registeredBandIds` |
 | bands the assembly binds statically | `reconcileReflectFeedback` · `rerunReflector` · `runReflector` · `runReleaseFinalize` |

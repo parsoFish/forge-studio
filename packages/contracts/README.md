@@ -11,7 +11,7 @@ Rank 0: it imports no other forge package, and it is the ONE package
 `apps/studio` may import — anything a browser-bundled component needs has to
 be reachable from here or it cannot reach the browser at all.
 
-## API (45 values)
+## API (54 values)
 
 | flow trigger & kickoff vocabulary | `TRIGGER_MODES` · `FLOW_KICKOFF_KINDS` |
 | artifact-template vocabulary | `ARTIFACT_KINDS` |

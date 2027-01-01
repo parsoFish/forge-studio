@@ -10,7 +10,7 @@ Rank 3 in the allow-graph. It may import `contracts`, `kernel`, `library`,
 import. That is why the route table takes a deps object
 rather than importing what it needs.
 
-## API (63 values)
+## API (62 values)
 
 | seam | exports |
 |---|---|
