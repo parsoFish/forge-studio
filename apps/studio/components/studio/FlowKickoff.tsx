@@ -24,9 +24,9 @@ export type { KickoffCandidate } from '@/lib/kickoff-candidates';
  *                          interactive entry point.
  *   - `initiative-select`→ NOT launched here — points to the roadmap, where the
  *                          operator picks a planned initiative ("Start development").
- *   - `trigger-only`     → no launcher — the flow runs only when its declared
- *                          FlowTrigger fires (an authorable kind; no seed
- *                          flow declares it since W7-C1).
+ *   - `trigger-only`     → no launcher, and nothing starts such a flow: the
+ *                          one trigger kind (`merged`) runs an agent, never a
+ *                          flow (an authorable kind; no seed flow declares it).
  *   - (none)             → the generic "Start Run" (authored flows): W7-A3
  *                          (flows-02) an INITIATIVE PICKER that POSTs a real
  *                          initiative to `/api/flows/:id/run` (enqueueFlowRun
@@ -127,8 +127,7 @@ function TriggerOnlyKickoff(): JSX.Element {
       style={{ ...barStyle }}
     >
       <span style={{ fontSize: 12, color: 'var(--dim)' }}>
-        Auto-triggered — this flow has no manual launch. It runs when its declared trigger fires
-        (e.g. forge-develop on merge).
+        This flow has no manual launch, so Studio cannot start it.
       </span>
     </div>
   );

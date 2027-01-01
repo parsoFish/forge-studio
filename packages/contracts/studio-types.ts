@@ -160,8 +160,8 @@ export type FlowTrigger = {
 
 // Stage C — per-flow kickoff. Declares which launch surface the UI renders for a
 // flow: `idea` (free-text idea → architect), `initiative-select` (pick a planned
-// initiative → develop), `trigger-only` (no manual launch — fired by a declared
-// FlowTrigger, e.g. reflect on merge). Optional: absent ⇒ the generic launcher.
+// initiative → develop), `trigger-only` (no manual launch; nothing starts such a
+// flow, since a trigger runs an agent). Optional: absent ⇒ the generic launcher.
 export const FLOW_KICKOFF_KINDS = ['idea', 'initiative-select', 'trigger-only'] as const;
 export type FlowKickoffKind = (typeof FLOW_KICKOFF_KINDS)[number];
 export type FlowKickoff = { kind: FlowKickoffKind };
