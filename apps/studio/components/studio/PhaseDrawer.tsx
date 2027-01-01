@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import type { Run, Flow } from '@/lib/studio-client';
 import { drawerHeaderMeta } from '@/lib/phase-drawer-meta';
