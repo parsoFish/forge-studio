@@ -255,6 +255,10 @@ test('[W6-RV-2] AT4: the drawer\'s "Depends on" line renders clickable [data-dep
   expect(html).toContain('data-dep-jump="INIT-B"');
 });
 
+test('a card a [data-dep-jump] chip scrolls to stops below the sticky nav', () => {
+  expect(tagContaining(render(), 'data-action="open-initiative-INIT-A"')).toMatch(/scroll-margin-top:[^;"]*var\(--nav-height\)/);
+});
+
 test('[W6-RV-2] AT4: a [data-dep-jump] chip is keyboard-reachable (role=button, tabindex=0) — reviewer finding', () => {
   const html = render({ initialSelectedId: 'INIT-C' });
   const chip = tagContaining(html, 'data-dep-jump="INIT-A"');

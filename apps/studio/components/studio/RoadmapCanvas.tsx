@@ -216,6 +216,7 @@ function RoadmapCard({
         borderRadius: 'var(--radius-sm)', padding: '8px 10px 7px', textAlign: 'left', cursor: 'pointer',
         display: 'flex', flexDirection: 'column', gap: 6, color: 'var(--text)',
         boxSizing: 'border-box', outline: selected ? '1px solid var(--violet)' : undefined,
+        scrollMarginTop: 'calc(var(--nav-height) + var(--space-2))', // a jump stops below the sticky nav
       }}
     >
       <div
