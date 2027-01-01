@@ -51,10 +51,10 @@ worktree_path:               # set by scheduler on claim
 
 On `forge serve` startup, the scheduler runs two sweeps over `in-flight/`:
 
-1. **Stale heartbeat** — heartbeat older than `staleHeartbeatMs` (default 5 min) → manifest moved back to `pending/`.
-2. **Missing worktree** — manifest's `worktree_path` no longer exists on disk → manifest moved back to `pending/`.
+1. **Stale heartbeat** — heartbeat older than `staleHeartbeatMs` (default 5 min) → manifest parked in `failed/`.
+2. **Missing worktree** — manifest's `worktree_path` no longer exists on disk → manifest parked in `failed/`.
 
-Both run again on a 5-min timer while the scheduler is up.
+Both run again on a 5-min timer while the scheduler is up. A parked manifest is never re-dispatched: Requeue or Resume in Studio is the only way back (D-05).
 
 ## Commands that touch `_queue/`
 

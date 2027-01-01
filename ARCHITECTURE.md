@@ -278,7 +278,7 @@ Everything else runs unattended for arbitrary durations via:
 
 - **`_queue/` state-machine directories** (`pending → in-flight → ready-for-review → done | failed`).
 - **`packages/flows/scheduler.ts`** (~770 LOC persistent loop) that claims initiatives, spawns each in a `git worktree`, writes a heartbeat, records each outcome in the event log.
-- **Crash recovery** by atomic claim + heartbeat: orphaned in-flight items return to `pending/` on restart.
+- **Crash recovery** by atomic claim + heartbeat: an orphaned in-flight item is parked in `failed/` with its reason, and only the operator re-enters it ([D-05](./DECISIONS.md)).
 
 This is **not a re-invented job queue + worker pool + resource controller**. See [R-03](./DECISIONS.md) for the line we're holding.
 
@@ -291,7 +291,7 @@ Every skill mandates `brain-query` as its first action. Broader research (web, d
 Every skill invocation emits a structured event to `_logs/<cycle-id>/events.jsonl` (schema in [SPEC §3](./SPEC.md)). The event log is the source of truth for:
 
 - **Reflection** (replay what happened).
-- **Visualisation** (`forge status`, forge UI live phase view).
+- **Visualisation** (Studio's live phase view).
 - **Metrics** (cost, iterations, duration per phase / skill / initiative).
 
 ### Phase isolation & quality
